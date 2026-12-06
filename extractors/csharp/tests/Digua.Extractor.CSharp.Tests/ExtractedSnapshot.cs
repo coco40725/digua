@@ -1,0 +1,78 @@
+using System.Diagnostics;
+using System.Text.Json;
+
+namespace Digua.Extractor.CSharp.Tests;
+
+/// <summary>對 fixtures/csharp/call-graph 實際執行一次 extractor 得到的快照。</summary>
+public sealed class ExtractedSnapshot
+{
+    public ExtractedSnapshot()
+    {
+        var fixtureRoot = FindFixtureRoot();
+        var request = JsonSerializer.Serialize(new { protocol_version = 1, repository_root = fixtureRoot, revision = "fixture" });
+        var snapshotText = RunExtractor(request);
+
+        Root = JsonDocument.Parse(snapshotText).RootElement.Clone();
+    }
+
+    public JsonElement Root { get; }
+
+    public IEnumerable<JsonElement> Edges => Root.GetProperty("edges").EnumerateArray();
+
+    public IEnumerable<JsonElement> Symbols => Root.GetProperty("symbols").EnumerateArray();
+
+    public bool HasEdge(string kind, string resolution, string fromSuffix, string toSuffix)
+    {
+        return Edges.Any(edge =>
+            edge.GetProperty("kind").GetString() == kind
+            && edge.GetProperty("resolution").GetString() == resolution
+            && edge.GetProperty("from").GetString()!.EndsWith(fromSuffix, StringComparison.Ordinal)
+            && edge.GetProperty("to").GetString()!.EndsWith(toSuffix, StringComparison.Ordinal));
+    }
+
+    public JsonElement? FindSymbol(string name)
+    {
+        var matches = Symbols.Where(symbol => symbol.GetProperty("name").GetString() == name).ToList();
+
+        return matches.Count == 0 ? null : matches[0];
+    }
+
+    private static string RunExtractor(string request)
+    {
+        var extractorPath = Path.Combine(AppContext.BaseDirectory, "digua-extractor-csharp.dll");
+        var startInfo = new ProcessStartInfo("dotnet", [extractorPath])
+        {
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+
+        using var process = Process.Start(startInfo)!;
+        var standardError = process.StandardError.ReadToEndAsync();
+
+        process.StandardInput.Write(request);
+        process.StandardInput.Close();
+
+        var snapshotText = process.StandardOutput.ReadToEnd();
+
+        process.WaitForExit();
+
+        return process.ExitCode == 0 ? snapshotText : throw new InvalidOperationException(standardError.Result);
+    }
+
+    private static string FindFixtureRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            var candidate = Path.Combine(directory.FullName, "fixtures", "csharp", "call-graph");
+
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        throw new DirectoryNotFoundException("fixtures/csharp/call-graph not found above the test output directory");
+    }
+}

@@ -1,0 +1,140 @@
+using Digua.Extractor.CSharp.Model;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using SymbolKind = Digua.Extractor.CSharp.Model.SymbolKind;
+
+namespace Digua.Extractor.CSharp.Graph;
+
+/// <summary>走訪一份 Compilation 裡 repo 自己的原始檔，收集 symbol 與邊。</summary>
+public static class CompilationWalker
+{
+    public static void WalkCompilation(Compilation compilation, string repositoryRoot, GraphBuffer buffer)
+    {
+        var sourceTrees = compilation.SyntaxTrees.Where(tree => IsRepositorySource(repositoryRoot, tree.FilePath));
+
+        foreach (var tree in sourceTrees)
+        {
+            var relativePath = Path.GetRelativePath(repositoryRoot, tree.FilePath).Replace('\\', '/');
+            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, buffer);
+
+            WalkTree(tree.GetRoot(), context);
+        }
+    }
+
+    private static bool IsRepositorySource(string repositoryRoot, string filePath)
+    {
+        var relativePath = Path.GetRelativePath(repositoryRoot, filePath);
+        var segments = relativePath.Split(Path.DirectorySeparatorChar);
+
+        return !relativePath.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relativePath) && !segments.Contains("obj") && !segments.Contains("bin");
+    }
+
+    private static void WalkTree(SyntaxNode root, SourceContext context)
+    {
+        foreach (var member in root.DescendantNodes().OfType<BaseMethodDeclarationSyntax>())
+        {
+            WalkMember(member, context);
+        }
+
+        foreach (var accessor in root.DescendantNodes().OfType<AccessorDeclarationSyntax>().Where(accessor => accessor.Body is not null || accessor.ExpressionBody is not null))
+        {
+            WalkMember(accessor, context);
+        }
+
+        foreach (var lambda in root.DescendantNodes().OfType<LambdaExpressionSyntax>())
+        {
+            WalkResolver(lambda, context);
+        }
+
+        foreach (var typeDeclaration in root.DescendantNodes().OfType<TypeDeclarationSyntax>())
+        {
+            WalkType(typeDeclaration, context);
+        }
+    }
+
+    private static void WalkMember(SyntaxNode member, SourceContext context)
+    {
+        if (context.Model.GetDeclaredSymbol(member) is not IMethodSymbol method || !HasBody(member))
+        {
+            return;
+        }
+
+        var id = SymbolIds.CreateId(method);
+        var symbol = new SymbolEntry(
+            id,
+            ClassifySymbol(method),
+            $"{method.ContainingType.Name}.{method.Name}",
+            LocateMember(member, context),
+            BodyHasher.ComputeHash(member),
+            EntrypointDetector.FindEntrypoint(method));
+
+        context.Buffer.AddSymbol(symbol);
+        ReferenceCollector.CollectReferences(id, member, context);
+    }
+
+    private static void WalkResolver(LambdaExpressionSyntax lambda, SourceContext context)
+    {
+        var invocation = ResolverLambdas.FindResolveInvocation(lambda);
+        var owner = lambda.Ancestors().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault();
+
+        if (invocation is null || owner is null || context.Model.GetDeclaredSymbol(owner) is not IMethodSymbol ownerMethod || !EntrypointDetector.IsGraphType(ownerMethod.ContainingType))
+        {
+            return;
+        }
+
+        var fieldName = ResolverLambdas.FindFieldName(invocation) ?? $"line{context.LocateLine(lambda)}";
+        var id = CreateUniqueResolverId(SymbolIds.CreateId(ownerMethod), fieldName, context.Buffer);
+        var route = $"{ownerMethod.ContainingType.Name}.{fieldName}";
+        var entrypoint = new EntrypointEntry(EntrypointKind.Graphql, route);
+
+        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Resolver, route, LocateMember(lambda, context), BodyHasher.ComputeHash(lambda), entrypoint));
+        ReferenceCollector.CollectReferences(id, lambda, context);
+    }
+
+    private static void WalkType(TypeDeclarationSyntax typeDeclaration, SourceContext context)
+    {
+        if (context.Model.GetDeclaredSymbol(typeDeclaration) is INamedTypeSymbol type)
+        {
+            InheritanceCollector.CollectInheritance(type, context.Buffer);
+        }
+    }
+
+    private static string CreateUniqueResolverId(string ownerId, string fieldName, GraphBuffer buffer)
+    {
+        var id = SymbolIds.CreateResolverId(ownerId, fieldName);
+
+        for (var ordinal = 2; buffer.HasSymbol(id); ordinal++)
+        {
+            id = SymbolIds.CreateResolverId(ownerId, $"{fieldName}#{ordinal}");
+        }
+
+        return id;
+    }
+
+    private static bool HasBody(SyntaxNode member)
+    {
+        return member switch
+        {
+            BaseMethodDeclarationSyntax method => method.Body is not null || method.ExpressionBody is not null,
+            AccessorDeclarationSyntax accessor => accessor.Body is not null || accessor.ExpressionBody is not null,
+            _ => false,
+        };
+    }
+
+    private static SymbolKind ClassifySymbol(IMethodSymbol method)
+    {
+        return method.MethodKind switch
+        {
+            MethodKind.Constructor or MethodKind.StaticConstructor => SymbolKind.Constructor,
+            MethodKind.PropertyGet or MethodKind.PropertySet or MethodKind.EventAdd or MethodKind.EventRemove => SymbolKind.Accessor,
+            _ => SymbolKind.Method,
+        };
+    }
+
+    private static SourceLocation LocateMember(SyntaxNode member, SourceContext context)
+    {
+        var lineSpan = member.GetLocation().GetLineSpan();
+
+        return new SourceLocation(context.RelativePath, lineSpan.StartLinePosition.Line + 1, lineSpan.EndLinePosition.Line + 1);
+    }
+}

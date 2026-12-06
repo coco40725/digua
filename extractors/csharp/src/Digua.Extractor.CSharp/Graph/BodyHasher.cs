@@ -1,0 +1,20 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.CodeAnalysis;
+
+namespace Digua.Extractor.CSharp.Graph;
+
+/// <summary>只看 token 的內容雜湊：空白、註解、resolver lambda 都不算在內。</summary>
+public static class BodyHasher
+{
+    public static string ComputeHash(SyntaxNode node)
+    {
+        var tokens = node
+            .DescendantTokens(child => child == node || !ResolverLambdas.IsResolverLambda(child))
+            .Select(token => token.Text);
+        var tokenText = string.Join(" ", tokens);
+        var digest = SHA256.HashData(Encoding.UTF8.GetBytes(tokenText));
+
+        return "sha256:" + Convert.ToHexString(digest).ToLowerInvariant();
+    }
+}

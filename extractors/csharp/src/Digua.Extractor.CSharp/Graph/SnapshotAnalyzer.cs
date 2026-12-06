@@ -1,0 +1,43 @@
+using Digua.Extractor.CSharp.Build;
+using Digua.Extractor.CSharp.Model;
+using Digua.Extractor.CSharp.Roslyn;
+
+namespace Digua.Extractor.CSharp.Graph;
+
+/// <summary>把每個 build 成功的專案建成 Compilation、走訪，合成一份快照。</summary>
+public static class SnapshotAnalyzer
+{
+    public static SnapshotDocument AnalyzeBuilds(string repositoryRoot, string revision, IReadOnlyList<BuildOutcome> outcomes)
+    {
+        var buffer = new GraphBuffer();
+        var projects = outcomes.Select(outcome => AnalyzeOutcome(repositoryRoot, outcome, buffer)).ToList();
+        var analyzedAssemblies = projects
+            .Where(project => project.Status == ProjectStatus.Analyzed && project.Assembly is not null)
+            .Select(project => project.Assembly!)
+            .ToHashSet(StringComparer.Ordinal);
+        var edges = buffer.Edges
+            .Where(edge => analyzedAssemblies.Contains(SymbolIds.FindAssemblyName(edge.To) ?? string.Empty))
+            .OrderBy(edge => edge.From, StringComparer.Ordinal)
+            .ThenBy(edge => edge.To, StringComparer.Ordinal)
+            .ToList();
+        var symbols = buffer.Symbols.OrderBy(symbol => symbol.Id, StringComparer.Ordinal).ToList();
+
+        return new SnapshotDocument(1, revision, ExtractionRun.Identity, projects, symbols, edges, buffer.Unresolved);
+    }
+
+    private static ProjectEntry AnalyzeOutcome(string repositoryRoot, BuildOutcome outcome, GraphBuffer buffer)
+    {
+        var relativePath = Path.GetRelativePath(repositoryRoot, outcome.ProjectPath).Replace('\\', '/');
+
+        if (outcome.Build is null || outcome.Build.CompilerArguments.Count == 0)
+        {
+            return new ProjectEntry(relativePath, null, ProjectStatus.Skipped, outcome.FailureReason);
+        }
+
+        var compilation = CompilationFactory.Create(outcome.Build);
+
+        CompilationWalker.WalkCompilation(compilation, repositoryRoot, buffer);
+
+        return new ProjectEntry(relativePath, compilation.AssemblyName, ProjectStatus.Analyzed, null);
+    }
+}

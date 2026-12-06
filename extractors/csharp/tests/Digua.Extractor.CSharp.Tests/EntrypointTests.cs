@@ -1,0 +1,41 @@
+namespace Digua.Extractor.CSharp.Tests;
+
+public sealed class EntrypointTests(ExtractedSnapshot snapshot) : IClassFixture<ExtractedSnapshot>
+{
+    [Fact]
+    public void ControllerAction_CombinesClassAndMethodRoutes()
+    {
+        var entrypoint = snapshot.FindSymbol("OrderController.UpdateAsync")!.Value.GetProperty("entrypoint");
+
+        Assert.Equal("http", entrypoint.GetProperty("kind").GetString());
+        Assert.Equal("PUT /orders/{id}", entrypoint.GetProperty("route").GetString());
+    }
+
+    [Fact]
+    public void PrivateControllerHelper_IsNotAnEntrypoint()
+    {
+        Assert.False(snapshot.FindSymbol("OrderController.Normalize")!.Value.TryGetProperty("entrypoint", out _));
+    }
+
+    [Fact]
+    public void GraphQlResolver_IsItsOwnEntrypoint()
+    {
+        var entrypoint = snapshot.FindSymbol("OrderType.order")!.Value.GetProperty("entrypoint");
+
+        Assert.Equal("graphql", entrypoint.GetProperty("kind").GetString());
+    }
+
+    [Fact]
+    public void GraphTypeConstructor_IsNotAnEntrypoint()
+    {
+        Assert.False(snapshot.FindSymbol("OrderType..ctor")!.Value.TryGetProperty("entrypoint", out _));
+    }
+
+    [Fact]
+    public void StaticMain_IsAnEntrypoint()
+    {
+        var entrypoint = snapshot.FindSymbol("Program.Main")!.Value.GetProperty("entrypoint");
+
+        Assert.Equal("main", entrypoint.GetProperty("kind").GetString());
+    }
+}

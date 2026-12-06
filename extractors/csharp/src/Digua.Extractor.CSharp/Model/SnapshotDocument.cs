@@ -1,0 +1,11 @@
+namespace Digua.Extractor.CSharp.Model;
+
+/// <summary>extractor 輸出的完整快照。</summary>
+public sealed record SnapshotDocument(
+    int SchemaVersion,
+    string Revision,
+    ExtractorIdentity Extractor,
+    IReadOnlyList<ProjectEntry> Projects,
+    IReadOnlyList<SymbolEntry> Symbols,
+    IReadOnlyList<EdgeEntry> Edges,
+    IReadOnlyList<UnresolvedEntry> Unresolved);
