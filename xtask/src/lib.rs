@@ -5,6 +5,7 @@ pub mod line_index;
 pub mod parsed_source;
 pub mod rules;
 pub mod source_kind;
+pub mod verbs;
 pub mod violation;
 
 use parsed_source::ParsedSource;
