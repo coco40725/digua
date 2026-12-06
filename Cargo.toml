@@ -7,3 +7,18 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
 publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+excessive_nesting = "deny"
+cognitive_complexity = "deny"
+min_ident_chars = "deny"

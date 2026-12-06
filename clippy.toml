@@ -1,0 +1,35 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+excessive-nesting-threshold = 3
+cognitive-complexity-threshold = 10
+min-ident-chars-threshold = 1
+allowed-idents-below-min-chars = []
+
+disallowed-types = [
+  { path = "std::fs::File", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::fs::OpenOptions", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::process::Command", reason = "core 不做 IO，子 process 放 cli" },
+  { path = "std::net::TcpStream", reason = "core 不做 IO，網路放 cli" },
+  { path = "std::net::TcpListener", reason = "core 不做 IO，網路放 cli" },
+  { path = "std::net::UdpSocket", reason = "core 不做 IO，網路放 cli" },
+]
+
+disallowed-methods = [
+  { path = "std::fs::read", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::fs::read_to_string", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::fs::read_dir", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::fs::write", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::fs::create_dir_all", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::fs::remove_file", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::fs::remove_dir_all", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::fs::copy", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::fs::rename", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::fs::metadata", reason = "core 不做 IO，檔案讀寫放 cli" },
+  { path = "std::env::var", reason = "core 不讀環境，設定由 cli 傳進來" },
+  { path = "std::env::vars", reason = "core 不讀環境，設定由 cli 傳進來" },
+  { path = "std::env::args", reason = "core 不讀環境，設定由 cli 傳進來" },
+  { path = "std::io::stdin", reason = "core 不做 IO，標準輸入輸出放 cli" },
+  { path = "std::io::stdout", reason = "core 不做 IO，標準輸入輸出放 cli" },
+  { path = "std::io::stderr", reason = "core 不做 IO，標準輸入輸出放 cli" },
+]
