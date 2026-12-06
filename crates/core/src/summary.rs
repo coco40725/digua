@@ -1,7 +1,17 @@
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use crate::impact::{ChangeTrace, ImpactReport, TableImpact};
-use crate::schema::ProjectStatus;
+use crate::compare::ChangeKind;
+use crate::impact::{ChangeTrace, EntrypointPath, ImpactReport, TableImpact};
+use crate::schema::{EntrypointKind, ProjectStatus, SymbolKind};
+
+const ENTRYPOINT_KINDS: [EntrypointKind; 5] = [
+    EntrypointKind::Http,
+    EntrypointKind::Graphql,
+    EntrypointKind::Grpc,
+    EntrypointKind::Job,
+    EntrypointKind::Main,
+];
 
 #[must_use]
 pub fn render_summary(report: &ImpactReport) -> String {
@@ -9,13 +19,20 @@ pub fn render_summary(report: &ImpactReport) -> String {
         "# digua 影響報告\n\nbase `{}` → head `{}`\n\n",
         report.base, report.head
     );
+    let (framework_constructors, unreached): (Vec<&ChangeTrace>, Vec<&ChangeTrace>) = report
+        .changes
+        .iter()
+        .filter(|trace| trace.entrypoints.is_empty())
+        .partition(|trace| trace.kind == Some(SymbolKind::Constructor));
 
     [
         header,
         render_coverage(report),
+        render_overview(&report.changes),
         render_report_tables(&report.tables),
         render_changes(&report.changes),
-        render_unreached(&report.unreached),
+        render_framework_constructors(&framework_constructors),
+        render_unreached(&unreached),
     ]
     .concat()
 }
@@ -48,78 +65,35 @@ fn render_coverage(report: &ImpactReport) -> String {
     coverage
 }
 
-fn render_changes(changes: &[ChangeTrace]) -> String {
-    let mut section = format!("## 改動的 method（{}）\n\n", changes.len());
+fn render_overview(changes: &[ChangeTrace]) -> String {
+    if changes.is_empty() {
+        return "## 總覽\n\n沒有找到內容有改的 method。\n\n".to_owned();
+    }
+
+    let mut overview = format!(
+        "## 總覽\n\n改動 {} 個 method。\n\n| 改動 | 種類 | 受影響的入口 | 碰到的表 |\n|---|---|---|---|\n",
+        changes.len()
+    );
 
     for change in changes {
-        section.push_str(&render_change(change));
+        let tables = if change.tables.is_empty() {
+            "—".to_owned()
+        } else {
+            describe_tables(&change.tables)
+        };
+
+        let _ = writeln!(
+            overview,
+            "| `{}` | {} | {} | {tables} |",
+            describe_name(&change.name),
+            describe_change(change.change),
+            count_entrypoints(&change.entrypoints)
+        );
     }
 
-    section
-}
+    overview.push('\n');
 
-fn render_change(change: &ChangeTrace) -> String {
-    let mut block = format!(
-        "### `{}`（{:?}）\n\n",
-        describe_symbol(&change.id),
-        change.change
-    );
-
-    if !change.tables.is_empty() {
-        let _ = writeln!(block, "碰到的表：{}\n", describe_tables(&change.tables));
-    }
-
-    if change.entrypoints.is_empty() {
-        block.push_str("沒有追到入口。\n\n");
-
-        return block;
-    }
-
-    for entrypoint in &change.entrypoints {
-        let steps: Vec<String> = entrypoint
-            .path
-            .iter()
-            .map(|id| describe_symbol(id))
-            .collect();
-
-        let _ = writeln!(block, "- `{}`：{}", entrypoint.route, steps.join(" → "));
-    }
-
-    block.push('\n');
-
-    block
-}
-
-fn render_unreached(unreached: &[String]) -> String {
-    if unreached.is_empty() {
-        return String::new();
-    }
-
-    let mut section = format!("## 追不到入口的改動（{}）\n\n", unreached.len());
-
-    for id in unreached {
-        let _ = writeln!(section, "- `{}`", describe_symbol(id));
-    }
-
-    section.push_str(
-        "\n追不到入口不代表沒有影響：可能是沒在用的程式、只有測試會呼叫，或中間有斷點。\n",
-    );
-
-    section
-}
-
-fn describe_symbol(id: &str) -> String {
-    let without_prefix = id.splitn(3, ':').nth(2).unwrap_or(id);
-    let without_kind = without_prefix
-        .split_once(':')
-        .map_or(without_prefix, |(_, rest)| rest);
-    let without_parameters = without_kind.split('(').next().unwrap_or(without_kind);
-    let resolver = id.split_once("#resolver").map(|(_, field)| field);
-
-    match resolver {
-        Some(field) => format!("{without_parameters}#resolver{field}"),
-        None => without_parameters.to_owned(),
-    }
+    overview
 }
 
 fn render_report_tables(tables: &[TableImpact]) -> String {
@@ -136,6 +110,148 @@ fn render_report_tables(tables: &[TableImpact]) -> String {
     section.push('\n');
 
     section
+}
+
+fn render_changes(changes: &[ChangeTrace]) -> String {
+    let reached: Vec<&ChangeTrace> = changes
+        .iter()
+        .filter(|change| !change.entrypoints.is_empty())
+        .collect();
+
+    if reached.is_empty() {
+        return String::new();
+    }
+
+    let blocks: Vec<String> = reached.into_iter().map(render_change).collect();
+
+    format!("## 每個改動影響的入口\n\n{}", blocks.concat())
+}
+
+fn render_change(change: &ChangeTrace) -> String {
+    let mut block = format!(
+        "### `{}`（{}）\n\n",
+        describe_name(&change.name),
+        describe_change(change.change)
+    );
+
+    if !change.tables.is_empty() {
+        let _ = writeln!(block, "碰到的表：{}\n", describe_tables(&change.tables));
+    }
+
+    block.push_str(&render_entrypoint_groups(&change.entrypoints));
+    block.push_str(&render_paths(&change.entrypoints));
+
+    block
+}
+
+fn render_entrypoint_groups(entrypoints: &[EntrypointPath]) -> String {
+    let mut groups = String::new();
+
+    for kind in ENTRYPOINT_KINDS {
+        let routes: Vec<String> = entrypoints
+            .iter()
+            .filter(|entrypoint| entrypoint.kind == kind)
+            .map(|entrypoint| format!("`{}`", entrypoint.route))
+            .collect();
+
+        if !routes.is_empty() {
+            let _ = writeln!(
+                groups,
+                "- {}（{}）：{}",
+                describe_kind(kind),
+                routes.len(),
+                routes.join("、")
+            );
+        }
+    }
+
+    groups.push('\n');
+
+    groups
+}
+
+fn render_paths(entrypoints: &[EntrypointPath]) -> String {
+    let mut paths = format!(
+        "<details><summary>從入口到改動的路徑（{} 條）</summary>\n\n",
+        entrypoints.len()
+    );
+
+    for entrypoint in entrypoints {
+        let steps: Vec<String> = entrypoint
+            .names
+            .iter()
+            .map(|name| describe_name(name))
+            .collect();
+
+        let _ = writeln!(paths, "- `{}`：{}", entrypoint.route, steps.join(" → "));
+    }
+
+    paths.push_str("\n</details>\n\n");
+
+    paths
+}
+
+fn render_framework_constructors(constructors: &[&ChangeTrace]) -> String {
+    if constructors.is_empty() {
+        return String::new();
+    }
+
+    let mut section = format!("## 由框架建立的建構子（{}）\n\n", constructors.len());
+
+    for constructor in constructors {
+        let _ = writeln!(
+            section,
+            "- `{}`（{}）",
+            describe_name(&constructor.name),
+            describe_change(constructor.change)
+        );
+    }
+
+    section.push_str("\n程式碼裡沒有直接呼叫這些建構子，通常是 DI 容器或 GraphQL 框架在建立物件，所以往上追不到入口。用到這些型別的入口都可能受影響。\n\n");
+
+    section
+}
+
+fn render_unreached(unreached: &[&ChangeTrace]) -> String {
+    if unreached.is_empty() {
+        return String::new();
+    }
+
+    let mut section = format!("## 追不到入口的改動（{}）\n\n", unreached.len());
+
+    for trace in unreached {
+        let _ = writeln!(section, "- `{}`", describe_name(&trace.name));
+    }
+
+    section.push_str(
+        "\n追不到入口不代表沒有影響：可能是沒在用的程式、只有測試會呼叫，或中間有斷點。\n",
+    );
+
+    section
+}
+
+fn count_entrypoints(entrypoints: &[EntrypointPath]) -> String {
+    if entrypoints.is_empty() {
+        return "—".to_owned();
+    }
+
+    let mut counts: BTreeMap<usize, usize> = BTreeMap::new();
+
+    for entrypoint in entrypoints {
+        let order = ENTRYPOINT_KINDS
+            .iter()
+            .position(|kind| *kind == entrypoint.kind)
+            .unwrap_or_default();
+
+        *counts.entry(order).or_default() += 1;
+    }
+
+    let parts: Vec<String> = counts
+        .into_iter()
+        .map(|(order, count)| format!("{} {count}", describe_kind(ENTRYPOINT_KINDS[order])))
+        .collect();
+
+    parts.join("、")
 }
 
 fn describe_tables(tables: &[TableImpact]) -> String {
@@ -157,4 +273,39 @@ fn describe_table(table: &TableImpact) -> String {
     };
 
     format!("`{}`（{}{guess_note}）", table.table, operations.join("、"))
+}
+
+fn describe_change(change: ChangeKind) -> &'static str {
+    match change {
+        ChangeKind::Added => "新增",
+        ChangeKind::Removed => "刪除",
+        ChangeKind::Body => "內容修改",
+    }
+}
+
+fn describe_kind(kind: EntrypointKind) -> &'static str {
+    match kind {
+        EntrypointKind::Http => "HTTP",
+        EntrypointKind::Graphql => "GraphQL",
+        EntrypointKind::Grpc => "gRPC",
+        EntrypointKind::Job => "背景工作",
+        EntrypointKind::Main => "Main",
+    }
+}
+
+fn describe_name(name: &str) -> String {
+    if !name.starts_with("cs:") {
+        return name.to_owned();
+    }
+
+    let without_prefix = name.splitn(3, ':').nth(2).unwrap_or(name);
+    let without_kind = without_prefix
+        .split_once(':')
+        .map_or(without_prefix, |(_, rest)| rest);
+    let without_parameters = without_kind.split('(').next().unwrap_or(without_kind);
+
+    match name.split_once("#resolver") {
+        Some((_, field)) => format!("{without_parameters}#resolver{field}"),
+        None => without_parameters.to_owned(),
+    }
 }

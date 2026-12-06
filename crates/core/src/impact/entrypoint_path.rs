@@ -9,4 +9,5 @@ pub struct EntrypointPath {
     pub kind: EntrypointKind,
     pub route: String,
     pub path: Vec<String>,
+    pub names: Vec<String>,
 }

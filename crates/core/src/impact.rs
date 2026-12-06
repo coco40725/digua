@@ -15,12 +15,13 @@ pub use table_impact::TableImpact;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::compare::{ChangeKind, SymbolChange, compare_snapshots};
-use crate::schema::{Entrypoint, Snapshot};
+use crate::schema::{Entrypoint, Snapshot, SymbolKind};
 use crate::sql::{SqlOperation, TableAccess, parse_table_accesses};
 
 const MAX_REACHED_SYMBOLS: usize = 5000;
 
 struct TracedGraph {
+    symbols_by_id: BTreeMap<String, (String, SymbolKind)>,
     callers: CallerIndex,
     callees: CalleeIndex,
     entrypoints_by_id: BTreeMap<String, Entrypoint>,
@@ -69,7 +70,14 @@ fn build_traced_graph(snapshot: &Snapshot) -> TracedGraph {
             .push(access.sql.clone());
     }
 
+    let symbols_by_id = snapshot
+        .symbols
+        .iter()
+        .map(|symbol| (symbol.id.clone(), (symbol.name.clone(), symbol.kind)))
+        .collect();
+
     TracedGraph {
+        symbols_by_id,
         callers: CallerIndex::new(snapshot),
         callees: CalleeIndex::new(snapshot),
         entrypoints_by_id,
@@ -94,9 +102,12 @@ fn trace_change(
         .collect();
 
     let tables = collect_change_tables(&change.id, graph);
+    let symbol = graph.symbols_by_id.get(&change.id);
 
     ChangeTrace {
         id: change.id.clone(),
+        name: symbol.map_or_else(|| change.id.clone(), |(name, _)| name.clone()),
+        kind: symbol.map(|(_, kind)| *kind),
         change: change.change,
         entrypoints,
         tables,
@@ -152,11 +163,22 @@ fn build_entrypoint_path(
         current.clone_from(next);
     }
 
+    let names = path
+        .iter()
+        .map(|step| {
+            graph
+                .symbols_by_id
+                .get(step)
+                .map_or_else(|| step.clone(), |(name, _)| name.clone())
+        })
+        .collect();
+
     Some(EntrypointPath {
         id: id.to_owned(),
         kind: entrypoint.kind,
         route: entrypoint.route.clone(),
         path,
+        names,
     })
 }
 

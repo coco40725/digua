@@ -1,7 +1,7 @@
 mod support;
 
 use digua_core::impact::trace_impact;
-use digua_core::schema::EdgeKind;
+use digua_core::schema::{EdgeKind, EntrypointKind};
 use digua_core::summary::render_summary;
 use support::{build_edge, build_entrypoint, build_snapshot, build_symbol, replace_body_hash};
 
@@ -87,7 +87,58 @@ fn touched_tables_are_listed_for_the_change_and_the_report() {
         "{summary}"
     );
     assert!(
-        summary.contains("碰到的表：`shop.orders`（UPDATE）"),
+        summary.contains("| `Shop.OrderService.Update` | 內容修改 | — | `shop.orders`（UPDATE） |"),
         "{summary}"
     );
+}
+
+#[test]
+fn entrypoints_are_grouped_by_kind_and_paths_are_collapsed() {
+    let symbols = vec![
+        support::build_typed_entrypoint("Controller.Put", "PUT /orders", EntrypointKind::Http),
+        support::build_typed_entrypoint(
+            "OrderType.order",
+            "OrderType.order",
+            EntrypointKind::Graphql,
+        ),
+        build_symbol("Service.Update", "old"),
+    ];
+    let edges = vec![
+        build_edge("Controller.Put", "Service.Update", EdgeKind::Calls),
+        build_edge("OrderType.order", "Service.Update", EdgeKind::Calls),
+    ];
+    let base = build_snapshot(symbols.clone(), edges.clone());
+    let changed_service = replace_body_hash(&symbols[2], "new");
+    let head = build_snapshot(
+        vec![symbols[0].clone(), symbols[1].clone(), changed_service],
+        edges,
+    );
+    let summary = render_summary(&trace_impact(&base, &head));
+
+    assert!(
+        summary.contains("| `Service.Update` | 內容修改 | HTTP 1、GraphQL 1 | — |"),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("- HTTP（1）：`PUT /orders`\n- GraphQL（1）：`OrderType.order`"),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("<details><summary>從入口到改動的路徑（2 條）</summary>"),
+        "{summary}"
+    );
+}
+
+#[test]
+fn constructor_without_callers_is_listed_as_framework_created() {
+    let constructor = support::build_constructor("Repository..ctor", "old");
+    let base = build_snapshot(vec![constructor.clone()], Vec::new());
+    let head = build_snapshot(vec![replace_body_hash(&constructor, "new")], Vec::new());
+    let summary = render_summary(&trace_impact(&base, &head));
+
+    assert!(
+        summary.contains("## 由框架建立的建構子（1）\n\n- `Repository..ctor`（內容修改）"),
+        "{summary}"
+    );
+    assert!(!summary.contains("追不到入口的改動"), "{summary}");
 }

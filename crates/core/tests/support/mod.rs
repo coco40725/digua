@@ -78,3 +78,22 @@ pub fn build_db_access(from: &str, sql: &str) -> DbAccess {
         evidence: None,
     }
 }
+
+#[must_use]
+pub fn build_typed_entrypoint(id: &str, route: &str, kind: EntrypointKind) -> Symbol {
+    Symbol {
+        entrypoint: Some(Entrypoint {
+            kind,
+            route: route.to_owned(),
+        }),
+        ..build_symbol(id, "entry")
+    }
+}
+
+#[must_use]
+pub fn build_constructor(id: &str, body_hash: &str) -> Symbol {
+    Symbol {
+        kind: SymbolKind::Constructor,
+        ..build_symbol(id, body_hash)
+    }
+}
