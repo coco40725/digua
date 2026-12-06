@@ -353,8 +353,7 @@ digua/
 ├── CLAUDE.md                   # 只指路：什麼時候照哪一份 skill、哪一章 arc42
 ├── .claude/skills/
 │   ├── rust-coding/            # Rust 寫程式準則
-│   ├── csharp-extractor-coding/ # C# extractor 寫程式準則
-│   └── speak-human-tw/         # 給人讀的文字
+│   └── csharp-extractor-coding/ # C# extractor 寫程式準則
 ├── docs/
 │   ├── arc42/                  # 長期維護的架構文件（12 章＋README）
 │   └── plans/                  # 設計文件和實作計畫
@@ -512,7 +511,7 @@ CLAUDE.md 只指路，規則寫在各自的 skill，格式沿用 inspection-mana
 | 動手前 | `docs/arc42/README.md` 的「什麼時候看」，只讀有關的章 |
 | 寫或改 Rust（`crates/`、`xtask/`），review 也照這份 | `rust-coding` skill |
 | 寫或改 C# extractor | `csharp-extractor-coding` skill |
-| 寫給人讀的文字（文件、commit 內文、MR 描述） | `speak-human-tw` skill |
+| 寫給人讀的文字（文件、commit 內文、MR 描述） | `speak-human-tw` skill（使用者層級安裝，第三方授權，不放進 repo） |
 | 新的決策、留下的債 | `docs/arc42/` 第 9、11 章，標落點 |
 
 `rust-coding` skill 除了上面的寫程式準則，再加上這幾條讓 AI 少卡在 borrow checker 的規則：

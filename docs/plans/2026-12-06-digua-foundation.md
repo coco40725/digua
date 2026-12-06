@@ -2275,6 +2275,240 @@ git commit -m "feat(xtask): 一檔一個公開型別、檔名對上型別、正�
 
 ---
 
+### 任務 11b：import_direction（同一個 crate 裡的模組只准往下 import）
+
+crate 之間的方向由 Cargo 擋；這條擋同一個 crate 裡模組之間的方向。
+
+**檔案：**
+- 建立：`xtask/src/module_layers.rs`
+- 建立：`xtask/src/rules/import_direction.rs`
+- 建立：`xtask/tests/import_direction.rs`
+- 修改：`xtask/src/lib.rs`、`xtask/src/rules.rs`
+
+**規則：**
+
+- 每個 crate 的模組分層登記在 `xtask/src/module_layers.rs`，由低到高。
+- 一個模組只能 import 比自己**低層**的模組，或自己（含子模組）。同層或往上都擋。
+- 看的是 `use` 與運算式裡以 `crate::` 開頭的路徑；在 `lib.rs`、`main.rs` 裡，第一段是已登記模組名的路徑也算。
+- 原始檔所在的模組，或 import 的模組沒有登記在分層表，也擋：新模組一定要先決定放哪一層。
+- `tests/` 底下的整合測試不在範圍內（它們從外面用 crate）。
+
+**步驟 1：測試（擋的錯：低層模組反過來依賴高層；同層模組互相依賴；新模組沒決定層級）**
+
+```rust
+fn collect_rule_names(relative_path: &str, text: &str) -> Vec<String> {
+    xtask::lint_text(relative_path, text)
+        .into_iter()
+        .map(|violation| violation.rule)
+        .collect()
+}
+
+fn lint_imports(relative_path: &str, text: &str) -> bool {
+    collect_rule_names(relative_path, text).contains(&"import_direction".to_owned())
+}
+
+#[test]
+fn lower_layer_importing_higher_layer_is_rejected() {
+    assert!(lint_imports("crates/core/src/schema/symbol.rs", "use crate::impact::Trace;\n"));
+}
+
+#[test]
+fn higher_layer_importing_lower_layer_is_accepted() {
+    assert!(!lint_imports("crates/core/src/impact/trace.rs", "use crate::schema::Symbol;\n"));
+}
+
+#[test]
+fn same_layer_sibling_import_is_rejected() {
+    assert!(lint_imports("crates/core/src/sql/parser.rs", "use crate::compare::Comparison;\n"));
+}
+
+#[test]
+fn import_inside_own_module_is_accepted() {
+    assert!(!lint_imports("crates/core/src/impact/trace.rs", "use crate::impact::graph::CallGraph;\n"));
+}
+
+#[test]
+fn unregistered_module_is_rejected() {
+    assert!(lint_imports("crates/core/src/report/summary.rs", "use crate::schema::Symbol;\n"));
+}
+
+#[test]
+fn path_in_expression_is_checked() {
+    let text = "fn compute_total() -> u8 {\n    crate::impact::compute_depth()\n}\n";
+
+    assert!(lint_imports("crates/core/src/schema/symbol.rs", text));
+}
+
+#[test]
+fn integration_tests_are_out_of_scope() {
+    assert!(!lint_imports("crates/core/tests/compare.rs", "use crate::impact::Trace;\n"));
+}
+```
+
+**步驟 2：跑測試，確認紅**
+
+```bash
+cargo test -p xtask --test import_direction
+```
+
+預期：四支 `_is_rejected`／`_is_checked` 失敗。
+
+**步驟 3：`xtask/src/module_layers.rs`**
+
+```rust
+/// 一個 crate 的原始碼根目錄，以及它的模組由低到高的分層。
+pub struct CrateLayers {
+    pub source_root: &'static str,
+    pub layers: &'static [&'static [&'static str]],
+}
+
+/// 各 crate 的模組分層；新模組先登記在這裡，決定它放哪一層。
+pub const MODULE_LAYERS: &[CrateLayers] = &[
+    CrateLayers {
+        source_root: "crates/core/src/",
+        layers: &[&["schema"], &["sql", "compare"], &["impact"], &["lib"]],
+    },
+    CrateLayers {
+        source_root: "crates/cli/src/",
+        layers: &[&["git", "runner"], &["report", "forge"], &["main"]],
+    },
+    CrateLayers {
+        source_root: "xtask/src/",
+        layers: &[
+            &["violation", "source_kind", "line_index", "verbs", "module_layers"],
+            &["parsed_source"],
+            &["rules"],
+            &["lib", "main"],
+        ],
+    },
+];
+
+impl CrateLayers {
+    pub fn locate_layer(&self, module: &str) -> Option<usize> {
+        self.layers.iter().position(|layer| layer.contains(&module))
+    }
+}
+```
+
+`&'static` 是編譯期常數表，不是執行期持有別人資料的引用，不違反「struct 不放引用」。這個例外寫進 arc42 第 9 章（9.11）。
+
+**步驟 4：`xtask/src/rules/import_direction.rs`**
+
+```rust
+use ra_ap_syntax::ast;
+use ra_ap_syntax::{AstNode, SyntaxNode};
+
+use crate::module_layers::{CrateLayers, MODULE_LAYERS};
+use crate::parsed_source::ParsedSource;
+use crate::violation::Violation;
+
+const RULE: &str = "import_direction";
+
+pub fn collect_violations(source: &ParsedSource) -> Vec<Violation> {
+    let Some(crate_layers) = find_crate_layers(&source.relative_path) else {
+        return Vec::new();
+    };
+    let current_module = resolve_current_module(crate_layers, &source.relative_path);
+
+    let Some(current_layer) = crate_layers.locate_layer(&current_module) else {
+        let message = format!("模組 `{current_module}` 沒有登記在 xtask/src/module_layers.rs，先決定它放哪一層");
+
+        return vec![Violation::new(RULE, 1, message)];
+    };
+
+    source
+        .root()
+        .descendants()
+        .filter_map(ast::Path::cast)
+        .filter(|path| path.qualifier().is_none())
+        .filter_map(|path| report_import(source, crate_layers, &current_module, current_layer, &path))
+        .collect()
+}
+
+fn find_crate_layers(relative_path: &str) -> Option<&'static CrateLayers> {
+    MODULE_LAYERS
+        .iter()
+        .find(|crate_layers| relative_path.starts_with(crate_layers.source_root))
+}
+
+fn resolve_current_module(crate_layers: &CrateLayers, relative_path: &str) -> String {
+    let inside_root = relative_path.trim_start_matches(crate_layers.source_root);
+    let first_segment = inside_root.split('/').next().unwrap_or_default();
+
+    first_segment.trim_end_matches(".rs").to_owned()
+}
+
+fn report_import(
+    source: &ParsedSource,
+    crate_layers: &CrateLayers,
+    current_module: &str,
+    current_layer: usize,
+    path: &ast::Path,
+) -> Option<Violation> {
+    let imported_module = resolve_imported_module(crate_layers, current_module, path.syntax())?;
+
+    if imported_module == current_module {
+        return None;
+    }
+
+    let message = match crate_layers.locate_layer(&imported_module) {
+        Some(imported_layer) if imported_layer < current_layer => return None,
+        Some(_) => format!("`{current_module}` 不能 import 同層或更高層的 `{imported_module}`，相依只往下"),
+        None => format!("模組 `{imported_module}` 沒有登記在 xtask/src/module_layers.rs"),
+    };
+
+    Some(Violation::new(RULE, source.locate_node_line(path.syntax()), message))
+}
+
+fn resolve_imported_module(crate_layers: &CrateLayers, current_module: &str, path: &SyntaxNode) -> Option<String> {
+    let segments: Vec<String> = path
+        .parent()
+        .into_iter()
+        .flat_map(|parent| parent.ancestors())
+        .take_while(|ancestor| ast::Path::can_cast(ancestor.kind()) || ast::UseTree::can_cast(ancestor.kind()))
+        .last()
+        .map(|outermost| describe_segments(&outermost))
+        .unwrap_or_else(|| describe_segments(path));
+    let is_module_root = current_module == "lib" || current_module == "main";
+
+    match segments.as_slice() {
+        [first, module, ..] if first == "crate" => Some(module.clone()),
+        [module, ..] if is_module_root && crate_layers.locate_layer(module).is_some() => Some(module.clone()),
+        _ => None,
+    }
+}
+
+fn describe_segments(node: &SyntaxNode) -> Vec<String> {
+    node.descendants()
+        .filter_map(ast::PathSegment::cast)
+        .map(|segment| segment.syntax().text().to_string())
+        .collect()
+}
+```
+
+`resolve_imported_module` 要從最外層的路徑取出前兩段（`crate`、模組名）。`ast::Path` 的巢狀方式（`qualifier()` 由外往內）以 0.0.369 為準；實作時若上面的寫法取不到正確的段落，改成「從最內層、沒有 qualifier 的那段開始，沿 `parent` 往外收集 `PathSegment`」，用步驟 1 的測試確認。
+
+**步驟 5：串上並驗證**
+
+`lib.rs` 加 `pub mod module_layers;`；`rules.rs` 加 `pub mod import_direction;` 與陣列項目，陣列長度改成 8。
+
+```bash
+cargo test -p xtask
+cargo xtask lint; echo "exit=$?"
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+xtask 自己的程式碼違規時，先檢查分層表是否合理，再改程式；`rules` 底下的子模組 import `crate::rules` 以外的低層模組都應該通過。
+
+**步驟 6：提交**
+
+```bash
+git add xtask
+git commit -m "feat(xtask): 同一個 crate 裡的模組只准往下 import，分層登記在 module_layers"
+```
+
+---
+
 ### 任務 12：GitHub Actions CI
 
 **檔案：**
