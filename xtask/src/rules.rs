@@ -1,3 +1,4 @@
+pub mod blank_line_steps;
 pub mod comments;
 pub mod statement_count;
 
@@ -6,9 +7,10 @@ use crate::violation::Violation;
 
 #[must_use]
 pub fn collect_violations(source: &ParsedSource) -> Vec<Violation> {
-    let rule_checks: [fn(&ParsedSource) -> Vec<Violation>; 2] = [
+    let rule_checks: [fn(&ParsedSource) -> Vec<Violation>; 3] = [
         comments::collect_violations,
         statement_count::collect_violations,
+        blank_line_steps::collect_violations,
     ];
 
     rule_checks
