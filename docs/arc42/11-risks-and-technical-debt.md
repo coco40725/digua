@@ -40,34 +40,52 @@ GraphQL 型別和用 DI 註冊的 repository，都是框架在建立物件，程
 
 **落點**　`crates/core/src/impact.rs` 的 `trace_change`
 
+### 11.7 往下找表會把讀取用的查詢都算進來
+
+往下走的時候，一路上所有送 SQL 的 method 都會被算進來，包括只是為了檢查權限、讀設定的查詢。表的數量因此很多；總覽表只列會寫入的表（9.18），但「讀了哪些表」這份清單大多是雜訊。
+
+**落點**　`crates/core/src/impact.rs` 的 `collect_change_tables`
+
+### 11.8 用 `StringBuilder` 或多次賦值組出的 SQL 找不到表
+
+SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還原不出字串，只記成 `dynamic-sql` 斷點，那段 SQL 碰到的表不會出現在報告裡。PoC 驗證的 repo 有 1 個檔用 `StringBuilder`、3 處 `sql +=`。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/SqlTextResolver.cs`
+
 ## 會被發現的
 
-### 11.7 共用工具改了，報告會很長
+### 11.9 共用工具改了，報告還是很長
 
-被很多地方呼叫的工具 method 一改，入口可能有幾十個，每條路徑又可能有十幾層。驗證時改一個 singleflight 工具，追到 20 個入口、最長 18 層，報告全部攤開，不好讀。之後要收合，或先依入口種類分組。
+被很多地方呼叫的工具 method 一改，入口可能有幾十個。總覽表、依種類分組、把路徑收進 `<details>` 之後已經好讀很多，但入口清單本身還是全部列出；GitHub 的 comment 超過 65,536 字會被截斷，只剩 artifact 連結看得到全文。
 
-**落點**　`crates/core/src/summary.rs` 的 `render_change`
+**落點**　`crates/core/src/summary.rs` 的 `render_entrypoint_groups`、`crates/core/src/comment.rs` 的 `compose_comment`
 
-### 11.8 舊版 .NET 專案分析不到
+### 11.10 舊版 .NET 專案分析不到
 
 `net462` 這類只能在 Windows build 的專案，報告會標成略過，附上 build 的錯誤（9.7）。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs`
 
-### 11.9 `ra_ap_syntax` 不保證相容
+### 11.11 `ra_ap_syntax` 不保證相容
 
 `xtask` 用的是 rust-analyzer 內部 API 的發布版，鎖在 `=0.0.369`。升版時，規則的實作可能要跟著改。
 
 **落點**　`xtask/Cargo.toml`
 
-### 11.10 每個專案都 Rebuild，很慢
+### 11.12 每個專案都 Rebuild，很慢
 
 見 9.14。一個專案被別的專案引用時，會跟著被重新編譯好幾次。可以改成整個 solution 先 build 一次，再對每個專案只跑 `CoreCompile`、關掉實際編譯（`SkipCompilerExecution`）。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs` 的 `CreateBuildArguments`
 
-### 11.11 `digua` 等 extractor 沒有時間上限
+### 11.13 `digua` 等 extractor 沒有時間上限
 
 `digua` 等 extractor 結束沒有上限；extractor 自己對單一專案的 build 有 15 分鐘上限。
 
 **落點**　`crates/cli/src/runner.rs` 的 `run_extractor`
+
+### 11.14 CTE 的名字會被當成表
+
+`WITH recent AS (...) SELECT * FROM recent` 裡的 `recent` 會出現在表清單（9.15）。
+
+**落點**　`crates/core/src/sql.rs` 的 `collect_statement_accesses`

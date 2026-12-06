@@ -1,6 +1,6 @@
 # digua 架構文件（arc42）
 
-> digua 讀一個 MR 的改動，往上追到會呼叫它的 API 和排程入口，整理成給 reviewer 看的報告。之後還要往下展開到 DB、貼成 MR comment；這些還沒做，各章會標「尚未實作」。
+> digua 讀一個 MR 的改動，往上追到會呼叫它的 API 和排程入口，往下找出會碰到的資料庫表，整理成報告貼在 MR 上。從入口往下展開完整呼叫樹、HTML 報告還沒做，各章會標「尚未實作」。
 >
 > 這份文件記的是「為什麼這樣選、付了什麼代價」。讀到跟程式碼對不上的地方，以程式碼為準，再回頭改這裡。
 > 設計當時的完整推導在 `docs/plans/2026-12-06-digua-design.md`。
@@ -16,8 +16,8 @@
 | [3. 系統範圍與脈絡](03-system-scope-and-context.md) | digua、CI、被分析的 repo、extractor、GitLab／GitHub 之間怎麼串 | 加或改對外介面 |
 | [4. 解決方案策略](04-solution-strategy.md) | 快照 → 比對 → 往上追 → 報告；extractor 依語言分兩種 | 要做跟現有作法不同的設計之前 |
 | [5. 建構區塊視圖](05-building-block-view.md) | 各個 crate 與 extractor 放什麼、模組分層 | 新增模組或型別，不確定放哪 |
-| [6. 執行時期視圖](06-runtime-view.md) | `analyze` 怎麼跑、`publish` 預計怎麼跑 | 改分析或發布的流程 |
-| [7. 部署視圖](07-deployment-view.md) | 產出物和怎麼跑它們 | 改發布方式 |
+| [6. 執行時期視圖](06-runtime-view.md) | `analyze` 和 `publish` 怎麼跑 | 改分析或發布的流程 |
+| [7. 部署視圖](07-deployment-view.md) | release 打包、CI template | 改發布方式或 CI template |
 | [8. 跨切面概念](08-crosscutting-concepts.md) | schema、斷點與涵蓋範圍、不下結論、執行 repo 程式碼的風險 | 動到輸出格式、錯誤處理、報告用語 |
 | [9. 架構決策](09-architecture-decisions.md) | 每條四段：決定、為什麼、代價、落點 | 想推翻或繞過一條既有決策之前 |
 | [10. 品質需求](10-quality-requirements.md) | PoC 驗收標準與量到的數字 | 想知道「多準才算夠」、目前做到多準 |

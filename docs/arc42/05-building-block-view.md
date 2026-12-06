@@ -4,12 +4,13 @@
 
 | 區塊 | 放什麼 | 不放什麼 |
 |---|---|---|
-| `crates/core`（`digua-core`） | 快照與報告的型別、比對、往上追入口、Markdown 摘要；全部是純函式 | 任何 IO：檔案、子 process、網路、環境變數（clippy 擋） |
-| `crates/cli`（`digua-cli`，執行檔 `digua`） | 指令解析、git、啟動 extractor、寫檔 | 比對與追蹤的規則 |
+| `crates/core`（`digua-core`） | 快照與報告的型別、比對、往上追入口、往下收集表、SQL 解析、Markdown 摘要、comment 組裝；全部是純函式 | 任何 IO：檔案、子 process、網路、環境變數（clippy 擋） |
+| `crates/cli`（`digua-cli`，執行檔 `digua`） | 指令解析、git、啟動 extractor、寫檔、用 curl 打 GitLab／GitHub API | 比對與追蹤的規則 |
 | `xtask` | `cargo xtask lint`：clippy 管不到的寫法規則 | 會發布的東西 |
 | `extractors/csharp` | C# extractor 和它的測試 | 比對、追蹤 |
 | `fixtures/csharp` | extractor 測試用的小型 C# 專案 | 任何公司的程式碼 |
 | `schemas/` | 快照與 extractor request 的 JSON Schema | — |
+| `ci-templates/` | GitLab、GitHub 的 CI job 範本 | — |
 
 crate 之間的相依方向由 Cargo 擋：`cli` 依賴 `core`，`core` 不依賴本專案任何 crate。
 
@@ -19,8 +20,8 @@ crate 之間的相依方向由 Cargo 擋：`cli` 依賴 `core`，`core` 不依�
 
 | crate | 分層 |
 |---|---|
-| `core` | `schema` → `sql`、`compare` → `impact` → `summary` → `lib` |
+| `core` | `schema` → `sql`、`compare` → `impact` → `summary`、`comment` → `lib` |
 | `cli` | `git`、`runner` → `report`、`forge` → `main` |
 | `xtask` | `violation`、`source_kind`、`line_index`、`verbs`、`crate_layers` → `parsed_source`、`module_layers` → `rules` → `lib`、`main` |
 
-`sql`、`forge` 是先登記好位置的模組，程式尚未實作。新增模組時，先決定它放哪一層、登記在表上。
+新增模組時，先決定它放哪一層、登記在表上。

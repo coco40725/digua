@@ -26,7 +26,7 @@
 
 **決定**　extractor 跟 `digua` 分開，用 stdin／stdout 交換 JSON；log 走 stderr，失敗時 exit code 非 0。
 
-**為什麼**　extractor 會載入 SDK 的 Roslyn 和被分析的專案，跟 `digua` 放在同一個 process 容易組件衝突；extractor 卡住或 crash 時，可以直接砍掉它（timeout 尚未實作，見 11.11）。之後其他語言的 extractor 照同一個協定接上。
+**為什麼**　extractor 會載入 SDK 的 Roslyn 和被分析的專案，跟 `digua` 放在同一個 process 容易組件衝突；extractor 卡住或 crash 時，可以直接砍掉它（timeout 尚未實作，見 11.13）。之後其他語言的 extractor 照同一個協定接上。
 
 **代價**　多一層序列化；兩邊的型別各寫一份，要靠 schema 和測試對齊。
 
@@ -138,6 +138,46 @@
 
 **為什麼**　`git archive` 一樣不動被分析 repo 的工作目錄，又比 bare repo 加 `cat-file` 簡單。用 `Rebuild` 是因為增量編譯跳過 `CoreCompile` 時，MSBuild 根本不會回報 csc 參數。
 
-**代價**　每個專案都會重新編譯它依賴的專案，PoC 驗證的 repo 一個版本要 3 分鐘左右（11.10）；暫存目錄放的是完整的檔案樹，大 repo 會吃磁碟。
+**代價**　每個專案都會重新編譯它依賴的專案，PoC 驗證的 repo 一個版本要 3 分鐘左右（11.12）；暫存目錄放的是完整的檔案樹，大 repo 會吃磁碟。
 
 **落點**　`crates/cli/src/git.rs` 的 `export_tree`、`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs`
+
+## 9.15 SQL 的操作看語句開頭，表名交給 sqlparser 的走訪
+
+**決定**　一條 SQL 語句的操作看它印回文字後的第一個關鍵字（`SELECT`、`INSERT`、`UPDATE`、`DELETE`、`WITH`、`REPLACE`）；表名用 `sqlparser` 的 `visit_relations` 收集，第一個表是那條語句的目標，其他的都算 `SELECT`。解析前先把 Dapper 的 `IN @Ids` 改成 `IN (@Ids)`；解析失敗就用關鍵字掃 `FROM`、`JOIN`、`INTO`、`UPDATE` 後面的名稱，標成 `heuristic`。
+
+**為什麼**　`sqlparser` 的 AST 幾乎每個版本都在改，`Update`、`Insert` 的欄位名換過好幾次；看開頭關鍵字和走訪 relation 都是穩定的 API。PoC 驗證的 repo 有 364 處 `IN @Ids`，不先改寫就全部解析失敗。
+
+**代價**　CTE 的名字也會被當成表；`INSERT ... SELECT` 這類語句，只有第一個表會被記成寫入。
+
+**落點**　`crates/core/src/sql.rs` 的 `parse_table_accesses`、`rewrite_list_parameters`、`collect_keyword_accesses`
+
+## 9.16 publish 用 curl 打 API
+
+**決定**　`digua publish` 用 `curl` 打 GitLab Notes API 和 GitHub Issue comments API，不在 Rust 裡加 HTTP 套件。token 寫進暫存的 header 檔，用 `--header @檔案` 交給 curl。
+
+**為什麼**　Rust 的 HTTPS 套件會帶進 TLS 的實作和憑證清單，授權和建置都變複雜；CI image 本來就有 curl。header 檔讓 token 不會出現在 process 清單裡。
+
+**代價**　執行環境要有 curl；HTTP 這段沒有單元測試，只用假的 GitLab 伺服器驗證過一次（新增、原地更新、token 錯誤三種情況）。
+
+**落點**　`crates/cli/src/forge/http.rs` 的 `send_request`、`crates/cli/src/forge/gitlab.rs`、`github.rs`
+
+## 9.17 sqlparser 關掉 recursive-protection
+
+**決定**　`sqlparser` 只開 `std` 和 `visitor`，不開預設的 `recursive-protection`。
+
+**為什麼**　那個功能會帶進要用 C 編譯器的 `psm`，編 musl 靜態執行檔時就得在建置環境裝 `musl-gcc`。關掉之後整個專案是純 Rust，任何地方都能直接編。
+
+**代價**　極深的巢狀 SQL 可能把 stack 用光；一般 Dapper 寫的 SQL 不會有這種深度。
+
+**落點**　`crates/core/Cargo.toml`
+
+## 9.18 總覽表只列會寫入的表
+
+**決定**　報告的總覽表，每個改動只列會寫入的表（`INSERT`、`UPDATE`、`DELETE`），只讀的表寫成「另讀 N 張」；完整的表清單分成「會寫入的表」和「只讀取的表」兩段。
+
+**為什麼**　往下走會經過很多查詢用的程式，PoC 驗證時一個新增 AdGroup 的 method 就碰到 40 幾張表，大多只是讀取。reviewer 最在意的是會寫入哪些表。
+
+**代價**　只讀的表要往下翻才看得到名稱。
+
+**落點**　`crates/core/src/summary.rs` 的 `describe_tables_briefly`、`render_report_tables`

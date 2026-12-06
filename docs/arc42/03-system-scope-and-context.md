@@ -1,7 +1,5 @@
 # 3. 系統範圍與脈絡
 
-虛線是尚未實作的部分。
-
 ```mermaid
 flowchart LR
     ci[CI 或本機] -->|base、head| digua[digua]
@@ -9,17 +7,17 @@ flowchart LR
     digua -->|request JSON| extractor[C# extractor]
     extractor -->|快照 JSON| digua
     extractor -->|dotnet build| repo
-    digua -->|summary.md、impact.json| out[(輸出資料夾)]
-    digua -.->|comment 摘要| forge[GitLab／GitHub MR]
-    digua -.->|HTML 報告| artifact[(CI artifact)]
+    digua -->|summary.md、impact.json| out[(報告資料夾、CI artifact)]
+    digua -->|curl：建立或更新 comment| forge[GitLab MR／GitHub PR]
 ```
 
 ## 對外介面
 
 | 介面 | 方向 | 內容 |
 |---|---|---|
-| 命令列 | 進 | `digua analyze --repo --base --head --extractor --out` |
+| 命令列 | 進 | `digua analyze --repo --base --head --extractor --out`、`digua publish --forge --report --artifact-url` |
 | 被分析的 repo | 讀 | 用 `git archive` 把兩個版本抽到暫存目錄，不動工作目錄（9.14） |
 | extractor | 雙向 | stdin 送 request JSON，stdout 收快照 JSON（9.3） |
-| 輸出資料夾 | 出 | `summary.md`、`impact.json` |
-| GitLab／GitHub | 出 | `digua publish` 建立或更新同一則 MR comment（尚未實作） |
+| 報告資料夾 | 出 | `summary.md`、`impact.json` |
+| GitLab | 出 | Notes API：讀 `CI_API_V4_URL`、`CI_PROJECT_ID`、`CI_MERGE_REQUEST_IID`、`DIGUA_GITLAB_TOKEN` |
+| GitHub | 出 | Issue comments API：讀 `GITHUB_REPOSITORY`、`GITHUB_TOKEN`，PR 編號從 `GITHUB_REF` 或 `DIGUA_PR_NUMBER` |

@@ -14,13 +14,13 @@ sequenceDiagram
     Ext-->>digua: base 快照
     digua->>Ext: head 的 request JSON
     Ext-->>digua: head 快照
-    digua->>digua: 比對，從每個改動往上追到入口
+    digua->>digua: 比對，往上追到入口，往下收集 SQL 碰到的表
     digua-->>User: summary.md、impact.json
 ```
 
 `analyze` 不需要任何 token。
 
-## publish（尚未實作）
+## publish
 
 ```mermaid
 sequenceDiagram
@@ -28,8 +28,8 @@ sequenceDiagram
     participant digua
     participant Forge as GitLab／GitHub
     CI->>digua: publish --forge --report --artifact-url
-    digua->>Forge: 找出帶 marker 的既有 comment
-    digua->>Forge: 建立，或原地更新那一則 comment
+    digua->>Forge: 分頁讀出既有的 comment（每頁 100 則，最多 20 頁）
+    digua->>Forge: 有帶 marker 的就原地更新，沒有就新增
 ```
 
-`publish` 才需要 GitLab 或 GitHub 的 token。
+`publish` 才需要 GitLab 或 GitHub 的 token。token 寫在暫存的 header 檔交給 curl，不會出現在命令列。報告超過平台的上限（GitHub 65,536 字）時會截斷，結尾附上 artifact 連結。
