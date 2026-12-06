@@ -8,10 +8,11 @@
 |---|---|
 | 寫或改 Rust（`crates/`、`xtask/`），review Rust 的改動也照這份 | `rust-coding` |
 | 寫或改 C# extractor（`extractors/csharp/`） | `csharp-extractor-coding` |
-| 寫任何給人讀的文字（文件、skill、commit 內文、PR 描述與回覆）：自己寫的直接照規則寫好交出來；數字、路徑、指令、專有名詞不能因為改寫而改掉 | `speak-human-tw`（使用者層級安裝的第三方 skill，不放在這個 repo） |
+| 寫任何給人讀的中文文字（文件、skill、PR 描述與回覆）：自己寫的直接照規則寫好交出來；數字、路徑、指令、專有名詞不能因為改寫而改掉 | `speak-human-tw`（使用者層級安裝的第三方 skill，不放在這個 repo） |
 | 新的架構決策、留下的技術債 | `docs/arc42/09-architecture-decisions.md`、`docs/arc42/11-risks-and-technical-debt.md`，每條都寫落點 |
 | 改一個型別或函式之前 | `grep -rn <名稱> docs/arc42/`，有提到就讀那一段；改到它講的行為，同一個 commit 一起改 arc42 |
 | 新增模組 | 先登記在 `xtask/src/module_layers.rs`，決定它放哪一層 |
+| 寫 commit 訊息 | 用英文，Conventional Commits 前綴；文件與 skill 維持繁體中文 |
 
 送出前本機跑一次：
 
