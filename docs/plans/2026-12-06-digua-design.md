@@ -344,7 +344,15 @@ Extractor 的輸出，跟語言無關。
 
 ```
 digua/
-├── Cargo.toml                  # Rust workspace
+├── Cargo.toml                  # Rust workspace，含 [workspace.lints]
+├── rust-toolchain.toml         # 鎖定 Rust 版本
+├── rustfmt.toml                # 格式設定
+├── clippy.toml                 # lint 的參數設定
+├── deny.toml                   # 套件授權和安全漏洞檢查
+├── .editorconfig               # C# 的格式和 analyzer 嚴重度
+├── docs/
+│   ├── arc42/                  # 長期維護的架構文件
+│   └── plans/                  # 設計文件和實作計畫
 ├── crates/
 │   ├── core/                   # 純邏輯，不碰 IO
 │   │   └── src/
@@ -387,6 +395,66 @@ digua/
 - **Rust 只拆 `core` 和 `cli` 兩個 crate**：`core` 全是 JSON 進、JSON 出的純函式；`cli` 負責 git、子 process、檔案和網路。依賴方向固定是 `cli` → `core`，`core` 不可以做 IO
 - **JSON Schema 是唯一依據**：Rust 和 C# 的型別都手寫，各自用測試保證符合 schema
 - **發布方式**：`digua` 編成 musl 靜態執行檔；C# extractor 發布成依賴 framework 的 DLL，用被分析 repo 自己的 `dotnet` 執行，Roslyn 版本因此跟那個 repo 的 SDK 一致；兩者打包成一個 tarball 放在 release
+
+### 架構文件（arc42）
+
+`docs/plans/` 放的是某個時間點的設計和計畫，寫完就不再改；`docs/arc42/` 是隨程式一起更新的架構文件。格式採用精簡版 [arc42](https://arc42.org/)，圖表一律用 Mermaid。
+
+| # | 章節 | 內容 |
+|---|---|---|
+| 01 | Introduction and Goals | 四個需求、使用者（人類 reviewer）、名字由來 |
+| 02 | Architecture Constraints | .NET SDK 8.0.100 以上、Linux CI、執行檔不依賴 runtime、不擋 merge |
+| 03 | System Scope and Context | digua 和 CI、GitLab／GitHub、被分析的 repo、extractor 之間的關係 |
+| 04 | Solution Strategy | 快照 → 比對 → 影響追蹤 → 報告；extractor 依語言分層 |
+| 05 | Building Block View | `digua-core`、`digua-cli`、C# extractor、schemas |
+| 06 | Runtime View | `analyze` 和 `publish` 的流程 |
+| 07 | Deployment View | tarball、CI template |
+| 08 | Cross-cutting Concepts | schema 合約、coverage 和斷點、不下結論、執行 repo 程式碼的信任問題 |
+| 09 | Architecture Decisions | ADR |
+| 10 | Quality Requirements | 準確度、PoC 驗收標準、golden test |
+| 11 | Risks and Technical Debt | 靜態分析的限制、舊版 .NET 專案 |
+| 12 | Glossary | snapshot、edge、resolution、entrypoint、breakpoint 等名詞 |
+
+第一批 ADR，依這份設計文件已經做的決定撰寫：
+
+- ADR-001：調度程式用 Rust
+- ADR-002：C# 用 Roslyn extractor，不用 SCIP
+- ADR-003：extractor 是獨立 process，用 JSON 協定溝通
+- ADR-004：DI 先做靜態掃描，不執行 app
+- ADR-005：SQL 解析放在 Rust
+- ADR-006：呼叫樹存成子圖，不存成樹
+- ADR-007：取得 Compilation 用 build 重播，不用 `MSBuildWorkspace`
+
+### 程式風格與檢查
+
+| 用途 | Rust | C# extractor |
+|---|---|---|
+| 鎖定工具版本 | `rust-toolchain.toml` | `global.json` |
+| 自動排版 | `rustfmt`（`rustfmt.toml`） | `dotnet format`（`.editorconfig`） |
+| Lint | `clippy`（`Cargo.toml` 的 `[workspace.lints]`，參數放 `clippy.toml`） | Roslyn analyzer（嚴重度寫在 `.editorconfig`） |
+| 警告當錯誤 | CI 跑 `clippy -- -D warnings` | `TreatWarningsAsErrors` |
+| 套件檢查 | `cargo-deny`（授權、已知漏洞、重複版本） | NuGet audit |
+
+`[workspace.lints]` 的初始設定：
+
+- `unsafe_code = "forbid"`：完全不准用 `unsafe`
+- `clippy::all = "deny"`：預設的 lint 全部當錯誤
+- `clippy::pedantic = "warn"`：比較嚴格的 lint 先當警告，個別不適用的再關掉
+- `clippy::unwrap_used`、`clippy::expect_used` 在非測試程式碼設成 `deny`：錯誤一律用 `Result` 往上傳，不准直接 panic
+
+`rustfmt.toml` 維持預設值，只設定 `edition`。
+
+CI 的檢查順序：
+
+```bash
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo deny check
+dotnet format extractors/csharp --verify-no-changes
+dotnet build extractors/csharp -warnaserror
+dotnet test extractors/csharp
+```
 
 ### CLAUDE.md 的 Rust 規則
 
