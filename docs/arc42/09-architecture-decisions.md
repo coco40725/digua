@@ -104,10 +104,10 @@
 
 ## 9.11 模組分層表用 `&'static` 常數
 
-**決定**　`xtask/src/module_layers.rs` 的 `CrateLayers` 用 `&'static str` 和 `&'static [...]` 欄位，寫成編譯期常數表。
+**決定**　`xtask/src/crate_layers.rs` 的 `CrateLayers` 用 `&'static str` 和 `&'static [...]` 欄位，寫成編譯期常數表。
 
 **為什麼**　分層表是寫死在程式裡的設定，`&'static` 指向編譯期就存在的字串，不會有「誰活得比較久」的問題。改成 `String`、`Vec` 就不能寫成 `const`。
 
 **代價**　「struct 不放引用」這條規則多了一個例外，只限編譯期常數表。
 
-**落點**　`xtask/src/module_layers.rs` 的 `CrateLayers`、`.claude/skills/rust-coding/SKILL.md` 第 3 節
+**落點**　`xtask/src/crate_layers.rs` 的 `CrateLayers`、`xtask/src/module_layers.rs` 的 `MODULE_LAYERS`、`.claude/skills/rust-coding/SKILL.md` 第 3 節

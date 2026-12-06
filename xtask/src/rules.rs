@@ -4,6 +4,7 @@ pub mod closure_nesting;
 pub mod comments;
 pub mod file_shape;
 pub mod function_naming;
+pub mod import_direction;
 pub mod statement_count;
 
 use crate::parsed_source::ParsedSource;
@@ -11,7 +12,7 @@ use crate::violation::Violation;
 
 #[must_use]
 pub fn collect_violations(source: &ParsedSource) -> Vec<Violation> {
-    let rule_checks: [fn(&ParsedSource) -> Vec<Violation>; 7] = [
+    let rule_checks: [fn(&ParsedSource) -> Vec<Violation>; 8] = [
         comments::collect_violations,
         statement_count::collect_violations,
         blank_line_steps::collect_violations,
@@ -19,6 +20,7 @@ pub fn collect_violations(source: &ParsedSource) -> Vec<Violation> {
         closure_nesting::collect_violations,
         function_naming::collect_violations,
         file_shape::collect_violations,
+        import_direction::collect_violations,
     ];
 
     rule_checks

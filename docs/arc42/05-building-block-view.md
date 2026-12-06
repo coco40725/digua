@@ -20,6 +20,6 @@ crate 之間的相依方向由 Cargo 擋：`cli` → `core`，`core` 不依賴�
 |---|---|
 | `core` | `schema` → `sql`、`compare` → `impact` → `lib` |
 | `cli` | `git`、`runner` → `report`、`forge` → `main` |
-| `xtask` | `violation`、`source_kind`、`line_index`、`verbs`、`module_layers` → `parsed_source` → `rules` → `lib`、`main` |
+| `xtask` | `violation`、`source_kind`、`line_index`、`verbs`、`crate_layers` → `parsed_source`、`module_layers` → `rules` → `lib`、`main` |
 
 新增模組時，先決定它放哪一層並登記在表上。
