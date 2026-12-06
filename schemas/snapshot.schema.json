@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/coco40725/digua/schemas/snapshot.schema.json",
+  "title": "digua snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "revision", "extractor", "projects", "symbols", "edges", "unresolved"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "revision": { "type": "string" },
+    "extractor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "projects": { "type": "array", "items": { "$ref": "#/$defs/project" } },
+    "symbols": { "type": "array", "items": { "$ref": "#/$defs/symbol" } },
+    "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+    "unresolved": { "type": "array", "items": { "$ref": "#/$defs/unresolved" } }
+  },
+  "$defs": {
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "start_line", "end_line"],
+      "properties": {
+        "path": { "type": "string" },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "line"],
+      "properties": {
+        "path": { "type": "string" },
+        "line": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "status"],
+      "properties": {
+        "path": { "type": "string" },
+        "assembly": { "type": "string" },
+        "status": { "enum": ["analyzed", "skipped"] },
+        "reason": { "type": "string" }
+      }
+    },
+    "entrypoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "route"],
+      "properties": {
+        "kind": { "enum": ["http", "graphql", "grpc", "job", "main"] },
+        "route": { "type": "string" }
+      }
+    },
+    "symbol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "name", "location", "body_hash"],
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "enum": ["method", "constructor", "accessor", "resolver"] },
+        "name": { "type": "string" },
+        "location": { "$ref": "#/$defs/location" },
+        "body_hash": { "type": "string" },
+        "entrypoint": { "$ref": "#/$defs/entrypoint" }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "kind", "resolution"],
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "kind": { "enum": ["calls", "implements", "overrides"] },
+        "resolution": { "enum": ["exact", "delegate"] },
+        "evidence": { "$ref": "#/$defs/evidence" }
+      }
+    },
+    "unresolved": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "reason"],
+      "properties": {
+        "from": { "type": "string" },
+        "reason": { "enum": ["unresolved-symbol", "dynamic"] },
+        "detail": { "type": "string" },
+        "evidence": { "$ref": "#/$defs/evidence" }
+      }
+    }
+  }
+}

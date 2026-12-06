@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/coco40725/digua/schemas/extractor-request.schema.json",
+  "title": "digua extractor request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol_version", "repository_root", "revision"],
+  "properties": {
+    "protocol_version": { "const": 1 },
+    "repository_root": { "type": "string", "minLength": 1 },
+    "revision": { "type": "string", "minLength": 1 }
+  }
+}

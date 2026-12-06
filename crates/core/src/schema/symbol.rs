@@ -1,0 +1,15 @@
+use serde::{Deserialize, Serialize};
+
+use crate::schema::{Entrypoint, SourceLocation, SymbolKind};
+
+/// 一個 method、建構子或 resolver，`id` 跨版本穩定。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Symbol {
+    pub id: String,
+    pub kind: SymbolKind,
+    pub name: String,
+    pub location: SourceLocation,
+    pub body_hash: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entrypoint: Option<Entrypoint>,
+}
