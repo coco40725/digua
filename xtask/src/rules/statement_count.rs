@@ -1,4 +1,4 @@
-use ra_ap_syntax::ast::{self, HasAttrs};
+use ra_ap_syntax::ast::{self, HasAttrs, HasName};
 use ra_ap_syntax::{AstNode, SyntaxNode};
 
 use crate::parsed_source::ParsedSource;
@@ -32,11 +32,9 @@ fn report_long_function(source: &ParsedSource, function: &ast::Fn) -> Option<Vio
         "函式最多 {limit} 個陳述式，這裡有 {statement_count} 個；上層只排步驟，每一步抽成有名字的函式"
     );
 
-    Some(Violation::new(
-        RULE,
-        source.locate_node_line(function.syntax()),
-        message,
-    ))
+    let line = source.locate_node_line(function.name()?.syntax());
+
+    Some(Violation::new(RULE, line, message))
 }
 
 fn count_statements(function: &ast::Fn, body: &SyntaxNode) -> usize {

@@ -47,10 +47,11 @@ fn is_getter(function: &ast::Fn) -> bool {
 }
 
 fn report_function_name(source: &ParsedSource, function: &ast::Fn) -> Option<Violation> {
-    let name = function.name()?.text().to_string();
+    let function_name = function.name()?;
+    let name = function_name.text().to_string();
     let words: Vec<&str> = name.split('_').collect();
     let first_word = words.first().copied().unwrap_or_default();
-    let line = source.locate_node_line(function.syntax());
+    let line = source.locate_node_line(function_name.syntax());
 
     if !VERBS.contains(&first_word) {
         let message = format!("函式名 `{name}` 要用動詞開頭；新的動詞加進 xtask/src/verbs.rs");
@@ -68,20 +69,19 @@ fn report_function_name(source: &ParsedSource, function: &ast::Fn) -> Option<Vio
 }
 
 fn report_type_name(source: &ParsedSource, node: &SyntaxNode) -> Option<Violation> {
-    let name = find_type_name(node)?;
+    let type_name = match_type_item(node)?;
+    let name = type_name.text().to_string();
     let words = split_camel_case(&name);
     let vague_word = VAGUE_TYPE_WORDS
         .iter()
         .find(|vague_word| words.iter().any(|word| word == *vague_word))?;
     let message = format!("型別名 `{name}` 不用籠統的字 `{vague_word}`，改成講它裝什麼");
 
-    Some(Violation::new(RULE, source.locate_node_line(node), message))
-}
-
-fn find_type_name(node: &SyntaxNode) -> Option<String> {
-    let name = match_type_item(node)?;
-
-    Some(name.text().to_string())
+    Some(Violation::new(
+        RULE,
+        source.locate_node_line(type_name.syntax()),
+        message,
+    ))
 }
 
 fn match_type_item(node: &SyntaxNode) -> Option<ast::Name> {
