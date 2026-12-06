@@ -1,0 +1,29 @@
+digua:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  allow_failure: true
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - curl --silent --show-error --fail --location "$DIGUA_DOWNLOAD_URL" --output digua.tar.gz
+    - mkdir -p .digua && tar -xzf digua.tar.gz -C .digua
+    - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - >
+      .digua/digua analyze
+      --repo .
+      --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      --head "$CI_COMMIT_SHA"
+      --extractor .digua/extractor/digua-extractor-csharp.dll
+      --out digua-report
+    - >
+      .digua/digua publish
+      --forge gitlab
+      --report digua-report
+      --artifact-url "$CI_JOB_URL/artifacts/file/digua-report/summary.md"
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - digua-report/
