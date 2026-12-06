@@ -1,0 +1,61 @@
+#![allow(dead_code, reason = "每個測試檔只用到其中幾個 helper")]
+
+use digua_core::schema::{
+    Edge, EdgeKind, EdgeResolution, Entrypoint, EntrypointKind, ExtractorIdentity, Snapshot,
+    SourceLocation, Symbol, SymbolKind,
+};
+
+#[must_use]
+pub fn build_snapshot(symbols: Vec<Symbol>, edges: Vec<Edge>) -> Snapshot {
+    Snapshot {
+        schema_version: 1,
+        revision: "test".to_owned(),
+        extractor: ExtractorIdentity {
+            id: "test".to_owned(),
+            version: "0".to_owned(),
+        },
+        projects: Vec::new(),
+        symbols,
+        edges,
+        unresolved: Vec::new(),
+    }
+}
+
+#[must_use]
+pub fn build_symbol(id: &str, body_hash: &str) -> Symbol {
+    Symbol {
+        id: id.to_owned(),
+        kind: SymbolKind::Method,
+        name: id.to_owned(),
+        location: SourceLocation {
+            path: "Fixture.cs".to_owned(),
+            start_line: 1,
+            end_line: 1,
+        },
+        body_hash: body_hash.to_owned(),
+        entrypoint: None,
+    }
+}
+
+#[must_use]
+pub fn build_entrypoint(id: &str, route: &str) -> Symbol {
+    let mut symbol = build_symbol(id, "entry");
+
+    symbol.entrypoint = Some(Entrypoint {
+        kind: EntrypointKind::Http,
+        route: route.to_owned(),
+    });
+
+    symbol
+}
+
+#[must_use]
+pub fn build_edge(from: &str, to: &str, kind: EdgeKind) -> Edge {
+    Edge {
+        from: from.to_owned(),
+        to: to.to_owned(),
+        kind,
+        resolution: EdgeResolution::Exact,
+        evidence: None,
+    }
+}
