@@ -28,6 +28,21 @@ jobs:
       - name: 測試
         run: cargo test --workspace
 
+  dotnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: extractors/csharp/global.json
+
+      - name: build extractor
+        run: dotnet build extractors/csharp/Digua.Extractor.CSharp.sln
+
+      - name: test extractor
+        run: dotnet test extractors/csharp/Digua.Extractor.CSharp.sln --no-build
+
   deny:
     runs-on: ubuntu-latest
     steps:
