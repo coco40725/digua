@@ -1,29 +1,61 @@
 # 11. 風險與技術債
 
-依「撞上時會不會有人知道」排序，無聲的排前面。
+依「撞上時會不會有人發現」排序，沒人會發現的排前面。
 
-## 無聲的
+## 沒人會發現的
 
 ### 11.1 靜態分析追不到的呼叫，看起來像沒有影響
 
-reflection、event、delegate、跨服務的 HTTP 和 Kafka 呼叫，靜態分析追不到。報告會把已知的斷點列出來，但沒被辨識成斷點的，就只是一條沒畫出來的邊。
+reflection、event、存在變數裡之後才呼叫的 delegate、跨服務的 HTTP 和 Kafka 呼叫，靜態分析都追不到。認得出來的會記成斷點；認不出來的，就是圖上少畫了一條邊，報告裡完全看不出來。
 
-**落點**　`unresolved` 的原因清單（`schemas/snapshot.schema.json`，PoC 時建立）
+**落點**　`schemas/snapshot.schema.json` 的 `unresolved`
 
-### 11.2 DI 動態註冊
+### 11.2 介面有多個實作時會多報
 
-用反射或 Scrutor 掃描組件註冊的服務，靜態掃描抓不到（9.4）。介面呼叫會變成 `ambiguous` 或 `unresolved`。
+PoC 還沒有掃 DI 註冊（9.4）。往上追時，實作會經過介面方法，接到所有呼叫這個介面的地方；介面有多個實作時，實際執行的可能是另一個實作。結果是多報，不會漏報。要等掃了 DI 註冊，才分得出實際用的是哪一個。
 
-**落點**　`extractors/csharp/`（PoC 時建立）
+**落點**　`crates/core/src/impact/caller_index.rs` 的 `CallerIndex`
 
-## 會被看見的
+### 11.3 沒參考 Test SDK 的測試程式會被當成正式程式
 
-### 11.3 舊版 .NET 專案分析不到
+判斷測試專案只看 `.csproj` 有沒有 `Microsoft.NET.Test.Sdk` 或 `IsTestProject`。分析器的測試案例這種自己不跑測試的專案（例如放在 `*.UnitTest/TestCases/` 底下），會被當成一般專案分析，裡面的 symbol 混進圖裡。
 
-`net462` 這類無法在 Linux build 的專案，報告會標成略過（9.7）。
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/ProjectDiscovery.cs` 的 `IsTestProject`
 
-### 11.4 `ra_ap_syntax` 不保證相容
+### 11.4 用 `switch` 分派的排程只有一個入口
 
-`xtask` 用的是 rust-analyzer 內部 API 的發布版，鎖在 `=0.0.369`。升版時規則的實作可能要跟著改。
+排程程式用 `Main` 加 `switch (jobName)` 分派工作時，整支程式只有 `Main` 一個入口，報告看不出是哪個工作受影響。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EntrypointDetector.cs`
+
+### 11.5 每個入口只列一條最短路徑
+
+同一個入口有好幾條路徑走到改動時，只列最短的那條。設計上要列最多 5 條，其餘的只給數量。
+
+**落點**　`crates/core/src/impact.rs` 的 `walk_callers`
+
+## 會被發現的
+
+### 11.6 舊版 .NET 專案分析不到
+
+`net462` 這類只能在 Windows build 的專案，報告會標成略過，附上 build 的錯誤（9.7）。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs`
+
+### 11.7 `ra_ap_syntax` 不保證相容
+
+`xtask` 用的是 rust-analyzer 內部 API 的發布版，鎖在 `=0.0.369`。升版時，規則的實作可能要跟著改。
 
 **落點**　`xtask/Cargo.toml`
+
+### 11.8 每個專案都 Rebuild，很慢
+
+見 9.14。一個專案被別的專案引用時，會跟著被重新編譯好幾次。可以改成整個 solution 先 build 一次，再對每個專案只跑 `CoreCompile`、關掉實際編譯（`SkipCompilerExecution`）。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs` 的 `CreateBuildArguments`
+
+### 11.9 `digua` 等 extractor 沒有時間上限
+
+`digua` 等 extractor 結束沒有上限；extractor 自己對單一專案的 build 有 15 分鐘上限。
+
+**落點**　`crates/cli/src/runner.rs` 的 `run_extractor`

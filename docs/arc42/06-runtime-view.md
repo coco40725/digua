@@ -4,21 +4,23 @@
 
 ```mermaid
 sequenceDiagram
-    participant CI
+    participant User as CI 或本機
     participant digua
-    participant Git as bare repo
+    participant Git as git
     participant Ext as extractor
-    CI->>digua: analyze --base --head --out
-    digua->>Git: 抽出 merge-base 與 head 的檔案樹
+    User->>digua: analyze --repo --base --head --extractor --out
+    digua->>Git: merge-base，再用 git archive 抽出兩個版本
     digua->>Ext: base 的 request JSON
     Ext-->>digua: base 快照
     digua->>Ext: head 的 request JSON
     Ext-->>digua: head 快照
-    digua->>digua: 比對、往上追入口、往下展開到 DB
-    digua-->>CI: summary.md、report.html、impact.json
+    digua->>digua: 比對，從每個改動往上追到入口
+    digua-->>User: summary.md、impact.json
 ```
 
-## publish
+`analyze` 不需要任何 token。
+
+## publish（尚未實作）
 
 ```mermaid
 sequenceDiagram
@@ -27,7 +29,7 @@ sequenceDiagram
     participant Forge as GitLab／GitHub
     CI->>digua: publish --forge --report --artifact-url
     digua->>Forge: 找出帶 marker 的既有 comment
-    digua->>Forge: 建立或原地更新那一則 comment
+    digua->>Forge: 建立，或原地更新那一則 comment
 ```
 
-`analyze` 不需要任何 token；`publish` 才需要。
+`publish` 才需要 GitLab 或 GitHub 的 token。

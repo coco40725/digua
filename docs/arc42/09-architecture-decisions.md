@@ -1,6 +1,6 @@
 # 9. 架構決策
 
-每一條四段：**決定 → 為什麼 → 代價 → 落點**。沒有代價那一段的決策不算寫完。
+每一條四段：決定、為什麼、代價、落點。沒寫代價的決策不算寫完。還沒實作的決策，在決定那一段標「尚未實作」。
 
 ## 9.1 調度程式用 Rust
 
@@ -20,47 +20,47 @@
 
 **代價**　第一版沒有實際走過「SCIP 轉成快照」這條路。快照 schema 設計時要把 SCIP 的資料模型（symbol、定義位置、引用位置、實作關係）納入，不然之後接 Python 時得改 schema。
 
-**落點**　`schemas/snapshot.schema.json`、`extractors/csharp/`（PoC 時建立）
+**落點**　`schemas/snapshot.schema.json`、`extractors/csharp/`
 
 ## 9.3 extractor 是獨立 process
 
 **決定**　extractor 跟 `digua` 分開，用 stdin／stdout 交換 JSON；log 走 stderr，失敗時 exit code 非 0。
 
-**為什麼**　extractor 會載入 SDK 的 Roslyn 和被分析的專案，放在同一個 process 容易組件衝突；卡住或 crash 時可以設 timeout 直接砍掉，報告照樣產出。之後其他語言的 extractor 照同一個協定接上。
+**為什麼**　extractor 會載入 SDK 的 Roslyn 和被分析的專案，跟 `digua` 放在同一個 process 容易組件衝突；extractor 卡住或 crash 時，可以直接砍掉它（timeout 尚未實作，見 11.9）。之後其他語言的 extractor 照同一個協定接上。
 
-**代價**　多一層序列化；兩邊的型別各寫一份，要靠 schema 和測試保證一致。
+**代價**　多一層序列化；兩邊的型別各寫一份，要靠 schema 和測試對齊。
 
-**落點**　`schemas/extractor-request.schema.json`、`crates/cli/src/runner.rs`（之後建立）
+**落點**　`schemas/extractor-request.schema.json`、`crates/cli/src/runner.rs` 的 `run_extractor`、`extractors/csharp/src/Digua.Extractor.CSharp/Program.cs`
 
 ## 9.4 DI 先做靜態掃描，不執行 app
 
-**決定**　DI 註冊用 Roslyn 掃 `AddScoped<I, T>()` 這類呼叫取得，不像 Projections 那樣實際啟動 app。
+**決定**　DI 註冊用 Roslyn 掃 `AddScoped<I, T>()` 這類呼叫取得，不像 Projections 那樣實際啟動 app。尚未實作。
 
 **為什麼**　執行 app 的啟動程式碼需要設定檔、環境變數，甚至會嘗試連 DB；CI 裡失敗的原因多、速度慢。
 
-**代價**　掃不到用反射或 Scrutor 動態掃描組件的註冊，這些介面呼叫會標成 `ambiguous` 或 `unresolved`。
+**代價**　掃不到用反射或 Scrutor 動態掃描組件的註冊。在那之前，介面有多個實作時會多報（11.2）。
 
-**落點**　`extractors/csharp/`（PoC 時建立）
+**落點**　`extractors/csharp/`（預定）
 
 ## 9.5 SQL 解析放在 Rust
 
-**決定**　extractor 只輸出還原好的 SQL 字串（含佔位符），由 `digua-core` 用 `sqlparser`（MySQL dialect）解析出操作類型和表名。
+**決定**　extractor 只輸出還原好的 SQL 字串（含佔位符），由 `digua-core` 用 `sqlparser`（MySQL dialect）解析出操作類型和表名。尚未實作。
 
 **為什麼**　之後 Python、Go 的 SQL 字串可以共用同一套解析器。
 
 **代價**　extractor 和 `digua` 之間多傳一段文字；佔位符的格式成為兩邊的合約。
 
-**落點**　`crates/core/src/sql/`（之後建立）
+**落點**　`crates/core/src/sql/`（預定）
 
 ## 9.6 呼叫樹存成子圖，不存成樹
 
-**決定**　`impact.json` 的呼叫樹存成節點和邊的子圖；HTML 報告點開時才展開成樹。
+**決定**　往下展開的呼叫樹，在 `impact.json` 裡存成節點和邊的子圖；HTML 報告點開時才展開成樹。尚未實作。
 
-**為什麼**　同一個 method 被很多地方呼叫時，存成樹會重複展開，檔案大小會爆掉。
+**為什麼**　同一個 method 被很多地方呼叫時，存成樹會重複展開，檔案會大到沒辦法用。
 
 **代價**　報告產生器要自己處理展開和循環（遞迴時標「循環」，不再往下）。
 
-**落點**　`schemas/impact.schema.json`、`crates/cli/src/report/`（之後建立）
+**落點**　`crates/core/src/impact/impact_report.rs` 的 `ImpactReport`（預定加欄位）
 
 ## 9.7 Compilation 用 build 重播，不用 MSBuildWorkspace
 
@@ -70,13 +70,13 @@
 
 **代價**　需要 .NET SDK 8.0.100 以上（`-getItem` 需要 MSBuild 17.8）；`net462` 這類無法在 Linux build 的專案分析不到。
 
-**落點**　`extractors/csharp/`（PoC 時建立）；參考 githubnext/projections `packages/extractors/dotnet-support/`（MIT）
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs`、`Roslyn/CompilationFactory.cs`；做法參考 githubnext/projections 的 `packages/extractors/dotnet-support/`（MIT）
 
 ## 9.8 命名照 Rust 慣例，不照 C# 的 Get／Find 規則
 
 **決定**　Rust 這邊：屬性類的 getter 不加前綴、可能沒有的用 `find_` 回 `Option`、用 key 取值的 `get()` 回 `Option`。C# extractor 照 .NET 慣例。
 
-**為什麼**　作者在 C# 專案的規則是「`Get` 一定拿得到」，但 Rust 標準庫的 `get()` 意思剛好相反（回 `Option`）。開源後讀者多半熟悉 Rust 慣例，照 C# 規則會誤導。
+**為什麼**　作者在 C# 專案的規則是「`Get` 一定拿得到」，Rust 標準庫的 `get()` 卻回 `Option`，意思剛好相反。開源後的讀者多半熟悉 Rust 慣例，照 C# 的規則會誤導他們。
 
 **代價**　兩種語言的命名規則不同，在兩邊之間切換時要留意。
 
@@ -98,7 +98,7 @@
 
 **為什麼**　規則是「`if`／迴圈／`match` 最多疊 2 層」。實測（2026-12-06，clippy 1.100.1）：`if` 疊 2 層不紅、疊 3 層紅，門檻 3 剛好對上。
 
-**代價**　clippy 的算法跟 C# 那邊自寫的 analyzer 不完全相同（它算的是區塊深度），邊界情況可能有出入；升 Rust 版本時要重測一次。
+**代價**　clippy 算的是區塊深度，跟作者在 C# 專案自寫的 analyzer 算法不完全一樣，邊界情況可能有出入；升 Rust 版本時要重測一次。
 
 **落點**　`clippy.toml`
 
@@ -106,8 +106,38 @@
 
 **決定**　`xtask/src/crate_layers.rs` 的 `CrateLayers` 用 `&'static str` 和 `&'static [...]` 欄位，寫成編譯期常數表。
 
-**為什麼**　分層表是寫死在程式裡的設定，`&'static` 指向編譯期就存在的字串，不會有「誰活得比較久」的問題。改成 `String`、`Vec` 就不能寫成 `const`。
+**為什麼**　分層表是寫死在程式裡的設定，`&'static` 指向編譯期就存在的字串，不會有生命週期的問題。改成 `String`、`Vec` 就不能寫成 `const`。
 
 **代價**　「struct 不放引用」這條規則多了一個例外，只限編譯期常數表。
 
 **落點**　`xtask/src/crate_layers.rs` 的 `CrateLayers`、`xtask/src/module_layers.rs` 的 `MODULE_LAYERS`、`.claude/skills/rust-coding/SKILL.md` 第 3 節
+
+## 9.12 GraphQL resolver lambda 各自是一個入口
+
+**決定**　在名字以 `GraphType` 結尾的型別裡，傳給 `Resolve`、`ResolveAsync` 等方法的 lambda，各自成為一個 symbol，種類 `resolver`，入口種類 `graphql`，路由是「型別名.欄位名」。欄位名從呼叫鏈上的 `Field("name")`、`Name("name")` 或 `Field(x => x.Name)` 讀出來。
+
+**為什麼**　GraphQL.NET 的欄位都寫在型別的建構子裡，一個建構子可能有幾十個 resolver。整個建構子當成一個入口的話，改了任何一個欄位，報告都只會說「這個型別受影響」，看不出是哪個欄位。PoC 驗證的 repo 有 1,232 個 resolver。
+
+**代價**　判斷靠名字（`GraphType` 結尾、`Resolve` 開頭的方法），不認得 GraphQL.NET 以外的寫法；同一個建構子裡欄位名重複時，id 會加 `#2`、`#3`，欄位順序一換就會被當成刪除加新增。建構子本身的 body hash 不含 resolver lambda，改 resolver 不會讓建構子被算成改動。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ResolverLambdas.cs`、`CompilationWalker.cs` 的 `WalkResolver`、`BodyHasher.cs`
+
+## 9.13 把方法當參數傳也算一條邊
+
+**決定**　沒有被呼叫、但解析得到一般方法的名稱（`Load(repo.GetAsync)`、`Select(Map)`），記成一條 `calls` 邊，resolution 是 `delegate`。attribute 裡的名稱、`nameof`、建構子、lambda、local function 不算。
+
+**為什麼**　PoC 驗證的 repo 用 `Accessor.LoadAsync(repo.GetUsersByUserIdsAsync, ...)` 這種寫法批次載入資料，只看 `x.Foo()` 的話，resolver 到 repository 這段會整條斷掉。HEAD 上有 601 條這種邊。
+
+**代價**　方法被當參數傳，不代表一定會被呼叫；報告會多出少數實際上走不到的路徑。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ReferenceCollector.cs` 的 `IsMethodGroup`
+
+## 9.14 PoC 用 `git archive` 抽檔、每個專案 Rebuild
+
+**決定**　`digua analyze` 用 `git archive` 把兩個版本抽到暫存目錄；extractor 對每個專案跑 `dotnet build -t:Rebuild`。
+
+**為什麼**　`git archive` 一樣不動被分析 repo 的工作目錄，又比 bare repo 加 `cat-file` 簡單。用 `Rebuild` 是因為增量編譯跳過 `CoreCompile` 時，MSBuild 根本不會回報 csc 參數。
+
+**代價**　每個專案都會重新編譯它依賴的專案，PoC 驗證的 repo 一個版本要 3 分鐘左右（11.8）；暫存目錄放的是完整的檔案樹，大 repo 會吃磁碟。
+
+**落點**　`crates/cli/src/git.rs` 的 `export_tree`、`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs`

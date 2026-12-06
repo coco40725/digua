@@ -4,14 +4,14 @@
 
 | 約束 | 原因 | 影響 |
 |---|---|---|
-| `digua` 執行檔不依賴任何 runtime | 要在各種語言 repo 的 CI image 裡跑（9.1） | 用 Rust 編成 musl 靜態執行檔 |
-| 分析 C# 需要 .NET SDK 8.0.100 以上 | build 重播用的 `-getItem` 需要 MSBuild 17.8（9.7） | 舊 SDK 的 repo 無法分析 |
-| CI 跑在 Linux | GitLab runner 與 GitHub Actions 都是 Linux | `net462` 這類 Windows 專用的專案略過（11.3） |
-| Rust 版本鎖在 `rust-toolchain.toml` | clippy 規則與門檻跟版本綁在一起（9.10） | 升版時要重測門檻 |
+| `digua` 執行檔不依賴任何 runtime | 要在各種語言 repo 的 CI image 裡跑（9.1） | 用 Rust 寫，預計編成 musl 靜態執行檔 |
+| 被分析的 C# repo 要用 .NET SDK 8.0.100 以上 | build 重播用的 `-getItem` 需要 MSBuild 17.8（9.7） | 舊 SDK 的 repo 分析不了 |
+| CI 跑在 Linux | GitLab runner 和 GitHub Actions 都是 Linux | `net462` 這類只能在 Windows build 的專案會被略過（11.6） |
+| Rust 版本鎖在 `rust-toolchain.toml` | clippy 的規則和門檻跟版本綁在一起（9.10） | 升版時要重測門檻 |
 
 ## 組織約束
 
 | 約束 | 影響 |
 |---|---|
-| 工具只提供資訊，不擋 merge | CI template 預設 `allow_failure: true` |
-| repo 放在個人 GitHub，之後可能開源 | 不放公司的程式碼；寫程式準則只沿用概念、重新實作；第三方 skill 不放進 repo |
+| 工具只提供資訊，不擋 merge | CI template 要預設 `allow_failure: true`（template 尚未實作） |
+| repo 放在個人 GitHub，之後可能開源 | 不放公司的程式碼和 repo 名稱；寫程式準則只沿用概念、重新實作；第三方 skill 不放進 repo |
