@@ -77,7 +77,7 @@ fn render_change(change: &ChangeTrace) -> String {
             .map(|id| describe_symbol(id))
             .collect();
 
-        let _ = writeln!(block, "- **{}**：{}", entrypoint.route, steps.join(" → "));
+        let _ = writeln!(block, "- `{}`：{}", entrypoint.route, steps.join(" → "));
     }
 
     block.push('\n');

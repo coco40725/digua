@@ -33,10 +33,23 @@ fn reached_entrypoint_is_listed_with_its_path() {
     let summary = render_changed_method(vec![edge]);
 
     assert!(
-        summary.contains("**PUT /orders**：Shop.OrderController.Put → Shop.OrderService.Update"),
+        summary.contains("`PUT /orders`：Shop.OrderController.Put → Shop.OrderService.Update"),
         "{summary}"
     );
     assert!(!summary.contains("追不到入口的改動"), "{summary}");
+}
+
+#[test]
+fn route_containing_asterisks_is_rendered_as_code() {
+    let entrypoint = build_entrypoint(
+        "cs:Shop:M:Shop.ProxyController.Proxy",
+        "GET /manual/{**path}",
+    );
+    let base = build_snapshot(vec![entrypoint.clone()], Vec::new());
+    let head = build_snapshot(vec![replace_body_hash(&entrypoint, "new")], Vec::new());
+    let summary = render_summary(&trace_impact(&base, &head));
+
+    assert!(summary.contains("- `GET /manual/{**path}`："), "{summary}");
 }
 
 #[test]
