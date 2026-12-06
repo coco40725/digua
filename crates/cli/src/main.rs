@@ -1,5 +1,6 @@
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
+mod forge;
 mod git;
 mod report;
 mod runner;
@@ -23,6 +24,21 @@ struct CommandLine {
 enum DiguaCommand {
     /// 比對兩個版本，寫出 impact.json 與 summary.md。
     Analyze(AnalyzeArguments),
+    /// 把 summary.md 貼到 MR／PR，有舊的就原地更新。
+    Publish(PublishArguments),
+}
+
+#[derive(Args)]
+struct PublishArguments {
+    /// 要貼到哪個平台。
+    #[arg(long, value_enum)]
+    forge: forge::Forge,
+    /// analyze 輸出的報告資料夾。
+    #[arg(long)]
+    report: PathBuf,
+    /// 完整報告的網址，會附在 comment 最後。
+    #[arg(long)]
+    artifact_url: Option<String>,
 }
 
 #[derive(Args)]
@@ -46,11 +62,18 @@ struct AnalyzeArguments {
 
 fn main() -> ExitCode {
     let command_line = CommandLine::parse();
-    let DiguaCommand::Analyze(arguments) = command_line.command;
+    let outcome = match command_line.command {
+        DiguaCommand::Analyze(arguments) => {
+            run_analyze(&arguments).map(|summary_path| summary_path.display().to_string())
+        }
+        DiguaCommand::Publish(arguments) => arguments
+            .forge
+            .publish_report(&arguments.report, arguments.artifact_url.as_deref()),
+    };
 
-    match run_analyze(&arguments) {
-        Ok(summary_path) => {
-            println!("{}", summary_path.display());
+    match outcome {
+        Ok(message) => {
+            println!("{message}");
 
             ExitCode::SUCCESS
         }
