@@ -1,3 +1,87 @@
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
-fn main() {}
+mod git;
+mod report;
+mod runner;
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use clap::{Args, Parser, Subcommand};
+use digua_core::impact::trace_impact;
+use digua_core::schema::Snapshot;
+
+/// digua：把一個 MR 的改動往上追到 API 入口。
+#[derive(Parser)]
+#[command(name = "digua", version)]
+struct CommandLine {
+    #[command(subcommand)]
+    command: DiguaCommand,
+}
+
+#[derive(Subcommand)]
+enum DiguaCommand {
+    /// 比對兩個版本，寫出 impact.json 與 summary.md。
+    Analyze(AnalyzeArguments),
+}
+
+#[derive(Args)]
+struct AnalyzeArguments {
+    /// 要分析的 git repo。
+    #[arg(long)]
+    repo: PathBuf,
+    /// 目標 branch 或 commit；實際比的是它和 head 的 merge-base。
+    #[arg(long)]
+    base: String,
+    /// MR 的 head commit。
+    #[arg(long)]
+    head: String,
+    /// C# extractor 的 digua-extractor-csharp.dll。
+    #[arg(long)]
+    extractor: PathBuf,
+    /// 報告輸出的資料夾。
+    #[arg(long)]
+    out: PathBuf,
+}
+
+fn main() -> ExitCode {
+    let command_line = CommandLine::parse();
+    let DiguaCommand::Analyze(arguments) = command_line.command;
+
+    match run_analyze(&arguments) {
+        Ok(summary_path) => {
+            println!("{}", summary_path.display());
+
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            eprintln!("digua: {message}");
+
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run_analyze(arguments: &AnalyzeArguments) -> Result<PathBuf, String> {
+    let head = git::resolve_commit(&arguments.repo, &arguments.head)?;
+    let base = git::find_merge_base(&arguments.repo, &arguments.base, &head)?;
+    let workspace = tempfile::tempdir()
+        .map_err(|error| format!("temporary directory could not be created: {error}"))?;
+    let base_snapshot = extract_revision(arguments, &base, &workspace.path().join("base"))?;
+    let head_snapshot = extract_revision(arguments, &head, &workspace.path().join("head"))?;
+    let report = trace_impact(&base_snapshot, &head_snapshot);
+
+    report::write_report(&report, &arguments.out)
+}
+
+fn extract_revision(
+    arguments: &AnalyzeArguments,
+    revision: &str,
+    tree_root: &Path,
+) -> Result<Snapshot, String> {
+    std::fs::create_dir_all(tree_root)
+        .map_err(|error| format!("{} could not be created: {error}", tree_root.display()))?;
+    git::export_tree(&arguments.repo, revision, tree_root)?;
+
+    runner::run_extractor(&arguments.extractor, tree_root, revision)
+}
