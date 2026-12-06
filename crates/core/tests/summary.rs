@@ -83,7 +83,8 @@ fn touched_tables_are_listed_for_the_change_and_the_report() {
     let summary = render_summary(&trace_impact(&base, &head));
 
     assert!(
-        summary.contains("## 這次會碰到的表（1）\n\n- `shop.orders`（UPDATE）"),
+        summary
+            .contains("## 這次會碰到的表（1）\n\n**會寫入的表（1）**\n\n- `shop.orders`（UPDATE）"),
         "{summary}"
     );
     assert!(
@@ -141,4 +142,28 @@ fn constructor_without_callers_is_listed_as_framework_created() {
         "{summary}"
     );
     assert!(!summary.contains("追不到入口的改動"), "{summary}");
+}
+
+#[test]
+fn overview_lists_written_tables_and_counts_read_only_ones() {
+    let symbols = vec![build_symbol("Service.Update", "old")];
+    let mut base = build_snapshot(symbols.clone(), Vec::new());
+
+    base.db_access = vec![
+        support::build_db_access("Service.Update", "UPDATE shop.orders SET total = 0"),
+        support::build_db_access("Service.Update", "SELECT name FROM shop.customers"),
+        support::build_db_access("Service.Update", "SELECT rate FROM shop.taxes"),
+    ];
+
+    let mut head = base.clone();
+
+    head.symbols[0] = replace_body_hash(&symbols[0], "new");
+
+    let summary = render_summary(&trace_impact(&base, &head));
+
+    assert!(
+        summary.contains("| `shop.orders`（UPDATE）、另讀 2 張 |"),
+        "{summary}"
+    );
+    assert!(summary.contains("**只讀取的表（2）**"), "{summary}");
 }

@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 use crate::compare::ChangeKind;
 use crate::impact::{ChangeTrace, EntrypointPath, ImpactReport, TableImpact};
 use crate::schema::{EntrypointKind, ProjectStatus, SymbolKind};
+use crate::sql::SqlOperation;
 
 const ENTRYPOINT_KINDS: [EntrypointKind; 5] = [
     EntrypointKind::Http,
@@ -76,11 +77,7 @@ fn render_overview(changes: &[ChangeTrace]) -> String {
     );
 
     for change in changes {
-        let tables = if change.tables.is_empty() {
-            "—".to_owned()
-        } else {
-            describe_tables(&change.tables)
-        };
+        let tables = describe_tables_briefly(&change.tables);
 
         let _ = writeln!(
             overview,
@@ -101,15 +98,30 @@ fn render_report_tables(tables: &[TableImpact]) -> String {
         return String::new();
     }
 
+    let (written, read_only): (Vec<&TableImpact>, Vec<&TableImpact>) =
+        tables.iter().partition(|table| is_written(table));
     let mut section = format!("## 這次會碰到的表（{}）\n\n", tables.len());
 
-    for table in tables {
-        let _ = writeln!(section, "- {}", describe_table(table));
-    }
-
-    section.push('\n');
+    section.push_str(&render_table_group("會寫入的表", &written));
+    section.push_str(&render_table_group("只讀取的表", &read_only));
 
     section
+}
+
+fn render_table_group(title: &str, tables: &[&TableImpact]) -> String {
+    if tables.is_empty() {
+        return String::new();
+    }
+
+    let mut group = format!("**{title}（{}）**\n\n", tables.len());
+
+    for table in tables {
+        let _ = writeln!(group, "- {}", describe_table(table));
+    }
+
+    group.push('\n');
+
+    group
 }
 
 fn render_changes(changes: &[ChangeTrace]) -> String {
@@ -252,6 +264,33 @@ fn count_entrypoints(entrypoints: &[EntrypointPath]) -> String {
         .collect();
 
     parts.join("、")
+}
+
+fn describe_tables_briefly(tables: &[TableImpact]) -> String {
+    if tables.is_empty() {
+        return "—".to_owned();
+    }
+
+    let written: Vec<String> = tables
+        .iter()
+        .filter(|table| is_written(table))
+        .map(describe_table)
+        .collect();
+    let read_count = tables.len() - written.len();
+    let mut parts = written;
+
+    if read_count > 0 {
+        parts.push(format!("另讀 {read_count} 張"));
+    }
+
+    parts.join("、")
+}
+
+fn is_written(table: &TableImpact) -> bool {
+    table
+        .operations
+        .iter()
+        .any(|operation| *operation != SqlOperation::Select)
 }
 
 fn describe_tables(tables: &[TableImpact]) -> String {
