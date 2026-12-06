@@ -4,7 +4,13 @@ use crate::crate_layers::CrateLayers;
 pub const MODULE_LAYERS: &[CrateLayers] = &[
     CrateLayers {
         source_root: "crates/core/src/",
-        layers: &[&["schema"], &["sql", "compare"], &["impact"], &["lib"]],
+        layers: &[
+            &["schema"],
+            &["sql", "compare"],
+            &["impact"],
+            &["summary"],
+            &["lib"],
+        ],
     },
     CrateLayers {
         source_root: "crates/cli/src/",

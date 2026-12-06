@@ -59,3 +59,11 @@ pub fn build_edge(from: &str, to: &str, kind: EdgeKind) -> Edge {
         evidence: None,
     }
 }
+
+#[must_use]
+pub fn replace_body_hash(symbol: &Symbol, body_hash: &str) -> Symbol {
+    Symbol {
+        body_hash: body_hash.to_owned(),
+        ..symbol.clone()
+    }
+}

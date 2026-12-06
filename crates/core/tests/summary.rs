@@ -1,0 +1,51 @@
+mod support;
+
+use digua_core::impact::trace_impact;
+use digua_core::schema::EdgeKind;
+use digua_core::summary::render_summary;
+use support::{build_edge, build_entrypoint, build_snapshot, build_symbol, replace_body_hash};
+
+fn render_changed_method(edges: Vec<digua_core::schema::Edge>) -> String {
+    let symbols = vec![
+        build_entrypoint(
+            "cs:Shop:M:Shop.OrderController.Put(System.Int32)",
+            "PUT /orders",
+        ),
+        build_symbol("cs:Shop:M:Shop.OrderService.Update(System.Int32)", "old"),
+    ];
+    let base = build_snapshot(symbols.clone(), edges.clone());
+    let mut head_symbols = symbols;
+
+    head_symbols[1] = replace_body_hash(&head_symbols[1], "new");
+
+    let head = build_snapshot(head_symbols, edges);
+
+    render_summary(&trace_impact(&base, &head))
+}
+
+#[test]
+fn reached_entrypoint_is_listed_with_its_path() {
+    let edge = build_edge(
+        "cs:Shop:M:Shop.OrderController.Put(System.Int32)",
+        "cs:Shop:M:Shop.OrderService.Update(System.Int32)",
+        EdgeKind::Calls,
+    );
+    let summary = render_changed_method(vec![edge]);
+
+    assert!(
+        summary.contains("**PUT /orders**：Shop.OrderController.Put → Shop.OrderService.Update"),
+        "{summary}"
+    );
+    assert!(!summary.contains("追不到入口的改動"), "{summary}");
+}
+
+#[test]
+fn change_without_entrypoint_is_listed_as_unreached() {
+    let summary = render_changed_method(Vec::new());
+
+    assert!(summary.contains("## 追不到入口的改動（1）"), "{summary}");
+    assert!(
+        summary.contains("- `Shop.OrderService.Update`"),
+        "{summary}"
+    );
+}

@@ -2,7 +2,7 @@ mod support;
 
 use digua_core::impact::trace_impact;
 use digua_core::schema::EdgeKind;
-use support::{build_edge, build_entrypoint, build_snapshot, build_symbol};
+use support::{build_edge, build_entrypoint, build_snapshot, build_symbol, replace_body_hash};
 
 #[test]
 fn change_behind_an_interface_reaches_the_entrypoint() {
@@ -18,7 +18,7 @@ fn change_behind_an_interface_reaches_the_entrypoint() {
     let base = build_snapshot(symbols.clone(), edges.clone());
     let mut head_symbols = symbols;
 
-    head_symbols[2].body_hash = "new".to_owned();
+    head_symbols[2] = replace_body_hash(&head_symbols[2], "new");
 
     let report = trace_impact(&base, &build_snapshot(head_symbols, edges));
     let reached = &report.changes[0].entrypoints;
@@ -45,7 +45,7 @@ fn entrypoint_not_calling_the_change_is_not_reported() {
     let base = build_snapshot(symbols.clone(), edges.clone());
     let mut head_symbols = symbols;
 
-    head_symbols[2].body_hash = "new".to_owned();
+    head_symbols[2] = replace_body_hash(&head_symbols[2], "new");
 
     let report = trace_impact(&base, &build_snapshot(head_symbols, edges));
     let routes: Vec<&str> = report.changes[0]
@@ -70,7 +70,7 @@ fn change_without_entrypoint_is_unreached_even_with_recursion() {
     let base = build_snapshot(symbols.clone(), edges.clone());
     let mut head_symbols = symbols;
 
-    head_symbols[0].body_hash = "new".to_owned();
+    head_symbols[0] = replace_body_hash(&head_symbols[0], "new");
 
     let report = trace_impact(&base, &build_snapshot(head_symbols, edges));
 
@@ -85,7 +85,7 @@ fn changed_entrypoint_reports_itself() {
     );
     let mut head_symbol = build_entrypoint("Controller.Put", "PUT /campaign");
 
-    head_symbol.body_hash = "changed".to_owned();
+    head_symbol = replace_body_hash(&head_symbol, "changed");
 
     let report = trace_impact(&base, &build_snapshot(vec![head_symbol], Vec::new()));
 
