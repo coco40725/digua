@@ -350,9 +350,15 @@ digua/
 ├── clippy.toml                 # lint 的參數設定
 ├── deny.toml                   # 套件授權和安全漏洞檢查
 ├── .editorconfig               # C# 的格式和 analyzer 嚴重度
+├── CLAUDE.md                   # 只指路：什麼時候照哪一份 skill、哪一章 arc42
+├── .claude/skills/
+│   ├── rust-coding/            # Rust 寫程式準則
+│   ├── csharp-extractor-coding/ # C# extractor 寫程式準則
+│   └── speak-human-tw/         # 給人讀的文字
 ├── docs/
-│   ├── arc42/                  # 長期維護的架構文件
+│   ├── arc42/                  # 長期維護的架構文件（12 章＋README）
 │   └── plans/                  # 設計文件和實作計畫
+├── xtask/                      # 專案內部工具：cargo xtask lint（自訂規則）
 ├── crates/
 │   ├── core/                   # 純邏輯，不碰 IO
 │   │   └── src/
@@ -385,10 +391,9 @@ digua/
 │       ├── di-registration/
 │       ├── dapper-sql/
 │       └── controller-routes/
-├── ci-templates/
-│   ├── gitlab/digua.yml
-│   └── github/action.yml
-└── CLAUDE.md                   # 給 AI 的開發規則
+└── ci-templates/
+    ├── gitlab/digua.yml
+    └── github/action.yml
 ```
 
 - **命名**：兩個 crate 的套件名稱是 `digua-core` 和 `digua-cli`，cli 編出來的執行檔叫 `digua`。`crates/` 只是 Rust 社群放 workspace 成員的慣例資料夾，實際的成員由根目錄 `Cargo.toml` 的 `members = ["crates/*"]` 決定
@@ -398,7 +403,16 @@ digua/
 
 ### 架構文件（arc42）
 
-`docs/plans/` 放的是某個時間點的設計和計畫，寫完就不再改；`docs/arc42/` 是隨程式一起更新的架構文件。格式採用精簡版 [arc42](https://arc42.org/)，圖表一律用 Mermaid。
+`docs/plans/` 放的是某個時間點的設計和計畫，寫完就不再改；`docs/arc42/` 是隨程式一起更新的架構文件。格式採用 [arc42](https://arc42.org/) 的 12 章，圖表一律用 Mermaid。
+
+寫法沿用 inspection-management-system 的 arc42：
+
+- **README 的章節索引多一欄「什麼時候看」**，動手前只讀跟這次有關的章
+- **第 9 章是單一檔案**，每條決策四段：**決定 → 為什麼 → 代價 → 落點**。沒有代價那一段的決策不算寫完；落點寫檔名加型別或函式名，之後才 grep 得到
+- **第 11 章依「撞上時會不會有人知道」排序**，無聲的排前面
+- **程式不寫註解**，「為什麼這樣」寫在第 9 章，債和外部系統的怪處寫在第 11 章
+- 改一個型別之前，先 `grep -rn <型別名> docs/arc42/`；改到 arc42 講的行為，同一個 commit 一起改 arc42
+- 讀到跟程式碼不符的段落，以程式碼為準，並回頭改 arc42
 
 | # | 章節 | 內容 |
 |---|---|---|
@@ -410,20 +424,21 @@ digua/
 | 06 | Runtime View | `analyze` 和 `publish` 的流程 |
 | 07 | Deployment View | tarball、CI template |
 | 08 | Cross-cutting Concepts | schema 合約、coverage 和斷點、不下結論、執行 repo 程式碼的信任問題 |
-| 09 | Architecture Decisions | ADR |
+| 09 | Architecture Decisions | 每條決策：決定 → 為什麼 → 代價 → 落點 |
 | 10 | Quality Requirements | 準確度、PoC 驗收標準、golden test |
 | 11 | Risks and Technical Debt | 靜態分析的限制、舊版 .NET 專案 |
 | 12 | Glossary | snapshot、edge、resolution、entrypoint、breakpoint 等名詞 |
 
-第一批 ADR，依這份設計文件已經做的決定撰寫：
+第 9 章的第一批決策，依這份設計文件已經做的決定撰寫：
 
-- ADR-001：調度程式用 Rust
-- ADR-002：C# 用 Roslyn extractor，不用 SCIP
-- ADR-003：extractor 是獨立 process，用 JSON 協定溝通
-- ADR-004：DI 先做靜態掃描，不執行 app
-- ADR-005：SQL 解析放在 Rust
-- ADR-006：呼叫樹存成子圖，不存成樹
-- ADR-007：取得 Compilation 用 build 重播，不用 `MSBuildWorkspace`
+- 9.1 調度程式用 Rust
+- 9.2 C# 用 Roslyn extractor，不用 SCIP
+- 9.3 extractor 是獨立 process，用 JSON 協定溝通
+- 9.4 DI 先做靜態掃描，不執行 app
+- 9.5 SQL 解析放在 Rust
+- 9.6 呼叫樹存成子圖，不存成樹
+- 9.7 取得 Compilation 用 build 重播，不用 `MSBuildWorkspace`
+- 9.8 命名照 Rust 慣例，不照 C# 的 Get／Find 規則（見〈程式風格與檢查〉）
 
 ### 程式風格與檢查
 
@@ -435,12 +450,43 @@ digua/
 | 警告當錯誤 | CI 跑 `clippy -- -D warnings` | `TreatWarningsAsErrors` |
 | 套件檢查 | `cargo-deny`（授權、已知漏洞、重複版本） | NuGet audit |
 
-`[workspace.lints]` 的初始設定：
+#### 寫程式準則的來源
 
-- `unsafe_code = "forbid"`：完全不准用 `unsafe`
-- `clippy::all = "deny"`：預設的 lint 全部當錯誤
-- `clippy::pedantic = "warn"`：比較嚴格的 lint 先當警告，個別不適用的再關掉
-- `clippy::unwrap_used`、`clippy::expect_used` 在非測試程式碼設成 `deny`：錯誤一律用 `Result` 往上傳，不准直接 panic
+規則沿用作者在 inspection-management-system 的後端準則（`.claude/skills/backend-coding/SKILL.md` 與 IMS0001～IMS0021 analyzer），**只沿用概念，在 digua 重新實作**。那是公司專案的程式碼，digua 放在個人 GitHub、之後可能開源，所以不複製任何程式碼。
+
+沿用的核心：
+
+- **不寫註解**：`//`、`/* */` 一律不寫；doc comment（`///`）只寫「是什麼」，一段最多 2 行、160 字。「為什麼」寫進 arc42 第 9 章，債寫第 11 章
+- **上層只排步驟**：一個函式最多 15 個陳述式（測試 20 個）、巢狀最多 2 層、圈複雜度最多 10、呼叫最多疊 2 層、跨行 closure 最多疊 2 層、每一步之間空一行
+- **名字講內容**：變數取內容的全名，不用 `result`、`data`、`items`、`x`；函式名用動詞開頭，不夾介系詞（`by` 可以）；型別名不用 `Manager`、`Common`、`Info`、`Wrapper` 這類籠統的字
+- **同一種意思用同一個動詞**：`find_` 回 `Option`、`load_` 讀檔或跑外部程式、`compute_` 算出來、`parse_` 解析字串、`ensure_` 只檢查、不合格回 `Err`、`validate_` 檢查並回傳問題清單、`resolve_` 補完整再交回；不用 `check_`
+- **一個型別一份責任**：一個檔只放一個公開型別，檔名就是型別名（snake_case）；只給這個檔用的非公開小型別可以放同一個檔；一個檔最多 400 行（不算空行）
+- **不要多一層轉手**：只把呼叫原樣轉給別人的函式直接刪掉
+- **規則只寫一份**：常數有名字、只定義一次；對照表和清單寫成程式碼，不嵌 JSON
+- **壞了要看得見**：不吞錯誤；回傳 `None` 時呼叫端分得出「沒有」和「失敗」
+
+跟 C# 不同、改照 Rust 慣例的兩處：
+
+- **取值的命名**：屬性類的 getter 不加前綴（`symbol.name()`），可能沒有的用 `find_xxx` 回 `Option`，用 key 取值的 `get()` 回 `Option`，跟標準庫一致。C# 那套「`Get` 一定拿得到」在 Rust 裡意思剛好相反，開源後會誤導 Rust 使用者
+- **依賴注入**：Rust 沒有 DI 容器。對應做法是 IO 邊界在 `core` 定 trait、`cli` 實作，協作者從建構函式（`new`）傳進來，不在型別內部自己建；測試用假的那一端實作同一個 trait，不用 mock 套件
+
+#### 誰來擋
+
+| 規則 | 怎麼擋 |
+|---|---|
+| `core` 不依賴 `cli` | Cargo 本身：`core` 的 `Cargo.toml` 沒有這個依賴就引用不到 |
+| `core` 不做 IO | clippy `disallowed_methods`、`disallowed_types`（寫在 `clippy.toml`）禁止 `std::fs`、`std::process`、`std::net`，作用跟 `BannedSymbols.txt` 一樣 |
+| 不准 `unsafe` | `unsafe_code = "forbid"` |
+| 不准直接 panic | clippy `unwrap_used`、`expect_used`、`panic` 在非測試程式碼設成 `deny`，錯誤一律用 `Result` 往上傳 |
+| 巢狀最多 2 層 | clippy `excessive_nesting`（門檻寫在 `clippy.toml`） |
+| 複雜度上限 | clippy `cognitive_complexity`（門檻 10；算法跟圈複雜度不完全一樣） |
+| 名字不只一個字母 | clippy `min_ident_chars`（允許清單只有 `_`） |
+| 預設 lint 全當錯誤 | `clippy::all = "deny"`；`clippy::pedantic = "warn"`，個別不適用的再關掉 |
+| 不寫註解、doc comment 上限、每一步空一行、陳述式上限、呼叫疊層上限、跨行 closure 疊層上限、函式名動詞開頭與禁用介系詞、型別名禁用字、一檔一個公開型別、檔案行數上限 | `cargo xtask lint`：用 rust-analyzer 的語法樹套件 `ra_ap_syntax` 實作。這棵語法樹保留註解和空白，所以看的是語法結構，不是比對原始碼文字。每條規則都有自己的測試（違規的例子會紅、對照組不紅） |
+
+`xtask` 是 Rust 社群放專案內部工具的慣例：一個不發布的 crate，用 `cargo xtask <指令>` 執行，不需要另外安裝。
+
+C# extractor 這邊用 `.editorconfig`、`TreatWarningsAsErrors`、`EnforceCodeStyleInBuild`。上面那些自訂規則在 C# 也要有，用 Roslyn analyzer 在 digua 裡重新實作，第一版先做「不寫註解」「陳述式上限」「巢狀上限」三條，其餘之後補。
 
 `rustfmt.toml` 維持預設值，只設定 `edition`。
 
@@ -449,6 +495,7 @@ CI 的檢查順序：
 ```bash
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
+cargo xtask lint
 cargo test --workspace
 cargo deny check
 dotnet format extractors/csharp --verify-no-changes
@@ -456,13 +503,23 @@ dotnet build extractors/csharp -warnaserror
 dotnet test extractors/csharp
 ```
 
-### CLAUDE.md 的 Rust 規則
+### CLAUDE.md 和 skill
+
+CLAUDE.md 只指路，規則寫在各自的 skill，格式沿用 inspection-management-system：一張「什麼時候｜照哪一份」的表。
+
+| 什麼時候 | 照哪一份 |
+|---|---|
+| 動手前 | `docs/arc42/README.md` 的「什麼時候看」，只讀有關的章 |
+| 寫或改 Rust（`crates/`、`xtask/`），review 也照這份 | `rust-coding` skill |
+| 寫或改 C# extractor | `csharp-extractor-coding` skill |
+| 寫給人讀的文字（文件、commit 內文、MR 描述） | `speak-human-tw` skill |
+| 新的決策、留下的債 | `docs/arc42/` 第 9、11 章，標落點 |
+
+`rust-coding` skill 除了上面的寫程式準則，再加上這幾條讓 AI 少卡在 borrow checker 的規則：
 
 - 不使用 async：子 process 用 `std::process`，並行用 `rayon`
 - struct 不放引用，資料一律自己持有（`String`、`Vec`）
 - 圖用 `petgraph`，節點之間用 index 連結
-- CI 跑 `cargo clippy -- -D warnings`
-- `core` crate 不可以做 IO
 
 ## 7. 測試策略
 
@@ -478,6 +535,20 @@ dotnet test extractors/csharp
 
 - C# 測試會用 schema 驗證產出的快照；Rust 測試會用 schema 驗證讀入的 fixture 和輸出的 impact.json
 - 審 AI 寫的程式時，主要確認 fixture 和預期結果是否正確
+
+測試的原則沿用 inspection-management-system：**程式寫錯時會紅，只是換個寫法時不會紅**。
+
+| 做法 | 工具 |
+|---|---|
+| golden test 的預期結果是快照，快照變了會紅，有人看過 diff 才接受 | `insta`（`cargo insta review`） |
+| 講得出普遍性質的規則寫成 property test，例如「快照的 symbol 順序打亂，比對結果不變」「SQL 前後多空白，解析出的表名不變」 | `proptest` |
+| 寫完把程式改壞，確認有測試會紅 | `cargo-mutants` 自動把程式改壞一處，列出沒有測試轉紅的地方 |
+| 不 mock | IO 邊界在 `core` 定 trait，測試用假的那一端實作 |
+
+- 寫測試前先講得出它擋哪一個錯，講不出來就不寫
+- 拒絕的測試配一支對照組，證明擋的是那個條件而不是全部擋
+- 不寫「只驗不炸」「期待值用正式程式算」「同一個錯在同一層寫第二支」的測試
+- 一個錯只放一層：比對和影響追蹤的規則放 `core` 的單元測試；extractor 抽得對不對放 C# 的 fixture 測試；CLI 接線放端到端測試
 
 ## 8. 待定項目
 
