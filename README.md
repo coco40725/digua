@@ -28,6 +28,8 @@ digua 是「地瓜」。地瓜的藤長在地面上，地瓜埋在土裡，抓�
 - 認得的入口：ASP.NET Controller action、GraphQL.NET 的 resolver lambda、`Main`、`BackgroundService.ExecuteAsync`
 - 每個入口列一條最短路徑；追不到入口的改動另外列出來
 
+在一個有 7 個專案的內部 C# 後端上，拿四個歷史 MR 人工核對過，數字和發現的問題記在 `docs/arc42/10-quality-requirements.md`。
+
 還沒做的：
 
 - DB 會碰到哪些表

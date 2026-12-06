@@ -34,27 +34,39 @@ PoC 還沒有掃 DI 註冊（9.4）。往上追時，實作會經過介面方法
 
 **落點**　`crates/core/src/impact.rs` 的 `walk_callers`
 
+### 11.6 由框架建立的物件，建構子改了會追不到入口
+
+GraphQL 型別和用 DI 註冊的 repository，都是框架在建立物件，程式碼裡沒有人直接呼叫它們的建構子。建構子改了（加欄位、加參數），報告會列成「追不到入口」，其實整個型別的入口都受影響。驗證時一個加新查詢的 MR 就出現 4 個。
+
+**落點**　`crates/core/src/impact.rs` 的 `trace_change`
+
 ## 會被發現的
 
-### 11.6 舊版 .NET 專案分析不到
+### 11.7 共用工具改了，報告會很長
+
+被很多地方呼叫的工具 method 一改，入口可能有幾十個，每條路徑又可能有十幾層。驗證時改一個 singleflight 工具，追到 20 個入口、最長 18 層，報告全部攤開，不好讀。之後要收合，或先依入口種類分組。
+
+**落點**　`crates/core/src/summary.rs` 的 `render_change`
+
+### 11.8 舊版 .NET 專案分析不到
 
 `net462` 這類只能在 Windows build 的專案，報告會標成略過，附上 build 的錯誤（9.7）。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs`
 
-### 11.7 `ra_ap_syntax` 不保證相容
+### 11.9 `ra_ap_syntax` 不保證相容
 
 `xtask` 用的是 rust-analyzer 內部 API 的發布版，鎖在 `=0.0.369`。升版時，規則的實作可能要跟著改。
 
 **落點**　`xtask/Cargo.toml`
 
-### 11.8 每個專案都 Rebuild，很慢
+### 11.10 每個專案都 Rebuild，很慢
 
 見 9.14。一個專案被別的專案引用時，會跟著被重新編譯好幾次。可以改成整個 solution 先 build 一次，再對每個專案只跑 `CoreCompile`、關掉實際編譯（`SkipCompilerExecution`）。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs` 的 `CreateBuildArguments`
 
-### 11.9 `digua` 等 extractor 沒有時間上限
+### 11.11 `digua` 等 extractor 沒有時間上限
 
 `digua` 等 extractor 結束沒有上限；extractor 自己對單一專案的 build 有 15 分鐘上限。
 

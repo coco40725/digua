@@ -26,7 +26,7 @@
 
 **決定**　extractor 跟 `digua` 分開，用 stdin／stdout 交換 JSON；log 走 stderr，失敗時 exit code 非 0。
 
-**為什麼**　extractor 會載入 SDK 的 Roslyn 和被分析的專案，跟 `digua` 放在同一個 process 容易組件衝突；extractor 卡住或 crash 時，可以直接砍掉它（timeout 尚未實作，見 11.9）。之後其他語言的 extractor 照同一個協定接上。
+**為什麼**　extractor 會載入 SDK 的 Roslyn 和被分析的專案，跟 `digua` 放在同一個 process 容易組件衝突；extractor 卡住或 crash 時，可以直接砍掉它（timeout 尚未實作，見 11.11）。之後其他語言的 extractor 照同一個協定接上。
 
 **代價**　多一層序列化；兩邊的型別各寫一份，要靠 schema 和測試對齊。
 
@@ -138,6 +138,6 @@
 
 **為什麼**　`git archive` 一樣不動被分析 repo 的工作目錄，又比 bare repo 加 `cat-file` 簡單。用 `Rebuild` 是因為增量編譯跳過 `CoreCompile` 時，MSBuild 根本不會回報 csc 參數。
 
-**代價**　每個專案都會重新編譯它依賴的專案，PoC 驗證的 repo 一個版本要 3 分鐘左右（11.8）；暫存目錄放的是完整的檔案樹，大 repo 會吃磁碟。
+**代價**　每個專案都會重新編譯它依賴的專案，PoC 驗證的 repo 一個版本要 3 分鐘左右（11.10）；暫存目錄放的是完整的檔案樹，大 repo 會吃磁碟。
 
 **落點**　`crates/cli/src/git.rs` 的 `export_tree`、`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs`
