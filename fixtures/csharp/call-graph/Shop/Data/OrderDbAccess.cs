@@ -1,0 +1,38 @@
+using System.Data;
+using System.Text;
+using Dapper;
+
+namespace Shop.Data;
+
+public sealed class OrderDbAccess(IDbConnection orderConnection, RetryPolicy retryPolicy)
+{
+    private const string SelectOrders = "SELECT id, total FROM shop.orders";
+    private const string ArchiveTable = "shop.order_archive";
+
+    public Task<int> UpdateTotalsAsync(int[] ids) =>
+        orderConnection.ExecuteAsync(@"UPDATE shop.orders SET total = 0 WHERE id IN @Ids", new { Ids = ids });
+
+    public Task<IEnumerable<int>> FindCustomerOrdersAsync()
+    {
+        var sql = "SELECT o.id FROM shop.orders o JOIN shop.customers c ON c.id = o.customer_id";
+
+        return orderConnection.QueryAsync<int>(sql);
+    }
+
+    public Task<IEnumerable<int>> FindOrderAsync(int id) => orderConnection.QueryAsync<int>(SelectOrders + " WHERE id = @Id", new { Id = id });
+
+    public Task<int> ArchiveAsync(int id) => orderConnection.ExecuteAsync($"DELETE FROM {ArchiveTable} WHERE id = @Id", new { Id = id });
+
+    public Task<IEnumerable<int>> FindByKindAsync(string kind) => orderConnection.QueryAsync<int>($"SELECT id FROM {ResolveTable(kind)}");
+
+    public Task<int> RunBuiltQueryAsync()
+    {
+        var builder = new StringBuilder("SELECT 1");
+
+        return orderConnection.ExecuteAsync(builder.ToString());
+    }
+
+    public Task RetryAsync() => retryPolicy.ExecuteAsync(() => Task.CompletedTask);
+
+    private static string ResolveTable(string kind) => kind == "archive" ? ArchiveTable : "shop.orders";
+}

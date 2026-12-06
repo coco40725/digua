@@ -1,12 +1,13 @@
 use serde::Serialize;
 
 use crate::compare::ChangeKind;
-use crate::impact::EntrypointPath;
+use crate::impact::{EntrypointPath, TableImpact};
 
-/// 一個改動往上追到的所有入口。
+/// 一個改動往上追到的入口，與往下會碰到的表。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ChangeTrace {
     pub id: String,
     pub change: ChangeKind,
     pub entrypoints: Vec<EntrypointPath>,
+    pub tables: Vec<TableImpact>,
 }

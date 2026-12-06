@@ -8,4 +8,5 @@ public sealed record SnapshotDocument(
     IReadOnlyList<ProjectEntry> Projects,
     IReadOnlyList<SymbolEntry> Symbols,
     IReadOnlyList<EdgeEntry> Edges,
+    IReadOnlyList<DbAccessEntry> DbAccess,
     IReadOnlyList<UnresolvedEntry> Unresolved);

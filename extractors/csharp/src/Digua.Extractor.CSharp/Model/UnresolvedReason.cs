@@ -5,4 +5,5 @@ public enum UnresolvedReason
 {
     UnresolvedSymbol,
     Dynamic,
+    DynamicSql,
 }

@@ -1,6 +1,6 @@
 use std::fmt::Write as _;
 
-use crate::impact::{ChangeTrace, ImpactReport};
+use crate::impact::{ChangeTrace, ImpactReport, TableImpact};
 use crate::schema::ProjectStatus;
 
 #[must_use]
@@ -13,6 +13,7 @@ pub fn render_summary(report: &ImpactReport) -> String {
     [
         header,
         render_coverage(report),
+        render_report_tables(&report.tables),
         render_changes(&report.changes),
         render_unreached(&report.unreached),
     ]
@@ -63,6 +64,10 @@ fn render_change(change: &ChangeTrace) -> String {
         describe_symbol(&change.id),
         change.change
     );
+
+    if !change.tables.is_empty() {
+        let _ = writeln!(block, "碰到的表：{}\n", describe_tables(&change.tables));
+    }
 
     if change.entrypoints.is_empty() {
         block.push_str("沒有追到入口。\n\n");
@@ -115,4 +120,41 @@ fn describe_symbol(id: &str) -> String {
         Some(field) => format!("{without_parameters}#resolver{field}"),
         None => without_parameters.to_owned(),
     }
+}
+
+fn render_report_tables(tables: &[TableImpact]) -> String {
+    if tables.is_empty() {
+        return String::new();
+    }
+
+    let mut section = format!("## 這次會碰到的表（{}）\n\n", tables.len());
+
+    for table in tables {
+        let _ = writeln!(section, "- {}", describe_table(table));
+    }
+
+    section.push('\n');
+
+    section
+}
+
+fn describe_tables(tables: &[TableImpact]) -> String {
+    let descriptions: Vec<String> = tables.iter().map(describe_table).collect();
+
+    descriptions.join("、")
+}
+
+fn describe_table(table: &TableImpact) -> String {
+    let operations: Vec<String> = table
+        .operations
+        .iter()
+        .map(|operation| format!("{operation:?}").to_uppercase())
+        .collect();
+    let guess_note = if table.heuristic {
+        "，SQL 解析失敗，依關鍵字推測"
+    } else {
+        ""
+    };
+
+    format!("`{}`（{}{guess_note}）", table.table, operations.join("、"))
 }

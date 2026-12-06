@@ -27,8 +27,16 @@ const SNAPSHOT_JSON: &str = r#"{
       "evidence": { "path": "Api/UserType.cs", "line": 11 }
     }
   ],
+  "db_access": [
+    {
+      "from": "cs:Api:M:Api.UserRepository.Load",
+      "sql": "SELECT id FROM auth.users WHERE id IN @Ids",
+      "connection_hint": "authConnection",
+      "evidence": { "path": "Api/UserRepository.cs", "line": 20 }
+    }
+  ],
   "unresolved": [
-    { "from": "cs:Api:M:Api.UserType.#resolver(email)", "reason": "unresolved-symbol", "detail": "Load" }
+    { "from": "cs:Api:M:Api.UserType.#resolver(email)", "reason": "dynamic-sql", "detail": "builder.ToString()" }
   ]
 }"#;
 

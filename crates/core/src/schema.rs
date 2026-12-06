@@ -1,3 +1,4 @@
+mod db_access;
 mod edge;
 mod edge_kind;
 mod edge_resolution;
@@ -14,6 +15,7 @@ mod symbol_kind;
 mod unresolved_reason;
 mod unresolved_reference;
 
+pub use db_access::DbAccess;
 pub use edge::Edge;
 pub use edge_kind::EdgeKind;
 pub use edge_resolution::EdgeResolution;

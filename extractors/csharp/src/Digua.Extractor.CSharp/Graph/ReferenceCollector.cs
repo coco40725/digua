@@ -28,6 +28,10 @@ public static class ReferenceCollector
                 break;
             case BaseObjectCreationExpressionSyntax creation:
                 AddEdge(ownerId, FindMethod(creation, context), EdgeResolution.Exact, creation, context);
+                DbAccessCollector.CollectCreation(ownerId, creation, context);
+                break;
+            case AssignmentExpressionSyntax assignment:
+                DbAccessCollector.CollectAssignment(ownerId, assignment, context);
                 break;
             case ConstructorInitializerSyntax initializer:
                 AddEdge(ownerId, FindMethod(initializer, context), EdgeResolution.Exact, initializer, context);
@@ -50,6 +54,7 @@ public static class ReferenceCollector
         if (method is not null)
         {
             AddEdge(ownerId, method, EdgeResolution.Exact, invocation, context);
+            DbAccessCollector.CollectInvocation(ownerId, invocation, method, context);
 
             return;
         }

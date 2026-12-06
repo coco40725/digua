@@ -30,6 +30,11 @@ public sealed class ExtractedSnapshot
             && edge.GetProperty("to").GetString()!.EndsWith(toSuffix, StringComparison.Ordinal));
     }
 
+    public JsonElement FindDbAccess(string fromFragment)
+    {
+        return Root.GetProperty("db_access").EnumerateArray().First(access => access.GetProperty("from").GetString()!.Contains(fromFragment, StringComparison.Ordinal));
+    }
+
     public JsonElement? FindSymbol(string name)
     {
         var matches = Symbols.Where(symbol => symbol.GetProperty("name").GetString() == name).ToList();

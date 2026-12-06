@@ -22,7 +22,7 @@ public static class SnapshotAnalyzer
             .ToList();
         var symbols = buffer.Symbols.OrderBy(symbol => symbol.Id, StringComparer.Ordinal).ToList();
 
-        return new SnapshotDocument(1, revision, ExtractionRun.Identity, projects, symbols, edges, buffer.Unresolved);
+        return new SnapshotDocument(1, revision, ExtractionRun.Identity, projects, symbols, edges, buffer.DbAccess, buffer.Unresolved);
     }
 
     private static ProjectEntry AnalyzeOutcome(string repositoryRoot, BuildOutcome outcome, GraphBuffer buffer)

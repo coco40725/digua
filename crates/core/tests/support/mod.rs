@@ -1,8 +1,8 @@
 #![allow(dead_code, reason = "每個測試檔只用到其中幾個 helper")]
 
 use digua_core::schema::{
-    Edge, EdgeKind, EdgeResolution, Entrypoint, EntrypointKind, ExtractorIdentity, Snapshot,
-    SourceLocation, Symbol, SymbolKind,
+    DbAccess, Edge, EdgeKind, EdgeResolution, Entrypoint, EntrypointKind, ExtractorIdentity,
+    Snapshot, SourceLocation, Symbol, SymbolKind,
 };
 
 #[must_use]
@@ -17,6 +17,7 @@ pub fn build_snapshot(symbols: Vec<Symbol>, edges: Vec<Edge>) -> Snapshot {
         projects: Vec::new(),
         symbols,
         edges,
+        db_access: Vec::new(),
         unresolved: Vec::new(),
     }
 }
@@ -65,5 +66,15 @@ pub fn replace_body_hash(symbol: &Symbol, body_hash: &str) -> Symbol {
     Symbol {
         body_hash: body_hash.to_owned(),
         ..symbol.clone()
+    }
+}
+
+#[must_use]
+pub fn build_db_access(from: &str, sql: &str) -> DbAccess {
+    DbAccess {
+        from: from.to_owned(),
+        sql: sql.to_owned(),
+        connection_hint: None,
+        evidence: None,
     }
 }

@@ -1,0 +1,99 @@
+use digua_core::sql::{SqlOperation, TableAccess, parse_table_accesses};
+
+fn describe_accesses(sql: &str) -> Vec<(String, SqlOperation, bool)> {
+    parse_table_accesses(sql)
+        .into_iter()
+        .map(
+            |TableAccess {
+                 table,
+                 operation,
+                 heuristic,
+             }| (table, operation, heuristic),
+        )
+        .collect()
+}
+
+#[test]
+fn update_target_is_an_update_and_subquery_tables_are_selects() {
+    let accesses = describe_accesses(
+        "UPDATE shop.orders SET total = 0 WHERE customer_id IN (SELECT id FROM shop.customers)",
+    );
+
+    assert_eq!(
+        accesses,
+        [
+            ("shop.customers".to_owned(), SqlOperation::Select, false),
+            ("shop.orders".to_owned(), SqlOperation::Update, false),
+        ]
+    );
+}
+
+#[test]
+fn insert_and_delete_targets_get_their_operation() {
+    let insert = describe_accesses("INSERT INTO shop.orders (id) VALUES (@Id)");
+    let delete = describe_accesses("DELETE FROM shop.order_archive WHERE id = @Id");
+
+    assert_eq!(
+        insert,
+        [("shop.orders".to_owned(), SqlOperation::Insert, false)]
+    );
+    assert_eq!(
+        delete,
+        [("shop.order_archive".to_owned(), SqlOperation::Delete, false)]
+    );
+}
+
+#[test]
+fn dapper_list_parameter_is_parsed() {
+    let accesses = describe_accesses("SELECT id FROM shop.orders WHERE id IN @Ids");
+
+    assert_eq!(
+        accesses,
+        [("shop.orders".to_owned(), SqlOperation::Select, false)]
+    );
+}
+
+#[test]
+fn every_statement_is_read() {
+    let accesses = describe_accesses(
+        "DELETE FROM shop.carts WHERE id = @Id; INSERT INTO shop.cart_log (id) VALUES (@Id)",
+    );
+    let tables: Vec<&str> = accesses
+        .iter()
+        .map(|(table, _, _)| table.as_str())
+        .collect();
+
+    assert_eq!(tables, ["shop.cart_log", "shop.carts"]);
+}
+
+#[test]
+fn placeholder_in_table_name_becomes_a_wildcard() {
+    let accesses = describe_accesses("SELECT id FROM report_day___digua_hole__");
+
+    assert_eq!(
+        accesses,
+        [("report_day_*".to_owned(), SqlOperation::Select, false)]
+    );
+}
+
+#[test]
+fn unparsable_sql_falls_back_to_keywords() {
+    let accesses = describe_accesses(
+        "UPDATE shop.orders SET total = total + ? WHERE id = ? ON CONFLICT DO NOTHING ???",
+    );
+
+    assert_eq!(
+        accesses,
+        [("shop.orders".to_owned(), SqlOperation::Update, true)]
+    );
+}
+
+#[test]
+fn quoted_table_name_is_unquoted() {
+    let accesses = describe_accesses("SELECT * FROM `shop`.`orders`");
+
+    assert_eq!(
+        accesses,
+        [("shop.orders".to_owned(), SqlOperation::Select, false)]
+    );
+}

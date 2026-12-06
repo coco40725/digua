@@ -4,98 +4,273 @@
   "title": "digua snapshot",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "revision", "extractor", "projects", "symbols", "edges", "unresolved"],
+  "required": [
+    "schema_version",
+    "revision",
+    "extractor",
+    "projects",
+    "symbols",
+    "edges",
+    "db_access",
+    "unresolved"
+  ],
   "properties": {
-    "schema_version": { "const": 1 },
-    "revision": { "type": "string" },
+    "schema_version": {
+      "const": 1
+    },
+    "revision": {
+      "type": "string"
+    },
     "extractor": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "version"],
+      "required": [
+        "id",
+        "version"
+      ],
       "properties": {
-        "id": { "type": "string" },
-        "version": { "type": "string" }
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
       }
     },
-    "projects": { "type": "array", "items": { "$ref": "#/$defs/project" } },
-    "symbols": { "type": "array", "items": { "$ref": "#/$defs/symbol" } },
-    "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
-    "unresolved": { "type": "array", "items": { "$ref": "#/$defs/unresolved" } }
+    "projects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/project"
+      }
+    },
+    "symbols": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/symbol"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    },
+    "db_access": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/db_access"
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unresolved"
+      }
+    }
   },
   "$defs": {
     "location": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "start_line", "end_line"],
+      "required": [
+        "path",
+        "start_line",
+        "end_line"
+      ],
       "properties": {
-        "path": { "type": "string" },
-        "start_line": { "type": "integer", "minimum": 1 },
-        "end_line": { "type": "integer", "minimum": 1 }
+        "path": {
+          "type": "string"
+        },
+        "start_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "evidence": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "line"],
+      "required": [
+        "path",
+        "line"
+      ],
       "properties": {
-        "path": { "type": "string" },
-        "line": { "type": "integer", "minimum": 1 }
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "project": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "status"],
+      "required": [
+        "path",
+        "status"
+      ],
       "properties": {
-        "path": { "type": "string" },
-        "assembly": { "type": "string" },
-        "status": { "enum": ["analyzed", "skipped"] },
-        "reason": { "type": "string" }
+        "path": {
+          "type": "string"
+        },
+        "assembly": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "analyzed",
+            "skipped"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
       }
     },
     "entrypoint": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "route"],
+      "required": [
+        "kind",
+        "route"
+      ],
       "properties": {
-        "kind": { "enum": ["http", "graphql", "grpc", "job", "main"] },
-        "route": { "type": "string" }
+        "kind": {
+          "enum": [
+            "http",
+            "graphql",
+            "grpc",
+            "job",
+            "main"
+          ]
+        },
+        "route": {
+          "type": "string"
+        }
       }
     },
     "symbol": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "kind", "name", "location", "body_hash"],
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "location",
+        "body_hash"
+      ],
       "properties": {
-        "id": { "type": "string" },
-        "kind": { "enum": ["method", "constructor", "accessor", "resolver"] },
-        "name": { "type": "string" },
-        "location": { "$ref": "#/$defs/location" },
-        "body_hash": { "type": "string" },
-        "entrypoint": { "$ref": "#/$defs/entrypoint" }
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "method",
+            "constructor",
+            "accessor",
+            "resolver"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "body_hash": {
+          "type": "string"
+        },
+        "entrypoint": {
+          "$ref": "#/$defs/entrypoint"
+        }
       }
     },
     "edge": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["from", "to", "kind", "resolution"],
+      "required": [
+        "from",
+        "to",
+        "kind",
+        "resolution"
+      ],
       "properties": {
-        "from": { "type": "string" },
-        "to": { "type": "string" },
-        "kind": { "enum": ["calls", "implements", "overrides"] },
-        "resolution": { "enum": ["exact", "delegate"] },
-        "evidence": { "$ref": "#/$defs/evidence" }
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "calls",
+            "implements",
+            "overrides"
+          ]
+        },
+        "resolution": {
+          "enum": [
+            "exact",
+            "delegate"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        }
       }
     },
     "unresolved": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["from", "reason"],
+      "required": [
+        "from",
+        "reason"
+      ],
       "properties": {
-        "from": { "type": "string" },
-        "reason": { "enum": ["unresolved-symbol", "dynamic"] },
-        "detail": { "type": "string" },
-        "evidence": { "$ref": "#/$defs/evidence" }
+        "from": {
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "unresolved-symbol",
+            "dynamic",
+            "dynamic-sql"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        }
+      }
+    },
+    "db_access": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "sql"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "sql": {
+          "type": "string"
+        },
+        "connection_hint": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        }
       }
     }
   }

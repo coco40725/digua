@@ -62,3 +62,32 @@ fn change_without_entrypoint_is_listed_as_unreached() {
         "{summary}"
     );
 }
+
+#[test]
+fn touched_tables_are_listed_for_the_change_and_the_report() {
+    let symbols = vec![build_symbol(
+        "cs:Shop:M:Shop.OrderService.Update(System.Int32)",
+        "old",
+    )];
+    let mut base = build_snapshot(symbols.clone(), Vec::new());
+
+    base.db_access = vec![support::build_db_access(
+        "cs:Shop:M:Shop.OrderService.Update(System.Int32)",
+        "UPDATE shop.orders SET total = 0",
+    )];
+
+    let mut head = base.clone();
+
+    head.symbols[0] = replace_body_hash(&symbols[0], "new");
+
+    let summary = render_summary(&trace_impact(&base, &head));
+
+    assert!(
+        summary.contains("## 這次會碰到的表（1）\n\n- `shop.orders`（UPDATE）"),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("碰到的表：`shop.orders`（UPDATE）"),
+        "{summary}"
+    );
+}
