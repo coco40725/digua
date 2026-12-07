@@ -18,6 +18,31 @@ export interface SymbolEntry {
   location: SourceLocation;
   body_hash: string;
   entrypoint?: { kind: 'page'; route: string };
+  doc?: SymbolDoc;
+}
+
+export interface DocParam {
+  name: string;
+  type: string;
+  description?: string;
+}
+
+export interface SymbolDoc {
+  summary?: string;
+  signature?: string;
+  params?: DocParam[];
+  returns?: { type: string; description?: string };
+}
+
+export type ExternalCallKind = 'http' | 'grpc' | 'storage' | 'cache' | 'queue';
+
+export interface ExternalCall {
+  from: string;
+  service: string;
+  kind: ExternalCallKind;
+  target: string;
+  heuristic: boolean;
+  location?: SourceLocation;
 }
 
 export interface EdgeEntry {
@@ -63,4 +88,5 @@ export interface SnapshotDocument {
   db_access: [];
   unresolved: UnresolvedEntry[];
   outbound_requests: OutboundRequest[];
+  external_calls: ExternalCall[];
 }

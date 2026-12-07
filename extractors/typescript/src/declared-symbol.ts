@@ -247,7 +247,7 @@ export function findEnclosingDeclaredSymbol(node: ts.Node, relativePath: string)
   return undefined;
 }
 
-function findFunctionNode(node: ts.Node): ts.SignatureDeclaration | undefined {
+export function findFunctionNode(node: ts.Node): ts.SignatureDeclaration | undefined {
   if (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
     return node;
   }

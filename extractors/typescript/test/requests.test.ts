@@ -20,8 +20,11 @@ test('an axios instance prefixes its baseURL and template parts become wildcards
   assert.deepEqual(describeRequests(':orderApi.update'), ['PUT /api/orders/*']);
 });
 
-test('fetch resolves constant URLs and drops the origin and query string', () => {
+test('fetch to a constant absolute URL is both an external call and a backend request, without the query string', () => {
+  const externalTargets = loadFixtureSnapshot().external_calls.filter((call) => call.from.endsWith(':orderApi.list')).map((call) => `${call.service} ${call.target}`);
+
   assert.deepEqual(describeRequests(':orderApi.list'), ['GET /api/orders']);
+  assert.deepEqual(externalTargets, ['shop.example.com GET https://shop.example.com/api/orders']);
 });
 
 test('axios verb helpers use the verb as the method', () => {

@@ -1,10 +1,11 @@
-import type { EdgeEntry, OutboundRequest, SymbolEntry, UnresolvedEntry } from './snapshot-model.ts';
+import type { EdgeEntry, ExternalCall, OutboundRequest, SymbolEntry, UnresolvedEntry } from './snapshot-model.ts';
 
 export class GraphBuffer {
   readonly #symbolsById = new Map<string, SymbolEntry>();
   readonly #edgesByKey = new Map<string, EdgeEntry>();
   readonly #unresolved: UnresolvedEntry[] = [];
   readonly #requests: OutboundRequest[] = [];
+  readonly #externalCallsByKey = new Map<string, ExternalCall>();
 
   hasSymbol(id: string): boolean {
     return this.#symbolsById.has(id);
@@ -54,6 +55,14 @@ export class GraphBuffer {
     this.#requests.push(request);
   }
 
+  addExternalCall(call: ExternalCall): void {
+    const key = [call.from, call.service, call.kind, call.target].join('\u0000');
+
+    if (!this.#externalCallsByKey.has(key)) {
+      this.#externalCallsByKey.set(key, call);
+    }
+  }
+
   listSymbols(): SymbolEntry[] {
     return [...this.#symbolsById.values()].sort((left, right) => compareText(left.id, right.id));
   }
@@ -70,6 +79,10 @@ export class GraphBuffer {
 
   listRequests(): OutboundRequest[] {
     return [...this.#requests];
+  }
+
+  listExternalCalls(): ExternalCall[] {
+    return [...this.#externalCallsByKey.values()];
   }
 }
 

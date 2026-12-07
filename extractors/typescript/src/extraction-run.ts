@@ -10,8 +10,10 @@ import { collectRequests } from './request-collector.ts';
 import { collectRequestForwarders } from './request-forwarders.ts';
 import { collectRoutes } from './route-collector.ts';
 import { resolveRouteMounts } from './route-mounts.ts';
+import { collectSdkCalls } from './sdk-calls.ts';
 import type { ExtractorRequest, ProjectEntry, SnapshotDocument } from './snapshot-model.ts';
 import { SourceContext, type SharedState } from './source-context.ts';
+import { describeSymbolDoc } from './symbol-docs.ts';
 
 export const EXTRACTOR_IDENTITY = { id: 'typescript-compiler', version: '0.1.0' };
 
@@ -47,6 +49,7 @@ export function extractSnapshot(request: ExtractorRequest): SnapshotDocument {
     db_access: [],
     unresolved: buffer.listUnresolved(),
     outbound_requests: buffer.listRequests(),
+    external_calls: buffer.listExternalCalls(),
   };
 }
 
@@ -78,15 +81,19 @@ function analyzeProject(candidate: ProjectCandidate, repositoryRoot: string, sha
 
 function analyzeSourceFile(sourceFile: ts.SourceFile, declaredSymbols: readonly DeclaredSymbol[], context: SourceContext): void {
   for (const declared of declaredSymbols) {
+    const doc = describeSymbolDoc(declared, context.checker);
+
     context.buffer.addSymbol({
       id: declared.id,
       kind: declared.kind,
       name: declared.name,
       location: context.locate(declared.node),
       body_hash: computeBodyHash([declared.node]),
+      ...(doc === undefined ? {} : { doc }),
     });
     collectReferences(declared.id, declared.body, context);
     collectRequests(declared.id, declared.body, context, isForwarder(declared.id, context) ? listParameters(declared.node) : []);
+    collectSdkCalls(declared.id, declared.body, context);
   }
 
   collectRoutes(sourceFile, context);

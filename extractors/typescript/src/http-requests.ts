@@ -2,7 +2,7 @@ import ts from 'typescript';
 import { unwrapExpression } from './declared-symbol.ts';
 import type { SourceContext } from './source-context.ts';
 import { findObjectPropertyValue, findParameterMarker, renderValueText, renderValueTexts, resolveLiteral, WILDCARD_SEGMENT, type ValueScope } from './static-values.ts';
-import { normalizeUrlPath } from './url-text.ts';
+import { findExternalUrl, normalizeUrlPath } from './url-text.ts';
 
 export interface HttpTemplate {
   method: string;
@@ -42,6 +42,12 @@ export function findHttpTemplate(call: ts.CallExpression, scope: ValueScope): Ht
 
 export function emitHttpRequest(fromId: string, call: ts.CallExpression, template: HttpTemplate, context: SourceContext): void {
   const evidence = context.createEvidence(call);
+  const externalUrls = template.urlTexts.map(findExternalUrl).filter((candidate) => candidate !== undefined);
+
+  for (const externalUrl of externalUrls) {
+    context.buffer.addExternalCall({ from: fromId, service: externalUrl.host, kind: 'http', target: `${template.method.toUpperCase()} ${externalUrl.url}`, heuristic: false, location: context.locate(call) });
+  }
+
   const paths = [...new Set(template.urlTexts.map(normalizeUrlPath).filter((path) => path !== undefined))];
 
   if (paths.length === 0) {
