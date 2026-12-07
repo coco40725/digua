@@ -1,8 +1,12 @@
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+use flate2::read::GzDecoder;
 
 const BACKEND_SERVICE: &str = "backend/Shop.Api/Orders/OrderService.cs";
 const SOURCE_URL_TEMPLATE: &str =
@@ -123,18 +127,33 @@ fn backend_change_reaches_the_frontend_pages_in_the_same_repository() {
     );
 
     let report_html = std::fs::read_to_string(report_directory.join("report.html")).unwrap();
-    let embedded_data = report_html
-        .split(r#"<script id="digua-data" type="application/json">"#)
-        .nth(1)
-        .and_then(|rest| rest.split("</script>").next())
-        .unwrap();
+    let impact_json = std::fs::read_to_string(report_directory.join("impact.json")).unwrap();
+    let embedded_json = decode_embedded_data(&report_html).unwrap();
 
     assert!(!report_html.contains("__DIGUA_DATA__"));
-    assert!(!embedded_data.contains('<'));
+    assert_eq!(embedded_json, impact_json);
     assert!(
-        embedded_data.contains(r#""route": "/orders""#),
-        "{embedded_data}"
+        embedded_json.contains(r#""route":"/orders""#),
+        "{embedded_json}"
     );
+}
+
+fn decode_embedded_data(report_html: &str) -> Result<String, String> {
+    let encoded_data = report_html
+        .split(r#"<script id="digua-data" type="application/octet-stream" data-encoding="gzip+base64">"#)
+        .nth(1)
+        .and_then(|rest| rest.split("</script>").next())
+        .ok_or("report.html has no gzip+base64 data element")?;
+    let compressed_json = STANDARD
+        .decode(encoded_data)
+        .map_err(|error| error.to_string())?;
+    let mut embedded_json = String::new();
+
+    GzDecoder::new(compressed_json.as_slice())
+        .read_to_string(&mut embedded_json)
+        .map_err(|error| error.to_string())?;
+
+    Ok(embedded_json)
 }
 
 #[test]

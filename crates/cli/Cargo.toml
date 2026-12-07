@@ -10,8 +10,10 @@ name = "digua"
 path = "src/main.rs"
 
 [dependencies]
+base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
 digua-core = { path = "../core" }
+flate2 = "1"
 serde_json = "1"
 tempfile = "3"
 

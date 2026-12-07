@@ -159,10 +159,19 @@ fn build_shop_snapshot() -> Snapshot {
 }
 
 fn build_inputs() -> ReportInputs {
+    let traced_symbols = [
+        CONTROLLER,
+        SERVICE,
+        INTERFACE_SAVE,
+        REPOSITORY_SAVE,
+        SAVE_ORDER,
+        ORDER_FORM,
+        ORDER_ROUTE,
+    ];
+
     ReportInputs {
-        schema_tables: Vec::new(),
-        repository_diff: String::new(),
-        source_url: None,
+        traced_symbols: traced_symbols.map(str::to_owned).into(),
+        ..ReportInputs::default()
     }
 }
 

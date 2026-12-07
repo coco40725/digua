@@ -46,10 +46,15 @@ pub fn compose_report_extensions(
 ) -> ReportExtensions {
     let linked_requests = link_requests(head);
     let external_calls = collect_external_calls(head, &linked_requests);
-    let system_map = build_system_map(head, &linked_requests, &external_calls);
+    let system_map = build_system_map(
+        head,
+        &linked_requests,
+        &external_calls,
+        &inputs.traced_symbols,
+    );
 
     ReportExtensions {
-        docs: collect_docs(base, head),
+        docs: collect_docs(base, head, &inputs.traced_symbols),
         schema: inputs.schema_tables,
         column_access: collect_column_accesses(head),
         diffs: slice_symbol_diffs(base, head, &inputs.repository_diff),
@@ -59,7 +64,11 @@ pub fn compose_report_extensions(
     }
 }
 
-fn collect_docs(base: &Snapshot, head: &Snapshot) -> BTreeMap<String, SymbolDoc> {
+fn collect_docs(
+    base: &Snapshot,
+    head: &Snapshot,
+    traced_symbols: &BTreeSet<String>,
+) -> BTreeMap<String, SymbolDoc> {
     let head_ids: BTreeSet<&str> = head
         .symbols
         .iter()
@@ -73,6 +82,7 @@ fn collect_docs(base: &Snapshot, head: &Snapshot) -> BTreeMap<String, SymbolDoc>
     head.symbols
         .iter()
         .chain(removed_symbols)
+        .filter(|symbol| traced_symbols.contains(&symbol.id))
         .filter_map(|symbol| Some((symbol.id.clone(), symbol.doc.clone()?)))
         .collect()
 }

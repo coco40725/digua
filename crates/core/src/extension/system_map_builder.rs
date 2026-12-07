@@ -36,10 +36,12 @@ pub fn build_system_map(
     head: &Snapshot,
     linked_requests: &LinkedRequests,
     external_calls: &[ExternalCall],
+    traced_symbols: &BTreeSet<String>,
 ) -> SystemMap {
     let graph = build_system_graph(head, linked_requests);
     let mut drafts = create_class_drafts(&graph);
 
+    remove_untraced_member_docs(&mut drafts, &graph, traced_symbols);
     add_call_uses(&mut drafts, &graph);
     add_table_uses(&mut drafts, head, &graph);
     add_external_uses(&mut drafts, external_calls, &graph);
@@ -141,6 +143,26 @@ fn add_member(draft: &mut ClassDraft, placement: &MemberPlacement, symbol: Optio
         draft
             .member_summaries
             .extend(doc.summary.clone().map(|text| (member.clone(), text)));
+    }
+}
+
+fn remove_untraced_member_docs(
+    drafts: &mut BTreeMap<String, ClassDraft>,
+    graph: &SystemGraph,
+    traced_symbols: &BTreeSet<String>,
+) {
+    let traced_class_keys: BTreeSet<&str> = traced_symbols
+        .iter()
+        .filter_map(|id| graph.placements.get(id))
+        .map(|placement| placement.class_key.as_str())
+        .collect();
+    let untraced_drafts = drafts
+        .iter_mut()
+        .filter(|(class_key, _)| !traced_class_keys.contains(class_key.as_str()));
+
+    for (_, draft) in untraced_drafts {
+        draft.member_signatures.clear();
+        draft.member_summaries.clear();
     }
 }
 

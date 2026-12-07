@@ -185,3 +185,12 @@ fn snapshot_from_an_older_extractor_is_still_read() {
     assert_eq!(snapshot.schema_tables, Vec::new());
     assert_eq!(snapshot.symbols[0].doc, None);
 }
+
+#[test]
+fn search_engine_external_call_is_read() {
+    let altered = SNAPSHOT_JSON.replace("\"kind\": \"cache\"", "\"kind\": \"search\"");
+    let snapshot: Snapshot = serde_json::from_str(&altered).unwrap();
+    let written = serde_json::to_value(&snapshot.external_calls[0]).unwrap();
+
+    assert_eq!(written["kind"], "search");
+}

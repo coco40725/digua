@@ -6,6 +6,7 @@ mod report;
 mod runner;
 mod schema_files;
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -124,6 +125,7 @@ fn run_analyze(arguments: &AnalyzeArguments) -> Result<PathBuf, String> {
         &workspace.path().join("head"),
         (&base, &head),
         (&base_snapshot, &head_snapshot),
+        report.traced_symbols(),
     )?;
 
     report::write_report(&report, &arguments.out)
@@ -134,6 +136,7 @@ fn compose_extensions(
     head_tree: &Path,
     (base, head): (&str, &str),
     (base_snapshot, head_snapshot): (&Snapshot, &Snapshot),
+    traced_symbols: BTreeSet<String>,
 ) -> Result<ReportExtensions, String> {
     let schema_dump = arguments
         .schema_dump
@@ -155,6 +158,7 @@ fn compose_extensions(
         schema_tables: merged_schema.tables,
         repository_diff: git::load_repository_diff(&arguments.repo, base, head)?,
         source_url: arguments.source_url.clone(),
+        traced_symbols,
     };
 
     Ok(compose_report_extensions(

@@ -13,5 +13,6 @@ pub struct ChangeTrace {
     pub change: ChangeKind,
     pub entrypoints: Vec<EntrypointPath>,
     pub tables: Vec<TableImpact>,
+    #[serde(skip)]
     pub nodes: Vec<String>,
 }

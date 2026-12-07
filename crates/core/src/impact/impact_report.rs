@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use serde::Serialize;
 
 use crate::extension::ReportExtensions;
@@ -19,4 +21,25 @@ pub struct ImpactReport {
     pub graph: ImpactGraph,
     #[serde(flatten)]
     pub extensions: ReportExtensions,
+}
+
+impl ImpactReport {
+    /// 改動本身、改動走到入口的路徑、影響圖上的節點；viewer 只會用到這些 symbol 的說明。
+    #[must_use]
+    pub fn traced_symbols(&self) -> BTreeSet<String> {
+        let path_steps = self
+            .changes
+            .iter()
+            .flat_map(|change| &change.entrypoints)
+            .flat_map(|entrypoint| &entrypoint.path);
+        let graph_nodes = self.graph.nodes.iter().map(|node| &node.id);
+
+        self.changes
+            .iter()
+            .map(|change| &change.id)
+            .chain(path_steps)
+            .chain(graph_nodes)
+            .cloned()
+            .collect()
+    }
 }

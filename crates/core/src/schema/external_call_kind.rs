@@ -9,4 +9,5 @@ pub enum ExternalCallKind {
     Storage,
     Cache,
     Queue,
+    Search,
 }
