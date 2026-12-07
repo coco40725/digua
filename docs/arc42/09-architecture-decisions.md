@@ -214,7 +214,7 @@
 
 ## 9.22 TypeScript extractor 不需要被分析 repo 的 `node_modules`
 
-**決定**　Program 開 `noLib`、`types: []`，不讀 `node_modules` 裡的型別。第三方函式庫的呼叫靠名字認：`gql`／`graphql` tag、`fetch`、`axios` 和 `axios.create` 建出來的變數、`Route`、`createBrowserRouter`／`useRoutes`。只有 repo 內的 import（相對路徑）解析失敗才記成 `unresolved-symbol`。找得到 tsconfig、jsconfig 就照它建 Program，並跟著 project references 找下去；沒有的 `package.json` 資料夾，當成 `allowJs` 的專案分析。
+**決定**　Program 開 `noLib`、`types: []`，不讀 `node_modules` 裡的型別。第三方函式庫的呼叫靠名字認：`gql`／`graphql` tag（沒有 tag 的字串，開頭是 `query`／`mutation`／`subscription` 而且解析得過，也算 GraphQL 文件）、`fetch`、`axios` 和 `axios.create` 建出來的變數、`Route`、`createBrowserRouter`／`useRoutes`。只有 repo 內的 import（相對路徑）解析失敗才記成 `unresolved-symbol`。找得到 tsconfig、jsconfig 就照它建 Program，並跟著 project references 找下去；沒有的 `package.json` 資料夾，當成 `allowJs` 的專案分析。測試檔（`*.test.*`、`*.spec.*`、`__tests__`、`__mocks__`）不分析，跟 C# 略過測試專案一樣。
 
 **為什麼**　CI 用 `git archive` 抽出的版本沒有 `node_modules`；跑 `npm install` 很慢、要連 registry，還會執行套件的 install script。很多 React 專案只寫 `.jsx`，根本沒有 tsconfig。
 

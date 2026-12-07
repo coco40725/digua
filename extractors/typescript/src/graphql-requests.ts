@@ -1,19 +1,19 @@
-import { Kind, parse, type DocumentNode } from 'graphql';
+import { Kind } from 'graphql';
 import ts from 'typescript';
-import { findGraphqlTemplate } from './graphql-tags.ts';
+import { findGraphqlLiteral, parseGraphqlDocument, readGraphqlText } from './graphql-tags.ts';
 import type { SourceContext } from './source-context.ts';
 
 const TYPENAME_FIELD = '__typename';
 
 export function collectGraphqlRequest(fromId: string, node: ts.Node, context: SourceContext): boolean {
-  const template = findGraphqlTemplate(node);
+  const literal = findGraphqlLiteral(node);
 
-  if (template === undefined) {
+  if (literal === undefined) {
     return false;
   }
 
   const evidence = context.createEvidence(node);
-  const document = parseDocument(readTemplateText(template));
+  const document = parseGraphqlDocument(readGraphqlText(literal));
 
   if (document === undefined) {
     context.buffer.addUnresolved({ from: fromId, reason: 'dynamic', detail: 'GraphQL document could not be parsed', evidence });
@@ -38,22 +38,4 @@ export function collectGraphqlRequest(fromId: string, node: ts.Node, context: So
   }
 
   return true;
-}
-
-function readTemplateText(template: ts.TemplateLiteral): string {
-  if (ts.isNoSubstitutionTemplateLiteral(template)) {
-    return template.text;
-  }
-
-  const spanTexts = template.templateSpans.map((span) => span.literal.text);
-
-  return [template.head.text, ...spanTexts].join('\n');
-}
-
-function parseDocument(text: string): DocumentNode | undefined {
-  try {
-    return parse(text);
-  } catch {
-    return undefined;
-  }
 }

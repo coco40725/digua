@@ -3,6 +3,9 @@ import ts from 'typescript';
 import type { GraphBuffer } from './graph-buffer.ts';
 import type { Evidence, SourceLocation } from './snapshot-model.ts';
 
+const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
+const TEST_DIRECTORY_NAMES = new Set(['__tests__', '__mocks__']);
+
 export class SourceContext {
   readonly checker: ts.TypeChecker;
   readonly repositoryRoot: string;
@@ -18,7 +21,10 @@ export class SourceContext {
     const relativePath = path.relative(this.repositoryRoot, sourceFile.fileName);
     const segments = relativePath.split(path.sep);
 
-    return !sourceFile.isDeclarationFile && !relativePath.startsWith('..') && !path.isAbsolute(relativePath) && !segments.includes('node_modules');
+    const isInsideRepository = !relativePath.startsWith('..') && !path.isAbsolute(relativePath);
+    const isTestFile = TEST_FILE_PATTERN.test(path.basename(relativePath)) || segments.some((segment) => TEST_DIRECTORY_NAMES.has(segment));
+
+    return !sourceFile.isDeclarationFile && isInsideRepository && !segments.includes('node_modules') && !isTestFile;
   }
 
   toRelativePath(sourceFile: ts.SourceFile): string {

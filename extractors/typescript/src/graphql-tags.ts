@@ -1,8 +1,10 @@
+import { parse, type DocumentNode } from 'graphql';
 import ts from 'typescript';
 
 const GRAPHQL_TAG_NAMES = new Set(['gql', 'graphql']);
+const OPERATION_START_PATTERN = /^\s*(?:query|mutation|subscription)\b\s*[A-Za-z_({]/;
 
-export function findGraphqlTemplate(node: ts.Node): ts.TemplateLiteral | undefined {
+export function findGraphqlLiteral(node: ts.Node): ts.TemplateLiteral | ts.StringLiteral | undefined {
   if (ts.isTaggedTemplateExpression(node) && isGraphqlTag(node.tag)) {
     return node.template;
   }
@@ -13,11 +15,41 @@ export function findGraphqlTemplate(node: ts.Node): ts.TemplateLiteral | undefin
     return firstArgument !== undefined && ts.isTemplateLiteral(firstArgument) ? firstArgument : undefined;
   }
 
-  return undefined;
+  return isUntaggedOperation(node) ? node : undefined;
 }
 
 export function isGraphqlDocument(node: ts.Node): boolean {
-  return findGraphqlTemplate(node) !== undefined;
+  return findGraphqlLiteral(node) !== undefined;
+}
+
+export function readGraphqlText(literal: ts.TemplateLiteral | ts.StringLiteral): string {
+  if (ts.isStringLiteral(literal) || ts.isNoSubstitutionTemplateLiteral(literal)) {
+    return literal.text;
+  }
+
+  const spanTexts = literal.templateSpans.map((span) => span.literal.text);
+
+  return [literal.head.text, ...spanTexts].join('\n');
+}
+
+export function parseGraphqlDocument(text: string): DocumentNode | undefined {
+  try {
+    return parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function isUntaggedOperation(node: ts.Node): node is ts.TemplateLiteral | ts.StringLiteral {
+  const isLiteral = ts.isStringLiteral(node) || ts.isTemplateLiteral(node);
+
+  if (!isLiteral || ts.isTaggedTemplateExpression(node.parent)) {
+    return false;
+  }
+
+  const text = readGraphqlText(node);
+
+  return OPERATION_START_PATTERN.test(text) && parseGraphqlDocument(text) !== undefined;
 }
 
 function isGraphqlTag(expression: ts.Expression): boolean {

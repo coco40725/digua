@@ -66,7 +66,7 @@ SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還
 
 ### 11.17 靠名字認的第三方呼叫，換個名字就認不到
 
-`import http from 'axios'`、自訂名字的 gql tag、自己包的 route 元件（例如 `<PrivateRoute path>`）都不會被當成請求或頁面，圖上少一段，報告看不出來（9.22）。
+`import http from 'axios'`、自訂名字的 gql tag、自己包的 route 元件（例如 `<PrivateRoute path>`）都不會被當成請求或頁面，圖上少一段，報告看不出來（9.22）。沒有 tag 的 GraphQL 字串要整份解析得過才認得，查詢內容用 `${...}` 動態組出來的就會漏掉。
 
 **落點**　`extractors/typescript/src/http-requests.ts`、`graphql-tags.ts`、`route-collector.ts` 的 `ROUTE_TAG_NAME`
 

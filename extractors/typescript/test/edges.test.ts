@@ -41,3 +41,7 @@ test('calls into packages outside the repository are not reported as unresolved'
 
   assert.deepEqual(packageCalls, []);
 });
+
+test('passing an untagged GraphQL constant to a helper links to the operation', () => {
+  assert.equal(findEdge('ts:react-app/src/orders/useCustomer.ts:useCustomer', 'ts:react-app/src/orders/customerQueries.ts:CUSTOMER_QUERY')?.resolution, 'exact');
+});

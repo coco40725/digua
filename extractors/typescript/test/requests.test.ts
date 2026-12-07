@@ -38,3 +38,11 @@ test('a fully dynamic URL is unresolved instead of a request', () => {
   assert.deepEqual(describeRequests(':orderApi.remove'), []);
   assert.deepEqual(dynamic, ['ts:react-app/src/api/orderApi.ts:orderApi.remove']);
 });
+
+test('an untagged string starting with an operation is a GraphQL document', () => {
+  assert.deepEqual(describeRequests(':CUSTOMER_QUERY'), ['query customer']);
+});
+
+test('ordinary text that starts with the word query is not a GraphQL document', () => {
+  assert.deepEqual(describeRequests(':HELP_TEXT'), []);
+});

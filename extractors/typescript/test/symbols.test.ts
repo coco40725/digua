@@ -38,3 +38,15 @@ test('a function nested inside a component is part of the component, not a symbo
 test('constants that are not functions are not symbols', () => {
   assert.equal(findSymbol('ts:react-app/src/api/orderApi.ts:client'), undefined);
 });
+
+test('an untagged GraphQL string constant is an operation', () => {
+  assert.equal(findSymbol('ts:react-app/src/orders/customerQueries.ts:CUSTOMER_QUERY')?.kind, 'operation');
+});
+
+test('ordinary text that starts with the word query is not an operation', () => {
+  assert.equal(findSymbol('ts:react-app/src/orders/customerQueries.ts:HELP_TEXT'), undefined);
+});
+
+test('symbols in test files are left out', () => {
+  assert.equal(findSymbol('ts:react-app/src/orders/OrdersPage.test.tsx:renderOrdersPage'), undefined);
+});
