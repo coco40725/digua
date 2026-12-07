@@ -60,7 +60,7 @@ public sealed class ExtractedSnapshot
         return matches.Count == 0 ? null : matches[0];
     }
 
-    public static string RunExtractor(string request)
+    public static string RunExtractor(string request, IReadOnlyDictionary<string, string>? environment = null)
     {
         var extractorPath = Path.Combine(AppContext.BaseDirectory, "digua-extractor-csharp.dll");
         var startInfo = new ProcessStartInfo("dotnet", [extractorPath])
@@ -70,6 +70,11 @@ public sealed class ExtractedSnapshot
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+
+        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+        {
+            startInfo.Environment[name] = value;
+        }
 
         using var process = Process.Start(startInfo)!;
         var standardError = process.StandardError.ReadToEndAsync();

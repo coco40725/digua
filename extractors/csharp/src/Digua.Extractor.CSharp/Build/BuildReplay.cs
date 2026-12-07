@@ -9,6 +9,7 @@ public static class BuildReplay
     private const int FailureSummaryLength = 3000;
     private static readonly TimeSpan BuildTimeout = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(30);
+    private static readonly string[] InheritedSdkVariables = ["MSBuildExtensionsPath", "MSBuildSDKsPath", "MSBUILD_EXE_PATH", "MSBuildLoadMicrosoftTargetsReadOnly", "DOTNET_HOST_PATH"];
 
     public static BuildOutcome RunBuild(string projectPath, string artifactsDirectory)
     {
@@ -100,6 +101,11 @@ public static class BuildReplay
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+
+        foreach (var variable in InheritedSdkVariables)
+        {
+            startInfo.Environment.Remove(variable);
+        }
 
         startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";

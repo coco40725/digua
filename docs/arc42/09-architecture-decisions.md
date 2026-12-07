@@ -68,6 +68,8 @@
 
 **為什麼**　`MSBuildWorkspace` 常遇到 MSBuild 版本衝突和載入失敗；build 重播拿到的 Compilation 跟真正編譯時一模一樣，source generator 也會跑。
 
+起 `dotnet build` 之前，會先清掉 `MSBuildExtensionsPath`、`MSBuildSDKsPath`、`MSBUILD_EXE_PATH`、`MSBuildLoadMicrosoftTargetsReadOnly`、`DOTNET_HOST_PATH`。extractor 如果是從另一個 MSBuild 底下跑起來的（例如 `dotnet test`），會繼承到上層 SDK 的路徑。被分析的 repo 選到另一版 SDK 時，兩版會混在一起，build 就壞了。CI 上 `dotnet test` 用的是 SDK 10，fixture 沒有 global.json，選到的是 SDK 11.0.100，結果每個專案都失敗。
+
 **代價**　需要 .NET SDK 8.0.100 以上（`-getItem` 需要 MSBuild 17.8）；`net462` 這類無法在 Linux build 的專案分析不到。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs`、`Roslyn/CompilationFactory.cs`；做法參考 githubnext/projections 的 `packages/extractors/dotnet-support/`（MIT）
