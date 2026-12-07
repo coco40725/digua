@@ -85,17 +85,28 @@ function buildGroupNode(group: LayoutGroup, cardsById: ReadonlyMap<string, CardM
   return { id: group.id, layoutOptions: { 'elk.padding': GROUP_PADDING[Math.min(group.level, 2)] ?? '' }, children };
 }
 
-function findEdgeTarget(edge: EdgeModel): string {
-  return edge.targetHandle.startsWith('in:') && edge.target === 'database' ? formatPortId(edge.target, edge.targetHandle.slice('in:'.length)) : edge.target;
+function findEdgeTarget(edge: EdgeModel, portIds: ReadonlySet<string>): string {
+  const portId = formatPortId(edge.target, edge.targetHandle.slice('in:'.length));
+
+  return edge.targetHandle.startsWith('in:') && portIds.has(portId) ? portId : edge.target;
+}
+
+function listPortIds(cards: readonly CardModel[]): Set<string> {
+  return new Set(cards.flatMap((card) => buildRowPorts(card).map((port) => port.id)));
+}
+
+function hasEndpoints(edge: EdgeModel, cardsById: ReadonlyMap<string, CardModel>): boolean {
+  return cardsById.has(edge.source) && cardsById.has(edge.target);
 }
 
 export function buildElkGraph(groups: readonly LayoutGroup[], cards: readonly CardModel[], edges: readonly EdgeModel[]): ElkNodeJson {
   const cardsById = new Map(cards.map((card) => [card.id, card]));
+  const portIds = listPortIds(cards);
 
   return {
     id: 'root',
     layoutOptions: ROOT_OPTIONS,
     children: groups.map((group) => buildGroupNode(group, cardsById)),
-    edges: edges.map((edge) => ({ id: edge.id, sources: [edge.source], targets: [findEdgeTarget(edge)] })),
+    edges: edges.filter((edge) => hasEndpoints(edge, cardsById)).map((edge) => ({ id: edge.id, sources: [edge.source], targets: [findEdgeTarget(edge, portIds)] })),
   };
 }
