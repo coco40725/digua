@@ -58,6 +58,30 @@ SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還
 
 **落點**　`crates/core/src/link.rs` 的 `match_request`
 
+### 11.16 自己包一層的 HTTP client，URL 都算不出來
+
+`request(url, options)` 這種包裝函式裡的 `fetch` 只看得到參數，URL 算不出來，記成 `dynamic` 斷點；呼叫包裝函式時傳的字串不會被看到。整個前端都走同一個包裝函式時，HTTP 請求全部接不上後端，報告只會在涵蓋範圍裡顯示斷點數量（9.22）。
+
+**落點**　`extractors/typescript/src/http-requests.ts` 的 `collectHttpRequest`
+
+### 11.17 靠名字認的第三方呼叫，換個名字就認不到
+
+`import http from 'axios'`、自訂名字的 gql tag、自己包的 route 元件（例如 `<PrivateRoute path>`）都不會被當成請求或頁面，圖上少一段，報告看不出來（9.22）。
+
+**落點**　`extractors/typescript/src/http-requests.ts`、`graphql-tags.ts`、`route-collector.ts` 的 `ROUTE_TAG_NAME`
+
+### 11.18 子元件裡的 `<Routes>` 接不上父 route 的路徑
+
+react-router 允許在頁面元件裡再寫一組 `<Routes>`，路徑相對於父 route（父 route 寫 `orders/*`）。現在每個檔都從根開始算，子元件裡的 route 會少了父 route 的前綴，報告上的頁面路徑跟實際網址對不上。
+
+**落點**　`extractors/typescript/src/route-collector.ts` 的 `collectRoutes`
+
+### 11.19 只寫在打包工具設定裡的 import alias 解析不到
+
+Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `paths` 時，`@/components/X` 這種 import 解析不到，那條邊就不見；因為不是相對路徑，也不會記成斷點。
+
+**落點**　`extractors/typescript/src/program-factory.ts`、`symbol-resolver.ts` 的 `resolveAlias`
+
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長

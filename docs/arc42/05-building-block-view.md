@@ -8,7 +8,9 @@
 | `crates/cli`（`digua-cli`，執行檔 `digua`） | 指令解析、git、啟動 extractor、寫檔、用 curl 打 GitLab／GitHub API | 比對與追蹤的規則 |
 | `xtask` | `cargo xtask lint`：clippy 管不到的寫法規則 | 會發布的東西 |
 | `extractors/csharp` | C# extractor 和它的測試 | 比對、追蹤 |
-| `fixtures/csharp` | extractor 測試用的小型 C# 專案 | 任何公司的程式碼 |
+| `extractors/typescript` | TypeScript／React extractor 和它的測試（`node --test`） | 比對、追蹤、前後端接線 |
+| `fixtures/csharp`、`fixtures/typescript` | extractor 測試用的小型專案 | 任何公司的程式碼 |
+| `fixtures/monorepo` | 前後端放在同一個 repo 的端對端測試，`crates/cli/tests/monorepo.rs` 用 | 任何公司的程式碼 |
 | `schemas/` | 快照與 extractor request 的 JSON Schema | — |
 | `ci-templates/` | GitLab、GitHub 的 CI job 範本 | — |
 

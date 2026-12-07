@@ -2,7 +2,13 @@
 
 上一輪做完了 DB 影響、報告可讀性、`digua publish` 與 CI 範本（見 `2026-12-06-digua-next.md`）。這份記錄接下來要做的事，照順序。
 
-## 一、TypeScript／React extractor（進行中，尚未動程式）
+## 一、TypeScript／React extractor（2026-12-07 完成）
+
+做完的結果：第 1 到 8 項都已 commit，決策寫在 arc42 9.19–9.23，技術債 11.15–11.19。跟原本計畫不同的地方：
+
+- `graphql` 用 16 版，不是最新的 17：17 版要 Node 22，GitLab 範本在 .NET SDK image 用 apt 裝到的是 Node 20
+- 沒有 tsconfig 的 JavaScript 專案（`package.json` 資料夾）也會分析，`.jsx` 也算
+- 端對端測試標成 `#[ignore]`，要先 build 好兩個 extractor 才能跑；GitHub Actions 的 `e2e` job 會跑，用的是 Node 20
 
 ### 已經決定的
 

@@ -8,12 +8,13 @@
 
 ## 主要流程
 
-1. merge-base 和 head 各跑一次 extractor，得到兩份完整的快照
-2. 用 symbol id 配對兩份快照，找出內容有改的 method
-3. 在 head 的圖上，從每個改動往上追到入口，記下最短路徑
-4. 從每個改動往下走，收集碰到的 SQL，解析出表和操作
-5. 寫出 `summary.md` 和 `impact.json`
-6. `publish` 把 `summary.md` 貼到 MR／PR
+1. merge-base 和 head 各跑一次每個有給的 extractor，同一個版本的快照合成一份
+2. 把前端送出的請求接到後端入口（9.19）
+3. 用 symbol id 配對兩份快照，找出內容有改的 method、函式和元件
+4. 在 head 的圖上，從每個改動往上追到入口，記下最短路徑；經過後端入口時，沿著前端的請求繼續追到頁面
+5. 從每個改動往下走，收集碰到的 SQL，解析出表和操作
+6. 寫出 `summary.md` 和 `impact.json`
+7. `publish` 把 `summary.md` 貼到 MR／PR
 
 從入口往下展開完整呼叫樹、HTML 報告尚未實作。
 
@@ -22,6 +23,7 @@
 ## extractor 依語言分兩種
 
 - C#：Roslyn extractor 一手包辦呼叫圖、入口、送給資料庫的 SQL，之後再加 DI（9.2）
-- 之後的語言（Python、TS、Go、Kotlin）：呼叫圖用 SCIP 或該語言的編譯器 API，再加一個小的補充 extractor 處理入口和 DB。TypeScript 是下一個，框架（React、Vue）在同一個 extractor 裡各寫一個轉接層
+- TypeScript／JavaScript：用 TypeScript Compiler API 寫的 Node extractor，呼叫圖、元件、頁面入口、對後端的請求一次產出。框架（React、Vue）在同一個 extractor 裡各寫一個轉接層，第一版只有 React（9.21）
+- 之後的語言（Python、Go、Kotlin）：呼叫圖用 SCIP 或該語言的編譯器 API，再加一個小的補充 extractor 處理入口和 DB
 
 不管哪種語言，都輸出同一份快照格式，後面的比對、追蹤、報告共用。

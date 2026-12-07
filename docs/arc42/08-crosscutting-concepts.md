@@ -2,7 +2,7 @@
 
 ## JSON Schema 是格式的依據
 
-快照和 extractor request 的格式定義在 `schemas/`。Rust 和 C# 的型別各自手寫：Rust 有測試確認快照讀得進來、寫回去欄位不遺失。用 schema 自動驗證兩邊的輸出尚未實作。
+快照和 extractor request 的格式定義在 `schemas/`。Rust、C#、TypeScript 的型別各自手寫：Rust 有測試確認快照讀得進來、寫回去欄位不遺失；TypeScript extractor 的測試用 ajv 拿 schema 驗證 fixture 的快照。C# 的輸出用 schema 自動驗證尚未實作。
 
 ## 斷點與涵蓋範圍
 
@@ -18,7 +18,7 @@
 
 ## 執行 repo 的程式碼
 
-C# extractor 會跑被分析 repo 的 `dotnet build`，等於執行那個 repo 的 MSBuild 設定和 source generator。只對信任的 repo 跑，不要放在帶有高權限憑證的 CI job 裡。
+C# extractor 會跑被分析 repo 的 `dotnet build`，等於執行那個 repo 的 MSBuild 設定和 source generator。只對信任的 repo 跑，不要放在帶有高權限憑證的 CI job 裡。TypeScript extractor 只讀檔，不執行 repo 的程式碼，也不跑 `npm install`。
 
 ## 寫法規則交給機器擋
 

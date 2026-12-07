@@ -191,3 +191,44 @@
 **代價**　放寬的比對會多接：`/orders/*` 同時對上 `/orders/{id}` 和 `/orders/search`；前端多出來的那段前綴不檢查內容。巢狀的 GraphQL 欄位接不到（11.15）。
 
 **落點**　`crates/core/src/link.rs` 的 `link_requests`、`is_path_matching`；`crates/core/src/impact.rs` 的 `collect_unvisited_callers`
+
+## 9.20 TypeScript extractor 用 TypeScript 6.0.3 的 Compiler API
+
+**決定**　`extractors/typescript` 用 `typescript` 6.0.3（`package.json` 鎖確切版本），GraphQL 文件用 `graphql` 16 解析，esbuild 打包成單一 `.cjs` 檔，用 `node` 執行。
+
+**為什麼**　npm 上最新的 7.0.2 是 Go 寫的原生版本，套件沒有 `main`，也沒有 JavaScript 的 Compiler API；6.0.3 是最後一個有 API 的版本。打包成一個檔，CI 不用 `npm install`。`graphql` 17 要 Node 22，GitLab 範本在 .NET SDK image 裡用 apt 裝到的是 Node 20，所以用 16。
+
+**代價**　停在 6.x，之後 TypeScript 加的新語法這版不認得；要等原生版提供 API，或改走它的 language server。bundle 約 9.6 MB。
+
+**落點**　`extractors/typescript/package.json`、`extractors/typescript/src/program-factory.ts`
+
+## 9.21 一個 TypeScript extractor，框架各寫一層轉接
+
+**決定**　不是每個框架各寫一個 extractor。import 解析、型別推導、呼叫指向哪個函式交給 Compiler API，React、Vue 共用；框架之間不同的只有「什麼算元件」「元件之間怎麼引用」「route 怎麼宣告」。第一版只有 React：元件是名字大寫開頭（或 `default`、`render`）而且有 JSX 的函式；JSX 標籤是 `renders` 邊；react-router 的 `<Route>`（含巢狀與 `index`）和傳給 `createBrowserRouter`、`useRoutes` 的 route 物件是頁面入口，外層 layout 的元件也算進每個子頁面。
+
+**為什麼**　難的部分（型別、path alias、re-export、`lazy(() => import(...))`）只寫一次，加框架時只補框架自己的規則。
+
+**代價**　React 的規則目前直接寫在幾個檔裡，還沒抽成轉接層的介面；加 Vue 之前要先抽出來。
+
+**落點**　`extractors/typescript/src/declared-symbol.ts`、`route-collector.ts`、`reference-collector.ts`
+
+## 9.22 TypeScript extractor 不需要被分析 repo 的 `node_modules`
+
+**決定**　Program 開 `noLib`、`types: []`，不讀 `node_modules` 裡的型別。第三方函式庫的呼叫靠名字認：`gql`／`graphql` tag、`fetch`、`axios` 和 `axios.create` 建出來的變數、`Route`、`createBrowserRouter`／`useRoutes`。只有 repo 內的 import（相對路徑）解析失敗才記成 `unresolved-symbol`。找得到 tsconfig、jsconfig 就照它建 Program，並跟著 project references 找下去；沒有的 `package.json` 資料夾，當成 `allowJs` 的專案分析。
+
+**為什麼**　CI 用 `git archive` 抽出的版本沒有 `node_modules`；跑 `npm install` 很慢、要連 registry，還會執行套件的 install script。公司前端有用 `.jsx` 而沒有 tsconfig 的專案。
+
+**代價**　靠名字認：axios 換名字 import、自己包一層 HTTP client、自己包的 route 元件都認不到（11.16、11.17）。呼叫第三方套件的地方不會出現在圖上。
+
+**落點**　`extractors/typescript/src/program-factory.ts` 的 `ANALYSIS_OPTIONS`、`project-discovery.ts`、`http-requests.ts`、`graphql-tags.ts`、`route-collector.ts`
+
+## 9.23 TypeScript 只有模組最上層的宣告是 symbol
+
+**決定**　模組最上層的 function、指定給 const 的函式（含 `memo(...)`、`lazy(...)` 這種包一層的）、最上層物件裡的函式（`orderApi.update`）、class 成員、`gql` 文件各是一個 symbol。函式裡面再定義的函式（事件處理、`useCallback`）不算，裡面的呼叫算在外層的 symbol 上。
+
+**為什麼**　元件裡的 handler 沒有穩定的名字，拆成 symbol 的話，改名或換位置就被當成刪除加新增；算在元件上，改 handler 就是改元件，報告也比較好懂。
+
+**代價**　大元件裡改了任何一個 handler，整個元件都算改動，往上追到的頁面是整個元件出現的頁面。
+
+**落點**　`extractors/typescript/src/declared-symbol.ts` 的 `listDeclaredSymbols`
+
