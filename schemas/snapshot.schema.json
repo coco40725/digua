@@ -316,6 +316,13 @@
           },
           "minItems": 1
         },
+        "nested_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "巢狀欄位的路徑，例如 formInstance.cells.fieldCode；fragment 已展開"
+        },
         "method": {
           "type": "string"
         },
@@ -373,6 +380,11 @@
               {
                 "required": [
                   "root_fields"
+                ]
+              },
+              {
+                "required": [
+                  "nested_fields"
                 ]
               }
             ]

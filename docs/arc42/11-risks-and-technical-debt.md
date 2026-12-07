@@ -52,11 +52,11 @@ SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/SqlTextResolver.cs`
 
-### 11.15 巢狀的 GraphQL 欄位接不到 resolver
+### 11.15 巢狀的 GraphQL 欄位只用欄位名對
 
-前端送出 `query { order { adGroups { id } } }` 時，只會接到 `Query.order`。`adGroups` 由 `Order` 型別上的 resolver 處理，要知道 `order` 回傳什麼型別才對得上，第一版沒做（9.19）。改了 `Order.adGroups` 的 resolver，報告不會列出用到它的前端頁面。
+巢狀欄位用最後一段的名字，接到所有非根型別上同名的 resolver（9.28）。`Order.status` 和 `Invoice.status` 都有 resolver 時，前端查 `order { status }` 也會接到 `Invoice.status`，報告會多列頁面，看起來像有影響，其實沒有。
 
-**落點**　`crates/core/src/link.rs` 的 `match_request`
+**落點**　`crates/core/src/link.rs` 的 `match_nested_fields`
 
 ### 11.16 執行時才算得出的網址和 GraphQL 欄位追不到
 
@@ -108,11 +108,11 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`xtask/Cargo.toml`
 
-### 11.12 每個專案都 Rebuild，很慢
+### 11.12 每個專案還是各跑一次 MSBuild
 
-見 9.14。一個專案被別的專案引用時，會跟著被重新編譯好幾次。可以改成整個 solution 先 build 一次，再對每個專案只跑 `CoreCompile`、關掉實際編譯（`SkipCompilerExecution`）。
+已經不編譯了（9.14），但每個專案仍然各起一個 `dotnet build`，還原套件、評估專案的時間省不掉。專案多的 repo，主要時間會花在這裡。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs` 的 `CreateBuildArguments`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs` 的 `RunBuild`
 
 ### 11.13 `digua` 等 extractor 沒有時間上限
 

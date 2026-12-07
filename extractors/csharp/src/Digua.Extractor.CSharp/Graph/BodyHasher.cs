@@ -10,7 +10,7 @@ public static class BodyHasher
     public static string ComputeHash(SyntaxNode node)
     {
         var tokens = node
-            .DescendantTokens(child => child == node || !ResolverLambdas.IsResolverLambda(child))
+            .DescendantTokens(child => child == node || !(ResolverLambdas.IsResolverLambda(child) || MinimalApiRoutes.IsEndpointHandler(child)))
             .Select(token => token.Text);
         var tokenText = string.Join(" ", tokens);
         var digest = SHA256.HashData(Encoding.UTF8.GetBytes(tokenText));

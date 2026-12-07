@@ -17,6 +17,8 @@ public static class SymbolIds
 
     public static string CreateResolverId(string ownerId, string fieldName) => $"{ownerId}#resolver({fieldName})";
 
+    public static string CreateEndpointId(string ownerId, string route) => $"{ownerId}#endpoint({route})";
+
     public static string? FindAssemblyName(string id)
     {
         if (!id.StartsWith(Prefix, StringComparison.Ordinal))

@@ -31,7 +31,8 @@ C#：
 
 - 找出兩個版本之間內容有改的 method（只改排版不算）
 - 從改動往上追：一般呼叫、介面到實作、覆寫、把方法當參數傳（`Load(repo.GetAsync)` 這種），追到入口為止
-- 認得的入口：ASP.NET Controller action、GraphQL.NET 的 resolver lambda、HotChocolate 的 resolver 方法（根型別、型別擴充、`[ObjectType]`）、`Main`、`BackgroundService.ExecuteAsync`
+- 認得的入口：ASP.NET Controller action、Minimal API（`MapGet`、`MapPost`……含 `MapGroup` 前綴）、GraphQL.NET 的 resolver lambda、HotChocolate 的 resolver（根型別、型別擴充、`[ObjectType]`、code-first 的 `Resolve`）、`Main`、`BackgroundService.ExecuteAsync`
+- HotChocolate 的 DataLoader：呼叫 `LoadAsync` 會接到自己寫的批次方法
 - 從改動往下追到送給資料庫的 SQL，列出會碰到的表和操作（`SELECT`、`INSERT`、`UPDATE`、`DELETE`）。認得 Dapper、`*Command` 建構子、`CommandText`；SQL 是字面字串、常數串接、插值字串或只賦值一次的變數都還原得出來
 
 TypeScript／React：
@@ -42,7 +43,7 @@ TypeScript／React：
 - 認得的入口：react-router 的 `<Route>`（含巢狀、`index`、用設定陣列 `map` 出來的）和 `createBrowserRouter`、`useRoutes` 的 route 物件；頁面元件裡再寫的 `<Routes>` 會接上外層 route 的路徑
 - 認得的後端請求：Apollo 這類 `gql` 文件的 query、mutation 根欄位；`fetch`、`axios` 和 `axios.create` 建出來的 client，包括自己包一層的 `request(path, options)`（網址從呼叫端算），網址裡算不出來的段當成萬用段
 
-前後端在同一個 repo 時，前端的請求會接到後端的入口：GraphQL 的 `query { orders }` 接 `Query.orders` resolver，`axios.put('/api/orders/' + id)` 接 `PUT /orders/{id}`。改了後端的 service，報告會一路追到用到它的前端頁面。
+前後端在同一個 repo 時，前端的請求會接到後端的入口：GraphQL 的 `query { orders }` 接 `Query.orders` resolver，巢狀欄位用欄位名接到型別上的 resolver，`axios.put('/api/orders/' + id)` 接 `PUT /orders/{id}`。改了後端的 service，報告會一路追到用到它的前端頁面。
 
 報告：
 
@@ -55,7 +56,7 @@ TypeScript／React：
 還沒做的：
 
 - 從入口往下展開完整呼叫樹、HTML 報告
-- Vue 等 React 以外的前端框架；巢狀 GraphQL 欄位（`order { adGroups }`）接到對應的 resolver
+- Vue 等 React 以外的前端框架
 - C#、TypeScript 以外的語言
 
 靜態分析有它追不到的地方：reflection、event、跨服務的 HTTP 或 Kafka 呼叫、用反射或 Scrutor 動態註冊的 DI、用 `StringBuilder` 組出來的 SQL、前端用 class 包起來的 HTTP client。這些不會出現在報告的路徑和表裡。報告裡「追不到入口」只代表 digua 沒找到，不代表沒有影響。
@@ -112,7 +113,7 @@ npm ci --prefix extractors/typescript && npm run build --prefix extractors/types
 
 要貼到 MR，再跑 `digua publish --forge gitlab --report impact/`。它讀 GitLab CI 內建的 `CI_API_V4_URL`、`CI_PROJECT_ID`、`CI_MERGE_REQUEST_IID`，加上 `DIGUA_GITLAB_TOKEN`；GitHub 則讀 `GITHUB_REPOSITORY`、`GITHUB_TOKEN`，PR 編號從 `GITHUB_REF` 或 `DIGUA_PR_NUMBER` 取得。
 
-C# extractor 會對每個專案跑一次 `dotnet build`，等於執行那個 repo 的 MSBuild 設定。只對你信任的 repo 跑。TypeScript extractor 只讀檔，不執行 repo 的程式碼。
+C# extractor 會對每個專案跑一次 `dotnet build`（只跑到產生編譯參數，不實際編譯），等於執行那個 repo 的 MSBuild 設定。只對你信任的 repo 跑。TypeScript extractor 只讀檔，不執行 repo 的程式碼。
 
 ## 開發
 

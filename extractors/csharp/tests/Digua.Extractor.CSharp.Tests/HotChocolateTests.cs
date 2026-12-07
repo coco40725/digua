@@ -76,6 +76,18 @@ public sealed class HotChocolateTests(ExtractedSnapshot snapshot) : IClassFixtur
         Assert.Equal("Report.rows", ReadGraphQlRoute("ReportType.rows"));
     }
 
+    [Fact]
+    public void DataLoaderLoad_ReachesTheOverriddenBatchMethod()
+    {
+        Assert.True(snapshot.HasEdge("calls", "delegate", "OrderNode.GetPreviousAsync(Shop.Orders.Order,Shop.Catalog.OrderByIdDataLoader)", "OrderByIdDataLoader.LoadBatchAsync(System.Collections.Generic.IReadOnlyList{System.Int32})"));
+    }
+
+    [Fact]
+    public void GeneratedDataLoaderInterface_ReachesTheAttributedMethod()
+    {
+        Assert.True(snapshot.HasEdge("calls", "delegate", "OrderNode.GetNextAsync(Shop.Orders.Order,Shop.Catalog.IOrderByNumberDataLoader)", "OrderLoaders.GetOrderByNumberAsync(System.Collections.Generic.IReadOnlyList{System.Int32},Shop.Orders.IOrderRepository)"));
+    }
+
     private string? ReadGraphQlRoute(string symbolName)
     {
         var entrypoint = snapshot.FindSymbol(symbolName)!.Value.GetProperty("entrypoint");

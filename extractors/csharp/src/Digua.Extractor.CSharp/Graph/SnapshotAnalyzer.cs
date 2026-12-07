@@ -1,6 +1,7 @@
 using Digua.Extractor.CSharp.Build;
 using Digua.Extractor.CSharp.Model;
 using Digua.Extractor.CSharp.Roslyn;
+using Microsoft.CodeAnalysis;
 
 namespace Digua.Extractor.CSharp.Graph;
 
@@ -10,7 +11,8 @@ public static class SnapshotAnalyzer
     public static SnapshotDocument AnalyzeBuilds(string repositoryRoot, string revision, IReadOnlyList<BuildOutcome> outcomes)
     {
         var buffer = new GraphBuffer();
-        var projects = outcomes.Select(outcome => AnalyzeOutcome(repositoryRoot, outcome, buffer)).ToList();
+        var compilationsByProject = CompilationOrder.CreateCompilations(outcomes);
+        var projects = outcomes.Select(outcome => AnalyzeOutcome(repositoryRoot, outcome, compilationsByProject, buffer)).ToList();
         var analyzedAssemblies = projects
             .Where(project => project.Status == ProjectStatus.Analyzed && project.Assembly is not null)
             .Select(project => project.Assembly!)
@@ -25,16 +27,14 @@ public static class SnapshotAnalyzer
         return new SnapshotDocument(1, revision, ExtractionRun.Identity, projects, symbols, edges, buffer.DbAccess, buffer.Unresolved);
     }
 
-    private static ProjectEntry AnalyzeOutcome(string repositoryRoot, BuildOutcome outcome, GraphBuffer buffer)
+    private static ProjectEntry AnalyzeOutcome(string repositoryRoot, BuildOutcome outcome, IReadOnlyDictionary<string, Compilation> compilationsByProject, GraphBuffer buffer)
     {
         var relativePath = Path.GetRelativePath(repositoryRoot, outcome.ProjectPath).Replace('\\', '/');
 
-        if (outcome.Build is null || outcome.Build.CompilerArguments.Count == 0)
+        if (!compilationsByProject.TryGetValue(outcome.ProjectPath, out var compilation))
         {
             return new ProjectEntry(relativePath, null, ProjectStatus.Skipped, outcome.FailureReason);
         }
-
-        var compilation = CompilationFactory.Create(outcome.Build);
 
         CompilationWalker.WalkCompilation(compilation, repositoryRoot, buffer);
 

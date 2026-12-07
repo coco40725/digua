@@ -124,3 +124,9 @@ test('a URL returned by a helper function is worked out from the arguments', () 
 test('a name returned by a helper with an undecided condition yields both names', () => {
   assert.deepEqual(describeRequests(':useNoteSaver'), ['mutation updateOrderNote', 'mutation addOrderNote']);
 });
+
+test('nested fields are listed by their path, with fragments expanded', () => {
+  const nestedFields = loadFixtureSnapshot().outbound_requests.flatMap((request) => (request.protocol === 'graphql' && request.from.endsWith(':createOrderMutation') ? (request.nested_fields ?? []) : []));
+
+  assert.deepEqual([...new Set(nestedFields)].sort(), ['createRetailOrder.lines', 'createRetailOrder.lines.id', 'createWholesaleOrder.lines', 'createWholesaleOrder.lines.id']);
+});

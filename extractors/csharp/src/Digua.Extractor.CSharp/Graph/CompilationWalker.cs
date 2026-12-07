@@ -12,11 +12,12 @@ public static class CompilationWalker
     {
         var sourceTrees = compilation.SyntaxTrees.Where(tree => IsRepositorySource(repositoryRoot, tree.FilePath));
         var hotChocolateRoots = HotChocolateRoots.Collect(compilation);
+        var minimalApiRoutes = MinimalApiRoutes.Collect(compilation);
 
         foreach (var tree in sourceTrees)
         {
             var relativePath = Path.GetRelativePath(repositoryRoot, tree.FilePath).Replace('\\', '/');
-            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, buffer, hotChocolateRoots);
+            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, buffer, hotChocolateRoots, minimalApiRoutes);
 
             WalkTree(tree.GetRoot(), context);
         }
@@ -47,6 +48,11 @@ public static class CompilationWalker
             WalkResolver(lambda, context);
         }
 
+        foreach (var handler in root.DescendantNodes().OfType<AnonymousFunctionExpressionSyntax>())
+        {
+            WalkEndpointHandler(handler, context);
+        }
+
         foreach (var typeDeclaration in root.DescendantNodes().OfType<TypeDeclarationSyntax>())
         {
             WalkType(typeDeclaration, context);
@@ -68,7 +74,7 @@ public static class CompilationWalker
             $"{method.ContainingType.Name}.{method.Name}",
             LocateMember(member, context),
             BodyHasher.ComputeHash(member),
-            hotChocolateEntrypoint ?? EntrypointDetector.FindEntrypoint(method));
+            hotChocolateEntrypoint ?? EntrypointDetector.FindEntrypoint(method) ?? context.MinimalApiRoutes.FindMethodEntrypoint(method));
 
         context.Buffer.AddSymbol(symbol);
         ReferenceCollector.CollectReferences(id, member, context);
@@ -95,6 +101,24 @@ public static class CompilationWalker
 
         context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Resolver, name, LocateMember(lambda, context), BodyHasher.ComputeHash(lambda), entrypoint));
         ReferenceCollector.CollectReferences(id, lambda, context);
+    }
+
+    private static void WalkEndpointHandler(AnonymousFunctionExpressionSyntax handler, SourceContext context)
+    {
+        var entrypoint = context.MinimalApiRoutes.FindHandlerEntrypoint(handler);
+        var owner = handler.Ancestors().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault();
+        var ownerMethod = owner is null ? null : context.Model.GetDeclaredSymbol(owner) as IMethodSymbol;
+
+        if (entrypoint is null || ownerMethod is null)
+        {
+            return;
+        }
+
+        var id = SymbolIds.CreateEndpointId(SymbolIds.CreateId(ownerMethod), entrypoint.Route);
+        var name = $"{ownerMethod.ContainingType.Name}.{entrypoint.Route}";
+
+        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Method, name, LocateMember(handler, context), BodyHasher.ComputeHash(handler), entrypoint));
+        ReferenceCollector.CollectReferences(id, handler, context);
     }
 
     private static string? FindResolverTypeName(INamedTypeSymbol type, SourceContext context)

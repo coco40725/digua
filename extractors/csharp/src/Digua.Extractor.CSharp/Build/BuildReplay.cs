@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Digua.Extractor.CSharp.Build;
 
-/// <summary>跑專案自己的 dotnet build，取回它實際的 csc 參數。</summary>
+/// <summary>跑專案自己的 dotnet build 但不實際編譯，取回它的 csc 參數；repo 內的分析器專案另外真的編譯。</summary>
 public static class BuildReplay
 {
     private const int FailureSummaryLength = 3000;
@@ -31,7 +31,9 @@ public static class BuildReplay
         [
             "build", projectPath,
             "--artifacts-path", artifactsDirectory,
-            "-t:Rebuild",
+            "-t:Compile",
+            "-p:BuildProjectReferences=false",
+            "-p:SkipCompilerExecution=true",
             "-p:ProvideCommandLineArgs=true",
             "-p:NuGetAudit=false",
             "-p:UseSharedCompilation=false",
@@ -45,6 +47,16 @@ public static class BuildReplay
             "-getProperty:MSBuildProjectDirectory",
             "-getResultOutputFile:" + resultPath,
         ];
+    }
+
+    public static void CompileProject(string projectPath, string artifactsDirectory)
+    {
+        var (exitCode, output) = RunDotnet(["build", projectPath, "--artifacts-path", artifactsDirectory, "-p:NuGetAudit=false", "-p:TreatWarningsAsErrors=false", "-nodeReuse:false", "--disable-build-servers", "--nologo", "--verbosity", "quiet"]);
+
+        if (exitCode != 0)
+        {
+            Console.Error.WriteLine($"analyzer project {projectPath} could not be compiled: {SummarizeFailure(output)}");
+        }
     }
 
     private static (int ExitCode, string Output) RunDotnet(IReadOnlyList<string> arguments)

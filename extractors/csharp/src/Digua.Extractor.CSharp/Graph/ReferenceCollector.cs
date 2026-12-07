@@ -11,7 +11,7 @@ public static class ReferenceCollector
 
     public static void CollectReferences(string ownerId, SyntaxNode scope, SourceContext context)
     {
-        var nodes = scope.DescendantNodes(child => child == scope || !ResolverLambdas.IsResolverLambda(child));
+        var nodes = scope.DescendantNodes(child => child == scope || !(ResolverLambdas.IsResolverLambda(child) || MinimalApiRoutes.IsEndpointHandler(child)));
 
         foreach (var node in nodes)
         {
@@ -55,6 +55,11 @@ public static class ReferenceCollector
         {
             AddEdge(ownerId, method, EdgeResolution.Exact, invocation, context);
             DbAccessCollector.CollectInvocation(ownerId, invocation, method, context);
+
+            foreach (var batchMethod in DataLoaderBatches.FindBatchMethods(invocation, method, context.Model))
+            {
+                AddEdge(ownerId, batchMethod, EdgeResolution.Delegate, invocation, context);
+            }
 
             return;
         }

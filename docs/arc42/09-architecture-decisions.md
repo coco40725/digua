@@ -132,15 +132,15 @@
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ReferenceCollector.cs` 的 `IsMethodGroup`
 
-## 9.14 PoC 用 `git archive` 抽檔、每個專案 Rebuild
+## 9.14 用 `git archive` 抽檔，build 只取 csc 參數、不編譯
 
-**決定**　`digua analyze` 用 `git archive` 把兩個版本抽到暫存目錄；extractor 對每個專案跑 `dotnet build -t:Rebuild`。
+**決定**　`digua analyze` 用 `git archive` 把兩個版本抽到暫存目錄。extractor 對每個專案跑 `dotnet build -t:Compile -p:BuildProjectReferences=false -p:SkipCompilerExecution=true`：只跑到產生 csc 參數，不實際編譯，也不去 build 它引用的專案。之後依引用順序建 Compilation，被引用的先建；csc 參數裡指向 repo 內其他專案輸出、但檔案不存在的引用，改用那個專案在記憶體裡的 Compilation。被當成分析器或 source generator 引用的 repo 內專案，另外真的編譯一次，才有 dll 可以載入。
 
-**為什麼**　`git archive` 一樣不動被分析 repo 的工作目錄，又比 bare repo 加 `cat-file` 簡單。用 `Rebuild` 是因為增量編譯跳過 `CoreCompile` 時，MSBuild 根本不會回報 csc 參數。
+**為什麼**　`git archive` 一樣不動被分析 repo 的工作目錄，又比 bare repo 加 `cat-file` 簡單。原本每個專案跑 `-t:Rebuild`，引用越多的專案，它依賴的專案就被重新編譯越多次，一個版本就要好幾分鐘到十幾分鐘。不編譯之後，每個專案只剩還原套件和跑到 `CoreCompile` 的時間。用 `-t:Compile` 而不是 `-t:Build`，是因為不編譯就沒有 dll，`Build` 後面複製輸出檔的步驟會失敗；另外 `-getItem` 一定要配 `-t`，沒指定 target 時 MSBuild 只做評估、不會跑任何 target。
 
-**代價**　每個專案都會重新編譯它依賴的專案，PoC 驗證的 repo 一個版本要 3 分鐘左右（11.12）；暫存目錄放的是完整的檔案樹，大 repo 會吃磁碟。
+**代價**　repo 內的 source generator 專案要真的編譯，這段沒有 fixture 測試；跳過編譯也就看不到 build 時期才發生的錯誤，被分析的版本要是根本編譯不過，報告不會知道。暫存目錄放的是完整的檔案樹，大 repo 會吃磁碟。
 
-**落點**　`crates/cli/src/git.rs` 的 `export_tree`、`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs`
+**落點**　`crates/cli/src/git.rs` 的 `export_tree`、`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs` 的 `CreateBuildArguments`、`Build/AnalyzerProjects.cs`、`Roslyn/CompilationOrder.cs`、`Roslyn/CompilationFactory.cs` 的 `CreateReference`
 
 ## 9.15 SQL 的操作看語句開頭，表名交給 sqlparser 的走訪
 
@@ -256,4 +256,34 @@
 **代價**　不執行程式，所以 `reduce`、迴圈、陣列的 `join` 組出來的值，以及從 API 拿到的資料，都算不出來（11.16）。候選值超過 32 個會截掉。包裝函式的判斷有一部分靠參數名字，名字取得不像網址、前面又有固定前綴的包裝函式（`fetch('/api/' + id)`）會被當成一般函式，自己送出 `/api/*` 的請求。分析時間比只看字面值多（兩個前端各約 30 到 50 秒，機器忙的時候會更久）。
 
 **落點**　`extractors/typescript/src/static-values.ts`、`route-collector.ts` 的 `expandMapBindings`、`route-mounts.ts` 的 `resolveRouteMounts`、`request-forwarders.ts` 的 `isForwardingUrl`、`graphql-requests.ts` 的 `emitGraphqlRequests`
+
+## 9.26 ASP.NET Minimal API 的端點是入口
+
+**決定**　`MapGet`、`MapPost`、`MapPut`、`MapDelete`、`MapPatch` 的第二個參數是 handler：傳 lambda 時，lambda 自己是一個 symbol（id 後面接 `#endpoint(路由)`），入口種類 `http`；傳方法名時，那個方法就是入口。路由是第一個參數的常數值，前面接上 `MapGroup("/前綴")` 的前綴，`MapGroup` 的結果存在區域變數裡也追得到。每個 Compilation 先掃一次這些呼叫。
+
+**為什麼**　驗證時一個後端的 HTTP 端點全部用 Minimal API 寫，前端打過去的請求一個都接不上。
+
+**代價**　路由不是常數時寫成 `*`；`MapMethods`、`MapFallback`、從擴充方法回傳的 group 認不到。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/MinimalApiRoutes.cs`、`CompilationWalker.cs` 的 `WalkEndpointHandler`
+
+## 9.27 呼叫 DataLoader 的 `LoadAsync` 接到批次方法
+
+**決定**　呼叫 `LoadAsync`、`LoadRequiredAsync` 時，如果 receiver 的型別（或它的基底）有 repo 裡寫的 `LoadBatchAsync`、`LoadGroupedBatchAsync`、`LoadSingleAsync`，就加一條 `delegate` 邊過去。receiver 是 `IXxxDataLoader` 這種 HotChocolate 產生的介面時，接到標了 `[DataLoader]`、名字照 HotChocolate 的規則對得上的方法（`GetXxxAsync` 對 `XxxDataLoader`）。
+
+**為什麼**　DataLoader 的批次方法是框架呼叫的，靜態分析只看得到 `LoadAsync`。驗證時一個改到 DataLoader 的 MR，43 個改動有 32 個因此追不到入口。
+
+**代價**　靠方法名和命名規則，自己改過 DataLoader 名字的認不到。`delegate` 邊不保證那次請求真的會觸發批次。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/DataLoaderBatches.cs`、`ReferenceCollector.cs` 的 `CollectInvocation`
+
+## 9.28 巢狀 GraphQL 欄位用欄位名接到非根型別的 resolver
+
+**決定**　TypeScript extractor 把 GraphQL 文件裡每個巢狀欄位的路徑（`formInstance.cells.fieldCode`，fragment 會展開）寫進 `nested_fields`。接線時，巢狀欄位只看最後一段的欄位名，接到所有非 `Query`／`Mutation`／`Subscription` 型別上同名的 resolver；這些不算進「前端送出的請求」的數量，也不列成對不上。路徑最後一段是 `graphql` 的 HTTP 請求是 GraphQL 的傳輸通道，不接也不計數。
+
+**為什麼**　HotChocolate、GraphQL.NET 的巢狀欄位常有自己的 resolver（`[ObjectType<T>]` 的方法），改了它要追得到用到那個欄位的前端頁面。要照型別精準對上，得知道每個欄位回傳什麼型別，等於要重建整份 schema；用欄位名對，大部分情況就夠了。巢狀欄位大多是一般屬性，沒有 resolver，算進對不上的清單只會是雜訊。
+
+**代價**　不同型別上同名的 resolver 會一起接上，報告可能多列頁面。
+
+**落點**　`extractors/typescript/src/graphql-requests.ts` 的 `collectFieldPaths`、`crates/core/src/link.rs` 的 `match_nested_fields`、`is_graphql_transport`
 

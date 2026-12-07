@@ -28,7 +28,7 @@ public static class ExtractionRun
                 RoslynLoader.UseSdkRoslyn(roslynTargetsPath);
             }
 
-            return AnalyzeWithRoslyn(repositoryRoot, request.Revision, outcomes);
+            return AnalyzeWithRoslyn(repositoryRoot, request.Revision, outcomes, artifactsDirectory);
         }
         finally
         {
@@ -37,8 +37,10 @@ public static class ExtractionRun
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static SnapshotDocument AnalyzeWithRoslyn(string repositoryRoot, string revision, IReadOnlyList<BuildOutcome> outcomes)
+    private static SnapshotDocument AnalyzeWithRoslyn(string repositoryRoot, string revision, IReadOnlyList<BuildOutcome> outcomes, string artifactsDirectory)
     {
+        AnalyzerProjects.CompileReferencedAnalyzers(outcomes, artifactsDirectory);
+
         return SnapshotAnalyzer.AnalyzeBuilds(repositoryRoot, revision, outcomes);
     }
 }

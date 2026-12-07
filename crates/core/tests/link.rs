@@ -15,6 +15,7 @@ fn build_graphql_request(operation: GraphqlOperation, root_fields: &[&str]) -> O
                 .iter()
                 .map(|field| (*field).to_owned())
                 .collect(),
+            nested_fields: Vec::new(),
         },
         evidence: None,
     }
@@ -43,6 +44,11 @@ fn build_backend(requests: Vec<OutboundRequest>) -> Snapshot {
         build_typed_entrypoint("Files.Get", "GET /files/{**path}", EntrypointKind::Http),
         build_typed_entrypoint("Orders.Any", "ANY /legacy", EntrypointKind::Http),
         build_typed_entrypoint("Spa.Fallback", "GET /{**path}", EntrypointKind::Http),
+        build_typed_entrypoint(
+            "OrderLine.discount",
+            "OrderLine.discount",
+            EntrypointKind::Graphql,
+        ),
     ];
     let mut snapshot = build_snapshot(symbols, Vec::new());
 
@@ -179,6 +185,43 @@ fn merged_snapshot_keeps_both_extractors_content() {
 
     assert_eq!(merged.revision, "abc");
     assert_eq!(merged.extractor.id, "test+typescript-compiler");
-    assert_eq!(merged.symbols.len(), 6);
+    assert_eq!(merged.symbols.len(), 7);
     assert_eq!(merged.outbound_requests.len(), 1);
+}
+
+#[test]
+fn nested_field_links_to_a_resolver_of_that_field_on_a_non_root_type() {
+    let mut request = build_graphql_request(GraphqlOperation::Query, &["orders"]);
+
+    if let RequestTarget::Graphql { nested_fields, .. } = &mut request.target {
+        nested_fields.push("orders.lines.discount".to_owned());
+        nested_fields.push("orders.lines.id".to_owned());
+    }
+
+    assert_eq!(
+        list_linked_targets(request),
+        ["Query.orders", "OrderLine.discount"]
+    );
+}
+
+#[test]
+fn nested_field_does_not_link_to_a_root_field_of_the_same_name() {
+    let mut request = build_graphql_request(GraphqlOperation::Query, &["customers"]);
+
+    if let RequestTarget::Graphql { nested_fields, .. } = &mut request.target {
+        nested_fields.push("customers.orders".to_owned());
+    }
+
+    assert_eq!(list_linked_targets(request), Vec::<String>::new());
+}
+
+#[test]
+fn request_to_the_graphql_endpoint_is_neither_linked_nor_counted() {
+    let linked = link_requests(&build_backend(vec![build_http_request(
+        "POST",
+        "/api/graphql",
+    )]));
+
+    assert_eq!(linked.target_count, 0);
+    assert_eq!(linked.unmatched_targets, Vec::<String>::new());
 }

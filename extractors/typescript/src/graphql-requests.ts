@@ -1,10 +1,17 @@
-import { Kind, type DocumentNode } from 'graphql';
+import { Kind, type DocumentNode, type FragmentDefinitionNode, type SelectionSetNode } from 'graphql';
 import ts from 'typescript';
 import { findGraphqlLiteral, parseGraphqlDocument } from './graphql-tags.ts';
 import type { SourceContext } from './source-context.ts';
 import { hasParameterMarker, renderValueTexts, replaceParameterMarkers, WILDCARD_SEGMENT, type ValueScope } from './static-values.ts';
 
 const TYPENAME_FIELD = '__typename';
+const MAX_SELECTION_DEPTH = 12;
+
+interface OperationTarget {
+  operation: 'query' | 'mutation' | 'subscription';
+  rootFields: string[];
+  nestedFields: string[];
+}
 
 export function findGraphqlTexts(node: ts.Node, scope: ValueScope): string[] | undefined {
   const literal = findGraphqlLiteral(node);
@@ -30,7 +37,9 @@ export function emitGraphqlRequests(fromId: string, node: ts.Node, texts: readon
 
       if (!seenTargets.has(targetKey)) {
         seenTargets.add(targetKey);
-        context.buffer.addRequest({ from: fromId, protocol: 'graphql', operation: target.operation, root_fields: target.rootFields, evidence });
+        const nestedFields = target.nestedFields.length === 0 ? {} : { nested_fields: target.nestedFields };
+
+        context.buffer.addRequest({ from: fromId, protocol: 'graphql', operation: target.operation, root_fields: target.rootFields, ...nestedFields, evidence });
       }
     }
   }
@@ -46,14 +55,52 @@ function parseLenientDocument(text: string): DocumentNode | undefined {
   return parseGraphqlDocument(withoutMarkers) ?? parseGraphqlDocument(withoutMarkers.replaceAll(WILDCARD_SEGMENT, ''));
 }
 
-function listOperationTargets(document: DocumentNode): { operation: 'query' | 'mutation' | 'subscription'; rootFields: string[] }[] {
+function listOperationTargets(document: DocumentNode): OperationTarget[] {
+  const fragmentsByName = new Map(document.definitions.filter((definition): definition is FragmentDefinitionNode => definition.kind === Kind.FRAGMENT_DEFINITION).map((fragment) => [fragment.name.value, fragment]));
+
   return document.definitions.flatMap((definition) => {
     if (definition.kind !== Kind.OPERATION_DEFINITION) {
       return [];
     }
 
-    const rootFields = definition.selectionSet.selections.flatMap((selection) => (selection.kind === Kind.FIELD && selection.name.value !== TYPENAME_FIELD ? [selection.name.value] : []));
+    const fieldPaths = collectFieldPaths(definition.selectionSet, '', fragmentsByName, new Set(), 0);
+    const rootFields = fieldPaths.filter((fieldPath) => !fieldPath.includes('.'));
+    const nestedFields = fieldPaths.filter((fieldPath) => fieldPath.includes('.'));
 
-    return rootFields.length === 0 ? [] : [{ operation: definition.operation, rootFields }];
+    return rootFields.length === 0 ? [] : [{ operation: definition.operation, rootFields, nestedFields }];
   });
+}
+
+function collectFieldPaths(selectionSet: SelectionSetNode, parentPath: string, fragmentsByName: Map<string, FragmentDefinitionNode>, visitedFragments: Set<string>, depth: number): string[] {
+  if (depth >= MAX_SELECTION_DEPTH) {
+    return [];
+  }
+
+  const fieldPaths = selectionSet.selections.flatMap((selection) => {
+    if (selection.kind === Kind.FIELD) {
+      return collectFieldSelection(selection.name.value, selection.selectionSet, parentPath, fragmentsByName, visitedFragments, depth);
+    }
+
+    if (selection.kind === Kind.INLINE_FRAGMENT) {
+      return collectFieldPaths(selection.selectionSet, parentPath, fragmentsByName, visitedFragments, depth + 1);
+    }
+
+    const fragment = fragmentsByName.get(selection.name.value);
+    const isNewFragment = fragment !== undefined && !visitedFragments.has(selection.name.value);
+
+    return isNewFragment ? collectFieldPaths(fragment.selectionSet, parentPath, fragmentsByName, new Set([...visitedFragments, selection.name.value]), depth + 1) : [];
+  });
+
+  return [...new Set(fieldPaths)];
+}
+
+function collectFieldSelection(fieldName: string, selectionSet: SelectionSetNode | undefined, parentPath: string, fragmentsByName: Map<string, FragmentDefinitionNode>, visitedFragments: Set<string>, depth: number): string[] {
+  if (fieldName === TYPENAME_FIELD) {
+    return [];
+  }
+
+  const fieldPath = parentPath.length === 0 ? fieldName : `${parentPath}.${fieldName}`;
+  const childPaths = selectionSet === undefined ? [] : collectFieldPaths(selectionSet, fieldPath, fragmentsByName, visitedFragments, depth + 1);
+
+  return [fieldPath, ...childPaths];
 }

@@ -38,7 +38,7 @@ export interface UnresolvedEntry {
 export type GraphqlOperation = 'query' | 'mutation' | 'subscription';
 
 export type OutboundRequest =
-  | { from: string; protocol: 'graphql'; operation: GraphqlOperation; root_fields: string[]; evidence?: Evidence }
+  | { from: string; protocol: 'graphql'; operation: GraphqlOperation; root_fields: string[]; nested_fields?: string[]; evidence?: Evidence }
   | { from: string; protocol: 'http'; method: string; path: string; evidence?: Evidence };
 
 export interface ProjectEntry {

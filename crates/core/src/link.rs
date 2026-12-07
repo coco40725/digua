@@ -11,6 +11,8 @@ use crate::schema::{
 
 const WILDCARD_SEGMENT: &str = "*";
 const ANY_METHOD: &str = "ANY";
+const GRAPHQL_TRANSPORT_SEGMENT: &str = "graphql";
+const ROOT_TYPE_NAMES: [&str; 3] = ["Query", "Mutation", "Subscription"];
 
 struct HttpRoute {
     id: String,
@@ -20,6 +22,7 @@ struct HttpRoute {
 
 struct EntrypointIndex {
     graphql_ids_by_field: BTreeMap<String, Vec<String>>,
+    nested_ids_by_field: BTreeMap<String, Vec<String>>,
     http_routes: Vec<HttpRoute>,
 }
 
@@ -61,6 +64,10 @@ pub fn link_requests(snapshot: &Snapshot) -> LinkedRequests {
         for (target, entrypoint_ids) in match_request(request, &index) {
             add_matches(&mut linked, request, &target, &entrypoint_ids);
         }
+
+        for entrypoint_id in match_nested_fields(request, &index) {
+            push_request_edge(&mut linked, request, &entrypoint_id);
+        }
     }
 
     linked
@@ -90,6 +97,7 @@ fn extend_snapshot(merged: &mut Snapshot, snapshot: Snapshot) {
 fn build_entrypoint_index(snapshot: &Snapshot) -> EntrypointIndex {
     let mut index = EntrypointIndex {
         graphql_ids_by_field: BTreeMap::new(),
+        nested_ids_by_field: BTreeMap::new(),
         http_routes: Vec::new(),
     };
 
@@ -99,11 +107,9 @@ fn build_entrypoint_index(snapshot: &Snapshot) -> EntrypointIndex {
         };
 
         match entrypoint.kind {
-            EntrypointKind::Graphql => index
-                .graphql_ids_by_field
-                .entry(entrypoint.route.clone())
-                .or_default()
-                .push(symbol.id.clone()),
+            EntrypointKind::Graphql => {
+                add_graphql_entrypoint(&mut index, &symbol.id, &entrypoint.route);
+            }
             EntrypointKind::Http => index
                 .http_routes
                 .extend(parse_http_route(&symbol.id, &entrypoint.route)),
@@ -112,6 +118,24 @@ fn build_entrypoint_index(snapshot: &Snapshot) -> EntrypointIndex {
     }
 
     index
+}
+
+fn add_graphql_entrypoint(index: &mut EntrypointIndex, id: &str, route: &str) {
+    index
+        .graphql_ids_by_field
+        .entry(route.to_owned())
+        .or_default()
+        .push(id.to_owned());
+
+    if let Some((type_name, field_name)) = route.split_once('.')
+        && !ROOT_TYPE_NAMES.contains(&type_name)
+    {
+        index
+            .nested_ids_by_field
+            .entry(field_name.to_owned())
+            .or_default()
+            .push(id.to_owned());
+    }
 }
 
 fn parse_http_route(id: &str, route: &str) -> Option<HttpRoute> {
@@ -133,6 +157,7 @@ fn match_request(request: &OutboundRequest, index: &EntrypointIndex) -> Vec<(Str
         RequestTarget::Graphql {
             operation,
             root_fields,
+            ..
         } => root_fields
             .iter()
             .map(|field| {
@@ -146,6 +171,7 @@ fn match_request(request: &OutboundRequest, index: &EntrypointIndex) -> Vec<(Str
                 (route, entrypoint_ids)
             })
             .collect(),
+        RequestTarget::Http { path, .. } if is_graphql_transport(path) => Vec::new(),
         RequestTarget::Http { method, path } => {
             let target = format!("{method} {path}");
 
@@ -166,6 +192,30 @@ fn match_http_routes(method: &str, path: &str, routes: &[HttpRoute]) -> Vec<Stri
         .collect()
 }
 
+fn match_nested_fields(request: &OutboundRequest, index: &EntrypointIndex) -> Vec<String> {
+    let RequestTarget::Graphql { nested_fields, .. } = &request.target else {
+        return Vec::new();
+    };
+    let mut entrypoint_ids: Vec<String> = nested_fields
+        .iter()
+        .filter_map(|field_path| field_path.rsplit('.').next())
+        .filter_map(|field_name| index.nested_ids_by_field.get(field_name))
+        .flatten()
+        .cloned()
+        .collect();
+
+    entrypoint_ids.sort();
+    entrypoint_ids.dedup();
+
+    entrypoint_ids
+}
+
+fn is_graphql_transport(path: &str) -> bool {
+    path.rsplit('/')
+        .next()
+        .is_some_and(|segment| segment.eq_ignore_ascii_case(GRAPHQL_TRANSPORT_SEGMENT))
+}
+
 fn add_matches(
     linked: &mut LinkedRequests,
     request: &OutboundRequest,
@@ -179,14 +229,18 @@ fn add_matches(
     }
 
     for entrypoint_id in entrypoint_ids {
-        linked.edges.push(Edge {
-            from: request.from.clone(),
-            to: entrypoint_id.clone(),
-            kind: EdgeKind::Requests,
-            resolution: EdgeResolution::Exact,
-            evidence: request.evidence.clone(),
-        });
+        push_request_edge(linked, request, entrypoint_id);
     }
+}
+
+fn push_request_edge(linked: &mut LinkedRequests, request: &OutboundRequest, entrypoint_id: &str) {
+    linked.edges.push(Edge {
+        from: request.from.clone(),
+        to: entrypoint_id.to_owned(),
+        kind: EdgeKind::Requests,
+        resolution: EdgeResolution::Exact,
+        evidence: request.evidence.clone(),
+    });
 }
 
 fn describe_root_type(operation: GraphqlOperation) -> &'static str {

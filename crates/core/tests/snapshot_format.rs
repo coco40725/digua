@@ -46,6 +46,7 @@ const SNAPSHOT_JSON: &str = r#"{
       "protocol": "graphql",
       "operation": "query",
       "root_fields": ["orders"],
+      "nested_fields": ["orders.lines"],
       "evidence": { "path": "web/src/orders.ts", "line": 3 }
     },
     { "from": "ts:web/src/api.ts:saveOrder", "protocol": "http", "method": "PUT", "path": "/api/orders/*" }
@@ -96,6 +97,7 @@ fn outbound_requests_are_read_by_their_protocol() {
             &RequestTarget::Graphql {
                 operation: GraphqlOperation::Query,
                 root_fields: vec!["orders".to_owned()],
+                nested_fields: vec!["orders.lines".to_owned()],
             },
             &RequestTarget::Http {
                 method: "PUT".to_owned(),
