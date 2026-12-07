@@ -111,4 +111,18 @@ fn backend_change_reaches_the_frontend_pages_in_the_same_repository() {
         summary.contains("前端送出的請求 2 個，0 個對不上後端入口。"),
         "{summary}"
     );
+
+    let report_html = std::fs::read_to_string(report_directory.join("report.html")).unwrap();
+    let embedded_data = report_html
+        .split(r#"<script id="digua-data" type="application/json">"#)
+        .nth(1)
+        .and_then(|rest| rest.split("</script>").next())
+        .unwrap();
+
+    assert!(!report_html.contains("__DIGUA_DATA__"));
+    assert!(!embedded_data.contains('<'));
+    assert!(
+        embedded_data.contains(r#""route": "/orders""#),
+        "{embedded_data}"
+    );
 }

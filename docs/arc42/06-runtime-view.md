@@ -20,7 +20,7 @@ sequenceDiagram
     end
     digua->>digua: 同一個版本的快照合成一份，把前端請求接到後端入口
     digua->>digua: 比對，往上追到入口（經過後端入口後沿著請求追到前端頁面），往下收集 SQL 碰到的表
-    digua-->>User: summary.md、impact.json
+    digua-->>User: summary.md、impact.json、report.html
 ```
 
 `analyze` 不需要任何 token。

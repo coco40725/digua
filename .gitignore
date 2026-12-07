@@ -5,3 +5,4 @@
 *.pending-snap
 /extractors/typescript/node_modules/
 /extractors/typescript/dist/
+/viewer/node_modules/

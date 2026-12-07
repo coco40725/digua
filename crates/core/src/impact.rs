@@ -2,38 +2,41 @@ mod callee_index;
 mod caller_index;
 mod change_trace;
 mod entrypoint_path;
+mod graph_edge;
+mod graph_edge_kind;
+mod graph_node;
+mod impact_graph;
 mod impact_report;
+mod node_layer;
 mod table_impact;
+mod traced_graph;
 
 pub use callee_index::CalleeIndex;
 pub use caller_index::CallerIndex;
 pub use change_trace::ChangeTrace;
 pub use entrypoint_path::EntrypointPath;
+pub use graph_edge::GraphEdge;
+pub use graph_edge_kind::GraphEdgeKind;
+pub use graph_node::GraphNode;
+pub use impact_graph::{ImpactGraph, TABLE_ID_PREFIX};
 pub use impact_report::ImpactReport;
+pub use node_layer::NodeLayer;
 pub use table_impact::TableImpact;
+
+use traced_graph::TracedGraph;
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::compare::{ChangeKind, SymbolChange, compare_snapshots};
-use crate::link::{LinkedRequests, link_requests};
-use crate::schema::{Edge, Entrypoint, Snapshot, SymbolKind};
+use crate::schema::Snapshot;
 use crate::sql::{SqlOperation, TableAccess, parse_table_accesses};
 
 const MAX_REACHED_SYMBOLS: usize = 5000;
 
-struct TracedGraph {
-    symbols_by_id: BTreeMap<String, (String, SymbolKind)>,
-    callers: CallerIndex,
-    callees: CalleeIndex,
-    entrypoints_by_id: BTreeMap<String, Entrypoint>,
-    sql_by_symbol: BTreeMap<String, Vec<String>>,
-    linked_requests: LinkedRequests,
-}
-
 #[must_use]
 pub fn trace_impact(base: &Snapshot, head: &Snapshot) -> ImpactReport {
-    let base_graph = build_traced_graph(base);
-    let head_graph = build_traced_graph(head);
+    let base_graph = TracedGraph::new(base);
+    let head_graph = TracedGraph::new(head);
     let changes: Vec<ChangeTrace> = compare_snapshots(base, head)
         .iter()
         .map(|change| trace_change(change, &base_graph, &head_graph))
@@ -44,6 +47,7 @@ pub fn trace_impact(base: &Snapshot, head: &Snapshot) -> ImpactReport {
         .map(|trace| trace.id.clone())
         .collect();
     let tables = merge_table_impacts(changes.iter().flat_map(|trace| trace.tables.iter()));
+    let graph = ImpactGraph::new(&changes, &base_graph, &head_graph);
 
     ImpactReport {
         base: base.revision.clone(),
@@ -55,45 +59,7 @@ pub fn trace_impact(base: &Snapshot, head: &Snapshot) -> ImpactReport {
         unresolved_count: head.unresolved.len(),
         request_target_count: head_graph.linked_requests.target_count,
         unmatched_request_targets: head_graph.linked_requests.unmatched_targets.clone(),
-    }
-}
-
-fn build_traced_graph(snapshot: &Snapshot) -> TracedGraph {
-    let entrypoints_by_id = snapshot
-        .symbols
-        .iter()
-        .filter_map(|symbol| Some((symbol.id.clone(), symbol.entrypoint.clone()?)))
-        .collect();
-
-    let mut sql_by_symbol: BTreeMap<String, Vec<String>> = BTreeMap::new();
-
-    for access in &snapshot.db_access {
-        sql_by_symbol
-            .entry(access.from.clone())
-            .or_default()
-            .push(access.sql.clone());
-    }
-
-    let symbols_by_id = snapshot
-        .symbols
-        .iter()
-        .map(|symbol| (symbol.id.clone(), (symbol.name.clone(), symbol.kind)))
-        .collect();
-    let linked_requests = link_requests(snapshot);
-    let edges: Vec<Edge> = snapshot
-        .edges
-        .iter()
-        .chain(&linked_requests.edges)
-        .cloned()
-        .collect();
-
-    TracedGraph {
-        symbols_by_id,
-        callers: CallerIndex::new(&edges),
-        callees: CalleeIndex::new(&edges),
-        entrypoints_by_id,
-        sql_by_symbol,
-        linked_requests,
+        graph,
     }
 }
 
@@ -112,17 +78,19 @@ fn trace_change(
         .keys()
         .filter_map(|id| build_entrypoint_path(id, &parents, graph))
         .collect();
-
-    let tables = collect_change_tables(&change.id, graph);
+    let reached = walk_callees(&change.id, graph);
+    let tables = collect_change_tables(&reached, graph);
+    let nodes = collect_change_nodes(&parents, &reached, &tables, graph);
     let symbol = graph.symbols_by_id.get(&change.id);
 
     ChangeTrace {
         id: change.id.clone(),
-        name: symbol.map_or_else(|| change.id.clone(), |(name, _)| name.clone()),
-        kind: symbol.map(|(_, kind)| *kind),
+        name: symbol.map_or_else(|| change.id.clone(), |symbol| symbol.name.clone()),
+        kind: symbol.map(|symbol| symbol.kind),
         change: change.change,
         entrypoints,
         tables,
+        nodes,
     }
 }
 
@@ -178,12 +146,7 @@ fn build_entrypoint_path(
 
     let names = path
         .iter()
-        .map(|step| {
-            graph
-                .symbols_by_id
-                .get(step)
-                .map_or_else(|| step.clone(), |(name, _)| name.clone())
-        })
+        .map(|step| graph.find_name(step).unwrap_or(step).to_owned())
         .collect();
 
     Some(EntrypointPath {
@@ -195,8 +158,53 @@ fn build_entrypoint_path(
     })
 }
 
-fn collect_change_tables(start: &str, graph: &TracedGraph) -> Vec<TableImpact> {
-    let reached = walk_callees(start, graph);
+fn collect_change_nodes(
+    parents: &BTreeMap<String, Option<String>>,
+    reached: &BTreeSet<String>,
+    tables: &[TableImpact],
+    graph: &TracedGraph,
+) -> Vec<String> {
+    let table_ids = tables
+        .iter()
+        .map(|table| format!("{TABLE_ID_PREFIX}{}", table.table));
+    let mut nodes: Vec<String> = parents
+        .keys()
+        .cloned()
+        .chain(collect_table_paths(reached, graph))
+        .chain(table_ids)
+        .collect();
+
+    nodes.sort();
+    nodes.dedup();
+
+    nodes
+}
+
+fn collect_table_paths(reached: &BTreeSet<String>, graph: &TracedGraph) -> BTreeSet<String> {
+    let mut on_path: BTreeSet<String> = reached
+        .iter()
+        .filter(|id| graph.sql_by_symbol.contains_key(*id))
+        .cloned()
+        .collect();
+    let mut queue: VecDeque<String> = on_path.iter().cloned().collect();
+
+    while let Some(current) = queue.pop_front() {
+        let next_callers: Vec<String> = graph
+            .callers
+            .list_callers(&current)
+            .iter()
+            .filter(|caller| reached.contains(*caller) && !on_path.contains(*caller))
+            .cloned()
+            .collect();
+
+        on_path.extend(next_callers.iter().cloned());
+        queue.extend(next_callers);
+    }
+
+    on_path
+}
+
+fn collect_change_tables(reached: &BTreeSet<String>, graph: &TracedGraph) -> Vec<TableImpact> {
     let impacts: Vec<TableImpact> = reached
         .iter()
         .filter_map(|id| graph.sql_by_symbol.get(id))

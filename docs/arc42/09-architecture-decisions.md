@@ -52,15 +52,15 @@
 
 **落點**　`crates/core/src/sql/`（預定）
 
-## 9.6 呼叫樹存成子圖，不存成樹
+## 9.6 影響範圍存成子圖，不存成樹
 
-**決定**　往下展開的呼叫樹，在 `impact.json` 裡存成節點和邊的子圖；HTML 報告點開時才展開成樹。尚未實作。
+**決定**　`impact.json` 的 `graph` 是所有改動合起來的影響子圖：往上是追到入口的所有 symbol，往下只留走得到 SQL 的那幾條路，再加上資料表節點和讀寫的邊；每個節點標上它在哪一層（頁面、前端、GraphQL 文件、後端入口、後端、資料表）。每個改動在 `nodes` 列出它用到的節點，HTML 報告依勾選的改動挑節點來畫。超過 3,000 個節點就截斷，並標 `truncated`。
 
-**為什麼**　同一個 method 被很多地方呼叫時，存成樹會重複展開，檔案會大到沒辦法用。
+**為什麼**　同一個 method 被很多地方呼叫時，存成樹會重複展開，檔案會大到沒辦法用。往下只留走得到資料表的路，是因為往下全部列出來，一個共用工具就會拉出上千個節點，reviewer 最在意的是會碰到哪些表。
 
-**代價**　報告產生器要自己處理展開和循環（遞迴時標「循環」，不再往下）。
+**代價**　往下走、但沒碰到資料表的呼叫不會畫出來；截斷時哪些節點被留下來只看 id 的順序。
 
-**落點**　`crates/core/src/impact/impact_report.rs` 的 `ImpactReport`（預定加欄位）
+**落點**　`crates/core/src/impact/impact_graph.rs` 的 `ImpactGraph::new`、`crates/core/src/impact.rs` 的 `collect_change_nodes`、`collect_table_paths`
 
 ## 9.7 Compilation 用 build 重播，不用 MSBuildWorkspace
 
@@ -286,4 +286,14 @@
 **代價**　不同型別上同名的 resolver 會一起接上，報告可能多列頁面。
 
 **落點**　`extractors/typescript/src/graphql-requests.ts` 的 `collectFieldPaths`、`crates/core/src/link.rs` 的 `match_nested_fields`、`is_graphql_transport`
+
+## 9.29 HTML 報告是一個自帶資料的檔案，用 Cytoscape.js 畫
+
+**決定**　`digua analyze` 多寫一個 `report.html`：左邊是改動清單，右邊是由左到右分層的影響圖，可以縮放平移、找節點（`/`）、點兩個節點追出中間的路徑（`R`）、點節點看詳細資料、依層隱藏、看小地圖、切換明暗主題。圖用 Cytoscape.js 畫，dagre 由左到右排版。前端程式在 `viewer/`，用 esbuild 打包，和 CSS 一起內嵌成 `crates/cli/assets/report-template.html` 並 commit 進 repo；Rust 用 `include_str!` 把範本編進執行檔，執行時把 `impact.json` 的內容塞進 `__DIGUA_DATA__`，`<` 一律寫成 `\u003c`。GitLab 範本的報告連結改指向 `report.html`。
+
+**為什麼**　這個做法是參考 archify：一個檔案打開就能看，不用安裝、不用連網，CI artifact 直接點開。資料是靜態分析算出來的，不靠 AI 產生，所以同一個版本畫出來的圖每次都一樣。範本 commit 進 repo，是為了讓 build Rust 不需要 Node；CI 的 `viewer` job 會重新打包、比對，範本跟原始碼不一致時會擋下來。
+
+**代價**　每份 `report.html` 約 500 KB，大部分是 Cytoscape.js；repo 裡多一個產生出來的檔案，改 viewer 之後要記得重新打包。節點上千個的時候，dagre 排版要等幾秒。為了自動測試，頁面在 `window.__diguaCy` 放了 Cytoscape 物件的參照。
+
+**落點**　`viewer/src/`、`viewer/scripts/build-template.mjs`、`crates/cli/assets/report-template.html`、`crates/cli/src/report.rs` 的 `render_html`、`crates/cli/assets/THIRD-PARTY-NOTICES.md`
 

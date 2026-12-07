@@ -23,7 +23,7 @@ digua:
       .digua/digua publish
       --forge gitlab
       --report digua-report
-      --artifact-url "$CI_JOB_URL/artifacts/file/digua-report/summary.md"
+      --artifact-url "$CI_JOB_URL/artifacts/file/digua-report/report.html"
   artifacts:
     when: always
     expire_in: 30 days

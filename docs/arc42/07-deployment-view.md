@@ -2,7 +2,7 @@
 
 | 產出物 | 形式 | 怎麼跑 |
 |---|---|---|
-| `digua` | musl 靜態執行檔，約 9 MB | 直接執行 |
+| `digua` | musl 靜態執行檔，約 9 MB，HTML 報告的範本已經編在裡面 | 直接執行 |
 | C# extractor | 依賴 framework 的 DLL，放在 `extractor/` | 用 `dotnet extractor/digua-extractor-csharp.dll` 執行；它從被分析專案所用的 SDK 載入 Roslyn |
 | TypeScript extractor | esbuild 打包成單一 CommonJS 檔，TypeScript 編譯器和 graphql 解析器都包在裡面，約 9.6 MB | 用 `node extractor/digua-extractor-typescript.cjs` 執行，Node 20 以上；不需要被分析 repo 的 `node_modules` |
 

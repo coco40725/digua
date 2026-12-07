@@ -1,0 +1,20 @@
+{
+  "name": "digua-report-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-template.mjs",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "cytoscape": "3.35.0",
+    "cytoscape-dagre": "4.1.0"
+  },
+  "devDependencies": {
+    "@types/cytoscape": "3.21.9",
+    "@types/cytoscape-dagre": "2.3.4",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}

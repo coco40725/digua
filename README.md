@@ -48,6 +48,7 @@ TypeScript／React：
 報告：
 
 - 開頭一張總覽表；每個改動的入口依種類分組，路徑收在可展開的區塊裡
+- `report.html`：互動式的分層影響圖，可以找節點、追路徑、看每個節點的詳細資料
 - 前端送出的請求有幾個對不上後端入口，逐一列出
 - 貼到 GitLab MR 或 GitHub PR，同一個 MR 只維護一則 comment，重跑時原地更新
 
@@ -55,7 +56,6 @@ TypeScript／React：
 
 還沒做的：
 
-- 從入口往下展開完整呼叫樹、HTML 報告
 - Vue 等 React 以外的前端框架
 - C#、TypeScript 以外的語言
 
@@ -106,10 +106,11 @@ npm ci --prefix extractors/typescript && npm run build --prefix extractors/types
 
 `--base` 可以填目標 branch，digua 實際比的是它跟 `--head` 的 merge-base，跟 MR 頁面上看到的 diff 一致。兩個版本都用 `git archive` 抽到暫存目錄，不會動到你 repo 的工作目錄。
 
-跑完 `impact/` 底下有兩個檔：
+跑完 `impact/` 底下有三個檔：
 
-- `summary.md`：給人看的摘要
-- `impact.json`：同樣的內容加上完整的 symbol id，給程式讀
+- `summary.md`：給人看的摘要，`publish` 貼到 MR 的就是它
+- `report.html`：互動式的影響圖，用瀏覽器直接打開，不用連網。左邊勾選改動，右邊畫出從頁面一路到資料表的分層圖；`/` 找節點、`R` 點兩個節點追出中間的路徑、點節點看位置和會影響的頁面、`T` 切換明暗
+- `impact.json`：同樣的內容加上完整的 symbol id 和影響圖，給程式讀
 
 要貼到 MR，再跑 `digua publish --forge gitlab --report impact/`。它讀 GitLab CI 內建的 `CI_API_V4_URL`、`CI_PROJECT_ID`、`CI_MERGE_REQUEST_IID`，加上 `DIGUA_GITLAB_TOKEN`；GitHub 則讀 `GITHUB_REPOSITORY`、`GITHUB_TOKEN`，PR 編號從 `GITHUB_REF` 或 `DIGUA_PR_NUMBER` 取得。
 
@@ -136,6 +137,15 @@ cd extractors/typescript
 npm ci
 npm run check
 npm test
+```
+
+改了 `viewer/` 之後要重新打包 HTML 報告的範本，並把 `crates/cli/assets/report-template.html` 一起 commit：
+
+```bash
+cd viewer
+npm ci
+npm run check
+npm run build
 ```
 
 前後端同一個 repo 的端對端測試要先 build 好兩個 extractor：

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>digua 影響報告</title>
+<!-- Bundles Cytoscape.js, cytoscape-dagre, @dagrejs/dagre and @dagrejs/graphlib (all MIT). See crates/cli/assets/THIRD-PARTY-NOTICES.md in the digua repository. -->
+<style>__DIGUA_STYLE__</style>
+</head>
+<body>
+<header class="topbar">
+  <h1>digua 影響報告</h1>
+  <div id="search" class="search"></div>
+  <nav id="toolbar" class="toolbar" aria-label="工具列"></nav>
+</header>
+<main class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="改動清單"></aside>
+  <section id="canvas-area" class="canvas-area">
+    <div id="legend" class="legend"></div>
+    <div id="graph" class="graph" aria-label="影響圖"></div>
+    <p id="empty" class="empty-state" hidden>左邊勾選改動，這裡會畫出它從頁面到資料表的影響。</p>
+    <p id="status" class="status" role="status"></p>
+  </section>
+  <aside id="details" class="details" aria-label="節點詳細資料" hidden></aside>
+</main>
+<script id="digua-data" type="application/json">__DIGUA_DATA__</script>
+<script>__DIGUA_SCRIPT__</script>
+</body>
+</html>
