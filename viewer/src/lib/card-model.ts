@@ -1,0 +1,107 @@
+import type { CardShape, IconName } from './card-icons';
+import type { Region } from './regions';
+
+export type ChangeTone = 'added' | 'modified' | 'removed';
+export type RowTone = ChangeTone | 'changed' | 'write' | 'read' | 'plain' | 'outside';
+
+export interface CardRow {
+  id: string;
+  label: string;
+  note: string;
+  tone: RowTone;
+  dimmed: boolean;
+  indent?: boolean;
+  hint?: string;
+  icon?: IconName;
+  signature?: string;
+}
+
+export interface CardModel {
+  id: string;
+  kind: CardShape;
+  title: string;
+  titleHint?: string;
+  tag: string;
+  detail: string;
+  region: Region;
+  members: CardRow[];
+  footer: string[];
+  changed: boolean;
+  changeTone?: ChangeTone;
+  tagHint?: string;
+  indirect?: boolean;
+  location?: string;
+  dimmed: boolean;
+  dashed: boolean;
+  expandable: boolean;
+  expanded: boolean;
+  moreLabel?: string;
+  foldKey?: string;
+  foldLabel?: string;
+  structure?: 'closed' | 'open' | 'panel';
+  x: number;
+  y: number;
+  height: number;
+}
+
+export interface EdgeModel {
+  id: string;
+  source: string;
+  target: string;
+  sourceHandle: string;
+  targetHandle: string;
+  kind: string;
+  focused: boolean;
+  dimmed: boolean;
+  indirect: boolean;
+  label?: string;
+  shape?: 'curve' | 'step';
+  affected?: boolean;
+  routeKey?: string;
+  route?: { x: number; y: number }[];
+}
+
+export interface RegionBox {
+  region: Region;
+  key?: string;
+  label?: string;
+  hint?: string;
+  level?: number;
+  toggleKey?: string;
+  caption?: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  empty: boolean;
+}
+
+export interface CanvasModel {
+  cards: CardModel[];
+  edges: EdgeModel[];
+  regions: RegionBox[];
+}
+
+export const CARD_WIDTH = 320;
+export const CARD_HEADER = 76;
+export const ROW_HEIGHT = 32;
+export const FOOTER_LINE = 22;
+export const CARD_PADDING = 8;
+export const CARD_BORDER = 1;
+export const CARD_DIVIDER = 1;
+
+export function measureCardHeight(rowCount: number, footerCount = 0): number {
+  const memberBlock = rowCount === 0 ? 0 : rowCount * ROW_HEIGHT + CARD_PADDING;
+  const footer = footerCount === 0 ? 0 : footerCount * FOOTER_LINE + CARD_PADDING * 2;
+  const divider = rowCount + footerCount === 0 ? 0 : CARD_DIVIDER;
+
+  return CARD_BORDER * 2 + CARD_HEADER + divider + memberBlock + footer;
+}
+
+export function measureRowCenter(rowIndex: number): number {
+  return CARD_BORDER + CARD_HEADER + CARD_DIVIDER + CARD_PADDING / 2 + rowIndex * ROW_HEIGHT + ROW_HEIGHT / 2;
+}
+
+export function formatHandle(side: 'in' | 'out', rowId: string | undefined): string {
+  return rowId === undefined ? side : `${side}:${rowId}`;
+}

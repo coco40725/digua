@@ -1,6 +1,7 @@
 import ts from 'typescript';
 import { computeBodyHash } from './body-hasher.ts';
 import { findEnclosingDeclaredSymbol } from './declared-symbol.ts';
+import { collectLazyComponents } from './lazy-routes.ts';
 import { collectRenderedComponents } from './reference-collector.ts';
 import { joinRoutePaths } from './route-mounts.ts';
 import type { SourceContext } from './source-context.ts';
@@ -14,6 +15,7 @@ interface BindingSet {
 interface RenderedNode {
   node: ts.Node;
   bindings: ReadonlyMap<string, ts.Node>;
+  isLazy: boolean;
 }
 
 interface RouteDefinition {
@@ -26,6 +28,8 @@ interface RouteDefinition {
 }
 
 const ROUTE_TAG_NAME = 'Route';
+const ELEMENT_ATTRIBUTE_NAMES = ['element', 'Component'];
+const LAZY_ATTRIBUTE_NAME = 'lazy';
 const ROUTER_FACTORY_NAMES = new Set(['createBrowserRouter', 'createHashRouter', 'createMemoryRouter', 'useRoutes']);
 const MAP_METHOD_NAMES = new Set(['map', 'flatMap']);
 const MAX_ROUTE_ARRAY_DEPTH = 4;
@@ -88,7 +92,11 @@ function emitRouteSymbol(definition: RouteDefinition, localPath: string, rendere
   context.routeMounts.push({ id, ownerId, localPath });
 
   for (const renderedNode of renderedNodes) {
-    collectRenderedComponents(id, renderedNode.node, context, renderedNode.bindings);
+    if (renderedNode.isLazy) {
+      collectLazyComponents(id, renderedNode.node, context);
+    } else {
+      collectRenderedComponents(id, renderedNode.node, context, renderedNode.bindings);
+    }
   }
 }
 
@@ -123,9 +131,15 @@ function isRouterFactoryCall(node: ts.Node): node is ts.CallExpression {
 function parseJsxRoute(element: ts.JsxElement | ts.JsxSelfClosingElement, bindingSet: BindingSet, context: SourceContext): RouteDefinition | undefined {
   const openingElement = ts.isJsxElement(element) ? element.openingElement : element;
   const attributes = openingElement.attributes.properties.filter(ts.isJsxAttribute);
-  const renderedValues = ['element', 'Component'].map((name) => findJsxAttributeValue(attributes, name)).filter((value) => value !== undefined);
+  const renderedValues = ELEMENT_ATTRIBUTE_NAMES.map((name) => findJsxAttributeValue(attributes, name)).filter((value) => value !== undefined);
+  const lazyValue = findJsxAttributeValue(attributes, LAZY_ATTRIBUTE_NAME);
+  const renderedNodes = renderedValues.map((node): RenderedNode => ({ node, bindings: bindingSet.bindings, isLazy: false }));
 
-  if (renderedValues.some((value) => referencesUnbound(value, bindingSet.unbound))) {
+  if (lazyValue !== undefined) {
+    renderedNodes.push({ node: lazyValue, bindings: bindingSet.bindings, isLazy: true });
+  }
+
+  if (renderedNodes.some((renderedNode) => referencesUnbound(renderedNode.node, bindingSet.unbound))) {
     return undefined;
   }
 
@@ -137,7 +151,7 @@ function parseJsxRoute(element: ts.JsxElement | ts.JsxSelfClosingElement, bindin
     hashNodes: [openingElement.attributes],
     pathText: pathExpression === undefined ? undefined : renderValueText(pathExpression, createValueScope(context.checker, bindingSet.bindings)),
     isIndex: attributes.some((attribute) => readJsxAttributeName(attribute) === 'index'),
-    renderedNodes: renderedValues.map((node) => ({ node, bindings: bindingSet.bindings })),
+    renderedNodes,
     children: childElements.flatMap((child) => parseJsxRoute(child, bindingSet, context) ?? []),
   };
 }
@@ -282,14 +296,20 @@ function parseRouteObject(routeObject: ts.ObjectLiteralExpression, scope: ValueS
   const propertiesByName = new Map(routeObject.properties.filter(ts.isPropertyAssignment).map((property) => [property.name.getText(), property]));
   const pathProperty = propertiesByName.get('path');
   const childrenProperty = propertiesByName.get('children');
-  const renderedProperties = ['element', 'Component'].map((name) => propertiesByName.get(name)).filter((property) => property !== undefined);
+  const renderedProperties = ELEMENT_ATTRIBUTE_NAMES.map((name) => propertiesByName.get(name)).filter((property) => property !== undefined);
+  const lazyProperty = propertiesByName.get(LAZY_ATTRIBUTE_NAME);
+  const renderedNodes = renderedProperties.map((property): RenderedNode => ({ node: property.initializer, bindings: scope.bindings, isLazy: false }));
+
+  if (lazyProperty !== undefined) {
+    renderedNodes.push({ node: lazyProperty.initializer, bindings: scope.bindings, isLazy: true });
+  }
 
   return {
     node: routeObject,
-    hashNodes: [pathProperty, ...renderedProperties].filter((property) => property !== undefined),
+    hashNodes: [pathProperty, ...renderedProperties, lazyProperty].filter((property) => property !== undefined),
     pathText: pathProperty === undefined ? undefined : renderValueText(pathProperty.initializer, scope),
     isIndex: propertiesByName.get('index')?.initializer.kind === ts.SyntaxKind.TrueKeyword,
-    renderedNodes: renderedProperties.map((property) => ({ node: property.initializer, bindings: scope.bindings })),
+    renderedNodes,
     children: childrenProperty === undefined ? [] : parseRouteArray(childrenProperty.initializer, scope, depth + 1),
   };
 }

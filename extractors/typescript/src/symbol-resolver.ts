@@ -28,22 +28,26 @@ export function resolveSignature(call: ts.CallLikeExpression, context: SourceCon
 }
 
 export function resolveDefaultExport(moduleSpecifier: ts.Expression, context: SourceContext): Resolution {
+  return resolveModuleExport(moduleSpecifier, 'default', context);
+}
+
+export function resolveModuleExport(moduleSpecifier: ts.Expression, exportName: string, context: SourceContext): Resolution {
   const moduleSymbol = context.checker.getSymbolAtLocation(moduleSpecifier);
   const specifierText = ts.isStringLiteralLike(moduleSpecifier) ? moduleSpecifier.text : '';
 
   if (moduleSymbol === undefined) {
-    return specifierText.startsWith('.') ? { status: 'missing', detail: `default from '${specifierText}'` } : { status: 'outside' };
+    return specifierText.startsWith('.') ? { status: 'missing', detail: `${exportName} from '${specifierText}'` } : { status: 'outside' };
   }
 
-  const defaultExport = context.checker.tryGetMemberInModuleExports('default', moduleSymbol);
+  const exported = context.checker.tryGetMemberInModuleExports(exportName, moduleSymbol);
 
-  if (defaultExport === undefined) {
+  if (exported === undefined) {
     return { status: 'outside' };
   }
 
-  const isAlias = (defaultExport.flags & ts.SymbolFlags.Alias) !== 0;
+  const isAlias = (exported.flags & ts.SymbolFlags.Alias) !== 0;
 
-  return isAlias ? resolveAlias(defaultExport, context) : resolveDeclarations(defaultExport.declarations ?? [], context);
+  return isAlias ? resolveAlias(exported, context) : resolveDeclarations(exported.declarations ?? [], context);
 }
 
 export function resolveDeclarations(declarations: readonly ts.Node[], context: SourceContext): Resolution {

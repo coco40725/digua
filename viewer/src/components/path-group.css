@@ -1,0 +1,193 @@
+.group {
+  list-style: none;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 32px;
+}
+
+.group-head label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.group-label {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.fold {
+  width: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+ol {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--space-2) 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.path {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 30px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--text);
+}
+
+.path:hover {
+  background: var(--subtle);
+}
+
+.path.focused {
+  background: var(--accent-soft);
+}
+
+.path.off {
+  color: var(--muted);
+}
+
+.path label {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  min-width: 0;
+  gap: 7px;
+  cursor: pointer;
+}
+
+input {
+  accent-color: var(--accent);
+}
+
+.number {
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.path.off .number {
+  color: var(--muted);
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cluster {
+  list-style: none;
+}
+
+.cluster-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 30px;
+  padding-right: var(--space-1);
+  border-radius: var(--radius-md);
+}
+
+.cluster-head:hover {
+  background: var(--subtle);
+}
+
+.cluster-head label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.cluster-head .fold {
+  width: 16px;
+}
+
+.file-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.cluster-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border-radius: 9px;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.badge.modified {
+  background: color-mix(in srgb, var(--change) 18%, transparent);
+  color: var(--change);
+}
+
+.badge.added {
+  background: color-mix(in srgb, var(--added) 18%, transparent);
+  color: var(--added);
+}
+
+.badge.removed {
+  background: color-mix(in srgb, var(--removed) 18%, transparent);
+  color: var(--removed);
+}
+
+.cluster ol {
+  margin: 0 0 var(--space-1) 18px;
+}
+
+.cluster-head {
+  padding: 3px 0;
+}
+
+.cluster-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cluster-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}

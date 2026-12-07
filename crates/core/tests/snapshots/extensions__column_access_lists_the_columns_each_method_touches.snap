@@ -1,0 +1,15 @@
+---
+source: crates/core/tests/extensions.rs
+expression: extensions.column_access
+---
+[
+  {
+    "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(System.Int32)",
+    "table": "shop.orders",
+    "operation": "UPDATE",
+    "columns": [
+      "total"
+    ],
+    "sql": "UPDATE shop.orders SET total = @Total WHERE id = @Id"
+  }
+]

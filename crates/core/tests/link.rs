@@ -2,7 +2,8 @@ mod support;
 
 use digua_core::link::{link_requests, merge_snapshots};
 use digua_core::schema::{
-    EdgeKind, EntrypointKind, GraphqlOperation, OutboundRequest, RequestTarget, Snapshot,
+    EdgeKind, EntrypointKind, ExternalCall, ExternalCallKind, GraphqlOperation, OutboundRequest,
+    RequestTarget, Snapshot,
 };
 use support::{build_snapshot, build_typed_entrypoint};
 
@@ -248,4 +249,26 @@ fn speculative_request_that_matches_is_linked() {
     request.speculative = true;
 
     assert_eq!(list_linked_targets(request), ["Orders.Put"]);
+}
+
+#[test]
+fn unmatched_request_that_is_also_an_external_call_is_not_counted_as_unmatched() {
+    let mut snapshot = build_backend(vec![
+        build_http_request("POST", "/v1/charges"),
+        build_http_request("GET", "/missing"),
+    ]);
+
+    snapshot.external_calls = vec![ExternalCall {
+        from: "ts:web/api.ts:send".to_owned(),
+        service: "payments.example.com".to_owned(),
+        kind: ExternalCallKind::Http,
+        target: "POST https://payments.example.com/v1/charges".to_owned(),
+        heuristic: false,
+        location: None,
+    }];
+
+    let linked = link_requests(&snapshot);
+
+    assert_eq!(linked.unmatched_targets, ["GET /missing"]);
+    assert_eq!(linked.target_count, 1);
 }

@@ -1,6 +1,8 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+const WHOLE_FILE_CONTEXT_LINES: u32 = 1_000_000;
+
 pub fn resolve_commit(repository: &Path, revision: &str) -> Result<String, String> {
     let commit_revision = format!("{revision}^{{commit}}");
     let output = run_git(repository, &["rev-parse", "--verify", &commit_revision])?;
@@ -12,6 +14,23 @@ pub fn find_merge_base(repository: &Path, base: &str, head: &str) -> Result<Stri
     let output = run_git(repository, &["merge-base", base, head])?;
 
     Ok(output.trim().to_owned())
+}
+
+pub fn load_repository_diff(repository: &Path, base: &str, head: &str) -> Result<String, String> {
+    let context_lines = format!("--unified={WHOLE_FILE_CONTEXT_LINES}");
+
+    run_git(
+        repository,
+        &[
+            "diff",
+            "--no-color",
+            "--no-renames",
+            "--no-ext-diff",
+            &context_lines,
+            base,
+            head,
+        ],
+    )
 }
 
 pub fn export_tree(repository: &Path, revision: &str, destination: &Path) -> Result<(), String> {

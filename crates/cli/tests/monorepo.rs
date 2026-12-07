@@ -1,10 +1,16 @@
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+use flate2::read::GzDecoder;
+
 const BACKEND_SERVICE: &str = "backend/Shop.Api/Orders/OrderService.cs";
+const SOURCE_URL_TEMPLATE: &str =
+    "https://gitlab.example.com/shop/-/blob/{revision}/{path}#L{line}";
 
 fn export_fixture(source: &Path, destination: &Path) -> io::Result<()> {
     std::fs::create_dir_all(destination)?;
@@ -71,27 +77,35 @@ fn read_extractor_path(variable: &str) -> Result<String, String> {
         .map_err(|_| format!("set {variable} to the built extractor before running this test"))
 }
 
-#[test]
-#[ignore = "needs both extractors built; run with --ignored and DIGUA_E2E_CSHARP_EXTRACTOR, DIGUA_E2E_TYPESCRIPT_EXTRACTOR"]
-fn backend_change_reaches_the_frontend_pages_in_the_same_repository() {
-    let workspace = tempfile::tempdir().unwrap();
-    let repository = create_changed_repository(workspace.path()).unwrap();
-    let report_directory = workspace.path().join("report");
-    let csharp_extractor = read_extractor_path("DIGUA_E2E_CSHARP_EXTRACTOR").unwrap();
-    let typescript_extractor = read_extractor_path("DIGUA_E2E_TYPESCRIPT_EXTRACTOR").unwrap();
+fn analyze_changed_repository(root: &Path) -> Result<PathBuf, String> {
+    let repository = create_changed_repository(root).map_err(|error| error.to_string())?;
+    let report_directory = root.join("report");
+    let csharp_extractor = read_extractor_path("DIGUA_E2E_CSHARP_EXTRACTOR")?;
+    let typescript_extractor = read_extractor_path("DIGUA_E2E_TYPESCRIPT_EXTRACTOR")?;
     let status = Command::new(env!("CARGO_BIN_EXE_digua"))
         .args(["analyze", "--base", "HEAD~1", "--head", "HEAD"])
         .arg("--repo")
         .arg(&repository)
         .args(["--csharp-extractor", &csharp_extractor])
         .args(["--typescript-extractor", &typescript_extractor])
+        .args(["--source-url", SOURCE_URL_TEMPLATE])
         .arg("--out")
         .arg(&report_directory)
         .status()
-        .unwrap();
+        .map_err(|error| error.to_string())?;
 
-    assert!(status.success());
+    if !status.success() {
+        return Err("digua analyze failed".to_owned());
+    }
 
+    Ok(report_directory)
+}
+
+#[test]
+#[ignore = "needs both extractors built; run with --ignored and DIGUA_E2E_CSHARP_EXTRACTOR, DIGUA_E2E_TYPESCRIPT_EXTRACTOR"]
+fn backend_change_reaches_the_frontend_pages_in_the_same_repository() {
+    let workspace = tempfile::tempdir().unwrap();
+    let report_directory = analyze_changed_repository(workspace.path()).unwrap();
     let summary = std::fs::read_to_string(report_directory.join("summary.md")).unwrap();
 
     assert!(summary.contains("- 頁面（1）：`/orders`\n"), "{summary}");
@@ -113,16 +127,70 @@ fn backend_change_reaches_the_frontend_pages_in_the_same_repository() {
     );
 
     let report_html = std::fs::read_to_string(report_directory.join("report.html")).unwrap();
-    let embedded_data = report_html
-        .split(r#"<script id="digua-data" type="application/json">"#)
-        .nth(1)
-        .and_then(|rest| rest.split("</script>").next())
-        .unwrap();
+    let impact_json = std::fs::read_to_string(report_directory.join("impact.json")).unwrap();
+    let embedded_json = decode_embedded_data(&report_html).unwrap();
 
     assert!(!report_html.contains("__DIGUA_DATA__"));
-    assert!(!embedded_data.contains('<'));
+    assert_eq!(embedded_json, impact_json);
     assert!(
-        embedded_data.contains(r#""route": "/orders""#),
-        "{embedded_data}"
+        embedded_json.contains(r#""route":"/orders""#),
+        "{embedded_json}"
     );
+}
+
+fn decode_embedded_data(report_html: &str) -> Result<String, String> {
+    let encoded_data = report_html
+        .split(r#"<script id="digua-data" type="application/octet-stream" data-encoding="gzip+base64">"#)
+        .nth(1)
+        .and_then(|rest| rest.split("</script>").next())
+        .ok_or("report.html has no gzip+base64 data element")?;
+    let compressed_json = STANDARD
+        .decode(encoded_data)
+        .map_err(|error| error.to_string())?;
+    let mut embedded_json = String::new();
+
+    GzDecoder::new(compressed_json.as_slice())
+        .read_to_string(&mut embedded_json)
+        .map_err(|error| error.to_string())?;
+
+    Ok(embedded_json)
+}
+
+#[test]
+#[ignore = "needs both extractors built; run with --ignored and DIGUA_E2E_CSHARP_EXTRACTOR, DIGUA_E2E_TYPESCRIPT_EXTRACTOR"]
+fn report_carries_diffs_source_url_and_system_map_for_the_viewer() {
+    let workspace = tempfile::tempdir().unwrap();
+    let report_directory = analyze_changed_repository(workspace.path()).unwrap();
+
+    assert_eq!(
+        list_missing_extensions(&report_directory).unwrap(),
+        Vec::<String>::new()
+    );
+}
+
+fn list_missing_extensions(report_directory: &Path) -> Result<Vec<String>, String> {
+    let impact_text = std::fs::read_to_string(report_directory.join("impact.json"))
+        .map_err(|error| error.to_string())?;
+    let impact: serde_json::Value =
+        serde_json::from_str(&impact_text).map_err(|error| error.to_string())?;
+    let changes = impact["changes"].as_array().cloned().unwrap_or_default();
+    let mut missing: Vec<String> = changes
+        .iter()
+        .filter_map(|change| change["id"].as_str())
+        .filter(|changed_id| !impact["diffs"][*changed_id].is_string())
+        .map(|changed_id| format!("diff of {changed_id}"))
+        .collect();
+
+    if impact["source_url"] != SOURCE_URL_TEMPLATE {
+        missing.push("source_url".to_owned());
+    }
+
+    if impact["system_map"]["projects"]
+        .as_array()
+        .is_none_or(Vec::is_empty)
+    {
+        missing.push("system_map".to_owned());
+    }
+
+    Ok(missing)
 }

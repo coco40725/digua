@@ -11,6 +11,6 @@ public static class SkippedSnapshot
             .Select(outcome => new ProjectEntry(Path.GetRelativePath(repositoryRoot, outcome.ProjectPath).Replace('\\', '/'), null, ProjectStatus.Skipped, outcome.FailureReason ?? "build produced no compiler arguments"))
             .ToList();
 
-        return new SnapshotDocument(1, revision, identity, projects, [], [], [], []);
+        return new SnapshotDocument(1, revision, identity, projects, [], [], [], [], [], []);
     }
 }

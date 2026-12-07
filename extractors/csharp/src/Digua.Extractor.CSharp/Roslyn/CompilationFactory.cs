@@ -54,7 +54,14 @@ public static class CompilationFactory
         using var stream = File.OpenRead(path);
         var text = SourceText.From(stream, arguments.Encoding, arguments.ChecksumAlgorithm);
 
-        return CSharpSyntaxTree.ParseText(text, arguments.ParseOptions, path);
+        return CSharpSyntaxTree.ParseText(text, ReadParseOptions(arguments), path);
+    }
+
+    private static CSharpParseOptions ReadParseOptions(CSharpCommandLineArguments arguments)
+    {
+        var parseOptions = arguments.ParseOptions;
+
+        return parseOptions.DocumentationMode == DocumentationMode.None ? parseOptions.WithDocumentationMode(DocumentationMode.Parse) : parseOptions;
     }
 
     private static Compilation RunSourceGenerators(Compilation compilation, CSharpCommandLineArguments arguments)
@@ -70,7 +77,7 @@ public static class CompilationFactory
             return compilation;
         }
 
-        var driver = CSharpGeneratorDriver.Create(generators, parseOptions: arguments.ParseOptions as CSharpParseOptions);
+        var driver = CSharpGeneratorDriver.Create(generators, parseOptions: ReadParseOptions(arguments));
 
         driver.RunGeneratorsAndUpdateCompilation(compilation, out var generatedCompilation, out _);
 

@@ -1,0 +1,3643 @@
+{
+  "base": "a544c416022459d0489549024e1817322dbfa1b3",
+  "head": "47d3ef0923e279f95b3217e5ac95be0f5f7e343b",
+  "projects": [
+    {
+      "path": "backend/Shop.Api/Shop.Api.csproj",
+      "assembly": "Shop.Api",
+      "status": "analyzed"
+    },
+    {
+      "path": "frontend/tsconfig.json",
+      "status": "analyzed"
+    }
+  ],
+  "changes": [
+    {
+      "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+      "name": "OrderAudit.RecordAsync",
+      "kind": "method",
+      "change": "added",
+      "entrypoints": [
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "kind": "http",
+          "route": "PUT /orders/{id}",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "OrderAudit.RecordAsync"
+          ]
+        },
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "kind": "graphql",
+          "route": "Mutation.updateOrder",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "OrderAudit.RecordAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/api/orderApi.ts:saveOrder",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "saveOrder",
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "OrderAudit.RecordAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+            "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "useUpdateOrder",
+            "UPDATE_ORDER",
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "OrderAudit.RecordAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/api/orderApi.ts:saveOrder",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "saveOrder",
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "OrderAudit.RecordAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+            "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "useUpdateOrder",
+            "UPDATE_ORDER",
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "OrderAudit.RecordAsync"
+          ]
+        }
+      ],
+      "tables": [
+        {
+          "table": "shop.order_audit",
+          "operations": [
+            "INSERT"
+          ],
+          "heuristic": false
+        }
+      ]
+    },
+    {
+      "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+      "name": "OrderRepository.LoadAsync",
+      "kind": "method",
+      "change": "removed",
+      "entrypoints": [
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "kind": "http",
+          "route": "PUT /orders/{id}",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+          ],
+          "names": [
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "kind": "graphql",
+          "route": "Mutation.updateOrder",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+          ],
+          "names": [
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+          "kind": "graphql",
+          "route": "Query.order",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+          ],
+          "names": [
+            "ShopQuery.order",
+            "OrderService.FindAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/api/orderApi.ts:saveOrder",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "saveOrder",
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useOrder.ts:useOrder",
+            "ts:frontend/src/orders/queries.ts:ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "useOrder",
+            "ORDER",
+            "ShopQuery.order",
+            "OrderService.FindAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+            "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "useUpdateOrder",
+            "UPDATE_ORDER",
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/api/orderApi.ts:saveOrder",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "saveOrder",
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useOrder.ts:useOrder",
+            "ts:frontend/src/orders/queries.ts:ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "useOrder",
+            "ORDER",
+            "ShopQuery.order",
+            "OrderService.FindAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+            "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "useUpdateOrder",
+            "UPDATE_ORDER",
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+            "OrderRepository.LoadAsync"
+          ]
+        }
+      ],
+      "tables": [
+        {
+          "table": "shop.customers",
+          "operations": [
+            "SELECT"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.orders",
+          "operations": [
+            "SELECT"
+          ],
+          "heuristic": false
+        }
+      ]
+    },
+    {
+      "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+      "name": "OrderRepository.LoadAsync",
+      "kind": "method",
+      "change": "added",
+      "entrypoints": [
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "kind": "http",
+          "route": "PUT /orders/{id}",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)"
+          ],
+          "names": [
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "kind": "graphql",
+          "route": "Mutation.updateOrder",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)"
+          ],
+          "names": [
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+          "kind": "graphql",
+          "route": "Query.order",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)"
+          ],
+          "names": [
+            "ShopQuery.order",
+            "OrderService.FindAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/api/orderApi.ts:saveOrder",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "saveOrder",
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useOrder.ts:useOrder",
+            "ts:frontend/src/orders/queries.ts:ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "useOrder",
+            "ORDER",
+            "ShopQuery.order",
+            "OrderService.FindAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+            "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "useUpdateOrder",
+            "UPDATE_ORDER",
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/api/orderApi.ts:saveOrder",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "saveOrder",
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useOrder.ts:useOrder",
+            "ts:frontend/src/orders/queries.ts:ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "useOrder",
+            "ORDER",
+            "ShopQuery.order",
+            "OrderService.FindAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "OrderRepository.LoadAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+            "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "useUpdateOrder",
+            "UPDATE_ORDER",
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+            "OrderRepository.LoadAsync"
+          ]
+        }
+      ],
+      "tables": []
+    },
+    {
+      "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+      "name": "OrderRepository.SaveAsync",
+      "kind": "method",
+      "change": "body",
+      "entrypoints": [
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
+          "kind": "http",
+          "route": "POST /checkout",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"
+          ],
+          "names": [
+            "CheckoutController.Place",
+            "CheckoutService.PlaceAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "OrderRepository.SaveAsync"
+          ]
+        },
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "kind": "http",
+          "route": "PUT /orders/{id}",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"
+          ],
+          "names": [
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "OrderRepository.SaveAsync"
+          ]
+        },
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "kind": "graphql",
+          "route": "Mutation.updateOrder",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"
+          ],
+          "names": [
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "OrderRepository.SaveAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/checkout",
+          "kind": "page",
+          "route": "/checkout",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/checkout",
+            "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+            "ts:frontend/src/api/orderApi.ts:placeOrder",
+            "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"
+          ],
+          "names": [
+            "route /checkout",
+            "CheckoutPage",
+            "placeOrder",
+            "CheckoutController.Place",
+            "CheckoutService.PlaceAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "OrderRepository.SaveAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/api/orderApi.ts:saveOrder",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "saveOrder",
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "OrderRepository.SaveAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+            "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "useUpdateOrder",
+            "UPDATE_ORDER",
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "OrderRepository.SaveAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/api/orderApi.ts:saveOrder",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "saveOrder",
+            "OrderController.Update",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "OrderRepository.SaveAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+            "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "useUpdateOrder",
+            "UPDATE_ORDER",
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync",
+            "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+            "OrderRepository.SaveAsync"
+          ]
+        }
+      ],
+      "tables": [
+        {
+          "table": "shop.order_items",
+          "operations": [
+            "INSERT",
+            "DELETE"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.orders",
+          "operations": [
+            "UPDATE"
+          ],
+          "heuristic": false
+        }
+      ]
+    },
+    {
+      "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+      "name": "OrderService.FindAsync",
+      "kind": "method",
+      "change": "body",
+      "entrypoints": [
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+          "kind": "graphql",
+          "route": "Query.order",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)"
+          ],
+          "names": [
+            "ShopQuery.order",
+            "OrderService.FindAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useOrder.ts:useOrder",
+            "ts:frontend/src/orders/queries.ts:ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "useOrder",
+            "ORDER",
+            "ShopQuery.order",
+            "OrderService.FindAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useOrder.ts:useOrder",
+            "ts:frontend/src/orders/queries.ts:ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "useOrder",
+            "ORDER",
+            "ShopQuery.order",
+            "OrderService.FindAsync"
+          ]
+        }
+      ],
+      "tables": []
+    },
+    {
+      "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+      "name": "OrderService.UpdateAsync",
+      "kind": "method",
+      "change": "body",
+      "entrypoints": [
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "kind": "http",
+          "route": "PUT /orders/{id}",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "OrderController.Update",
+            "OrderService.UpdateAsync"
+          ]
+        },
+        {
+          "id": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "kind": "graphql",
+          "route": "Mutation.updateOrder",
+          "path": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/api/orderApi.ts:saveOrder",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "saveOrder",
+            "OrderController.Update",
+            "OrderService.UpdateAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+            "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm",
+            "useUpdateOrder",
+            "UPDATE_ORDER",
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/api/orderApi.ts:saveOrder",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "saveOrder",
+            "OrderController.Update",
+            "OrderService.UpdateAsync"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+            "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+            "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm",
+            "useUpdateOrder",
+            "UPDATE_ORDER",
+            "ShopMutation.updateOrder",
+            "OrderService.UpdateAsync"
+          ]
+        }
+      ],
+      "tables": [
+        {
+          "table": "shop.order_audit",
+          "operations": [
+            "INSERT"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.order_items",
+          "operations": [
+            "INSERT",
+            "DELETE"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.orders",
+          "operations": [
+            "UPDATE"
+          ],
+          "heuristic": false
+        }
+      ]
+    },
+    {
+      "id": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+      "name": "OrderForm",
+      "kind": "component",
+      "change": "body",
+      "entrypoints": [
+        {
+          "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "kind": "page",
+          "route": "/orders/:id/edit",
+          "path": [
+            "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm"
+          ],
+          "names": [
+            "route /orders/:id/edit",
+            "EditOrderPage",
+            "OrderForm"
+          ]
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "kind": "page",
+          "route": "/*",
+          "path": [
+            "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+            "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+            "ts:frontend/src/orders/OrderForm.tsx:OrderForm"
+          ],
+          "names": [
+            "route /*",
+            "EditOrderPage",
+            "OrderForm"
+          ]
+        }
+      ],
+      "tables": [
+        {
+          "table": "shop.order_audit",
+          "operations": [
+            "INSERT"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.order_items",
+          "operations": [
+            "INSERT",
+            "DELETE"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.orders",
+          "operations": [
+            "UPDATE"
+          ],
+          "heuristic": false
+        }
+      ]
+    }
+  ],
+  "unreached": [],
+  "tables": [
+    {
+      "table": "shop.customers",
+      "operations": [
+        "SELECT"
+      ],
+      "heuristic": false
+    },
+    {
+      "table": "shop.order_audit",
+      "operations": [
+        "INSERT"
+      ],
+      "heuristic": false
+    },
+    {
+      "table": "shop.order_items",
+      "operations": [
+        "INSERT",
+        "DELETE"
+      ],
+      "heuristic": false
+    },
+    {
+      "table": "shop.orders",
+      "operations": [
+        "SELECT",
+        "UPDATE"
+      ],
+      "heuristic": false
+    }
+  ],
+  "unresolved_count": 1,
+  "request_target_count": 6,
+  "unmatched_request_targets": [],
+  "graph": {
+    "nodes": [
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
+        "name": "CheckoutController.Place",
+        "layer": "backend-entry",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Checkout/CheckoutController.cs",
+          "start_line": 13,
+          "end_line": 14
+        },
+        "entrypoint": {
+          "kind": "http",
+          "route": "POST /checkout"
+        }
+      },
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)",
+        "name": "CheckoutService.PlaceAsync",
+        "layer": "backend",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Checkout/CheckoutService.cs",
+          "start_line": 12,
+          "end_line": 17
+        }
+      },
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+        "name": "OrderAudit.RecordAsync",
+        "layer": "backend",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Orders/OrderAudit.cs",
+          "start_line": 15,
+          "end_line": 23
+        },
+        "change": "added"
+      },
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+        "name": "OrderController.Update",
+        "layer": "backend-entry",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Orders/OrderController.cs",
+          "start_line": 13,
+          "end_line": 14
+        },
+        "entrypoint": {
+          "kind": "http",
+          "route": "PUT /orders/{id}"
+        }
+      },
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+        "name": "OrderRepository.LoadAsync",
+        "layer": "backend",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Orders/OrderRepository.cs",
+          "start_line": 13,
+          "end_line": 18
+        },
+        "change": "removed"
+      },
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+        "name": "OrderRepository.LoadAsync",
+        "layer": "backend",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Orders/OrderRepository.cs",
+          "start_line": 14,
+          "end_line": 22
+        },
+        "change": "added"
+      },
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+        "name": "OrderRepository.SaveAsync",
+        "layer": "backend",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Orders/OrderRepository.cs",
+          "start_line": 31,
+          "end_line": 37
+        },
+        "change": "body"
+      },
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+        "name": "OrderService.FindAsync",
+        "layer": "backend",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Orders/OrderService.cs",
+          "start_line": 15,
+          "end_line": 15
+        },
+        "change": "body"
+      },
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+        "name": "OrderService.UpdateAsync",
+        "layer": "backend",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Orders/OrderService.cs",
+          "start_line": 21,
+          "end_line": 33
+        },
+        "change": "body"
+      },
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+        "name": "ShopMutation.updateOrder",
+        "layer": "backend-entry",
+        "kind": "resolver",
+        "location": {
+          "path": "backend/Shop.Api/Orders/ShopMutation.cs",
+          "start_line": 11,
+          "end_line": 11
+        },
+        "entrypoint": {
+          "kind": "graphql",
+          "route": "Mutation.updateOrder"
+        }
+      },
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+        "name": "ShopQuery.order",
+        "layer": "backend-entry",
+        "kind": "resolver",
+        "location": {
+          "path": "backend/Shop.Api/Orders/ShopQuery.cs",
+          "start_line": 12,
+          "end_line": 12
+        },
+        "entrypoint": {
+          "kind": "graphql",
+          "route": "Query.order"
+        }
+      },
+      {
+        "id": "table:shop.customers",
+        "name": "shop.customers",
+        "layer": "table"
+      },
+      {
+        "id": "table:shop.order_audit",
+        "name": "shop.order_audit",
+        "layer": "table"
+      },
+      {
+        "id": "table:shop.order_items",
+        "name": "shop.order_items",
+        "layer": "table"
+      },
+      {
+        "id": "table:shop.orders",
+        "name": "shop.orders",
+        "layer": "table"
+      },
+      {
+        "id": "ts:frontend/src/App.tsx:App",
+        "name": "App",
+        "layer": "frontend",
+        "kind": "component",
+        "location": {
+          "path": "frontend/src/App.tsx",
+          "start_line": 8,
+          "end_line": 17
+        }
+      },
+      {
+        "id": "ts:frontend/src/App.tsx:route:/checkout",
+        "name": "route /checkout",
+        "layer": "page",
+        "kind": "component",
+        "location": {
+          "path": "frontend/src/App.tsx",
+          "start_line": 13,
+          "end_line": 13
+        },
+        "entrypoint": {
+          "kind": "page",
+          "route": "/checkout"
+        }
+      },
+      {
+        "id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+        "name": "route /orders/:id/edit",
+        "layer": "page",
+        "kind": "component",
+        "location": {
+          "path": "frontend/src/App.tsx",
+          "start_line": 12,
+          "end_line": 12
+        },
+        "entrypoint": {
+          "kind": "page",
+          "route": "/orders/:id/edit"
+        }
+      },
+      {
+        "id": "ts:frontend/src/api/orderApi.ts:placeOrder",
+        "name": "placeOrder",
+        "layer": "frontend",
+        "kind": "function",
+        "location": {
+          "path": "frontend/src/api/orderApi.ts",
+          "start_line": 18,
+          "end_line": 20
+        }
+      },
+      {
+        "id": "ts:frontend/src/api/orderApi.ts:saveOrder",
+        "name": "saveOrder",
+        "layer": "frontend",
+        "kind": "function",
+        "location": {
+          "path": "frontend/src/api/orderApi.ts",
+          "start_line": 9,
+          "end_line": 11
+        }
+      },
+      {
+        "id": "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+        "name": "CheckoutPage",
+        "layer": "frontend",
+        "kind": "component",
+        "location": {
+          "path": "frontend/src/checkout/CheckoutPage.tsx",
+          "start_line": 5,
+          "end_line": 9
+        }
+      },
+      {
+        "id": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+        "name": "EditOrderPage",
+        "layer": "frontend",
+        "kind": "component",
+        "location": {
+          "path": "frontend/src/orders/EditOrderPage.tsx",
+          "start_line": 4,
+          "end_line": 6
+        }
+      },
+      {
+        "id": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+        "name": "OrderForm",
+        "layer": "frontend",
+        "kind": "component",
+        "location": {
+          "path": "frontend/src/orders/OrderForm.tsx",
+          "start_line": 7,
+          "end_line": 18
+        },
+        "change": "body"
+      },
+      {
+        "id": "ts:frontend/src/orders/queries.ts:ORDER",
+        "name": "ORDER",
+        "layer": "request",
+        "kind": "operation",
+        "location": {
+          "path": "frontend/src/orders/queries.ts",
+          "start_line": 14,
+          "end_line": 21
+        }
+      },
+      {
+        "id": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+        "name": "UPDATE_ORDER",
+        "layer": "request",
+        "kind": "operation",
+        "location": {
+          "path": "frontend/src/orders/queries.ts",
+          "start_line": 24,
+          "end_line": 30
+        }
+      },
+      {
+        "id": "ts:frontend/src/orders/useOrder.ts:useOrder",
+        "name": "useOrder",
+        "layer": "frontend",
+        "kind": "function",
+        "location": {
+          "path": "frontend/src/orders/useOrder.ts",
+          "start_line": 8,
+          "end_line": 10
+        }
+      },
+      {
+        "id": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+        "name": "useUpdateOrder",
+        "layer": "frontend",
+        "kind": "function",
+        "location": {
+          "path": "frontend/src/orders/useUpdateOrder.ts",
+          "start_line": 8,
+          "end_line": 10
+        }
+      },
+      {
+        "id": "ts:frontend/src/test/TestRoutes.tsx:TestRoutes",
+        "name": "TestRoutes",
+        "layer": "frontend",
+        "kind": "component",
+        "location": {
+          "path": "frontend/src/test/TestRoutes.tsx",
+          "start_line": 4,
+          "end_line": 10
+        }
+      },
+      {
+        "id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+        "name": "route /*",
+        "layer": "page",
+        "kind": "component",
+        "location": {
+          "path": "frontend/src/test/TestRoutes.tsx",
+          "start_line": 7,
+          "end_line": 7
+        },
+        "entrypoint": {
+          "kind": "page",
+          "route": "/*"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
+        "to": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)",
+        "kind": "calls"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+        "to": "table:shop.order_audit",
+        "kind": "writes"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+        "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+        "kind": "calls"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+        "to": "table:shop.customers",
+        "kind": "reads"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+        "to": "table:shop.orders",
+        "kind": "reads"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+        "to": "table:shop.order_items",
+        "kind": "writes"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+        "to": "table:shop.orders",
+        "kind": "writes"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+        "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+        "kind": "calls"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+        "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+        "kind": "calls"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+        "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+        "kind": "calls"
+      },
+      {
+        "from": "ts:frontend/src/App.tsx:App",
+        "to": "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+        "kind": "renders"
+      },
+      {
+        "from": "ts:frontend/src/App.tsx:App",
+        "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+        "kind": "renders"
+      },
+      {
+        "from": "ts:frontend/src/App.tsx:route:/checkout",
+        "to": "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+        "kind": "renders"
+      },
+      {
+        "from": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+        "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+        "kind": "renders"
+      },
+      {
+        "from": "ts:frontend/src/api/orderApi.ts:placeOrder",
+        "to": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
+        "kind": "requests"
+      },
+      {
+        "from": "ts:frontend/src/api/orderApi.ts:saveOrder",
+        "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+        "kind": "requests"
+      },
+      {
+        "from": "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+        "to": "ts:frontend/src/api/orderApi.ts:placeOrder",
+        "kind": "calls"
+      },
+      {
+        "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+        "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+        "kind": "renders"
+      },
+      {
+        "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+        "to": "ts:frontend/src/api/orderApi.ts:saveOrder",
+        "kind": "calls"
+      },
+      {
+        "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+        "to": "ts:frontend/src/orders/useOrder.ts:useOrder",
+        "kind": "calls"
+      },
+      {
+        "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+        "to": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+        "kind": "calls"
+      },
+      {
+        "from": "ts:frontend/src/orders/queries.ts:ORDER",
+        "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+        "kind": "requests"
+      },
+      {
+        "from": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+        "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+        "kind": "requests"
+      },
+      {
+        "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
+        "to": "ts:frontend/src/orders/queries.ts:ORDER",
+        "kind": "calls"
+      },
+      {
+        "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+        "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+        "kind": "calls"
+      },
+      {
+        "from": "ts:frontend/src/test/TestRoutes.tsx:TestRoutes",
+        "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+        "kind": "renders"
+      },
+      {
+        "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+        "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+        "kind": "renders"
+      }
+    ],
+    "truncated": false
+  },
+  "docs": {
+    "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)": {
+      "summary": "POST /checkout：下單並付款。",
+      "signature": "public Task Place(Order order)",
+      "params": [
+        {
+          "name": "order",
+          "type": "Order",
+          "description": "request body 的訂單"
+        }
+      ],
+      "returns": {
+        "type": "Task",
+        "description": "非同步完成"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)": {
+      "summary": "下單並向金流請款。",
+      "signature": "public async Task PlaceAsync(Order order)",
+      "params": [
+        {
+          "name": "order",
+          "type": "Order",
+          "description": "要結帳的訂單"
+        }
+      ],
+      "returns": {
+        "type": "Task",
+        "description": "非同步完成"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)": {
+      "summary": "記一筆訂單金額異動到稽核表，再把副本上傳到 shop-audit-archive。",
+      "signature": "public async Task<int> RecordAsync(int orderId, decimal total)",
+      "params": [
+        {
+          "name": "orderId",
+          "type": "int",
+          "description": "訂單編號"
+        },
+        {
+          "name": "total",
+          "type": "decimal",
+          "description": "異動後的金額"
+        }
+      ],
+      "returns": {
+        "type": "Task<int>",
+        "description": "寫入的筆數"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)": {
+      "summary": "PUT /orders/{id}：更新訂單金額。",
+      "signature": "public Task Update(int id, decimal total)",
+      "params": [
+        {
+          "name": "id",
+          "type": "int",
+          "description": "路由上的訂單編號"
+        },
+        {
+          "name": "total",
+          "type": "decimal",
+          "description": "request body 的金額"
+        }
+      ],
+      "returns": {
+        "type": "Task",
+        "description": "非同步完成"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)": {
+      "summary": "從資料庫讀一筆訂單。",
+      "signature": "public async Task<Order?> LoadAsync(int id)",
+      "params": [
+        {
+          "name": "id",
+          "type": "int",
+          "description": "訂單編號"
+        }
+      ],
+      "returns": {
+        "type": "Task<Order?>",
+        "description": "找不到時是 null"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)": {
+      "summary": "從資料庫讀一筆訂單。",
+      "signature": "public async Task<Order?> LoadAsync(int id, bool includeItems)",
+      "params": [
+        {
+          "name": "id",
+          "type": "int",
+          "description": "訂單編號"
+        },
+        {
+          "name": "includeItems",
+          "type": "bool",
+          "description": "是否一起讀訂單明細"
+        }
+      ],
+      "returns": {
+        "type": "Task<Order?>",
+        "description": "找不到時是 null"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)": {
+      "summary": "儲存訂單：更新主檔、重寫訂單明細，再清快取。",
+      "signature": "public async Task SaveAsync(Order order)",
+      "params": [
+        {
+          "name": "order",
+          "type": "Order",
+          "description": "要儲存的訂單"
+        }
+      ],
+      "returns": {
+        "type": "Task",
+        "description": "非同步完成"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)": {
+      "summary": "依編號找訂單，不含明細。",
+      "signature": "public Task<Order?> FindAsync(int id)",
+      "params": [
+        {
+          "name": "id",
+          "type": "int",
+          "description": "訂單編號"
+        }
+      ],
+      "returns": {
+        "type": "Task<Order?>",
+        "description": "找不到時是 null"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)": {
+      "summary": "更新訂單金額；金額沒變就不寫入，寫入後記一筆稽核並通知 notification-service。",
+      "signature": "public async Task UpdateAsync(int id, decimal total)",
+      "params": [
+        {
+          "name": "id",
+          "type": "int",
+          "description": "訂單編號"
+        },
+        {
+          "name": "total",
+          "type": "decimal",
+          "description": "新的訂單金額"
+        }
+      ],
+      "returns": {
+        "type": "Task",
+        "description": "非同步完成"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)": {
+      "signature": "(object context) => object",
+      "params": [
+        {
+          "name": "context",
+          "type": "object"
+        }
+      ],
+      "returns": {
+        "type": "object"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)": {
+      "signature": "(object context) => object",
+      "params": [
+        {
+          "name": "context",
+          "type": "object"
+        }
+      ],
+      "returns": {
+        "type": "object"
+      }
+    },
+    "ts:frontend/src/App.tsx:App": {
+      "summary": "前台的路由表：訂單列表、編輯訂單、結帳、顧客頁。",
+      "signature": "export function App(): JSX.Element",
+      "returns": {
+        "type": "JSX.Element"
+      }
+    },
+    "ts:frontend/src/api/orderApi.ts:placeOrder": {
+      "summary": "送出結帳。",
+      "signature": "export function placeOrder(order: { id: number; total: number; })",
+      "params": [
+        {
+          "name": "order",
+          "type": "{ id: number; total: number; }",
+          "description": "要結帳的訂單"
+        }
+      ],
+      "returns": {
+        "type": "any",
+        "description": "axios 的回應"
+      }
+    },
+    "ts:frontend/src/api/orderApi.ts:saveOrder": {
+      "summary": "用 REST API 更新訂單金額。",
+      "signature": "export function saveOrder(id: number, total: number)",
+      "params": [
+        {
+          "name": "id",
+          "type": "number",
+          "description": "訂單編號"
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "description": "新的訂單金額"
+        }
+      ],
+      "returns": {
+        "type": "any",
+        "description": "axios 的回應"
+      }
+    },
+    "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage": {
+      "summary": "結帳頁：先載入 Stripe.js，再送出結帳。",
+      "signature": "export function CheckoutPage(): JSX.Element",
+      "returns": {
+        "type": "JSX.Element"
+      }
+    },
+    "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage": {
+      "summary": "編輯單筆訂單的頁面。",
+      "signature": "export function EditOrderPage(): JSX.Element",
+      "returns": {
+        "type": "JSX.Element"
+      }
+    },
+    "ts:frontend/src/orders/OrderForm.tsx:OrderForm": {
+      "summary": "編輯訂單的表單：顯示目前金額，可以用 GraphQL 或 REST 存檔，存檔失敗回報給 Sentry。",
+      "signature": "export function OrderForm(): JSX.Element",
+      "returns": {
+        "type": "JSX.Element"
+      }
+    },
+    "ts:frontend/src/orders/queries.ts:ORDER": {
+      "summary": "單筆訂單的查詢。",
+      "signature": "query Order"
+    },
+    "ts:frontend/src/orders/queries.ts:UPDATE_ORDER": {
+      "summary": "更新訂單金額。",
+      "signature": "mutation UpdateOrder"
+    },
+    "ts:frontend/src/orders/useOrder.ts:useOrder": {
+      "summary": "讀取單筆訂單。",
+      "signature": "export function useOrder()",
+      "returns": {
+        "type": "any",
+        "description": "Apollo 查詢結果，`data.order` 是訂單"
+      }
+    },
+    "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder": {
+      "summary": "送出 `UpdateOrder` mutation 的 hook。",
+      "signature": "export function useUpdateOrder()",
+      "returns": {
+        "type": "any",
+        "description": "Apollo 的 mutate 函式和狀態"
+      }
+    },
+    "ts:frontend/src/test/TestRoutes.tsx:TestRoutes": {
+      "signature": "export function TestRoutes(): JSX.Element",
+      "returns": {
+        "type": "JSX.Element"
+      }
+    }
+  },
+  "schema": [
+    {
+      "name": "shop.customers",
+      "source": "dump",
+      "source_path": "fixtures/demo/base/schema.sql",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "name",
+          "type": "varchar(100)",
+          "nullable": false
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ux_customers_email",
+          "columns": [
+            "email"
+          ],
+          "unique": true
+        }
+      ],
+      "foreign_keys": []
+    },
+    {
+      "name": "shop.order_audit",
+      "source": "migration",
+      "source_path": "db/migrations/V7__create_order_audit.sql",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "total",
+          "type": "decimal(12,2)",
+          "nullable": false
+        },
+        {
+          "name": "recorded_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_order_audit_order",
+          "columns": [
+            "order_id"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "order_id"
+          ],
+          "table": "shop.orders",
+          "references": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shop.order_items",
+      "source": "migration",
+      "source_path": "db/migrations/V4__create_order_items.sql",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "sku",
+          "type": "varchar(40)",
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "total",
+          "type": "decimal(12,2)",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_order_items_order",
+          "columns": [
+            "order_id"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "order_id"
+          ],
+          "table": "shop.orders",
+          "references": [
+            "id"
+          ]
+        },
+        {
+          "columns": [
+            "sku"
+          ],
+          "table": "shop.products",
+          "references": [
+            "sku"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shop.orders",
+      "source": "migration",
+      "source_path": "db/migrations/V3__create_orders.sql",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "customer_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "total",
+          "type": "decimal(12,2)",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_orders_customer",
+          "columns": [
+            "customer_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_orders_status_updated",
+          "columns": [
+            "status",
+            "updated_at"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "customer_id"
+          ],
+          "table": "shop.customers",
+          "references": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shop.payments",
+      "source": "ef-core",
+      "source_path": "backend/Shop.Api/Checkout/PaymentConfiguration.cs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "amount",
+          "type": "decimal(12,2)",
+          "nullable": false
+        },
+        {
+          "name": "paid_at",
+          "type": "datetime",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PK_payments",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_payments_order",
+          "columns": [
+            "order_id"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "order_id"
+          ],
+          "table": "shop.orders",
+          "references": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shop.products",
+      "source": "dump",
+      "source_path": "fixtures/demo/base/schema.sql",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "sku",
+          "type": "varchar(40)",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "varchar(200)",
+          "nullable": false
+        },
+        {
+          "name": "price",
+          "type": "decimal(12,2)",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ux_products_sku",
+          "columns": [
+            "sku"
+          ],
+          "unique": true
+        }
+      ],
+      "foreign_keys": []
+    }
+  ],
+  "column_access": [
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Checkout.PaymentRepository.InsertAsync(System.Int32,System.Decimal)",
+      "table": "shop.payments",
+      "operation": "INSERT",
+      "columns": [
+        "order_id",
+        "amount"
+      ],
+      "sql": "INSERT INTO shop.payments (order_id, amount) VALUES (@OrderId, @Amount)"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Customers.CustomerService.FindAsync(System.Int32)",
+      "table": "shop.customers",
+      "operation": "SELECT",
+      "columns": [
+        "id"
+      ],
+      "sql": "SELECT id FROM shop.customers WHERE id = @Id"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+      "table": "shop.order_audit",
+      "operation": "INSERT",
+      "columns": [
+        "order_id",
+        "total"
+      ],
+      "sql": "INSERT INTO shop.order_audit (order_id, total) VALUES (@OrderId, @Total)"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.ListAsync",
+      "table": "shop.orders",
+      "operation": "SELECT",
+      "columns": [
+        "id",
+        "customer_id",
+        "total"
+      ],
+      "sql": "SELECT id, customer_id, total FROM shop.orders"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+      "table": "shop.orders",
+      "operation": "UPDATE",
+      "columns": [
+        "total"
+      ],
+      "sql": "UPDATE shop.orders SET total = @Total WHERE id = @Id"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+      "table": "shop.order_items",
+      "operation": "DELETE",
+      "columns": [
+        "order_id"
+      ],
+      "sql": "DELETE FROM shop.order_items WHERE order_id = @Id"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+      "table": "shop.order_items",
+      "operation": "INSERT",
+      "columns": [
+        "order_id",
+        "total"
+      ],
+      "sql": "INSERT INTO shop.order_items (order_id, total) VALUES (@Id, @Total)"
+    }
+  ],
+  "external_calls": [
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)",
+      "service": "payments.example.com",
+      "kind": "http",
+      "target": "POST https://payments.example.com/v1/charges",
+      "heuristic": false,
+      "location": {
+        "path": "backend/Shop.Api/Checkout/CheckoutService.cs",
+        "start_line": 15,
+        "end_line": 15
+      }
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+      "service": "GCS shop-audit-archive",
+      "kind": "storage",
+      "target": "UploadObjectAsync orders/{orderId}.json",
+      "heuristic": false,
+      "location": {
+        "path": "backend/Shop.Api/Orders/OrderAudit.cs",
+        "start_line": 20,
+        "end_line": 20
+      }
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+      "service": "Redis",
+      "kind": "cache",
+      "target": "KeyDeleteAsync order:{order.Id}",
+      "heuristic": false,
+      "location": {
+        "path": "backend/Shop.Api/Orders/OrderRepository.cs",
+        "start_line": 36,
+        "end_line": 36
+      }
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+      "service": "notification-service",
+      "kind": "http",
+      "target": "POST http://notification-service/api/notifications",
+      "heuristic": false,
+      "location": {
+        "path": "backend/Shop.Api/Orders/OrderService.cs",
+        "start_line": 32,
+        "end_line": 32
+      }
+    },
+    {
+      "from": "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+      "service": "Stripe.js",
+      "kind": "http",
+      "target": "loadStripe",
+      "heuristic": true,
+      "location": {
+        "path": "frontend/src/checkout/CheckoutPage.tsx",
+        "start_line": 6,
+        "end_line": 6
+      }
+    },
+    {
+      "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+      "service": "Sentry",
+      "kind": "http",
+      "target": "Sentry.captureException",
+      "heuristic": true,
+      "location": {
+        "path": "frontend/src/orders/OrderForm.tsx",
+        "start_line": 15,
+        "end_line": 15
+      }
+    }
+  ],
+  "diffs": {
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)": "@@ -0,0 +15,9 @@\n+    public async Task<int> RecordAsync(int orderId, decimal total)\n+    {\n+        var inserted = await connection.ExecuteAsync(\"INSERT INTO shop.order_audit (order_id, total) VALUES (@OrderId, @Total)\", new { OrderId = orderId, Total = total });\n+        using var snapshot = new MemoryStream(Encoding.UTF8.GetBytes($\"{{\\\"order_id\\\":{orderId},\\\"total\\\":{total}}}\"));\n+\n+        await archive.UploadObjectAsync(\"shop-audit-archive\", $\"orders/{orderId}.json\", \"application/json\", snapshot);\n+\n+        return inserted;\n+    }",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)": "@@ -13,6 +14,9 @@\n-    public async Task<Order?> LoadAsync(int id)\n+    public async Task<Order?> LoadAsync(int id, bool includeItems)\n     {\n-        var orders = await connection.QueryAsync<Order>(\"SELECT o.id, o.customer_id, o.total FROM shop.orders o JOIN shop.customers c ON c.id = o.customer_id WHERE o.id = @Id\", new { Id = id });\n+        var sql = includeItems\n+            ? \"SELECT o.id, o.customer_id, o.total FROM shop.orders o JOIN shop.order_items i ON i.order_id = o.id WHERE o.id = @Id\"\n+            : \"SELECT o.id, o.customer_id, o.total FROM shop.orders o JOIN shop.customers c ON c.id = o.customer_id WHERE o.id = @Id\";\n+        var orders = await connection.QueryAsync<Order>(sql, new { Id = id });\n \n         return orders.FirstOrDefault();\n     }",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)": "@@ -13,6 +14,9 @@\n-    public async Task<Order?> LoadAsync(int id)\n+    public async Task<Order?> LoadAsync(int id, bool includeItems)\n     {\n-        var orders = await connection.QueryAsync<Order>(\"SELECT o.id, o.customer_id, o.total FROM shop.orders o JOIN shop.customers c ON c.id = o.customer_id WHERE o.id = @Id\", new { Id = id });\n+        var sql = includeItems\n+            ? \"SELECT o.id, o.customer_id, o.total FROM shop.orders o JOIN shop.order_items i ON i.order_id = o.id WHERE o.id = @Id\"\n+            : \"SELECT o.id, o.customer_id, o.total FROM shop.orders o JOIN shop.customers c ON c.id = o.customer_id WHERE o.id = @Id\";\n+        var orders = await connection.QueryAsync<Order>(sql, new { Id = id });\n \n         return orders.FirstOrDefault();\n     }",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)": "@@ -27,6 +31,7 @@\n     public async Task SaveAsync(Order order)\n     {\n         await connection.ExecuteAsync(\"UPDATE shop.orders SET total = @Total WHERE id = @Id\", order);\n         await connection.ExecuteAsync(\"DELETE FROM shop.order_items WHERE order_id = @Id\", order);\n+        await connection.ExecuteAsync(\"INSERT INTO shop.order_items (order_id, total) VALUES (@Id, @Total)\", order);\n         await cache.KeyDeleteAsync($\"order:{order.Id}\");\n     }",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)": "@@ -15,1 +15,1 @@\n-    public Task<Order?> FindAsync(int id) => repository.LoadAsync(id);\n+    public Task<Order?> FindAsync(int id) => repository.LoadAsync(id, includeItems: false);",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)": "@@ -21,10 +21,13 @@\n     public async Task UpdateAsync(int id, decimal total)\n     {\n-        var order = await repository.LoadAsync(id);\n+        var order = await repository.LoadAsync(id, includeItems: true);\n \n-        if (order is not null)\n+        if (order is null || order.Total == total)\n         {\n-            await repository.SaveAsync(order with { Total = total });\n-            await notifications.PostAsJsonAsync(\"http://notification-service/api/notifications\", new { OrderId = id, Total = total });\n+            return;\n         }\n+\n+        await repository.SaveAsync(order with { Total = total });\n+        await audit.RecordAsync(id, total);\n+        await notifications.PostAsJsonAsync(\"http://notification-service/api/notifications\", new { OrderId = id, Total = total });\n     }",
+    "ts:frontend/src/orders/OrderForm.tsx:OrderForm": "@@ -7,12 +7,12 @@\n export function OrderForm() {\n   const { data } = useOrder();\n   const [updateOrder] = useUpdateOrder();\n \n   return (\n     <form>\n       <span>{data?.order.total}</span>\n-      <button type=\"button\" onClick={() => updateOrder()}>Save</button>\n+      <button type=\"button\" disabled={!data} onClick={() => updateOrder()}>Save</button>\n       <button type=\"button\" onClick={() => saveOrder(1, 20).catch((error: unknown) => Sentry.captureException(error))}>Quick save</button>\n     </form>\n   );\n }"
+  },
+  "source_url": "https://gitlab.example.com/shop/shop/-/blob/{revision}/{path}#L{line}",
+  "system_map": {
+    "projects": [
+      {
+        "name": "frontend",
+        "path": "frontend/tsconfig.json",
+        "region": "frontend",
+        "modules": [
+          {
+            "name": "src",
+            "classes": [
+              {
+                "key": "ts:frontend/src/App.tsx",
+                "name": "App.tsx",
+                "path": "frontend/src/App.tsx",
+                "members": [
+                  "App"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/checkout/CheckoutPage.tsx",
+                    "kind": "calls",
+                    "member": "App",
+                    "target_member": "CheckoutPage"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/customers/CustomerPage.tsx",
+                    "kind": "calls",
+                    "member": "App",
+                    "target_member": "CustomerPage"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/orders/EditOrderPage.tsx",
+                    "kind": "calls",
+                    "member": "App",
+                    "target_member": "EditOrderPage"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/orders/OrdersPage.tsx",
+                    "kind": "calls",
+                    "member": "App",
+                    "target_member": "OrdersPage"
+                  }
+                ],
+                "member_signatures": {
+                  "App": "export function App(): JSX.Element"
+                },
+                "member_summaries": {
+                  "App": "前台的路由表：訂單列表、編輯訂單、結帳、顧客頁。"
+                }
+              }
+            ]
+          },
+          {
+            "name": "src/api",
+            "classes": [
+              {
+                "key": "ts:frontend/src/api/orderApi.ts",
+                "name": "orderApi.ts",
+                "path": "frontend/src/api/orderApi.ts",
+                "members": [
+                  "saveOrder",
+                  "placeOrder"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Checkout.CheckoutController",
+                    "kind": "requests",
+                    "member": "placeOrder",
+                    "target_member": "Place"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderController",
+                    "kind": "requests",
+                    "member": "saveOrder",
+                    "target_member": "Update"
+                  }
+                ],
+                "member_signatures": {
+                  "placeOrder": "export function placeOrder(order: { id: number; total: number; })",
+                  "saveOrder": "export function saveOrder(id: number, total: number)"
+                },
+                "member_summaries": {
+                  "placeOrder": "送出結帳。",
+                  "saveOrder": "用 REST API 更新訂單金額。"
+                }
+              }
+            ]
+          },
+          {
+            "name": "src/checkout",
+            "classes": [
+              {
+                "key": "ts:frontend/src/checkout/CheckoutPage.tsx",
+                "name": "CheckoutPage.tsx",
+                "path": "frontend/src/checkout/CheckoutPage.tsx",
+                "members": [
+                  "CheckoutPage"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/api/orderApi.ts",
+                    "kind": "calls",
+                    "member": "CheckoutPage",
+                    "target_member": "placeOrder"
+                  },
+                  {
+                    "target": "external:Stripe.js",
+                    "kind": "calls",
+                    "member": "CheckoutPage"
+                  }
+                ],
+                "member_signatures": {
+                  "CheckoutPage": "export function CheckoutPage(): JSX.Element"
+                },
+                "member_summaries": {
+                  "CheckoutPage": "結帳頁：先載入 Stripe.js，再送出結帳。"
+                }
+              }
+            ]
+          },
+          {
+            "name": "src/customers",
+            "classes": [
+              {
+                "key": "ts:frontend/src/customers/CustomerPage.tsx",
+                "name": "CustomerPage.tsx",
+                "path": "frontend/src/customers/CustomerPage.tsx",
+                "members": [
+                  "CUSTOMER",
+                  "CustomerPage"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.ShopQuery",
+                    "kind": "requests",
+                    "member": "CUSTOMER",
+                    "target_member": "customer"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "src/orders",
+            "classes": [
+              {
+                "key": "ts:frontend/src/orders/EditOrderPage.tsx",
+                "name": "EditOrderPage.tsx",
+                "path": "frontend/src/orders/EditOrderPage.tsx",
+                "members": [
+                  "EditOrderPage"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/OrderForm.tsx",
+                    "kind": "calls",
+                    "member": "EditOrderPage",
+                    "target_member": "OrderForm"
+                  }
+                ],
+                "member_signatures": {
+                  "EditOrderPage": "export function EditOrderPage(): JSX.Element"
+                },
+                "member_summaries": {
+                  "EditOrderPage": "編輯單筆訂單的頁面。"
+                }
+              },
+              {
+                "key": "ts:frontend/src/orders/OrderForm.tsx",
+                "name": "OrderForm.tsx",
+                "path": "frontend/src/orders/OrderForm.tsx",
+                "members": [
+                  "OrderForm"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/api/orderApi.ts",
+                    "kind": "calls",
+                    "member": "OrderForm",
+                    "target_member": "saveOrder"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/orders/useOrder.ts",
+                    "kind": "calls",
+                    "member": "OrderForm",
+                    "target_member": "useOrder"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/orders/useUpdateOrder.ts",
+                    "kind": "calls",
+                    "member": "OrderForm",
+                    "target_member": "useUpdateOrder"
+                  },
+                  {
+                    "target": "external:Sentry",
+                    "kind": "calls",
+                    "member": "OrderForm"
+                  }
+                ],
+                "member_signatures": {
+                  "OrderForm": "export function OrderForm(): JSX.Element"
+                },
+                "member_summaries": {
+                  "OrderForm": "編輯訂單的表單：顯示目前金額，可以用 GraphQL 或 REST 存檔，存檔失敗回報給 Sentry。"
+                }
+              },
+              {
+                "key": "ts:frontend/src/orders/OrderList.tsx",
+                "name": "OrderList.tsx",
+                "path": "frontend/src/orders/OrderList.tsx",
+                "members": [
+                  "OrderList"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/useOrders.ts",
+                    "kind": "calls",
+                    "member": "OrderList",
+                    "target_member": "useOrders"
+                  }
+                ]
+              },
+              {
+                "key": "ts:frontend/src/orders/OrdersPage.tsx",
+                "name": "OrdersPage.tsx",
+                "path": "frontend/src/orders/OrdersPage.tsx",
+                "members": [
+                  "OrdersPage"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/OrderList.tsx",
+                    "kind": "calls",
+                    "member": "OrdersPage",
+                    "target_member": "OrderList"
+                  }
+                ]
+              },
+              {
+                "key": "ts:frontend/src/orders/queries.ts",
+                "name": "queries.ts",
+                "path": "frontend/src/orders/queries.ts",
+                "members": [
+                  "ORDERS",
+                  "ORDER",
+                  "UPDATE_ORDER"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.ShopMutation",
+                    "kind": "requests",
+                    "member": "UPDATE_ORDER",
+                    "target_member": "updateOrder"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.ShopQuery",
+                    "kind": "requests",
+                    "member": "ORDER",
+                    "target_member": "order"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.ShopQuery",
+                    "kind": "requests",
+                    "member": "ORDERS",
+                    "target_member": "orders"
+                  }
+                ],
+                "member_signatures": {
+                  "ORDER": "query Order",
+                  "ORDERS": "query Orders",
+                  "UPDATE_ORDER": "mutation UpdateOrder"
+                },
+                "member_summaries": {
+                  "ORDER": "單筆訂單的查詢。",
+                  "ORDERS": "訂單列表的查詢。",
+                  "UPDATE_ORDER": "更新訂單金額。"
+                }
+              },
+              {
+                "key": "ts:frontend/src/orders/useOrder.ts",
+                "name": "useOrder.ts",
+                "path": "frontend/src/orders/useOrder.ts",
+                "members": [
+                  "useOrder"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/queries.ts",
+                    "kind": "calls",
+                    "member": "useOrder",
+                    "target_member": "ORDER"
+                  }
+                ],
+                "member_signatures": {
+                  "useOrder": "export function useOrder()"
+                },
+                "member_summaries": {
+                  "useOrder": "讀取單筆訂單。"
+                }
+              },
+              {
+                "key": "ts:frontend/src/orders/useOrders.ts",
+                "name": "useOrders.ts",
+                "path": "frontend/src/orders/useOrders.ts",
+                "members": [
+                  "useOrders"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/queries.ts",
+                    "kind": "calls",
+                    "member": "useOrders",
+                    "target_member": "ORDERS"
+                  }
+                ]
+              },
+              {
+                "key": "ts:frontend/src/orders/useUpdateOrder.ts",
+                "name": "useUpdateOrder.ts",
+                "path": "frontend/src/orders/useUpdateOrder.ts",
+                "members": [
+                  "useUpdateOrder"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/queries.ts",
+                    "kind": "calls",
+                    "member": "useUpdateOrder",
+                    "target_member": "UPDATE_ORDER"
+                  }
+                ],
+                "member_signatures": {
+                  "useUpdateOrder": "export function useUpdateOrder()"
+                },
+                "member_summaries": {
+                  "useUpdateOrder": "送出 `UpdateOrder` mutation 的 hook。"
+                }
+              }
+            ]
+          },
+          {
+            "name": "src/test",
+            "classes": [
+              {
+                "key": "ts:frontend/src/test/TestRoutes.tsx",
+                "name": "TestRoutes.tsx",
+                "path": "frontend/src/test/TestRoutes.tsx",
+                "members": [
+                  "TestRoutes"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/EditOrderPage.tsx",
+                    "kind": "calls",
+                    "member": "TestRoutes",
+                    "target_member": "EditOrderPage"
+                  }
+                ],
+                "member_signatures": {
+                  "TestRoutes": "export function TestRoutes(): JSX.Element"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Shop.Api",
+        "path": "backend/Shop.Api/Shop.Api.csproj",
+        "region": "backend",
+        "modules": [
+          {
+            "name": "Dapper",
+            "classes": [
+              {
+                "key": "cs:Dapper.SqlMapper",
+                "name": "SqlMapper",
+                "path": "backend/Shop.Api/Dapper/SqlMapper.cs",
+                "members": [
+                  "ExecuteAsync",
+                  "QueryAsync"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Google.Cloud.Storage.V1",
+            "classes": [
+              {
+                "key": "cs:Google.Cloud.Storage.V1.StorageClient",
+                "name": "StorageClient",
+                "path": "backend/Shop.Api/Stubs/GoogleStorage/StorageClient.cs",
+                "members": [
+                  "UploadObjectAsync"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Microsoft.EntityFrameworkCore",
+            "classes": [
+              {
+                "key": "cs:Microsoft.EntityFrameworkCore.DbContext",
+                "name": "DbContext",
+                "path": "backend/Shop.Api/Stubs/EntityFrameworkCore/DbContext.cs",
+                "members": [
+                  "Set",
+                  "OnModelCreating"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.DbSet`1",
+                    "kind": "calls",
+                    "member": "Set",
+                    "target_member": ".ctor"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Data.ShopDbContext",
+                    "kind": "calls",
+                    "member": "OnModelCreating",
+                    "target_member": "OnModelCreating"
+                  }
+                ]
+              },
+              {
+                "key": "cs:Microsoft.EntityFrameworkCore.DbSet`1",
+                "name": "DbSet",
+                "path": "backend/Shop.Api/Stubs/EntityFrameworkCore/DbSet.cs",
+                "members": [
+                  "Add",
+                  ".ctor"
+                ]
+              },
+              {
+                "key": "cs:Microsoft.EntityFrameworkCore.IEntityTypeConfiguration`1",
+                "name": "IEntityTypeConfiguration",
+                "path": "",
+                "members": [
+                  "Configure"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Checkout.PaymentConfiguration",
+                    "kind": "calls",
+                    "member": "Configure",
+                    "target_member": "Configure"
+                  }
+                ]
+              },
+              {
+                "key": "cs:Microsoft.EntityFrameworkCore.ModelBuilder",
+                "name": "ModelBuilder",
+                "path": "backend/Shop.Api/Stubs/EntityFrameworkCore/ModelBuilder.cs",
+                "members": [
+                  "Entity",
+                  "ApplyConfiguration"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Microsoft.EntityFrameworkCore.Metadata.Builders",
+            "classes": [
+              {
+                "key": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+                "name": "EntityTypeBuilder",
+                "path": "backend/Shop.Api/Stubs/EntityFrameworkCore/EntityTypeBuilder.cs",
+                "members": [
+                  "ToTable",
+                  "HasKey",
+                  "HasIndex",
+                  "Property",
+                  "HasOne"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder`1",
+                    "kind": "calls",
+                    "member": "HasIndex",
+                    "target_member": ".ctor"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1",
+                    "kind": "calls",
+                    "member": "Property",
+                    "target_member": ".ctor"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceNavigationBuilder`2",
+                    "kind": "calls",
+                    "member": "HasOne",
+                    "target_member": ".ctor"
+                  }
+                ]
+              },
+              {
+                "key": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder`1",
+                "name": "IndexBuilder",
+                "path": "backend/Shop.Api/Stubs/EntityFrameworkCore/IndexBuilder.cs",
+                "members": [
+                  "IsUnique",
+                  "HasDatabaseName",
+                  ".ctor"
+                ]
+              },
+              {
+                "key": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1",
+                "name": "PropertyBuilder",
+                "path": "backend/Shop.Api/Stubs/EntityFrameworkCore/PropertyBuilder.cs",
+                "members": [
+                  "HasColumnName",
+                  "HasColumnType",
+                  "HasPrecision",
+                  "IsRequired",
+                  ".ctor"
+                ]
+              },
+              {
+                "key": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder`2",
+                "name": "ReferenceCollectionBuilder",
+                "path": "backend/Shop.Api/Stubs/EntityFrameworkCore/ReferenceCollectionBuilder.cs",
+                "members": [
+                  "HasForeignKey",
+                  ".ctor"
+                ]
+              },
+              {
+                "key": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceNavigationBuilder`2",
+                "name": "ReferenceNavigationBuilder",
+                "path": "backend/Shop.Api/Stubs/EntityFrameworkCore/ReferenceNavigationBuilder.cs",
+                "members": [
+                  "WithMany",
+                  ".ctor"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder`2",
+                    "kind": "calls",
+                    "member": "WithMany",
+                    "target_member": ".ctor"
+                  }
+                ]
+              },
+              {
+                "key": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder`1",
+                "name": "TableBuilder",
+                "path": "backend/Shop.Api/Stubs/EntityFrameworkCore/TableBuilder.cs",
+                "members": [
+                  "ExcludeFromMigrations"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Shop.Api.Checkout",
+            "classes": [
+              {
+                "key": "cs:Shop.Api.Checkout.CheckoutController",
+                "name": "CheckoutController",
+                "path": "backend/Shop.Api/Checkout/CheckoutController.cs",
+                "members": [
+                  "Place"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Checkout.CheckoutService",
+                    "kind": "calls",
+                    "member": "Place",
+                    "target_member": "PlaceAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "Place": "public Task Place(Order order)"
+                },
+                "member_summaries": {
+                  "Place": "POST /checkout：下單並付款。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Checkout.CheckoutService",
+                "name": "CheckoutService",
+                "path": "backend/Shop.Api/Checkout/CheckoutService.cs",
+                "members": [
+                  "PlaceAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Checkout.PaymentRepository",
+                    "kind": "calls",
+                    "member": "PlaceAsync",
+                    "target_member": "InsertAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.IOrderRepository",
+                    "kind": "calls",
+                    "member": "PlaceAsync",
+                    "target_member": "SaveAsync"
+                  },
+                  {
+                    "target": "external:payments.example.com",
+                    "kind": "calls",
+                    "member": "PlaceAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "PlaceAsync": "public async Task PlaceAsync(Order order)"
+                },
+                "member_summaries": {
+                  "PlaceAsync": "下單並向金流請款。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Checkout.PaymentConfiguration",
+                "name": "PaymentConfiguration",
+                "path": "backend/Shop.Api/Checkout/PaymentConfiguration.cs",
+                "members": [
+                  "Configure",
+                  ".ctor"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+                    "kind": "calls",
+                    "member": "Configure",
+                    "target_member": "HasIndex"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+                    "kind": "calls",
+                    "member": "Configure",
+                    "target_member": "HasKey"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+                    "kind": "calls",
+                    "member": "Configure",
+                    "target_member": "HasOne"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+                    "kind": "calls",
+                    "member": "Configure",
+                    "target_member": "Property"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+                    "kind": "calls",
+                    "member": "Configure",
+                    "target_member": "ToTable"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder`1",
+                    "kind": "calls",
+                    "member": "Configure",
+                    "target_member": "HasDatabaseName"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1",
+                    "kind": "calls",
+                    "member": "Configure",
+                    "target_member": "HasColumnName"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1",
+                    "kind": "calls",
+                    "member": "Configure",
+                    "target_member": "HasPrecision"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder`2",
+                    "kind": "calls",
+                    "member": "Configure",
+                    "target_member": "HasForeignKey"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceNavigationBuilder`2",
+                    "kind": "calls",
+                    "member": "Configure",
+                    "target_member": "WithMany"
+                  }
+                ]
+              },
+              {
+                "key": "cs:Shop.Api.Checkout.PaymentRepository",
+                "name": "PaymentRepository",
+                "path": "backend/Shop.Api/Checkout/PaymentRepository.cs",
+                "members": [
+                  "InsertAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Dapper.SqlMapper",
+                    "kind": "calls",
+                    "member": "InsertAsync",
+                    "target_member": "ExecuteAsync"
+                  },
+                  {
+                    "target": "table:shop.payments",
+                    "kind": "writes",
+                    "member": "InsertAsync"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Shop.Api.Customers",
+            "classes": [
+              {
+                "key": "cs:Shop.Api.Customers.CustomerService",
+                "name": "CustomerService",
+                "path": "backend/Shop.Api/Customers/CustomerService.cs",
+                "members": [
+                  "FindAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Dapper.SqlMapper",
+                    "kind": "calls",
+                    "member": "FindAsync",
+                    "target_member": "QueryAsync"
+                  },
+                  {
+                    "target": "table:shop.customers",
+                    "kind": "reads",
+                    "member": "FindAsync"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Shop.Api.Data",
+            "classes": [
+              {
+                "key": "cs:Shop.Api.Data.ShopDbContext",
+                "name": "ShopDbContext",
+                "path": "backend/Shop.Api/Data/ShopDbContext.cs",
+                "members": [
+                  "OnModelCreating"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+                    "kind": "calls",
+                    "member": "OnModelCreating",
+                    "target_member": "Property"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+                    "kind": "calls",
+                    "member": "OnModelCreating",
+                    "target_member": "ToTable"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1",
+                    "kind": "calls",
+                    "member": "OnModelCreating",
+                    "target_member": "HasColumnName"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder`1",
+                    "kind": "calls",
+                    "member": "OnModelCreating",
+                    "target_member": "ExcludeFromMigrations"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.ModelBuilder",
+                    "kind": "calls",
+                    "member": "OnModelCreating",
+                    "target_member": "ApplyConfiguration"
+                  },
+                  {
+                    "target": "class:cs:Microsoft.EntityFrameworkCore.ModelBuilder",
+                    "kind": "calls",
+                    "member": "OnModelCreating",
+                    "target_member": "Entity"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Checkout.PaymentConfiguration",
+                    "kind": "calls",
+                    "member": "OnModelCreating",
+                    "target_member": ".ctor"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Shop.Api.GraphQL",
+            "classes": [
+              {
+                "key": "cs:Shop.Api.GraphQL.FieldBuilder",
+                "name": "FieldBuilder",
+                "path": "backend/Shop.Api/GraphQL/FieldBuilder.cs",
+                "members": [
+                  "Resolve",
+                  ".ctor"
+                ]
+              },
+              {
+                "key": "cs:Shop.Api.GraphQL.ObjectGraphType",
+                "name": "ObjectGraphType",
+                "path": "backend/Shop.Api/GraphQL/ObjectGraphType.cs",
+                "members": [
+                  "Field"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.GraphQL.FieldBuilder",
+                    "kind": "calls",
+                    "member": "Field",
+                    "target_member": ".ctor"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Shop.Api.Orders",
+            "classes": [
+              {
+                "key": "cs:Shop.Api.Orders.IOrderRepository",
+                "name": "IOrderRepository",
+                "path": "",
+                "members": [
+                  "ListAsync",
+                  "LoadAsync",
+                  "SaveAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderRepository",
+                    "kind": "calls",
+                    "member": "ListAsync",
+                    "target_member": "ListAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderRepository",
+                    "kind": "calls",
+                    "member": "LoadAsync",
+                    "target_member": "LoadAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderRepository",
+                    "kind": "calls",
+                    "member": "SaveAsync",
+                    "target_member": "SaveAsync"
+                  }
+                ]
+              },
+              {
+                "key": "cs:Shop.Api.Orders.OrderAudit",
+                "name": "OrderAudit",
+                "path": "backend/Shop.Api/Orders/OrderAudit.cs",
+                "members": [
+                  "RecordAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Dapper.SqlMapper",
+                    "kind": "calls",
+                    "member": "RecordAsync",
+                    "target_member": "ExecuteAsync"
+                  },
+                  {
+                    "target": "class:cs:Google.Cloud.Storage.V1.StorageClient",
+                    "kind": "calls",
+                    "member": "RecordAsync",
+                    "target_member": "UploadObjectAsync"
+                  },
+                  {
+                    "target": "external:GCS shop-audit-archive",
+                    "kind": "calls",
+                    "member": "RecordAsync"
+                  },
+                  {
+                    "target": "table:shop.order_audit",
+                    "kind": "writes",
+                    "member": "RecordAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "RecordAsync": "public async Task<int> RecordAsync(int orderId, decimal total)"
+                },
+                "member_summaries": {
+                  "RecordAsync": "記一筆訂單金額異動到稽核表，再把副本上傳到 shop-audit-archive。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Orders.OrderController",
+                "name": "OrderController",
+                "path": "backend/Shop.Api/Orders/OrderController.cs",
+                "members": [
+                  "Update"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderService",
+                    "kind": "calls",
+                    "member": "Update",
+                    "target_member": "UpdateAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "Update": "public Task Update(int id, decimal total)"
+                },
+                "member_summaries": {
+                  "Update": "PUT /orders/{id}：更新訂單金額。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Orders.OrderRepository",
+                "name": "OrderRepository",
+                "path": "backend/Shop.Api/Orders/OrderRepository.cs",
+                "members": [
+                  "LoadAsync",
+                  "ListAsync",
+                  "SaveAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Dapper.SqlMapper",
+                    "kind": "calls",
+                    "member": "ListAsync",
+                    "target_member": "QueryAsync"
+                  },
+                  {
+                    "target": "class:cs:Dapper.SqlMapper",
+                    "kind": "calls",
+                    "member": "LoadAsync",
+                    "target_member": "QueryAsync"
+                  },
+                  {
+                    "target": "class:cs:Dapper.SqlMapper",
+                    "kind": "calls",
+                    "member": "SaveAsync",
+                    "target_member": "ExecuteAsync"
+                  },
+                  {
+                    "target": "class:cs:StackExchange.Redis.IDatabase",
+                    "kind": "calls",
+                    "member": "SaveAsync",
+                    "target_member": "KeyDeleteAsync"
+                  },
+                  {
+                    "target": "external:Redis",
+                    "kind": "calls",
+                    "member": "SaveAsync"
+                  },
+                  {
+                    "target": "table:shop.order_items",
+                    "kind": "writes",
+                    "member": "SaveAsync"
+                  },
+                  {
+                    "target": "table:shop.orders",
+                    "kind": "reads",
+                    "member": "ListAsync"
+                  },
+                  {
+                    "target": "table:shop.orders",
+                    "kind": "writes",
+                    "member": "SaveAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "ListAsync": "public Task<IEnumerable<Order>> ListAsync()",
+                  "LoadAsync": "public async Task<Order?> LoadAsync(int id, bool includeItems)",
+                  "SaveAsync": "public async Task SaveAsync(Order order)"
+                },
+                "member_summaries": {
+                  "ListAsync": "列出所有訂單。",
+                  "LoadAsync": "從資料庫讀一筆訂單。",
+                  "SaveAsync": "儲存訂單：更新主檔、重寫訂單明細，再清快取。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Orders.OrderService",
+                "name": "OrderService",
+                "path": "backend/Shop.Api/Orders/OrderService.cs",
+                "members": [
+                  "ListAsync",
+                  "FindAsync",
+                  "UpdateAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.IOrderRepository",
+                    "kind": "calls",
+                    "member": "FindAsync",
+                    "target_member": "LoadAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.IOrderRepository",
+                    "kind": "calls",
+                    "member": "ListAsync",
+                    "target_member": "ListAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.IOrderRepository",
+                    "kind": "calls",
+                    "member": "UpdateAsync",
+                    "target_member": "LoadAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.IOrderRepository",
+                    "kind": "calls",
+                    "member": "UpdateAsync",
+                    "target_member": "SaveAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderAudit",
+                    "kind": "calls",
+                    "member": "UpdateAsync",
+                    "target_member": "RecordAsync"
+                  },
+                  {
+                    "target": "external:notification-service",
+                    "kind": "calls",
+                    "member": "UpdateAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "FindAsync": "public Task<Order?> FindAsync(int id)",
+                  "ListAsync": "public Task<IEnumerable<Order>> ListAsync()",
+                  "UpdateAsync": "public async Task UpdateAsync(int id, decimal total)"
+                },
+                "member_summaries": {
+                  "FindAsync": "依編號找訂單，不含明細。",
+                  "ListAsync": "列出所有訂單。",
+                  "UpdateAsync": "更新訂單金額；金額沒變就不寫入，寫入後記一筆稽核並通知 notification-service。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Orders.ShopMutation",
+                "name": "ShopMutation",
+                "path": "backend/Shop.Api/Orders/ShopMutation.cs",
+                "members": [
+                  ".ctor",
+                  "updateOrder"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.GraphQL.FieldBuilder",
+                    "kind": "calls",
+                    "member": ".ctor",
+                    "target_member": "Resolve"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.GraphQL.ObjectGraphType",
+                    "kind": "calls",
+                    "member": ".ctor",
+                    "target_member": "Field"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderService",
+                    "kind": "calls",
+                    "member": "updateOrder",
+                    "target_member": "UpdateAsync"
+                  }
+                ],
+                "member_signatures": {
+                  ".ctor": "public ShopMutation(OrderService orders)",
+                  "updateOrder": "(object context) => object"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Orders.ShopQuery",
+                "name": "ShopQuery",
+                "path": "backend/Shop.Api/Orders/ShopQuery.cs",
+                "members": [
+                  ".ctor",
+                  "orders",
+                  "order",
+                  "customer"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Customers.CustomerService",
+                    "kind": "calls",
+                    "member": "customer",
+                    "target_member": "FindAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.GraphQL.FieldBuilder",
+                    "kind": "calls",
+                    "member": ".ctor",
+                    "target_member": "Resolve"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.GraphQL.ObjectGraphType",
+                    "kind": "calls",
+                    "member": ".ctor",
+                    "target_member": "Field"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderService",
+                    "kind": "calls",
+                    "member": "order",
+                    "target_member": "FindAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderService",
+                    "kind": "calls",
+                    "member": "orders",
+                    "target_member": "ListAsync"
+                  }
+                ],
+                "member_signatures": {
+                  ".ctor": "public ShopQuery(OrderService orders, CustomerService customers)",
+                  "customer": "(object context) => object",
+                  "order": "(object context) => object",
+                  "orders": "(object context) => object"
+                }
+              }
+            ]
+          },
+          {
+            "name": "StackExchange.Redis",
+            "classes": [
+              {
+                "key": "cs:StackExchange.Redis.IDatabase",
+                "name": "IDatabase",
+                "path": "",
+                "members": [
+                  "KeyDeleteAsync"
+                ]
+              },
+              {
+                "key": "cs:StackExchange.Redis.RedisKey",
+                "name": "RedisKey",
+                "path": "backend/Shop.Api/Stubs/Redis/RedisKey.cs",
+                "members": [
+                  "op_Implicit"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "Shop.Api",
+        "to": "database",
+        "kind": "reads",
+        "count": 2
+      },
+      {
+        "from": "Shop.Api",
+        "to": "database",
+        "kind": "writes",
+        "count": 4
+      },
+      {
+        "from": "Shop.Api",
+        "to": "external:GCS shop-audit-archive",
+        "kind": "calls",
+        "count": 1
+      },
+      {
+        "from": "Shop.Api",
+        "to": "external:Redis",
+        "kind": "calls",
+        "count": 1
+      },
+      {
+        "from": "Shop.Api",
+        "to": "external:notification-service",
+        "kind": "calls",
+        "count": 1
+      },
+      {
+        "from": "Shop.Api",
+        "to": "external:payments.example.com",
+        "kind": "calls",
+        "count": 1
+      },
+      {
+        "from": "frontend",
+        "to": "Shop.Api",
+        "kind": "requests",
+        "count": 6
+      },
+      {
+        "from": "frontend",
+        "to": "external:Sentry",
+        "kind": "calls",
+        "count": 1
+      },
+      {
+        "from": "frontend",
+        "to": "external:Stripe.js",
+        "kind": "calls",
+        "count": 1
+      }
+    ],
+    "entrypoints": [
+      {
+        "id": "graphql:Mutation.updateOrder",
+        "kind": "graphql",
+        "label": "Mutation.updateOrder",
+        "class": "cs:Shop.Api.Orders.ShopMutation",
+        "member": "updateOrder"
+      },
+      {
+        "id": "graphql:Query.customer",
+        "kind": "graphql",
+        "label": "Query.customer",
+        "class": "cs:Shop.Api.Orders.ShopQuery",
+        "member": "customer"
+      },
+      {
+        "id": "graphql:Query.order",
+        "kind": "graphql",
+        "label": "Query.order",
+        "class": "cs:Shop.Api.Orders.ShopQuery",
+        "member": "order"
+      },
+      {
+        "id": "graphql:Query.orders",
+        "kind": "graphql",
+        "label": "Query.orders",
+        "class": "cs:Shop.Api.Orders.ShopQuery",
+        "member": "orders"
+      },
+      {
+        "id": "http:POST /checkout",
+        "kind": "http",
+        "label": "POST /checkout",
+        "class": "cs:Shop.Api.Checkout.CheckoutController",
+        "member": "Place"
+      },
+      {
+        "id": "http:PUT /orders/{id}",
+        "kind": "http",
+        "label": "PUT /orders/{id}",
+        "class": "cs:Shop.Api.Orders.OrderController",
+        "member": "Update"
+      },
+      {
+        "id": "page:/*",
+        "kind": "page",
+        "label": "/*",
+        "class": "ts:frontend/src/orders/EditOrderPage.tsx",
+        "member": "EditOrderPage"
+      },
+      {
+        "id": "page:/checkout",
+        "kind": "page",
+        "label": "/checkout",
+        "class": "ts:frontend/src/checkout/CheckoutPage.tsx",
+        "member": "CheckoutPage"
+      },
+      {
+        "id": "page:/customers/:id",
+        "kind": "page",
+        "label": "/customers/:id",
+        "class": "ts:frontend/src/customers/CustomerPage.tsx",
+        "member": "CustomerPage"
+      },
+      {
+        "id": "page:/orders",
+        "kind": "page",
+        "label": "/orders",
+        "class": "ts:frontend/src/orders/OrdersPage.tsx",
+        "member": "OrdersPage"
+      },
+      {
+        "id": "page:/orders/:id/edit",
+        "kind": "page",
+        "label": "/orders/:id/edit",
+        "class": "ts:frontend/src/orders/EditOrderPage.tsx",
+        "member": "EditOrderPage"
+      }
+    ]
+  }
+}

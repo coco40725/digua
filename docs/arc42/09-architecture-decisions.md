@@ -220,13 +220,13 @@
 
 **為什麼**　CI 用 `git archive` 抽出的版本沒有 `node_modules`；跑 `npm install` 很慢、要連 registry，還會執行套件的 install script。很多 React 專案只寫 `.jsx`，根本沒有 tsconfig。
 
-**代價**　靠名字認：axios 換名字 import、自己包一層 HTTP client、自己包的 route 元件都認不到（11.16、11.17）。呼叫第三方套件的地方不會出現在圖上。
+**代價**　靠名字認：axios 換名字 import、自己包一層 HTTP client、自己包的 route 元件都認不到（11.16、11.17）。呼叫第三方套件的地方不會出現在圖上，只有幾個已知的 SDK 會記成外部呼叫（9.36）。
 
 **落點**　`extractors/typescript/src/program-factory.ts` 的 `ANALYSIS_OPTIONS`、`project-discovery.ts`、`http-requests.ts`、`graphql-tags.ts`、`route-collector.ts`
 
 ## 9.23 TypeScript 只有模組最上層的宣告是 symbol
 
-**決定**　模組最上層的 function、指定給 const 的函式（含 `memo(...)`、`lazy(...)` 這種包一層的）、最上層物件裡的函式（`orderApi.update`）、class 成員、`gql` 文件各是一個 symbol。函式裡面再定義的函式（事件處理、`useCallback`）不算，裡面的呼叫算在外層的 symbol 上。
+**決定**　模組最上層的 function、指定給 const 的函式（含 `memo(...)`、`lazy(...)` 這種包一層的）、最上層物件裡的函式（`orderApi.update`）、class 成員、`gql` 文件各是一個 symbol；模組載入時就呼叫函式算出值的 const 也是（9.49）。函式裡面再定義的函式（事件處理、`useCallback`）不算，裡面的呼叫算在外層的 symbol 上。
 
 **為什麼**　元件裡的 handler 沒有穩定的名字，拆成 symbol 的話，改名或換位置就被當成刪除加新增；算在元件上，改 handler 就是改元件，報告也比較好懂。
 
@@ -291,7 +291,7 @@
 
 ## 9.29 HTML 報告是一個自帶資料的檔案，用 Cytoscape.js 畫
 
-**決定**　`digua analyze` 多寫一個 `report.html`：左邊是改到的檔案樹，右邊是由上到下分層的影響圖，可以縮放平移、找節點（`/`）、點兩個節點追出中間的路徑（`R`）、點節點看詳細資料、依層隱藏、看小地圖、切換明暗主題。圖用 Cytoscape.js 畫，dagre 由上到下排版。圖上預設畫多少東西見 9.32。前端程式在 `viewer/`，用 esbuild 打包，和 CSS 一起內嵌成 `crates/cli/assets/report-template.html` 並 commit 進 repo；Rust 用 `include_str!` 把範本編進執行檔，執行時把 `impact.json` 的內容塞進 `__DIGUA_DATA__`，`<` 一律寫成 `\u003c`。GitLab 範本的報告連結改指向 `report.html`。
+**決定**　`digua analyze` 多寫一個 `report.html`：左邊是改到的檔案樹，右邊是由上到下分層的影響圖，可以縮放平移、找節點（`/`）、點兩個節點追出中間的路徑（`R`）、點節點看詳細資料、依層隱藏、看小地圖、切換明暗主題。圖用 Cytoscape.js 畫，dagre 由上到下排版。圖上預設畫多少東西見 9.32。前端程式在 `viewer/`，用 esbuild 打包，和 CSS 一起內嵌成 `crates/cli/assets/report-template.html` 並 commit 進 repo；Rust 用 `include_str!` 把範本編進執行檔，執行時把 `impact.json` 的內容塞進 `__DIGUA_DATA__`（現在先壓縮再嵌，見 9.47）。GitLab 範本的報告連結改指向 `report.html`。
 
 **為什麼**　這個做法是參考 archify：一個檔案打開就能看，不用安裝、不用連網，CI artifact 直接點開。資料是靜態分析算出來的，不靠 AI 產生，所以同一個版本畫出來的圖每次都一樣。範本 commit 進 repo，是為了讓 build Rust 不需要 Node；CI 的 `viewer` job 會重新打包、比對，範本跟原始碼不一致時會擋下來。
 
@@ -301,7 +301,7 @@
 
 ## 9.30 EF Core 的讀寫換成等價的 SQL，交給同一套表名解析
 
-**決定**　C# extractor 把 EF Core 的存取寫成 `db_access`：讀 `DbContext` 上的 `DbSet<T>` 屬性或呼叫 `Set<T>()` 是 `SELECT * FROM 表`；對 `DbSet<T>` 或 `DbContext` 呼叫 `Add`、`AddRange`、`Attach` 是 `INSERT`，`Update` 是 `UPDATE`，`Remove`、`RemoveRange` 是 `DELETE`；查詢上的 `ExecuteUpdate(Async)`、`ExecuteDelete(Async)` 是 `UPDATE`、`DELETE`。表名依序取 `ToTable("x")`（看 receiver 是哪個 `EntityTypeBuilder<T>`）、entity 上的 `[Table("x")]`、`DbContext` 上 `DbSet` 屬性的名字，最後才是 class 名；設定常寫在另一個專案，所以先掃過所有 Compilation。連線的線索寫成 `ef-core:<DbContext 名>`。
+**決定**　C# extractor 把 EF Core 的存取寫成 `db_access`：讀 `DbContext` 上的 `DbSet<T>` 屬性或呼叫 `Set<T>()` 是 `SELECT * FROM 表`；對 `DbSet<T>` 或 `DbContext` 呼叫 `Add`、`AddRange`、`Attach` 是 `INSERT`，`Update` 是 `UPDATE`，`Remove`、`RemoveRange` 是 `DELETE`；查詢上的 `ExecuteUpdate(Async)`、`ExecuteDelete(Async)` 是 `UPDATE`、`DELETE`。表名依序取 `ToTable("x")`（看 receiver 是哪個 `EntityTypeBuilder<T>`；有第二個參數 schema 時寫成 `schema.x`）、entity 上的 `[Table("x")]`（有 `Schema = "schema"` 時一樣寫成 `schema.x`）、`DbContext` 上 `DbSet` 屬性的名字，最後才是 class 名；設定常寫在另一個專案，所以先掃過所有 Compilation。連線的線索寫成 `ef-core:<DbContext 名>`。
 
 **為什麼**　驗證的 HotChocolate 後端全部用 EF Core，原本報告上一張表都沒有。換成 SQL 字串，Rust 那邊的表名解析、讀寫分類、影響圖都不用改。
 
@@ -321,6 +321,8 @@
 
 ## 9.32 影響圖預設只畫摘要，其他的點了才展開
 
+> 已被 9.34 取代：Vue 版的 viewer 改成以頁面或 API 為單位看影響。這一條留著，是為了記得舊版為什麼這樣做。
+
 **決定**　選一個改動時，圖上只畫：
 - 改動本身。
 - 它影響的入口：同一個路徑只算一次，頁面排前面，最多 6 個，多的收成一個「還有 N 個入口」節點。
@@ -337,3 +339,282 @@
 **代價**　中間層要點了才看得到，想一眼看全貌的人要多按一次「完整呼叫圖」。同一個入口如果有好幾條路徑，只畫最短的那條。
 
 **落點**　`viewer/src/view-state.ts` 的 `ViewBuilder`、`listDistinctEntrypoints`、`viewer/src/file-tree.ts`、`viewer/src/graph-view.ts` 的 `#fitReadable`
+
+## 9.33 報告的 viewer 改用 Vue 3 和 Vue Flow，前端 lint 跟 Rust 同一套精神
+
+**決定**　`viewer/` 從手寫 DOM 加 Cytoscape 改成 Vue 3 加 Vue Flow（`@vue-flow/core`，MIT），排版自己寫（9.34），Vite 加 `vite-plugin-singlefile` 輸出單一 HTML，再由 `scripts/build-template.mjs` 寫成 `crates/cli/assets/report-template.html`。lint 分四層：
+- ESLint：函式長度、陳述式數、巢狀、參數、複雜度、檔案大小、縮寫、註解。
+- dependency-cruiser：`lib` 是純邏輯不碰 Vue，`composables` 不 import 畫面。
+- vitest 規則測試：函式名動詞開頭、不夾介系詞、`useXxx` 要用到 reactivity、template 和 CSS 不寫註解。動詞和介系詞清單直接讀 `xtask/src/verbs.rs`，前後端共用一份。
+- `vue-tsc` 的 strict 型別檢查。
+
+**為什麼**　新的畫面有兩種模式、三種單位、路徑勾選、分區和展開收合，狀態彼此牽動，手寫 DOM 很容易漏更新。節點改成有標籤、兩行字和徽章的卡片，canvas 畫不好，螢幕閱讀器也讀不到；Vue Flow 的節點就是一般元件，縮放、平移、群組節點都現成。規則照 Rust 那邊的精神寫，讓兩邊讀起來是同一種程式。
+
+**代價**　多一組前端套件要維護。Vue Flow 的社群比 React Flow 小。範本一樣要 commit 進 repo，改 viewer 之後要重新打包。
+
+**落點**　`viewer/package.json`、`viewer/eslint.config.js`、`viewer/.dependency-cruiser.cjs`、`viewer/src/test/codeRules.test.ts`、`viewer/vite.config.ts`、`viewer/scripts/build-template.mjs`；畫面的設計見 `docs/design/sketches/README.md`
+
+## 9.34 MR 審核模式以頁面或 API 為單位，依系統分區排版
+
+**決定**　報告上方切換兩種單位：頁面、API（原本還有「改動」，拿掉了：reviewer 是從頁面和 API 往下看，單一改動走到哪裡，在頁面的路徑裡就看得到）。前後端都有的 repo 預設看頁面，沒有頁面時看 API。選一項之後：
+- 上方一句話講完：走到幾個改動、寫入幾張表。數字跟左邊列表用同一個函式算。
+- 底下列出走到它的每一條路徑，可以取消勾選；滑過一條路徑，只有那條亮，其他變淡。原本每列還有「只看這條」，跟取消勾選重複，拿掉了。
+- 畫布分前端、後端、資料庫三區，由左到右；外部服務疊在資料庫下面，因為兩者都是後端呼叫出去的東西。每條路徑盡量排在同一橫列，同一區裡依路徑上的順序往右排。
+- 一張卡是一個類別（前端是一個檔案），裡面一列一個路徑上的方法，線接到方法那一列。卡片頭三行：種類（小圖示加文字，「間接影響」是右上角另外一個小標籤）、名稱、所在資料夾（例如 `frontend/src/api`；資料表、外部服務、命名空間卡沒有資料夾，改放操作、網址或數量），頭和成員之間一條淡分隔線。每一列前面一個小圖示分方法、函式、元件、hook、GraphQL 文件、GraphQL 欄位、資料表欄位，方法名後面用淡色等寬字帶參數名（`(id, total)`），來源是 `docs` 的 `signature`，沒有再找 `system_map` 的 `member_signatures`，都沒有或沒有參數就不顯示。解構參數（`({ id, onSave }: Props)`）顯示屬性名，最多 3 個、28 字，多的寫「…」；拿不到名字（`{}`）那個參數就不顯示；細節頁的簽章照舊是完整原文。卡片底比畫布亮一階，外框是中性灰（`--card-edge`，跟卡片底約 1.7:1）。改動的那一列左邊一條 3px 改動色、再掛文字標籤，種類只分新增、修改、刪除；卡片只在上緣加一條 3px 同色的線，外框不換色，不加光暈或改字色。刪除用灰色加刪除線，紅色只留給寫入資料表的線。卡片的高度由 `measureCardHeight` 算給 ELK，方法列中心由 `measureRowCenter` 算給線，兩個數字跟 `card-node.css` 的列高、卡片頭高度綁在 `card-geometry.test.ts` 裡，改一邊沒改另一邊測試會擋。同一個檔案裡同名方法一刪一增（參數改了），合併成一筆「修改」。卡片最下面一列寫「還有 N 個方法不在路徑上」，點了展開。
+- 路徑放在左邊清單、選中那一項的底下，可以折疊、全選、全部取消。`F` 收起清單並關掉補充抽屜。第一層依經過的後端入口分組（沒經過的是「只在前端」），第二層依路徑終點的改動所在的檔案分：同一個檔案有 2 條以上時收成一個檔案群組，預設收合，寫條數和改動徽章（增、改、刪各幾個方法，同一個方法只算一次），群組的勾選框一次勾或取消底下全部。只有 1 條的照舊直接列。系統架構的入口清單用同一套分組；沒改到的入口，終點是類別就用類別的檔案，是資料表或外部服務就用它的名字。
+- MR 審核的圖上，路徑中間連續 2 個以上的類別沒有改動、沒有入口（列上沒有路由）、在這個單位的圖上只有一條線進、一條線出，就收成一張「中間經過 N 個類別」的卡，卡上列出類別名稱，線從前一張接進、從後一張接出。不跨區：前端和後端的各自收。點「展開」攤開，攤開後第一張卡右上角有「收起中間 N 個」。展開狀態記在 `useExpansion` 的 `expandedCards`，鍵帶著單位（`fold:<單位>|<第一張卡>`），每個單位分開記。同一段同時出現在路徑和兩兩相連的線裡時，取最長的那段，卡片不重複收。
+- 每一區的欄數加起來超過畫面放得下的欄數（`(視窗寬 − 360) ÷ 340`，至少 3 欄）時，找一個所有區共用的上限 L（至少 2），每區第 c 欄放到第 `c mod L` 欄、往下第 `⌊c ÷ L⌋` 排，排和排之間空 72px。不做 S 形（下一排從右往左）：S 形要反轉同一排的箭頭方向，ELK 的 layered 也不支援，換排之後一律從左往右讀比較不會看錯。沒走到的區縮成 120px 寬的一條，只放區名和「沒走到前端」這類一句話；外部服務那條帶的寬度以裡面的卡片為準，不跟著前端或後端拉寬。
+- 左邊清單上面切「路徑」「檔案」兩頁，選哪一頁記在 `useLayoutPrefs`。「檔案」是像 IDE 的資料夾樹：專案、資料夾、檔案，檔案取自 `system_map` 類別的 `path` 加上報告裡 symbol 的位置；有改動的檔案用新增、修改、刪除的顏色標出，資料夾旁邊寫底下幾個檔案有改動，只有一個子資料夾的層併成一列。「只看有改動的」在 MR 審核預設打開，系統架構預設關掉。點檔案：系統架構先展開它所在的 namespace，再把畫布移到那張類別卡並標出它；MR 審核只在目前的圖上有這張卡時才移過去，沒有的話那一列是淡的，滑過寫「這個單位的圖上沒有這個檔案」。都不開抽屜，跟點卡片一樣。
+- 系統架構的左邊「路徑」列出整個專案的入口（`system_map.entrypoints`），依頁面、API、GraphQL、排程分段，上面切「這次有改到」（預設）「沒改到」「全部」。有改到的入口用報告算好的路徑；沒改到的，從入口的方法沿 `uses` 的 `member` → `target_member` 往下走（深度優先，遇到走過的方法就停，最多 12 層），走到資料表、外部服務或沒有再往下呼叫的方法就是一條路徑，每個入口最多列 10 條，其餘寫「還有 N 條沒列出」。勾了就畫在架構圖上，線從方法那一列接到方法那一列，報告算的路徑也一樣。reviewer 要的常常不是這次改到的那幾條，而是「我改的這個 service，還有哪些頁面會經過它、經過的是哪條路」，所以整個專案的入口都要列得出來。
+- 點卡片或方法只會標出它（再點一次取消），不開抽屜；MR 審核模式順便把它的線點亮、其他線變淡。要看細節，按卡片標題或方法那一列右邊的 ⓘ（滑過或選中時才出現，可以用鍵盤 Tab 到）。分開是因為使用者常常只想看線，每點一次就被細節蓋住很煩。
+- 右邊只有一個「補充抽屜」，分「結構圖」「細節」兩頁：按方法、資料表、外部服務的 ⓘ 開細節頁（diff、SQL、碰到的欄位、外部呼叫）；點資料庫區標題的「看完整結構」開結構圖頁（全部的表和外鍵關聯）。抽屜寬度可以拖曳，可以收成窄邊，× 只關目前這一頁。兩種補充內容放同一個抽屜，是為了右邊永遠只有一個地方、一套操作，不跟分割畫面混用。
+- 資料表卡片的「完整結構」把整張表展開在資料庫區右邊。都不跳頁，因為跳頁之後路徑和連線就看不到了。
+- 還沒自己縮放過時，畫布把整張圖放進畫面，最多縮到 85%（卡片內文約 12px），放不下就靠左上對齊、用拖曳看其他部分，不為了塞進一個畫面把字縮小。用滾輪或 ＋／－ 縮放過之後記住那個比例；按 ⤢ 回到「整張圖放進畫面」。
+- 只有 diff、SQL、路由、簽章、symbol id 用等寬字；類別、檔案、方法名稱和所有中文標籤用一般字體。
+- 「系統架構」模式畫專案、namespace、類別，點了才往下展開，這次 MR 影響到的亮起來。外部服務依呼叫者分成「前端呼叫」「後端呼叫」兩區。
+- 資料夾照目錄一層一層巢狀（後端的 namespace 照 `.` 分層），只有一個子資料夾、本身又沒有檔案的層併成一行（`eform/productionRecord`）；專案底下只有一個資料夾時，直接攤在專案裡。群組和資料夾卡只寫最後一段，滑過用 title 看完整路徑。展開狀態的鍵是 `module:<專案>/<完整路徑>`。預設只展開「這次有改動或間接影響的檔案」所在的那幾層，從專案根一路開到它的資料夾；其他資料夾收成一張寫「N 個檔案」的資料夾卡。展開的資料夾裡，沒改到的檔案有 2 個以上時收成一張「其他 N 個檔案」，點了才攤開；手動點開一個資料夾時，連它的「其他」一起打開。「全部展開」打開全部資料夾，沒改到的檔案還是收在「其他」裡；「回到預設」回到只開有改到的路線。
+- 架構圖的 ELK 只排「兩端都是展開的卡片」的線；接到收起來的資料夾卡、「其他」卡的線不進 ELK，畫的時候用三段折線直接接過去（`buildDirectRoute`）。ELK 在 Web Worker 裡跑（`elk-worker.min.js` 以 `?raw` 內嵌，用 Blob 網址開 worker），排版時右上角寫「排版中…」，畫面不會卡住；同一份輸入排過的結果留著（最多 12 份），收起再打開不重排。整張圖放不進畫面時，先移到最左上的那張有改動的卡片附近，不停在左上角的空白。
+- 系統架構裡點類別或 namespace，畫出它所有的 `uses`；點方法只畫那個方法呼叫出去的和呼叫它的。`system_map` 的 `uses` 每筆可以帶 `member`（這個類別裡發出呼叫的方法）和 `target_member`（對方類別被呼叫的方法），有帶而且那一列看得到時，線從方法那一列出發、接到對方那一列；看不到（namespace 收起、卡片沒展開）或沒帶就接回卡片。方法列的線借用同一對卡片的 ELK 路線，不另外排版：ELK 路線一出卡片就轉成直線時，把出卡片那一段水平線整段移到方法那一列；不是的話，在端點加一小段折線接到那一列。不先移水平線的話，線會先接到列、再往回勾到原本的高度，看起來像是起點沒對齊。系統架構的資料夾、專案標題前面放圖示，後面寫「N 個檔案（類別）· N 個有改動」，資料夾範圍用很淡的底色、專案範圍用左邊一條細線標出來，「收起」是帶 chevron 的小按鈕。
+- 兩種模式共用一個「連線：點選時｜全部」的開關。點選時：到資料表、外部服務這類一對多的線，點了（系統架構）或滑過、點選（MR 審核）才畫；全部：一次畫出來但先淡化，滑過才亮。一次全部畫實際試過，線會交錯、穿過卡片，所以預設是點選時。
+- 改動會寫到的表，如果畫出來的路徑都沒有接到它（例如路徑只往上走到入口），就從改動直接拉一條點線到表，表示中間經過下游的呼叫但沒畫出來。
+- 測試檔裡宣告的路由標成「測試路由」，排在最後，不算進頁面數。
+
+本機看畫面用 `npm run dev`：`index.html` 裡還是 `__DIGUA_DATA__` 時，改讀 `viewer/demo/report.json`，再疊上 `viewer/demo/mock-extensions.json`。後者是手寫的假資料，欄位形狀定在 `viewer/src/lib/report-model.ts` 的 `ReportExtensions`。兩份用欄位層級合併：`report.json` 有的欄位用真的，沒有的才拿假資料補。`report.json` 由 `npm run demo:data` 對 `fixtures/demo` 實際跑一次 `digua analyze` 產生（帶 `--schema-dump fixtures/demo/base/schema.sql` 和 `--source-url`），`ReportExtensions` 的每個欄位都已經是真資料，來源見 9.40 到 9.45；正式打包時這段會被拿掉。
+
+**為什麼**　reviewer 要回答的是「要測哪幾頁、會寫到哪張表」，單位是頁面或 API，不是單一改動。dagre 這類通用排版不會把節點關在分區裡，也不會讓同一條路徑排在同一列，所以自己寫：分區決定 x 的範圍，路徑決定列。demo 資料用 fixture 實際跑出來，不手寫，畫面上的數字才會跟真的報告一致。
+
+**代價**　一頁的路徑很多時，列會很多，畫布要往下捲。路徑終點的改動大多在不同檔案時，第二層分組幫不上忙（真實報告 `/records/:id` 的 57 條只收出 5 個群組）。收合中間的類別後，要點一次才看得到中間經過哪些方法；換排之後，接到下一排的線要繞回左邊。架構圖上接到收起資料夾的線不是 ELK 排的，可能穿過別的卡片；沒改到的資料夾一次全部攤開所有檔案（真實報告 2587 個）要排十幾秒，所以「全部展開」不攤開檔案。點線代表的下游呼叫要切到別的路徑才看得到中間經過哪些方法。方法列的線借卡片之間的路線，同一張卡的幾條線在卡片旁邊會疊成一束。架構模式還沒做（11.16）。
+
+**落點**　`viewer/src/lib/review-units.ts` 的 `buildReviewUnits`、`review-changes.ts` 的 `mergeSignatureChanges`、`review-canvas.ts` 的 `buildReviewCanvas`、`review-links.ts` 的 `addIndirectTableLinks`、`impact-layout.ts` 的 `placeCards`、`schema-canvas.ts` 的 `buildSchemaCanvas`、`structure-cards.ts` 的 `addStructureCards`、`viewer/src/components/SideDrawer.vue`、`FlowCanvas.vue` 的 `placeCanvasInView`、`viewer/src/lib/code-text.ts` 的 `isRouteText`、`theme-tokens.ts` 的 `THEME_COLORS`、`SchemaPane.vue`、`SplitDivider.vue`、`architecture-canvas.ts` 的 `buildArchitectureCanvas`、`architecture-edges.ts` 的 `buildArchitectureEdges`、`row-routes.ts` 的 `resolveRowRoute`、`card-model.ts` 的 `measureCardHeight`、`measureRowCenter`、`card-icons.ts` 的 `classifyMember`、`member-text.ts` 的 `formatSignature`、`folder-tree.ts` 的 `buildFolderTree`、`listDefaultFolders`、`architecture-folders.ts` 的 `buildProjectGroup`、`architecture-cards.ts` 的 `buildFolderCard`、`buildRestCard`、`row-routes.ts` 的 `buildDirectRoute`、`composables/useElkLayout.ts`、`composables/useExpansion.ts` 的 `toggleModule`、`path-groups.ts` 的 `groupEntriesByEnd`、`PathCluster.vue`、`PathEntryRow.vue`、`review-folds.ts` 的 `findFoldRuns`、`mergeQuietCards`、`impact-layout.ts` 的 `findColumnLimit`、`CanvasHeader.vue`、`CardNode.vue`、`card-node.css`、`RegionNode.vue`、`KindIcon.vue`、`MainCanvas.vue` 的 `describeDetails`、`DetailsButton.vue`、`edge-routing.ts` 的 `isQuietEdge`、`report-model.ts` 的 `ReportExtensions`、`unit-summary.ts`、`viewer/src/main.ts` 的 `readReportText`、`entry-walk.ts` 的 `walkEntrypoint`、`entry-catalog.ts` 的 `buildEntryCatalog`、`path-hops.ts` 的 `listPathHops`、`file-tree.ts` 的 `buildFileTree`、`file-cards.ts`、`viewer/src/components/LeftPanel.vue`、`EntryCatalog.vue`、`FileTree.vue`、`composables/useFileFocus.ts`、`viewer/scripts/build-demo-data.mjs`、`fixtures/demo/`
+
+## 9.35 頁面經過幾個後端入口，就列幾條路徑
+
+**決定**　每個改動往上追到的入口，頁面以外的照舊只列最短的一條。頁面依它經過的後端入口（HTTP、GraphQL、gRPC 這類頁面以外的入口）各列一條：從改動往上的那次走訪裡碰到的每個後端入口，再從它往上走一次，找到每個頁面的最短路徑，接上後端入口到改動的那一段。完全沒經過後端入口的頁面（前端自己的改動）還是只列最短的一條。同一個頁面最多 5 條，依長度、再依路徑排序，取最短的 5 條，多的不列。JSON 的 `EntrypointPath` 形狀不變，同一個頁面的 `id` 可以出現好幾次。Markdown 摘要的入口數和入口清單依 `id` 只算一次，「從入口到改動的路徑」列出每一條。
+
+**為什麼**　viewer 把一個頁面的路徑依「經過哪個請求」分組（9.34）。只留最短路徑時，同一頁經過 REST 和 GraphQL 兩條路走到同一個 service，只看得到 REST 那條，GraphQL 的請求在報告上消失了。reviewer 要知道這一頁的哪幾個請求會受影響，才知道要測哪幾個操作。
+
+**代價**　每個後端入口多走一次往上的走訪，只在改動有走到頁面時才做。同一個後端入口底下還是只接最短的那段後端路徑，頁面以外的入口也還是只有一條（11.5）。
+
+**落點**　`crates/core/src/impact.rs` 的 `collect_entrypoint_paths`、`collect_paths_through_backend_entries`、`select_page_paths`、`MAX_PATHS_PER_PAGE`、`walk_callers`；`crates/core/src/summary.rs` 的 `list_distinct_entrypoints`
+
+## 9.36 前端的外部呼叫看網址的主機和 import 來源，文件說明取自 JSDoc
+
+**決定**　TypeScript extractor 多產生兩種資料：
+
+- `external_calls`：`fetch`、`axios`（含 `axios.create` 的 `baseURL`）、包裝函式推算出來的網址（9.25），是 `http`／`https` 開頭、主機是常數、而且不是 `localhost`、`127.0.0.1` 的，記成外部呼叫：`service` 是主機名稱，`target` 是 method 加網址（去掉查詢字串，算不出來的段是 `*`），`heuristic: false`。這種網址同時也放進 `outbound_requests`，接不接得上後端由 Rust 決定（9.42）。相對網址（`/api/...`）跟以前一樣是 `outbound_requests`，由 Rust 接到後端入口（9.19）。另外，呼叫從已知 SDK import 進來的名字（`Sentry.captureException`、`loadStripe`、`new Storage()`），記成 `heuristic: true` 的外部呼叫，`target` 是呼叫的寫法。認得的 SDK 只有一張表：`@sentry/*` 是 Sentry（`http`），`@stripe/stripe-js` 是 Stripe.js（`http`），`firebase/storage` 是 Firebase Storage（`storage`），`@google-cloud/storage` 是 GCS（`storage`）。判斷 import 來源用 checker 找名字的宣告，同名的區域變數或函式不算。
+- `symbols[].doc`：函式、元件、方法的 `summary` 取 JSDoc 的說明文字，`params` 的型別取 checker 算出的型別（算出 `any` 而原始碼有寫型別時，用原始碼的寫法），說明取 `@param`；`returns` 的型別也取 checker，說明取 `@returns`；`signature` 是一行的宣告寫法，例如 `export function OrderForm(): JSX.Element`。GraphQL 文件的 `signature` 是 operation 開頭（`mutation UpdateOrder($id: ID!)`）。沒有內容的欄位不輸出。
+
+**為什麼**　reviewer 看影響圖時，想知道一個元件除了打自己的後端，還會碰到哪些外部服務，以及這個函式在做什麼。寫死主機的網址幾乎都是第三方 API，丟進 `outbound_requests` 只會變成接不上後端的請求。SDK 沒有網址可看，只能靠 import 來源認，所以標成 `heuristic`。Program 開了 `noLib`、沒有 `node_modules`（9.22），元件的回傳型別 checker 算出來是 `any`，這時元件寫成 `JSX.Element`，其他函式算不出來就不寫回傳型別。
+
+**代價**　SDK 只認表上這幾個，同一個 symbol 裡呼叫好幾個 SDK 函式會各記一筆。JSDoc 不算進 `body_hash`，只改註解不會被當成改動。
+
+**落點**　`extractors/typescript/src/url-text.ts` 的 `findExternalUrl`、`http-requests.ts` 的 `emitHttpRequest`、`sdk-calls.ts` 的 `KNOWN_SDKS`、`collectSdkCalls`、`symbol-docs.ts` 的 `describeSymbolDoc`、`graph-buffer.ts` 的 `addExternalCall`
+
+## 9.37 C# 的外部呼叫看呼叫對象的型別
+
+**決定**　C# extractor 產生 `external_calls`，看每個呼叫的方法和呼叫對象的靜態型別：
+
+- `HttpClient`（含繼承它的型別）上的 `GetAsync`、`PostAsync`、`PutAsync`、`DeleteAsync`、`SendAsync`、`GetFromJsonAsync`、`PostAsJsonAsync` 這類方法是 `http`。`target` 是 HTTP method 加網址；`SendAsync` 的 method 和網址從參數裡的 `new HttpRequestMessage(HttpMethod.X, "...")` 讀。網址是常數、插值字串或字串相加時還原成文字，算不出來的段寫成 `{運算式}`。`service` 依序取：絕對網址的主機；`BaseAddress` 的主機，相對網址接在它後面；`CreateClient("名字")` 的名字；呼叫端的型別名。後兩種是猜的，標 `heuristic: true`。`BaseAddress` 寫在 `AddHttpClient<T>(...)`、`AddHttpClient("名字", ...)` 的 lambda 裡的，記在那個 client 型別或名字上；寫在型別自己程式裡的，記在那個型別上。
+- 繼承 `Grpc.Core.ClientBase` 的 client 上的方法是 `grpc`，`service` 是 client 型別名，`target` 是方法名。
+- 其他 SDK 只有一張表：Google Cloud Storage 的 `StorageClient`（`storage`，服務名接 `bucket`）、Azure Blob 的 `BlobContainerClient`、`BlobClient`（`storage`）、StackExchange.Redis 的 `IDatabase`（`cache`）、Confluent.Kafka 的 `IProducer<,>`（`queue`，服務名接 `topic`）。比對命名空間加型別名，呼叫對象的基底型別和介面也算。`target` 是方法名，表上有指定的參數（例如 Redis 的 `key`、GCS 的 `objectName`）算得出來就接在後面。服務名要接的參數算不出來時標 `heuristic: true`。
+- 搜尋引擎的 client 也在同一張表上，kind 是 `search`：`Elastic.Clients.Elasticsearch` 的 `ElasticsearchClient`、NEST 的 `IElasticClient`／`ElasticClient`、`OpenSearch.Client` 的 `IOpenSearchClient`／`OpenSearchClient`，加上各自的 `NamespacedClientProxy`（`client.Indices.RefreshAsync(...)` 這種），以及新版 client 底下的 `Elastic.Transport.ITransport`（`client.Transport.RequestAsync(...)` 送原始請求）。前兩家服務名是 `Elasticsearch`，OpenSearch 是 `OpenSearch`。client 是從屬性或欄位拿到的（例如 `Client => connection.Client`）也一樣，看的是呼叫對象的靜態型別。index 名稱照這個順序找：呼叫本身、參數裡的 lambda（`s => s.Index("x")`、`IndexAsync(doc, i => i.Index("x"))`）、參數裡的 request 建構子（`new SearchRequest("x")`，參數是區域變數時往回看一次它的初始值），只要參數型別是該 SDK 命名空間下的 `Indices` 或 `IndexName` 就算；值是常數、或 `Indices.Parse("x")` 這種只包一個常數的工廠方法，就讀得到。呼叫完全沒給 index 時，改用全 repo 裡同一個 SDK 的 `DefaultIndex("x")` 常數；同一個 SDK 出現兩個不同的 `DefaultIndex` 就不用。讀得到 index 時，`service` 寫成 `Elasticsearch <index>`、`target` 寫成 `<方法名> <index>`、`heuristic: false`；給了 index 但不是常數，或沒給也沒有 `DefaultIndex`，就只寫 `Elasticsearch` 和方法名，標 `heuristic: true`。
+
+測試的 fixture 不裝 NuGet 套件，改用同命名空間、同名的空殼型別。
+
+**為什麼**　reviewer 要知道改到的方法會不會打到別的服務、清快取、寫儲存空間。看呼叫對象的型別而不是只看方法名，一般 class 剛好有 `GetAsync` 也不會被當成 HTTP 呼叫。
+
+**代價**　網址或 `BaseAddress` 從設定檔讀時拿不到主機，只能用名字猜（11.24）。SDK 只認表上這幾個型別。外部呼叫只記錄下來，不會變成圖上的邊。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ExternalCallCollector.cs` 的 `CollectInvocation`、`HttpClientCalls.cs` 的 `FindTarget`、`HttpBaseAddresses.cs`、`GrpcClientCalls.cs`、`ExternalSdkCalls.cs` 的 `KnownSdks`、`SearchIndexNames.cs` 的 `ReadQualifiers`、`SearchDefaultIndexes.cs`、`ArgumentText.cs` 的 `RenderText`、`GraphBuffer.cs` 的 `AddExternalCall`
+
+## 9.38 C# 的 symbol 說明：簽章用短型別名，文字取 XML doc
+
+**決定**　method、建構子、resolver 都輸出 `symbols[].doc`：
+
+- `signature`：原始碼上的修飾字（`public async` 這類）加 Roslyn 顯示的回傳型別、方法名、參數（型別、名字、預設值），型別只寫短名，例如 `public async Task<Order?> LoadAsync(int id)`。resolver 和 Minimal API 的 lambda 寫成 `(參數) => 回傳型別`。屬性和事件的 accessor 不輸出。
+- `params`：每個參數的名字和型別，說明取 `<param>`。
+- `returns`：回傳型別，說明取 `<returns>`。回傳 `void` 的方法和建構子沒有這一項。
+- `summary`：`<summary>` 的純文字。`<see cref>` 換成名字的最後一段，`<paramref>` 換成參數名，空白合成一格。
+
+沒有內容的欄位不輸出。build 重播拿到的 csc 參數沒有 `/doc` 時，Roslyn 不解析 `///`，所以建 Compilation 時把 DocumentationMode 從 None 改成 Parse。
+
+class 的說明這次不做。viewer 用 `cs:<Namespace>.<Type>` 拿 class 的摘要，但 class 不是 symbol，要不要多一種輸出，等 Rust 那邊決定（11.26）。
+
+**為什麼**　跟前端（9.36）一樣，reviewer 在細節頁要看得到這個方法做什麼、參數是什麼。直接用 Roslyn 的顯示格式，泛型、nullable、預設值都不用自己組。
+
+**代價**　`<inheritdoc/>` 不展開，只寫 inheritdoc 的方法沒有 `summary`。XML doc 不算進 `body_hash`（只看 token），只改註解不會被當成改動。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/SymbolDocs.cs` 的 `CreateMemberDoc`、`CreateLambdaDoc`、`XmlDocComment.cs` 的 `Parse`、`CompilationWalker.cs` 的 `WalkMember`、`Roslyn/CompilationFactory.cs` 的 `ReadParseOptions`
+
+## 9.39 EF Core 的設定轉成資料表結構
+
+**決定**　C# extractor 從 EF Core 的設定產生 `schema_tables`，`source` 一律是 `ef-core`。entity 是 `DbContext` 上 `DbSet<T>` 的 `T`，以及 fluent 設定（`EntityTypeBuilder<T>` 上的呼叫）碰到的 `T`，跨所有 Compilation 收集；表名跟 9.30 同一套規則。
+
+- 欄位：entity（含基底類別）可寫入的 public 屬性，型別是值型別、`string` 或 `byte[]` 才算；導覽屬性和 `[NotMapped]` 不算。欄位名依序取 `Property(...).HasColumnName`、`[Column("x")]`、屬性名。型別依序取 `HasColumnType`、`HasPrecision`（寫成 `decimal(p,s)`）、`[Column(TypeName = ...)]`，最後是 CLR 型別對照表（`int` → `int`、`long` → `bigint`、`string` → `varchar`、`DateTime` → `datetime`）。主鍵、`IsRequired()`、`[Required]` 不可為 null，其他看型別：`Nullable<T>`、`string?`、沒開 nullable 的參考型別可為 null。
+- 主鍵：`HasKey`、`[Key]`，都沒有就找 `Id` 或 `<型別名>Id`。主鍵另外列成一個 `PK_<表名>` 的唯一索引。
+- 索引：`HasIndex(...)`，`IsUnique()` 標唯一；名字取 `HasDatabaseName`，沒寫就是 `IX_<表名>_<屬性名>`。
+- 外鍵：`HasOne(...).WithMany().HasForeignKey(...)`、`HasMany(...).WithOne().HasForeignKey(...)`。沒寫 `HasForeignKey` 時照 EF Core 慣例補：參考導覽屬性找 `[ForeignKey("x")]` 指的屬性、`<導覽名><主鍵>`、`<對方型別名><主鍵>`；集合導覽在對方找 `<本型別名><主鍵>`。`references` 是對方的主鍵欄位。
+- `ToTable(..., table => table.ExcludeFromMigrations())` 的 entity 不輸出，它的結構由 SQL migration 管，但還是可以當外鍵的對象。
+- `source_path`：寫 fluent 設定的檔案優先（通常是 `IEntityTypeConfiguration` 的實作），其次是 entity 的宣告檔，最後是 `DbSet` 所在的檔。
+
+schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-core`。
+
+**為什麼**　報告的資料庫區要畫欄位和外鍵。用 EF Core 的專案常常沒有 SQL 檔，model 設定是唯一的來源。表名跟 `db_access` 共用一套規則，畫面上的表才接得起來。
+
+**代價**　只認得上面這些寫法，其他的會少欄位、索引或外鍵（11.25）。欄位型別是對照表給的近似值，不是資料庫實際的型別。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreSchema.cs` 的 `CollectTables`、`EfCoreFluentCalls.cs` 的 `ReadCall`、`EfCoreConventions.cs` 的 `AddRelationships`、`EfCoreSchemaTables.cs` 的 `CreateTable`、`EfCoreColumnTypes.cs`、`EfCoreModel.cs` 的 `ReadQualifiedName`
+
+## 9.40 資料表結構依優先序合併三種來源：schema dump、SQL migration、EF Core
+
+**決定**　報告的 `schema` 合併三種來源，同一張表（表名不分大小寫）只取優先序最高的那份，`source` 和 `source_path` 記它實際取自哪裡：
+
+1. schema dump：CI 匯出的結構檔，用 `digua analyze --schema-dump <路徑>` 傳入，`source_path` 是傳入的路徑。
+2. SQL migration：head 版本裡所有 `**/migrations/*.sql`（略過 `.git`、`node_modules`、`bin`），照檔名開頭的版本號依數字排序後依序套用（`V2__` 在 `V10__` 前面，`V1_1__` 拆成 1、1）。`source_path` 是建立那張表的檔案。
+3. EF Core：C# extractor 輸出的 `schema_tables`（9.39）。
+
+解析 SQL 用 sqlparser，先用 MySQL 方言，失敗再試 PostgreSQL。認得的寫法：`CREATE TABLE`（欄位、`NOT NULL`、欄位上或表上的 `PRIMARY KEY`、`UNIQUE KEY`、`KEY`／`INDEX`、`FOREIGN KEY`）、`CREATE [UNIQUE] INDEX`、`ALTER TABLE ... ADD COLUMN`、`ADD CONSTRAINT`、`DROP COLUMN`、`DROP TABLE`。主鍵另外列成一個叫 `PRIMARY` 的唯一索引；欄位型別是 sqlparser 印出來的寫法轉小寫（`decimal(12,2)`）。檔案先用 tokenizer 依分號切成一句一句再各自解析，解析不了的那一句略過，在 stderr 印一行 `skipped a SQL statement`，其他句照樣套用。
+
+讀檔放 cli，解析、套用、排序、合併放 core。
+
+**為什麼**　dump 是資料庫真正的樣子，最可信；migration 是 repo 裡的歷史，可能還沒上線或被手動改過；EF Core 的型別是對照表猜的（9.39）。dump 常帶 `LOCK TABLES`、`SET` 這類 sqlparser 不認得的語句，整份一起解析會因為一句失敗而全部丟掉，所以逐句解析。
+
+**代價**　`MODIFY`、`CHANGE COLUMN`、`RENAME`、預存程序、`IF` 包起來的 DDL 都不會套用（11.28）。dump 的 `source_path` 是 CLI 給的路徑，不一定在 repo 裡，原始碼連結可能打不開。
+
+**落點**　`crates/core/src/sql.rs` 的 `merge_schema_sources`、`sort_migrations`、`parse_migration_version`，`crates/core/src/sql/schema_catalog.rs` 的 `SchemaCatalog::apply_script`、`split_statements`，`ddl_parts.rs` 的 `apply_table_constraint`、`mark_primary_key`，`crates/cli/src/schema_files.rs` 的 `load_schema_dump`、`load_migrations`，`crates/cli/src/main.rs` 的 `compose_extensions`
+
+## 9.41 碰到的欄位從 `db_access` 的 SQL 解析，寫入的表只列寫到的欄位
+
+**決定**　`column_access` 每一筆是「一個 symbol 送出的一段 SQL 對一張表」：`operation` 跟 9.15 一樣看語句開頭，被寫入的那張表是 `INSERT`／`UPDATE`／`DELETE`，其他表是 `SELECT`。欄位這樣算：
+
+- `INSERT` 的目標表：欄位清單。`UPDATE` 的目標表：`SET` 的欄位。條件裡的欄位不算，因為 reviewer 想知道的是「改到哪幾個欄位」。
+- `DELETE` 的目標表與其他表：語句裡所有指到這張表的欄位（含 `WHERE`、`JOIN ... ON`）。
+- 有前綴的欄位（`o.id`、`orders.id`、`shop.orders.id`）用別名、表名、完整表名對回表；沒有前綴的欄位，語句裡只有一張表時算那張，有兩張以上就不算。
+- `SELECT *` 記成 `*`；`@Id`、`:id` 這類參數不算欄位。
+
+解析不了的 SQL 不輸出欄位（表名還是照 9.15 用關鍵字猜，那條不受影響）。
+
+**為什麼**　沒前綴又有多張表時，要知道欄位屬於哪張表得查結構，這一步只看 SQL，不猜比猜錯好。
+
+**代價**　見 11.27。
+
+**落點**　`crates/core/src/sql/column_reader.rs` 的 `parse_column_usages`、`find_write_target`、`ColumnReader::find_table_index`，`crates/core/src/extension.rs` 的 `collect_column_accesses`
+
+## 9.42 用完整網址打的請求，接得上後端就不算外部呼叫
+
+**決定**　TypeScript extractor 遇到寫死主機的完整網址，同時輸出外部呼叫（9.36）和 `outbound_requests`（path 取網址的路徑部分）。Rust 把請求接到後端入口（9.19）之後：
+
+- 同一個 symbol、同一個 HTTP method、同一個路徑的外部呼叫，請求有接上入口就從 `external_calls` 拿掉，接不上才留下。
+- 接不上、但有對應外部呼叫的請求，不算進「對不上後端入口」的請求數，因為它本來就是打第三方。
+
+**為什麼**　前端用 `https://api.shop.example/orders/1` 打自己的後端時，原本只記成外部服務，頁面走不到後端入口，路徑就斷了。extractor 分不出主機是不是自己的，Rust 有後端入口可以比對，交給 Rust 判斷。
+
+**代價**　見 11.29。
+
+**落點**　`extractors/typescript/src/http-requests.ts` 的 `emitHttpRequest`、`crates/core/src/link.rs` 的 `is_same_http_call`、`is_external_request`、`link_requests`，`crates/core/src/link/linked_requests.rs` 的 `matched_requests`，`crates/core/src/extension.rs` 的 `collect_external_calls`
+
+## 9.43 diff 片段：整個 repo 跑一次全文 diff，再依 symbol 的行數切
+
+**決定**　`diffs` 的 key 是改動的 symbol id，值是那個 symbol 範圍內的 unified diff。cli 跑一次 `git diff --no-renames --unified=1000000 <base> <head>`，拿到每個改動檔案的完整 diff；core 依檔名分開，新增和修改的 symbol 用 head 的行號、刪除的用 base 的行號，只留範圍內的行，重算 `@@` 標頭。範圍內沒有 `+`、`-` 的 symbol（例如只改了別處、`body_hash` 卻變了）不輸出。
+
+**為什麼**　context 拉到整個檔案，切出來的就是 symbol 的完整內容加上改動，不用另外讀兩個版本的檔案。一次 `git diff` 比每個檔案各跑一次快。
+
+**代價**　改動檔案很大時，diff 會整份讀進記憶體。改名的檔案用 `--no-renames` 拆成刪除加新增，片段會是整段刪掉再整段加回來。symbol 正上方被刪掉的行（例如方法之間的空行）會算進片段的第一行。
+
+**落點**　`crates/cli/src/git.rs` 的 `load_repository_diff`、`WHOLE_FILE_CONTEXT_LINES`，`crates/core/src/extension/diff_slicer.rs` 的 `slice_symbol_diffs`、`slice_hunk`
+
+## 9.44 系統地圖：C# 依 namespace 分模組，前端依資料夾分模組
+
+**決定**　`system_map` 從 head 快照的 symbol、邊、接上的前端請求、`db_access`、外部呼叫組出來：
+
+- 專案：快照的 `projects`。C# 用 assembly 名稱，前端用專案檔所在資料夾的名稱（`frontend/tsconfig.json` → `frontend`）。C# 的 symbol 看 id 裡的 assembly 歸專案，前端看路徑落在哪個專案資料夾底下，取最長的那個。
+- 模組與卡片：C# 從 symbol id（`cs:<assembly>:M:<namespace>.<型別>.<成員>`）切出 namespace 和型別，一個型別一張卡，key 是 `cs:<namespace>.<型別>`，名字去掉泛型的 `` `1``；巢狀型別會被當成 namespace 的一段。前端一個檔案一張卡，key 是 `ts:<檔案路徑>`，模組是相對於專案資料夾的目錄（`src/orders`），專案根目錄的檔案歸在 `.`。
+- 成員：卡片裡的 symbol，C# 去掉 `型別.` 前綴（resolver 是欄位名，建構子是 `.ctor`），依行號排。只出現在邊上、沒有 symbol 的方法（介面方法）也建卡，成員名取自 id，`path` 是空字串。前端的 route symbol 不當成員。
+- `uses`：邊的兩端在不同卡時記一筆，`requests` 邊記 `requests`，其他（`calls`、`renders`、`implements`、`overrides`）都記 `calls`，帶 `member` 和 `target_member`。SQL 碰到的表記 `reads`（`SELECT`）或 `writes`，外部呼叫記 `calls`，這兩種只帶 `member`。
+- `member_signatures`、`member_summaries`：取 `doc.signature`、`doc.summary`，只有影響路徑經過的卡片才帶（9.46）。
+- `entrypoints`：所有有 `entrypoint` 的 symbol，`id` 是 `<kind>:<route>`。頁面入口指到 route `renders` 的那個元件，其他入口指到自己。
+- `links`：把每張卡的 `uses` 加總到專案層級，表一律算成 `database`，外部服務是 `external:<服務>`，同專案內的不算。
+
+**為什麼**　reviewer 認得的是 namespace 和資料夾，跟原始碼的組織一致。namespace 直接從 symbol id 切，不用 extractor 多輸出欄位。介面不是 symbol，但呼叫鏈會經過它，不建卡的話服務到 repository 的線會斷掉。
+
+**代價**　同一個 namespace 分散在多個資料夾、或一個資料夾放多個 namespace 時，畫面跟資料夾對不起來。介面卡片沒有路徑，打不開原始碼。class 的說明還沒有來源（11.26）。fixture 裡的空殼型別（EF Core、Dapper）也是 symbol，會出現在地圖上。
+
+**落點**　`crates/core/src/extension/system_map_builder.rs` 的 `build_system_map`、`add_call_uses`、`collect_entrypoints`、`count_links`，`member_placement.rs` 的 `MemberPlacement::locate`，`project_lookup.rs` 的 `ProjectLookup`
+
+## 9.45 viewer 的補充資料跟報告放在同一份 `impact.json`，沒資料的欄位不輸出
+
+**決定**　`ImpactReport` 用 `#[serde(flatten)]` 帶一個 `ReportExtensions`，欄位名和形狀照 `viewer/src/lib/report-model.ts`。空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`docs` 的 key 是 symbol id，從 head 的 symbol 和這次刪掉的 symbol 裡，只留影響路徑經過的那些（9.46）。`external_calls` 多帶 extractor 給的 `location`。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`。
+
+**為什麼**　HTML 報告只嵌一份 JSON（9.29），分兩個檔案要多一層合併。省略空欄位，dev 模式的假資料才補得進來（9.34）。
+
+**代價**　`ReportExtensions` 跟 viewer 的型別各寫一份，改合約時兩邊要一起改。
+
+**落點**　`crates/core/src/impact/impact_report.rs` 的 `ImpactReport`、`crates/core/src/extension/report_extensions.rs` 的 `ReportExtensions`、`crates/core/src/extension.rs` 的 `compose_report_extensions`、`crates/cli/src/main.rs` 的 `AnalyzeArguments`
+
+## 9.46 報告只帶畫面用得到的說明，JSON 不縮排
+
+**決定**　`ImpactReport::traced_symbols` 算出「影響路徑經過的 symbol」：改動本身、每條入口路徑上的每一步、影響圖上的節點。cli 把它放進 `ReportInputs::traced_symbols` 交給 core：
+
+- `docs` 只留這些 symbol 的說明。
+- 系統地圖上，有任何一個成員在這些 symbol 裡的卡片，整張卡的 `member_signatures`、`member_summaries` 都留著；其他卡片清空這兩欄，`members`、`uses` 照舊。
+- `impact.json` 改成不縮排的 JSON；嵌進 `report.html` 的那份後來再壓縮（9.47）。
+
+**為什麼**　一個 MR 在真實的 repo 上（308 個改動、3,813 張卡、12,036 筆說明）產生的 `report.html` 有 19.8MB，其中整個系統的 `docs` 佔 4.4MB、成員簽章 1.5MB，縮排的空白約 5MB，畫面都用不到：說明只在點開影響圖上的節點、或看路徑上的卡片時才會讀。`uses` 留著，因為入口清單裡沒受影響的入口要靠它走出路徑（viewer 的 `walkEntrypoint`），架構模式的連線也要用。影響圖超過 3,000 個節點會截斷（9.6），所以路徑和改動本身另外加進來，不只看圖上的節點。
+
+**代價**　沒受影響的卡片在架構模式只看得到成員名稱，看不到簽章和說明；之後要看，得改成按需載入。同一份報告縮完還有 8.5MB，超過 5MB 的目標，9.47 再壓到 2.7MB（11.32）。
+
+**落點**　`crates/core/src/impact/impact_report.rs` 的 `ImpactReport::traced_symbols`，`crates/core/src/extension/report_inputs.rs` 的 `ReportInputs`，`crates/core/src/extension.rs` 的 `collect_docs`，`crates/core/src/extension/system_map_builder.rs` 的 `remove_untraced_member_docs`，`crates/cli/src/report.rs` 的 `write_report`
+
+## 9.47 嵌進 `report.html` 的資料先 gzip 再 base64，`changes[].nodes` 不輸出
+
+**決定**　嵌進報告的資料先壓縮，viewer 沒在讀的欄位不輸出：
+
+- Rust 把 `impact.json` 的內容用 gzip 壓縮（`flate2`，最高壓縮等級）、再轉成標準 base64，整個換掉範本裡的 `<script id="digua-data" type="application/json">__DIGUA_DATA__</script>`，變成 `<script id="digua-data" type="application/octet-stream" data-encoding="gzip+base64">…</script>`。範本裡找不到這一整段就報錯，`build-template.mjs` 打包時也先檢查一次。
+- viewer 的 `readReportText` 看 `data-encoding`：是 `gzip+base64` 就用瀏覽器內建的 `DecompressionStream('gzip')` 解開；沒有這個屬性就照舊當成 JSON 原文，舊報告和 `npm run dev` 都走這條。其他值直接報錯。
+- `impact.json` 檔案本身維持不縮排的純 JSON，CI 和其他工具照樣直接讀。
+- `ChangeTrace::nodes` 加 `#[serde(skip)]`：core 裡 `ImpactGraph::new` 還要用它組影響圖，但不寫進 `impact.json`。viewer 的 `ChangeTrace` 型別拿掉這一欄，`npm run demo:data` 改讀 `impact.json`，不再從 `report.html` 挖資料。
+
+**為什麼**　9.46 縮完的那份報告還有 8.5MB，其中 JSON 6.6MB，文字重複度高，gzip 壓完約 0.5MB，base64 後 0.66MB。改成壓縮後，`<` 也不用再跳脫：base64 的字元裡沒有 `<`，資料不可能提早結束 `<script>`。`DecompressionStream` 是瀏覽器內建的，viewer 不用多帶解壓縮的程式。`flate2` 預設用純 Rust 的 `miniz_oxide`，不會帶進 C 程式碼（9.17）；`flate2`、`base64` 和它們帶進來的套件都過了 `cargo deny check`。`changes[].nodes` 是每個改動在影響圖上用到的節點清單，影響圖本身已經在 `graph` 裡，viewer 沒有讀這一欄，在那份報告佔 1.3MB。
+
+**代價**　有四項：
+
+- 用文字編輯器打開 `report.html` 看不到資料，要看就開 `impact.json`。
+- 瀏覽器要支援 `DecompressionStream`（Chrome 80、Firefox 113、Safari 16.4 以後），更舊的瀏覽器打不開新報告。
+- 要靠 `impact.json` 拿「某個改動用到哪些節點」的工具拿不到了，只能自己從 `graph` 和 `entrypoints` 推。
+- Rust 多兩個相依套件。
+
+**落點**　`crates/cli/src/report.rs` 的 `render_html`、`encode_gzip_base64`，`crates/core/src/impact/change_trace.rs` 的 `ChangeTrace`，`viewer/src/main.ts` 的 `readReportText`，`viewer/src/lib/parse-report.ts` 的 `decodeReportText`，`viewer/scripts/build-template.mjs`，`viewer/scripts/build-demo-data.mjs`
+
+## 9.48 React Router 的 `lazy` 也算路由畫出來的頁面
+
+**決定**　路由除了 `element`、`Component`，`lazy` 也算畫面來源，JSX 的 `<Route lazy={...}>` 和 route 物件的 `lazy:` 都看。在 `lazy` 的值裡找 `import('…')`：
+
+- 後面接 `.then((m) => m.RecordPage)` 時，取 callback 裡讀到的 export（`.then(({ RecordPage }) => ...)` 也認得）；`const { RecordPage } = await import('…')` 取解構出來的名字
+- 沒有 `.then` 時取 `Component`，這是 React Router 對 `lazy` 模組的慣例
+- 值是包一層的呼叫（`lazyPage(() => import(...))`）就往參數裡找，不進包裝函式本身；值是名字（`lazy={loadRollPage}`）就跟到那個 const 或 function 的內容再找，最多跟 4 層
+
+找到的 export 用 `renders` 邊接到路由，跟 `element` 一樣，外層路由的 `lazy` 也算進每個子路由。整棵只有 `lazy` 的 JSX 路由因此也會產生路由 symbol。
+
+**為什麼**　驗證的前端幾乎所有頁面都用 `lazyPage(() => import('./X.tsx').then((m) => m.X))` 載入，有的還整棵 `createRoutesFromElements` 都只寫 `lazy`。只看 `element` 時，18 個路由裡只有 16 個接到元件，`/electric`、`/insight/electric/...` 這些路由根本沒產生，頁面底下的元件、hook、服務全部算「追不到入口」：那個 MR 的 308 個改動有 244 個追不到入口，大部分是這個原因。改完之後路由變成 30 個，每個都接到元件。
+
+**代價**　模組路徑要寫成字面字串，``import(`./pages/${name}.tsx`)`` 這種組出來的路徑接不到。`.then` 的 callback 裡讀了好幾個 export，每個都算畫出來。包裝函式自己裡面寫的 `import()` 不算，只看傳進去的參數。
+
+**落點**　`extractors/typescript/src/lazy-routes.ts` 的 `collectLazyComponents`、`listPickedExports`，`extractors/typescript/src/route-collector.ts` 的 `parseJsxRoute`、`parseRouteObject`、`emitRouteSymbol`，`extractors/typescript/src/symbol-resolver.ts` 的 `resolveModuleExport`
+
+## 9.49 前端經過 interface 的呼叫照 C# 的作法接到實作；模組載入時就呼叫的 const 也是 symbol
+
+**決定**　分兩部分：
+
+- **interface**：最上層 const 標了 interface 型別（`const graphqlReportApi: ReportApi = { ... }`）、用 `satisfies`，或 class 寫了 `implements`，就替 interface 的每個方法拉一條 `implements` 邊，從 interface 方法指向實作。interface 方法的 id 是 `ts:<檔案>:<interface 名>.<方法名>`，`type X = { ... }` 寫的型別也算。跟 C# 一樣（`InheritanceCollector`），interface 方法只出現在邊上，不另外產生 symbol。實作的那一端：屬性值是函式就接到 `物件.屬性` 這個 symbol；值只是函式名稱（`{ loadChains }`、`loadTotals: countTotals`）就直接接到那個函式；class 接到同名方法。只看會被呼叫的成員（型別有 call signature），資料欄位不拉邊。呼叫解析到 interface 方法時（`this.#reportApi.loadChains()`），記一條 `calls` 邊接到 interface 方法；所有檔案分析完後，只留下真的有實作的那些。
+- **模組載入時的呼叫**：最上層 const 的初始值在函式外面就有呼叫或 `new`（`const FORMS_BY_LOCALE = { zh: DEFINITIONS.map(...) }`、`new FormInstanceService(createSpec())`），或初始值只是另一個名字（`const FORMS = FORMS_BY_LOCALE.zh`），這個 const 也是 symbol，初始化時的呼叫算在它身上。schema 沒有代表「值」的 symbol 種類，先用 `function`。
+
+**為什麼**　驗證的前端把後端呼叫包在標了 interface 的物件裡，服務類別只拿 interface 呼叫，同一個 interface 有正式版和 mock 版兩種實作。用型別判斷，只有真的宣告了實作關係的物件才接得上，同名但沒有型別關係的物件不會被誤接。interface 方法不產生 symbol，是為了跟 C# 走同一套往上追的邏輯（`CallerIndex` 只看邊）。呼叫邊等到最後才留，是因為元件 props 這類 interface 的 callback 大多沒有實作可接，留下來只會多一堆接不到東西的節點。修完之後，`ReportService.loadChains` 經過 `ReportApi.loadChains` 接到 `reportCalls.ts` 的 `loadChains`，`RollPage` 一路走得到 `REPORT_CHAINS`，`Query.reportChains` 接上 3 個頁面；配合 9.48，那個 MR 的「追不到入口」從 244 個降到 24 個。
+
+**代價**　有四項：
+
+- interface 有多個實作時，每個實作都會往上接到所有透過 interface 呼叫的地方，跟 C# 一樣會多報（11.2）。
+- 工廠函式回傳型別、`as` 轉型、直接寫在參數裡的物件都還認不到（11.31）。
+- 「模組載入時就呼叫」的 const 變成 symbol 之後，改到它們也會算一個改動；驗證的 repo 多了 412 個這種 symbol，同一個 MR 的改動從 308 個變成 314 個。這些 const 的種類標成 `function`，報告上看起來像函式。
+- 拿這種 const 當接收者呼叫方法（`client.get(...)`）時，也會多一條 `calls` 邊接到它。
+
+**落點**　`extractors/typescript/src/interface-members.ts` 的 `collectImplementations`、`findCalledInterfaceMember`、`findInterfaceMemberId`，`extractors/typescript/src/reference-collector.ts` 的 `walkCall`，`extractors/typescript/src/extraction-run.ts` 的 `linkInterfaceCalls`，`extractors/typescript/src/declared-symbol.ts` 的 `isInitializedValue`

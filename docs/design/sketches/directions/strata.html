@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>digua 影響報告 · 地層剖面</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden}
+body{background:#fbfaf7;color:#2b2420;font:13px/1.45 "Noto Sans TC","PingFang TC",system-ui,sans-serif;position:relative}
+.m{font-family:ui-monospace,"SFMono-Regular",Menlo,monospace}
+.top{position:absolute;left:0;right:0;top:0;height:52px;background:#fff;border-bottom:1px solid #e4dbcf;display:flex;align-items:center;padding:0 20px;gap:16px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.brand i{width:18px;height:18px;border-radius:5px;background:#7b2d6e;display:block}
+.mr{color:#6b5e53;font-size:12.5px;padding-left:16px;border-left:1px solid #e4dbcf}
+.seg{display:flex;background:#f1ebe2;border-radius:8px;padding:3px;margin-left:8px}
+.seg a{padding:4px 14px;border-radius:6px;color:#6b5e53;font-size:13px}
+.seg a b{font-weight:500;margin-left:5px;color:#8a7d72}
+.seg a.on{background:#fff;color:#2b2420;font-weight:600;box-shadow:0 1px 2px rgba(43,36,32,.12)}
+.seg a.on b{color:#2b2420}
+.search{margin-left:auto;width:280px;height:32px;border:1px solid #d9cfc2;border-radius:7px;display:flex;align-items:center;padding:0 10px;color:#8a7d72;background:#fbfaf7}
+.btn{height:32px;padding:0 14px;border:1px solid #d9cfc2;border-radius:7px;background:#fff;display:flex;align-items:center;font-size:13px}
+.side{position:absolute;left:0;top:52px;width:300px;bottom:0;border-right:1px solid #e4dbcf;background:#fffefb;padding:18px 0}
+.side h2{font-size:14px;font-weight:600;padding:0 16px}
+.side .hint{color:#6b5e53;font-size:12px;padding:2px 16px 12px}
+.row{padding:10px 16px 10px 13px;border-left:3px solid transparent;border-bottom:1px solid #f1ebe2}
+.row b{display:block;font-size:13.5px;font-weight:600}
+.row span{display:block;color:#6b5e53;font-size:12px;margin-top:2px}
+.row.sel{background:#eaf3f2;border-left-color:#1d6b72}
+.row.mute{opacity:.5;border-bottom:0}
+.main{position:absolute;left:300px;top:52px;right:0;bottom:0}
+.cap{position:absolute;left:24px;top:12px;font-size:15px;line-height:28px}
+.cap .m{font-weight:600;font-size:14.5px}
+.paths{position:absolute;left:24px;right:16px;top:50px;height:34px;display:flex;align-items:center;gap:8px;font-size:12px}
+.paths>b{font-size:13px;font-weight:600;margin-right:4px;white-space:nowrap}
+.chip{display:flex;align-items:center;gap:7px;height:30px;padding:0 10px 0 8px;border:1px solid #d9cfc2;border-radius:7px;background:#fff;white-space:nowrap}
+.chip .ck{width:14px;height:14px;border-radius:3px;background:#1d6b72;position:relative;flex:none}
+.chip .ck:after{content:"";position:absolute;left:4.5px;top:1.5px;width:3.5px;height:7px;border:solid #fff;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+.chip .n{font-weight:700;color:#1d6b72}
+.chip .m{font-size:11.5px}
+.chip.on{border:1.5px solid #1d6b72;background:#f2f8f7;box-shadow:0 0 0 3px rgba(29,107,114,.12)}
+.chip u{text-decoration:none;margin-left:4px;padding:2px 8px;border-radius:5px;background:#1d6b72;color:#fff;font-weight:600}
+.cv{position:absolute;left:16px;top:96px;width:1108px;height:740px;border:1px solid #dccfbb;border-radius:10px;overflow:hidden;background:#fbfaf7}
+.band{position:absolute;left:0;right:0;border-top:1px solid #bda57c}
+.bl{position:absolute;left:80px;font-size:12px;font-weight:600;color:#2b2420;z-index:3;display:flex;gap:6px;align-items:baseline}
+.bl span{font-weight:400;color:#6b5e53;font-size:11.5px}
+.ruler{position:absolute;left:0;top:0;width:66px;height:596px;background:rgba(251,250,247,.72);border-right:1px solid #9c875f;z-index:3}
+.ruler:after{content:"";position:absolute;right:0;top:0;width:5px;height:100%;background:repeating-linear-gradient(to bottom,transparent 0 11px,#b9a47f 11px 12px)}
+.ruler .hd{position:absolute;left:8px;top:8px;font-size:10.5px;color:#6b5e53}
+.tk{position:absolute;right:0;display:flex;align-items:center;gap:4px;font-size:10.5px;color:#2b2420;font-weight:600;transform:translateY(-50%);white-space:nowrap}
+.tk:after{content:"";width:9px;height:2px;background:#2b2420}
+.tk.z{color:#fff}.tk.z em{font-style:normal;background:#2b2420;border-radius:3px;padding:1px 4px}
+.cd{position:absolute;width:174px;height:60px;padding:6px 10px;background:#fff;border:1px solid #2b2420;border-radius:7px;z-index:2}
+.cd.t{height:76px}
+.cd i{display:flex;align-items:center;gap:5px;font-style:normal;font-size:10.5px;line-height:13px;color:#6b5e53}
+.cd i em{margin-left:auto;font:10px ui-monospace,monospace;color:#8a7d72}
+.cd b{display:block;font-size:13px;font-weight:600;line-height:18px;white-space:nowrap}
+.cd b small{display:block;font-size:11px;font-weight:400;color:#6b5e53;line-height:14px}
+.cd s{display:block;text-decoration:none;font-size:11.5px;color:#6b5e53;line-height:15px;white-space:nowrap}
+.cd.c{border:2px solid #7b2d6e;background:#f8eef5;padding:5px 9px;box-shadow:0 0 0 3px rgba(123,45,110,.10)}
+.bd{font-size:10px;line-height:14px;padding:0 5px;border-radius:3px;background:#7b2d6e;color:#fff;font-weight:600}
+.cd.dim{opacity:.35;border-color:#8a7d72}
+.wl{position:absolute;font-size:11px;font-weight:600;color:#b42318;background:#fdf0ee;border:1px solid #f0c4bd;border-radius:4px;padding:0 5px;line-height:16px;z-index:3}
+.ext{position:absolute;left:0;right:0;top:596px;height:54px;border-top:1px dashed #a39586;border-bottom:1px dashed #a39586;background:repeating-linear-gradient(135deg,transparent 0 9px,rgba(163,149,134,.07) 9px 10px)}
+.ext p{position:absolute;left:180px;top:17px;font-size:12px;color:#8a7d72}
+.lg{position:absolute;left:80px;bottom:14px;display:flex;gap:16px;align-items:center;font-size:12px;color:#6b5e53;background:#fffdf9;border:1px solid #dacdbb;border-radius:8px;padding:6px 12px;z-index:3}
+.lg span{display:flex;align-items:center;gap:6px}
+.sw{width:18px;height:12px;border-radius:3px;display:block}
+.zm{position:absolute;right:14px;bottom:14px;display:flex;border:1px solid #d6c9b6;border-radius:8px;background:#fff;overflow:hidden;z-index:3}
+.zm span{width:34px;height:30px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.zm span+span{border-left:1px solid #e4dbcf}
+</style></head><body>
+<header class="top">
+  <div class="brand"><i></i>digua 影響報告</div>
+  <div class="mr m">!42 · feature/order-edit → main</div>
+  <nav class="seg"><a class="on">頁面<b>3</b></a><a>API<b>4</b></a><a>改動<b>6</b></a></nav>
+  <div class="search">找頁面、API、方法（/）</div>
+  <div class="btn">說明</div>
+</header>
+<aside class="side">
+  <h2>受影響的頁面 · 3</h2>
+  <div class="hint">依走到的改動數排序</div>
+  <div class="row sel"><b class="m">/orders/:id/edit</b><span>走到 3 個改動 · 寫入 2 張表</span></div>
+  <div class="row"><b class="m">/checkout</b><span>走到 2 個改動 · 寫入 1 張表</span></div>
+  <div class="row"><b class="m">/orders</b><span>走到 1 個改動 · 只讀</span></div>
+  <div class="row mute"><b class="m">/*</b><span>測試路由，不計入</span></div>
+</aside>
+<main class="main">
+  <div class="cap"><span class="m">/orders/:id/edit</span> 會走到 <b>3</b> 個改動，寫入 <b>2</b> 張表</div>
+  <div class="paths"><b>路徑 3 條</b>
+    <div class="chip on"><i class="ck"></i><span class="n">①</span>儲存訂單 →<span class="m">OrderRepository.SaveAsync</span><u>只看這條</u></div>
+    <div class="chip"><i class="ck"></i><span class="n">②</span>儲存訂單 →<span class="m">OrderService.UpdateAsync</span></div>
+    <div class="chip"><i class="ck"></i><span class="n">③</span>載入訂單 →<span class="m">OrderRepository.LoadAsync</span></div>
+  </div>
+  <section class="cv">
+    <div class="band" style="top:0;height:214px;background:#f3ead6;border-top:0"></div>
+    <div class="band" style="top:214px;height:258px;background:#e9dcc0"></div>
+    <div class="band" style="top:472px;height:124px;background:#e2d5c8"></div>
+    <div class="ext"><p>digua 目前追不到外部服務</p></div>
+    <div class="bl" style="top:10px">前端<span>7 個節點</span></div>
+    <div class="bl" style="top:220px">後端<span>6 個節點，另有 1 個無關</span></div>
+    <div class="bl" style="top:478px">資料庫<span>寫入 2 張 · 讀取 1 張</span></div>
+    <div class="bl" style="top:614px;color:#8a7d72">外部服務</div>
+    <div class="ruler"><div class="hd">離這頁</div>
+      <div class="tk z" style="top:66px"><em>第 0 層</em></div>
+      <div class="tk" style="top:156px">第 2–3 層</div>
+      <div class="tk" style="top:288px">第 4–5 層</div>
+      <div class="tk" style="top:406px">第 5–8 層</div>
+      <div class="tk" style="top:536px">第 6–9 層</div>
+    </div>
+    <svg width="1108" height="740" style="position:absolute;left:0;top:0;z-index:1" fill="none">
+      <defs>
+        <marker id="ak" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#2b2420"/></marker>
+        <marker id="ag" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#6b5e53"/></marker>
+      </defs>
+      <g stroke="#a39586" stroke-width="1"><path d="M872 300H888V496H850V506M888 496H991V506"/></g>
+      <g stroke="#6b5e53" stroke-width="1.5" marker-end="url(#ag)">
+        <path d="M373 96V156H490"/><path d="M666 156H696"/><path d="M666 288H696"/>
+        <path d="M785 186V226H579V248" stroke-dasharray="5 4"/>
+      </g>
+      <g stroke="#2b2420" stroke-width="2.5" marker-end="url(#ak)">
+        <path d="M254 66H284"/><path d="M460 66H490"/><path d="M666 66H696"/><path d="M872 66H902"/>
+        <path d="M991 96V346H167V366" stroke-dasharray="7 5"/>
+        <path d="M254 406H284"/><path d="M460 406H490"/><path d="M666 406H696"/>
+      </g>
+      <g stroke="#b42318" stroke-width="1.5"><path d="M782 444V506M788 444V506"/><path d="M730 444V484H576V506M736 444V490H582V506"/></g>
+    </svg>
+    <div class="cd" style="left:80px;top:36px"><i>頁面<em>0</em></i><b class="m">/orders/:id/edit</b><s>目前選的頁面</s></div>
+    <div class="cd" style="left:286px;top:36px"><i>元件<em>1</em></i><b class="m">OrderEditPage</b><s class="m">OrderEdit.tsx</s></div>
+    <div class="cd" style="left:492px;top:36px"><i>元件<em>2</em></i><b class="m">OrderForm</b><s class="m">OrderForm.tsx</s></div>
+    <div class="cd" style="left:698px;top:36px"><i>hook<em>3</em></i><b class="m">useUpdateOrder</b><s class="m">useUpdateOrder.ts</s></div>
+    <div class="cd" style="left:904px;top:36px"><i>GraphQL 文件<em>4</em></i><b class="m">UPDATE_ORDER</b><s class="m">mutation updateOrder</s></div>
+    <div class="cd" style="left:492px;top:126px"><i>hook<em>2</em></i><b class="m">useOrder</b><s class="m">useOrder.ts</s></div>
+    <div class="cd" style="left:698px;top:126px"><i>GraphQL 文件<em>3</em></i><b class="m">ORDER_QUERY</b><s class="m">query order</s></div>
+    <div class="cd t dim" style="left:80px;top:250px"><i>方法</i><b class="m"><small>CheckoutHandler.</small>PlaceAsync</b><s>不在這頁的路徑上</s></div>
+    <div class="cd t" style="left:492px;top:250px"><i>GraphQL resolver<em>4</em></i><b class="m"><small>Query.</small>order</b><s class="m">OrderQueries.cs</s></div>
+    <div class="cd t c" style="left:698px;top:250px"><i>方法<span class="bd">簽章改變</span><em>5</em></i><b class="m"><small>OrderRepository.</small>LoadAsync</b><s class="m">OrderRepository.cs:22</s></div>
+    <div class="cd t" style="left:80px;top:368px"><i>GraphQL resolver<em>5</em></i><b class="m"><small>Mutation.</small>updateOrder</b><s class="m">OrderMutations.cs</s></div>
+    <div class="cd t c" style="left:286px;top:368px"><i>方法<span class="bd">內容修改</span><em>6</em></i><b class="m"><small>OrderService.</small>UpdateAsync</b><s class="m">OrderService.cs:31</s></div>
+    <div class="cd t" style="left:492px;top:368px"><i>介面<em>7</em></i><b class="m"><small>IOrderRepository.</small>SaveAsync</b><s class="m">IOrderRepository.cs</s></div>
+    <div class="cd t c" style="left:698px;top:368px"><i>方法<span class="bd">內容修改</span><em>8</em></i><b class="m"><small>OrderRepository.</small>SaveAsync</b><s class="m">OrderRepository.cs:48</s></div>
+    <div class="wl" style="left:596px;top:465px">寫入</div>
+    <div class="wl" style="left:794px;top:452px">寫入</div>
+    <div class="cd" style="left:492px;top:506px"><i>資料表<em>9</em></i><b class="m">shop.order_items</b><s><span class="m">INSERT／DELETE</span> · 寫入</s></div>
+    <div class="cd" style="left:698px;top:506px"><i>資料表<em>6 · 9</em></i><b class="m">shop.orders</b><s><span class="m">UPDATE</span> · 寫入</s></div>
+    <div class="cd" style="left:904px;top:506px;border-color:#a39586"><i>資料表<em>6</em></i><b class="m" style="font-weight:500">shop.customers</b><s><span class="m">SELECT</span> · 讀取</s></div>
+    <div class="lg">
+      <span><i class="sw" style="border:2px solid #7b2d6e;background:#f8eef5"></i>紫框 有改動</span>
+      <span><i class="sw" style="border:1px solid #2b2420;background:#fff"></i>白卡 這頁會走到</span>
+      <span><i class="sw" style="border:1px solid #8a7d72;background:#fff;opacity:.35"></i>淡色 無關</span>
+      <span><svg width="24" height="8"><path d="M0 4H24" stroke="#6b5e53" stroke-width="1.5" stroke-dasharray="5 4"/></svg>虛線 推斷的請求</span>
+      <span><svg width="24" height="8"><path d="M0 1.5H24M0 6.5H24" stroke="#b42318" stroke-width="1.5"/></svg>雙紅線 寫入</span>
+    </div>
+    <div class="zm"><span>＋</span><span>－</span><span>⤢</span></div>
+  </section>
+</main>
+</body></html>

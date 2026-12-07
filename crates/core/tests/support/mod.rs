@@ -20,6 +20,8 @@ pub fn build_snapshot(symbols: Vec<Symbol>, edges: Vec<Edge>) -> Snapshot {
         db_access: Vec::new(),
         unresolved: Vec::new(),
         outbound_requests: Vec::new(),
+        external_calls: Vec::new(),
+        schema_tables: Vec::new(),
     }
 }
 
@@ -36,6 +38,7 @@ pub fn build_symbol(id: &str, body_hash: &str) -> Symbol {
         },
         body_hash: body_hash.to_owned(),
         entrypoint: None,
+        doc: None,
     }
 }
 

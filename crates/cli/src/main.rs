@@ -4,14 +4,18 @@ mod forge;
 mod git;
 mod report;
 mod runner;
+mod schema_files;
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
+use digua_core::extension::{ReportExtensions, ReportInputs, compose_report_extensions};
 use digua_core::impact::trace_impact;
 use digua_core::link::merge_snapshots;
 use digua_core::schema::Snapshot;
+use digua_core::sql::merge_schema_sources;
 use runner::ExtractorRuntime;
 
 /// digua：把一個 MR 的改動往上追到 API 入口。
@@ -63,6 +67,12 @@ struct AnalyzeArguments {
     /// 報告輸出的資料夾。
     #[arg(long)]
     out: PathBuf,
+    /// CI 匯出的資料表結構（schema dump），優先序高於 SQL migration 與 EF Core。
+    #[arg(long)]
+    schema_dump: Option<PathBuf>,
+    /// 原始碼連結的網址樣板，原樣交給 viewer，例如 `https://host/group/repo/-/blob/{revision}/{path}#L{line}`。
+    #[arg(long)]
+    source_url: Option<String>,
 }
 
 fn main() -> ExitCode {
@@ -108,9 +118,54 @@ fn run_analyze(arguments: &AnalyzeArguments) -> Result<PathBuf, String> {
         &head,
         &workspace.path().join("head"),
     )?;
-    let report = trace_impact(&base_snapshot, &head_snapshot);
+    let mut report = trace_impact(&base_snapshot, &head_snapshot);
+
+    report.extensions = compose_extensions(
+        arguments,
+        &workspace.path().join("head"),
+        (&base, &head),
+        (&base_snapshot, &head_snapshot),
+        report.traced_symbols(),
+    )?;
 
     report::write_report(&report, &arguments.out)
+}
+
+fn compose_extensions(
+    arguments: &AnalyzeArguments,
+    head_tree: &Path,
+    (base, head): (&str, &str),
+    (base_snapshot, head_snapshot): (&Snapshot, &Snapshot),
+    traced_symbols: BTreeSet<String>,
+) -> Result<ReportExtensions, String> {
+    let schema_dump = arguments
+        .schema_dump
+        .as_deref()
+        .map(schema_files::load_schema_dump)
+        .transpose()?;
+    let migrations = schema_files::load_migrations(head_tree)?;
+    let merged_schema = merge_schema_sources(
+        schema_dump.as_ref(),
+        &migrations,
+        &head_snapshot.schema_tables,
+    );
+
+    for statement in &merged_schema.unparsed_statements {
+        eprintln!("digua: skipped a SQL statement it could not parse: {statement}");
+    }
+
+    let inputs = ReportInputs {
+        schema_tables: merged_schema.tables,
+        repository_diff: git::load_repository_diff(&arguments.repo, base, head)?,
+        source_url: arguments.source_url.clone(),
+        traced_symbols,
+    };
+
+    Ok(compose_report_extensions(
+        base_snapshot,
+        head_snapshot,
+        inputs,
+    ))
 }
 
 fn list_extractors(

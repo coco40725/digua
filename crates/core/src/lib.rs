@@ -2,6 +2,7 @@
 
 pub mod comment;
 pub mod compare;
+pub mod extension;
 pub mod impact;
 pub mod link;
 pub mod schema;

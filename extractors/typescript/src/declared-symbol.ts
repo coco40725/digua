@@ -82,7 +82,31 @@ function describeVariable(declaration: ts.VariableDeclaration, relativePath: str
     return createSymbol(relativePath, declaration.name.text, declaration, 'operation');
   }
 
-  return isFunctionValue(initializer) ? createSymbol(relativePath, declaration.name.text, declaration, 'function') : undefined;
+  return isFunctionValue(initializer) || isInitializedValue(initializer) ? createSymbol(relativePath, declaration.name.text, declaration, 'function') : undefined;
+}
+
+function isInitializedValue(initializer: ts.Expression): boolean {
+  return isNameReference(initializer) || containsInitializationCall(initializer);
+}
+
+function isNameReference(expression: ts.Expression): boolean {
+  if (ts.isIdentifier(expression)) {
+    return expression.text !== 'undefined';
+  }
+
+  return (ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression)) && isNameReference(unwrapExpression(expression.expression));
+}
+
+function containsInitializationCall(node: ts.Node): boolean {
+  if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+    return true;
+  }
+
+  if (ts.isFunctionLike(node) || ts.isClassLike(node)) {
+    return false;
+  }
+
+  return ts.forEachChild(node, (child) => (containsInitializationCall(child) ? true : undefined)) ?? false;
 }
 
 function describeObjectMember(member: ts.PropertyAssignment | ts.MethodDeclaration, relativePath: string): DeclaredSymbol | undefined {
@@ -247,7 +271,7 @@ export function findEnclosingDeclaredSymbol(node: ts.Node, relativePath: string)
   return undefined;
 }
 
-function findFunctionNode(node: ts.Node): ts.SignatureDeclaration | undefined {
+export function findFunctionNode(node: ts.Node): ts.SignatureDeclaration | undefined {
   if (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
     return node;
   }

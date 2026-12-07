@@ -8,10 +8,11 @@
 | `crates/cli`（`digua-cli`，執行檔 `digua`） | 指令解析、git、啟動 extractor、寫檔、用 curl 打 GitLab／GitHub API | 比對與追蹤的規則 |
 | `xtask` | `cargo xtask lint`：clippy 管不到的寫法規則 | 會發布的東西 |
 | `extractors/csharp` | C# extractor 和它的測試 | 比對、追蹤 |
-| `viewer` | HTML 報告的前端程式（TypeScript、Cytoscape.js），打包成 `crates/cli/assets/report-template.html` | 分析邏輯；報告的資料全部來自 `impact.json` |
+| `viewer` | HTML 報告的前端程式（Vue 3、Vue Flow），打包成 `crates/cli/assets/report-template.html`；`demo/report.json` 是本機看畫面用的示範資料 | 分析邏輯；報告的資料全部來自 `impact.json` |
 | `extractors/typescript` | TypeScript／React extractor 和它的測試（`node --test`） | 比對、追蹤、前後端接線 |
 | `fixtures/csharp`、`fixtures/typescript` | extractor 測試用的小型專案 | 任何公司的程式碼 |
 | `fixtures/monorepo` | 前後端放在同一個 repo 的端對端測試，`crates/cli/tests/monorepo.rs` 用 | 任何公司的程式碼 |
+| `fixtures/demo` | 產生 viewer 示範資料的虛構商店：`base/` 是改動前，`head/` 只放改過的檔案 | 任何公司的程式碼 |
 | `schemas/` | 快照與 extractor request 的 JSON Schema | — |
 | `ci-templates/` | GitLab、GitHub 的 CI job 範本 | — |
 
@@ -23,7 +24,7 @@ crate 之間的相依方向由 Cargo 擋：`cli` 依賴 `core`，`core` 不依�
 
 | crate | 分層 |
 |---|---|
-| `core` | `schema` → `sql`、`compare`、`link` → `impact` → `summary`、`comment` → `lib` |
+| `core` | `schema` → `sql`、`compare`、`link` → `extension` → `impact` → `summary`、`comment` → `lib` |
 | `cli` | `git`、`runner` → `report`、`forge` → `main` |
 | `xtask` | `violation`、`source_kind`、`line_index`、`verbs`、`crate_layers` → `parsed_source`、`module_layers` → `rules` → `lib`、`main` |
 

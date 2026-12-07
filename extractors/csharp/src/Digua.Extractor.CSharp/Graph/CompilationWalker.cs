@@ -8,7 +8,7 @@ namespace Digua.Extractor.CSharp.Graph;
 /// <summary>走訪一份 Compilation 裡 repo 自己的原始檔，收集 symbol 與邊。</summary>
 public static class CompilationWalker
 {
-    public static void WalkCompilation(Compilation compilation, string repositoryRoot, GraphBuffer buffer, EfCoreModel efCoreModel)
+    public static void WalkCompilation(Compilation compilation, string repositoryRoot, GraphBuffer buffer, EfCoreModel efCoreModel, HttpBaseAddresses httpBaseAddresses, SearchDefaultIndexes searchDefaultIndexes)
     {
         var sourceTrees = compilation.SyntaxTrees.Where(tree => IsRepositorySource(repositoryRoot, tree.FilePath));
         var hotChocolateRoots = HotChocolateRoots.Collect(compilation);
@@ -18,13 +18,13 @@ public static class CompilationWalker
         foreach (var tree in sourceTrees)
         {
             var relativePath = Path.GetRelativePath(repositoryRoot, tree.FilePath).Replace('\\', '/');
-            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, buffer, hotChocolateRoots, minimalApiRoutes, efCoreModel, conventionalTemplate);
+            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, buffer, hotChocolateRoots, minimalApiRoutes, efCoreModel, conventionalTemplate, httpBaseAddresses, searchDefaultIndexes);
 
             WalkTree(tree.GetRoot(), context);
         }
     }
 
-    private static bool IsRepositorySource(string repositoryRoot, string filePath)
+    public static bool IsRepositorySource(string repositoryRoot, string filePath)
     {
         var relativePath = Path.GetRelativePath(repositoryRoot, filePath);
         var segments = relativePath.Split(Path.DirectorySeparatorChar);
@@ -75,7 +75,8 @@ public static class CompilationWalker
             $"{method.ContainingType.Name}.{method.Name}",
             LocateMember(member, context),
             BodyHasher.ComputeHash(member),
-            hotChocolateEntrypoint ?? EntrypointDetector.FindEntrypoint(method, context.ConventionalRouteTemplate) ?? context.MinimalApiRoutes.FindMethodEntrypoint(method));
+            hotChocolateEntrypoint ?? EntrypointDetector.FindEntrypoint(method, context.ConventionalRouteTemplate) ?? context.MinimalApiRoutes.FindMethodEntrypoint(method),
+            SymbolDocs.CreateMemberDoc(method, member));
 
         context.Buffer.AddSymbol(symbol);
         ReferenceCollector.CollectReferences(id, member, context);
@@ -99,8 +100,9 @@ public static class CompilationWalker
         var name = $"{ownerMethod.ContainingType.Name}.{fieldName}";
         var route = $"{typeName}.{fieldName}";
         var entrypoint = new EntrypointEntry(EntrypointKind.Graphql, route);
+        var doc = SymbolDocs.CreateLambdaDoc(context.Model.GetSymbolInfo(lambda).Symbol as IMethodSymbol);
 
-        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Resolver, name, LocateMember(lambda, context), BodyHasher.ComputeHash(lambda), entrypoint));
+        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Resolver, name, LocateMember(lambda, context), BodyHasher.ComputeHash(lambda), entrypoint, doc));
         ReferenceCollector.CollectReferences(id, lambda, context);
     }
 
@@ -117,8 +119,9 @@ public static class CompilationWalker
 
         var id = SymbolIds.CreateEndpointId(SymbolIds.CreateId(ownerMethod), entrypoint.Route);
         var name = $"{ownerMethod.ContainingType.Name}.{entrypoint.Route}";
+        var doc = SymbolDocs.CreateLambdaDoc(context.Model.GetSymbolInfo(handler).Symbol as IMethodSymbol);
 
-        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Method, name, LocateMember(handler, context), BodyHasher.ComputeHash(handler), entrypoint));
+        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Method, name, LocateMember(handler, context), BodyHasher.ComputeHash(handler), entrypoint, doc));
         ReferenceCollector.CollectReferences(id, handler, context);
     }
 

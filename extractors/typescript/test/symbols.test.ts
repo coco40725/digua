@@ -35,8 +35,12 @@ test('a function nested inside a component is part of the component, not a symbo
   assert.equal(findSymbol('ts:react-app/src/orders/EditOrderPage.tsx:save'), undefined);
 });
 
-test('constants that are not functions are not symbols', () => {
-  assert.equal(findSymbol('ts:react-app/src/api/orderApi.ts:client'), undefined);
+test('constants that hold literal values are not symbols', () => {
+  assert.equal(findSymbol('ts:react-app/src/api/orderApi.ts:API_BASE'), undefined);
+});
+
+test('a constant filled by a call while the module loads is a symbol', () => {
+  assert.equal(findSymbol('ts:react-app/src/api/orderApi.ts:client')?.kind, 'function');
 });
 
 test('an untagged GraphQL string constant is an operation', () => {

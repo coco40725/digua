@@ -3,7 +3,7 @@ import ts from 'typescript';
 import type { GraphBuffer } from './graph-buffer.ts';
 import type { HttpTemplate } from './http-requests.ts';
 import type { RouteMount } from './route-mounts.ts';
-import type { Evidence, SourceLocation } from './snapshot-model.ts';
+import type { EdgeEntry, Evidence, SourceLocation } from './snapshot-model.ts';
 
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const TEST_DIRECTORY_NAMES = new Set(['__tests__', '__mocks__']);
@@ -15,6 +15,7 @@ export interface SharedState {
   graphqlForwarders: Map<string, string[]>;
   routeMounts: RouteMount[];
   forwarderNames: Set<string>;
+  interfaceCalls: EdgeEntry[];
 }
 
 export class SourceContext {
@@ -25,6 +26,7 @@ export class SourceContext {
   readonly graphqlForwarders: Map<string, string[]>;
   readonly routeMounts: RouteMount[];
   readonly forwarderNames: Set<string>;
+  readonly interfaceCalls: EdgeEntry[];
   readonly calleeIdsByCall = new WeakMap<ts.Node, string | undefined>();
   readonly #relativePathsByFile = new WeakMap<ts.SourceFile, string>();
   readonly #analyzedByFile = new WeakMap<ts.SourceFile, boolean>();
@@ -37,6 +39,7 @@ export class SourceContext {
     this.graphqlForwarders = shared.graphqlForwarders;
     this.routeMounts = shared.routeMounts;
     this.forwarderNames = shared.forwarderNames;
+    this.interfaceCalls = shared.interfaceCalls;
   }
 
   isAnalyzedFile(sourceFile: ts.SourceFile): boolean {

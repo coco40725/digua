@@ -1,0 +1,150 @@
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.revision {
+  color: var(--faint);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.segmented {
+  display: flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--subtle);
+}
+
+.segmented button {
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  line-height: 26px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segmented b {
+  margin-left: 4px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.segmented .active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: 0 1px 2px var(--shadow);
+}
+
+.segmented .active b {
+  color: var(--accent);
+}
+
+.search {
+  display: flex;
+  flex: 0 1 300px;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.search:focus-within {
+  border-color: var(--accent);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: var(--text-base);
+}
+
+.search-icon {
+  width: 11px;
+  height: 11px;
+  border: 1.6px solid var(--faint);
+  border-radius: 50%;
+}
+
+.spacer {
+  margin-left: auto;
+}
+
+.tool {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tool.icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  padding: 0;
+  color: var(--muted);
+}
+
+.tool:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon .dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+.tool.detached {
+  border-color: var(--accent);
+  color: var(--accent);
+}

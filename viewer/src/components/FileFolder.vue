@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useFileFocus } from '../composables/useFileFocus';
+import { useReviewContext } from '../composables/useReviewState';
+import type { TreeFile, TreeFolder } from '../lib/file-tree';
+import { CHANGE_LABELS } from '../lib/labels';
+
+const props = defineProps<{ folder: TreeFolder; depth: number }>();
+const state = useReviewContext();
+const focus = useFileFocus();
+const open = computed(() => state.openFolders.value.has(props.folder.key));
+const TONE_LABELS = { added: CHANGE_LABELS.added, modified: CHANGE_LABELS.body, removed: CHANGE_LABELS.removed };
+const formatIndent = (level: number) => ({ paddingLeft: `${12 + level * 14}px` });
+
+function describeFile(file: TreeFile): string {
+  if (focus.isLocatable(file.path)) {
+    return file.path;
+  }
+
+  return state.mode.value === 'architecture' ? '架構圖上沒有這個檔案' : '這個單位的圖上沒有這個檔案';
+}
+</script>
+
+<template>
+  <li role="treeitem" :aria-expanded="open">
+    <button class="row folder" :style="formatIndent(depth)" @click="state.toggleFolder(folder.key)">
+      <span class="fold" aria-hidden="true">{{ open ? '▾' : '▸' }}</span>
+      <span class="name" :class="{ project: depth === 0 }">{{ folder.name }}</span>
+      <span v-if="folder.changedCount > 0" class="count" :title="`${folder.changedCount} 個檔案有改動`">{{ folder.changedCount }}</span>
+    </button>
+    <ul v-if="open" role="group">
+      <FileFolder v-for="child in folder.folders" :key="child.key" :folder="child" :depth="depth + 1" />
+      <li v-for="file in folder.files" :key="file.path" role="treeitem">
+        <button
+          class="row file"
+          :class="[file.tone, { active: state.activeFile.value === file.path, muted: !focus.isLocatable(file.path) }]"
+          :style="formatIndent(depth + 1)"
+          :title="describeFile(file)"
+          :aria-disabled="!focus.isLocatable(file.path)"
+          @click="focus.selectFile(file.path)"
+        >
+          <span class="dot" aria-hidden="true" />
+          <span class="name">{{ file.name }}</span>
+          <span v-if="file.tone" class="tone">{{ TONE_LABELS[file.tone] }}</span>
+        </button>
+      </li>
+    </ul>
+  </li>
+</template>
+
+<style scoped src="./file-folder.css"></style>

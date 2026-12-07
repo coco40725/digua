@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { findCalledInterfaceMember } from './interface-members.ts';
 import type { SourceContext } from './source-context.ts';
 import { findPropertyValue, resolveLiteral, createValueScope } from './static-values.ts';
 import { resolveDefaultExport, resolveReference, resolveSignature, type Resolution } from './symbol-resolver.ts';
@@ -80,8 +81,13 @@ function walkCall(call: ts.CallExpression | ts.NewExpression, fromId: string, co
   const isNamedCallee = ts.isIdentifier(callee) || ts.isPropertyAccessExpression(callee);
   const directResolution = isNamedCallee ? resolveReference(callee, context) : undefined;
   const resolution = directResolution === undefined || directResolution.status === 'outside' ? resolveSignature(call, context) : directResolution;
+  const interfaceMemberId = resolution.status === 'outside' ? findCalledInterfaceMember(callee, context) : undefined;
 
-  recordResolution(fromId, call, resolution, 'calls', context);
+  if (interfaceMemberId === undefined) {
+    recordResolution(fromId, call, resolution, 'calls', context);
+  } else {
+    context.interfaceCalls.push({ from: fromId, to: interfaceMemberId, kind: 'calls', resolution: 'exact', evidence: context.createEvidence(call) });
+  }
 
   if (ts.isPropertyAccessExpression(callee)) {
     walkReferences(callee.expression, fromId, context, bindings);

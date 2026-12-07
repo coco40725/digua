@@ -25,13 +25,16 @@ pub use table_impact::TableImpact;
 
 use traced_graph::TracedGraph;
 
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::compare::{ChangeKind, SymbolChange, compare_snapshots};
-use crate::schema::Snapshot;
+use crate::extension::ReportExtensions;
+use crate::schema::{EntrypointKind, Snapshot};
 use crate::sql::{SqlOperation, TableAccess, parse_table_accesses};
 
 const MAX_REACHED_SYMBOLS: usize = 5000;
+const MAX_PATHS_PER_PAGE: usize = 5;
 
 #[must_use]
 pub fn trace_impact(base: &Snapshot, head: &Snapshot) -> ImpactReport {
@@ -60,6 +63,7 @@ pub fn trace_impact(base: &Snapshot, head: &Snapshot) -> ImpactReport {
         request_target_count: head_graph.linked_requests.target_count,
         unmatched_request_targets: head_graph.linked_requests.unmatched_targets.clone(),
         graph,
+        extensions: ReportExtensions::default(),
     }
 }
 
@@ -73,11 +77,8 @@ fn trace_change(
     } else {
         head_graph
     };
-    let parents = walk_callers(&change.id, graph);
-    let entrypoints = parents
-        .keys()
-        .filter_map(|id| build_entrypoint_path(id, &parents, graph))
-        .collect();
+    let parents = walk_callers(&change.id, &change.id, graph);
+    let entrypoints = collect_entrypoint_paths(&change.id, &parents, graph);
     let reached = walk_callees(&change.id, graph);
     let tables = collect_change_tables(&reached, graph);
     let nodes = collect_change_nodes(&parents, &reached, &tables, graph);
@@ -94,12 +95,16 @@ fn trace_change(
     }
 }
 
-fn walk_callers(start: &str, graph: &TracedGraph) -> BTreeMap<String, Option<String>> {
+fn walk_callers(
+    start: &str,
+    origin: &str,
+    graph: &TracedGraph,
+) -> BTreeMap<String, Option<String>> {
     let mut parents: BTreeMap<String, Option<String>> = BTreeMap::from([(start.to_owned(), None)]);
     let mut queue = VecDeque::from([start.to_owned()]);
 
     while let Some(current) = queue.pop_front() {
-        let next_callers = collect_unvisited_callers(&current, start, graph, &parents);
+        let next_callers = collect_unvisited_callers(&current, origin, graph, &parents);
 
         for caller in next_callers {
             parents.insert(caller.clone(), Some(current.clone()));
@@ -112,11 +117,11 @@ fn walk_callers(start: &str, graph: &TracedGraph) -> BTreeMap<String, Option<Str
 
 fn collect_unvisited_callers(
     current: &str,
-    start: &str,
+    origin: &str,
     graph: &TracedGraph,
     parents: &BTreeMap<String, Option<String>>,
 ) -> Vec<String> {
-    let is_passed_entrypoint = current != start && graph.entrypoints_by_id.contains_key(current);
+    let is_passed_entrypoint = current != origin && graph.entrypoints_by_id.contains_key(current);
     let callers = if is_passed_entrypoint {
         graph.callers.list_requesters(current)
     } else {
@@ -130,12 +135,98 @@ fn collect_unvisited_callers(
         .collect()
 }
 
-fn build_entrypoint_path(
-    id: &str,
+fn collect_entrypoint_paths(
+    origin: &str,
     parents: &BTreeMap<String, Option<String>>,
     graph: &TracedGraph,
-) -> Option<EntrypointPath> {
-    let entrypoint = graph.entrypoints_by_id.get(id)?;
+) -> Vec<EntrypointPath> {
+    let (shortest_page_paths, mut paths): (Vec<Vec<String>>, Vec<Vec<String>>) = parents
+        .keys()
+        .filter(|id| graph.entrypoints_by_id.contains_key(*id))
+        .map(|id| trace_parent_chain(id, parents))
+        .partition(|path| is_page_path(path, graph));
+
+    if !shortest_page_paths.is_empty() {
+        let backend_paths = collect_paths_through_backend_entries(origin, parents, graph);
+
+        paths.extend(select_page_paths(shortest_page_paths, backend_paths, graph));
+    }
+
+    paths.sort_by(compare_paths);
+
+    paths
+        .into_iter()
+        .filter_map(|path| build_entrypoint_path(path, graph))
+        .collect()
+}
+
+fn collect_paths_through_backend_entries(
+    origin: &str,
+    parents: &BTreeMap<String, Option<String>>,
+    graph: &TracedGraph,
+) -> Vec<Vec<String>> {
+    parents
+        .keys()
+        .filter(|id| is_backend_entry(id, graph))
+        .flat_map(|backend_entry| {
+            let lower_path = trace_parent_chain(backend_entry, parents);
+            let upper_parents = walk_callers(backend_entry, origin, graph);
+
+            upper_parents
+                .keys()
+                .filter(|id| is_page(id, graph))
+                .map(|page| {
+                    extend_upper_path(trace_parent_chain(page, &upper_parents), &lower_path)
+                })
+                .collect::<Vec<Vec<String>>>()
+        })
+        .collect()
+}
+
+fn select_page_paths(
+    shortest_page_paths: Vec<Vec<String>>,
+    backend_paths: Vec<Vec<String>>,
+    graph: &TracedGraph,
+) -> Vec<Vec<String>> {
+    let frontend_only_paths = shortest_page_paths
+        .into_iter()
+        .filter(|path| !path.iter().any(|step| is_backend_entry(step, graph)));
+    let mut ranked_paths_by_page: BTreeMap<String, BTreeSet<(usize, Vec<String>)>> =
+        BTreeMap::new();
+
+    for path in frontend_only_paths.chain(backend_paths) {
+        let page = path.first().cloned().unwrap_or_default();
+
+        ranked_paths_by_page
+            .entry(page)
+            .or_default()
+            .insert((path.len(), path));
+    }
+
+    ranked_paths_by_page
+        .into_values()
+        .flat_map(|ranked_paths| {
+            ranked_paths
+                .into_iter()
+                .take(MAX_PATHS_PER_PAGE)
+                .map(|(_, path)| path)
+        })
+        .collect()
+}
+
+fn extend_upper_path(upper_path: Vec<String>, lower_path: &[String]) -> Vec<String> {
+    let mut path = upper_path;
+
+    path.extend(lower_path.iter().skip(1).cloned());
+
+    path
+}
+
+fn compare_paths(left: &Vec<String>, right: &Vec<String>) -> Ordering {
+    (left.first(), left.len(), left).cmp(&(right.first(), right.len(), right))
+}
+
+fn trace_parent_chain(id: &str, parents: &BTreeMap<String, Option<String>>) -> Vec<String> {
     let mut path = vec![id.to_owned()];
     let mut current = id.to_owned();
 
@@ -144,13 +235,37 @@ fn build_entrypoint_path(
         current.clone_from(next);
     }
 
+    path
+}
+
+fn is_page_path(path: &[String], graph: &TracedGraph) -> bool {
+    path.first().is_some_and(|id| is_page(id, graph))
+}
+
+fn is_page(id: &str, graph: &TracedGraph) -> bool {
+    graph
+        .entrypoints_by_id
+        .get(id)
+        .is_some_and(|entrypoint| entrypoint.kind == EntrypointKind::Page)
+}
+
+fn is_backend_entry(id: &str, graph: &TracedGraph) -> bool {
+    graph
+        .entrypoints_by_id
+        .get(id)
+        .is_some_and(|entrypoint| entrypoint.kind != EntrypointKind::Page)
+}
+
+fn build_entrypoint_path(path: Vec<String>, graph: &TracedGraph) -> Option<EntrypointPath> {
+    let id = path.first()?.clone();
+    let entrypoint = graph.entrypoints_by_id.get(&id)?;
     let names = path
         .iter()
         .map(|step| graph.find_name(step).unwrap_or(step).to_owned())
         .collect();
 
     Some(EntrypointPath {
-        id: id.to_owned(),
+        id,
         kind: entrypoint.kind,
         route: entrypoint.route.clone(),
         path,

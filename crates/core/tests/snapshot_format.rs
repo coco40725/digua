@@ -1,5 +1,6 @@
 use digua_core::schema::{
-    EdgeResolution, EntrypointKind, GraphqlOperation, ProjectStatus, RequestTarget, Snapshot,
+    EdgeResolution, EntrypointKind, ExternalCallKind, GraphqlOperation, ProjectStatus,
+    RequestTarget, SchemaTableSource, Snapshot,
 };
 
 const SNAPSHOT_JSON: &str = r#"{
@@ -17,7 +18,13 @@ const SNAPSHOT_JSON: &str = r#"{
       "name": "UserType.email",
       "location": { "path": "Api/UserType.cs", "start_line": 10, "end_line": 12 },
       "body_hash": "sha256:01",
-      "entrypoint": { "kind": "graphql", "route": "UserType.email" }
+      "entrypoint": { "kind": "graphql", "route": "UserType.email" },
+      "doc": {
+        "summary": "使用者的 email。",
+        "signature": "(object context) => string",
+        "params": [{ "name": "context", "type": "object" }],
+        "returns": { "type": "string", "description": "email" }
+      }
     }
   ],
   "edges": [
@@ -50,6 +57,29 @@ const SNAPSHOT_JSON: &str = r#"{
       "evidence": { "path": "web/src/orders.ts", "line": 3 }
     },
     { "from": "ts:web/src/api.ts:saveOrder", "protocol": "http", "method": "PUT", "path": "/api/orders/*" }
+  ],
+  "external_calls": [
+    {
+      "from": "cs:Api:M:Api.UserRepository.Load",
+      "service": "Redis",
+      "kind": "cache",
+      "target": "KeyDeleteAsync user:{id}",
+      "heuristic": false,
+      "location": { "path": "Api/UserRepository.cs", "start_line": 22, "end_line": 22 }
+    }
+  ],
+  "schema_tables": [
+    {
+      "name": "auth.users",
+      "source": "ef-core",
+      "source_path": "Api/UserConfiguration.cs",
+      "columns": [
+        { "name": "id", "type": "bigint", "nullable": false, "primary_key": true },
+        { "name": "email", "type": "varchar", "nullable": true }
+      ],
+      "indexes": [{ "name": "PK_users", "columns": ["id"], "unique": true }],
+      "foreign_keys": [{ "columns": ["team_id"], "table": "auth.teams", "references": ["id"] }]
+    }
   ]
 }"#;
 
@@ -126,4 +156,41 @@ fn http_request_without_a_path_is_rejected() {
     let altered = SNAPSHOT_JSON.replace(r#", "path": "/api/orders/*""#, "");
 
     assert!(serde_json::from_str::<Snapshot>(&altered).is_err());
+}
+
+#[test]
+fn docs_external_calls_and_schema_tables_are_read() {
+    let snapshot: Snapshot = serde_json::from_str(SNAPSHOT_JSON).unwrap();
+    let doc = snapshot.symbols[0].doc.as_ref().unwrap();
+
+    assert_eq!(doc.summary.as_deref(), Some("使用者的 email。"));
+    assert_eq!(doc.params[0].description, None);
+    assert_eq!(snapshot.external_calls[0].kind, ExternalCallKind::Cache);
+    assert_eq!(snapshot.schema_tables[0].source, SchemaTableSource::EfCore);
+    assert!(snapshot.schema_tables[0].columns[0].primary_key);
+}
+
+#[test]
+fn snapshot_from_an_older_extractor_is_still_read() {
+    let mut original: serde_json::Value = serde_json::from_str(SNAPSHOT_JSON).unwrap();
+    let fields = original.as_object_mut().unwrap();
+
+    fields.remove("external_calls");
+    fields.remove("schema_tables");
+    fields["symbols"][0].as_object_mut().unwrap().remove("doc");
+
+    let snapshot: Snapshot = serde_json::from_value(original).unwrap();
+
+    assert_eq!(snapshot.external_calls, Vec::new());
+    assert_eq!(snapshot.schema_tables, Vec::new());
+    assert_eq!(snapshot.symbols[0].doc, None);
+}
+
+#[test]
+fn search_engine_external_call_is_read() {
+    let altered = SNAPSHOT_JSON.replace("\"kind\": \"cache\"", "\"kind\": \"search\"");
+    let snapshot: Snapshot = serde_json::from_str(&altered).unwrap();
+    let written = serde_json::to_value(&snapshot.external_calls[0]).unwrap();
+
+    assert_eq!(written["kind"], "search");
 }

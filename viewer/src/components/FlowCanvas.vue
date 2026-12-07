@@ -1,0 +1,284 @@
+<script setup lang="ts">
+import { MarkerType, VueFlow, useVueFlow, type Edge, type Node } from '@vue-flow/core';
+import { computed, nextTick, ref, watch } from 'vue';
+import { provideCanvasContext } from '../composables/useCanvasContext';
+import { CARD_WIDTH, type CanvasModel } from '../lib/card-model';
+import { resolveEdgeSides } from '../lib/edge-sides';
+import { describeEdgeClass, findEdgeColor } from '../lib/edge-style';
+import type { Region } from '../lib/regions';
+import CardNode from './CardNode.vue';
+import RegionNode from './RegionNode.vue';
+import RoutedEdge from './RoutedEdge.vue';
+
+const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; litId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; startAtChange?: boolean }>();
+const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string]; region: [region: Region]; toggle: [cardId: string]; structure: [cardId: string]; hover: [cardId: string | undefined]; zoom: [zoom: number | undefined]; pane: [] }>();
+const { fitView, getViewport, setCenter, setViewport, zoomIn, zoomOut, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, viewport, dimensions } = useVueFlow(props.flowId);
+const DEFAULT_ZOOM = 1;
+const FIT_MIN_ZOOM = 0.85;
+const EDGE_GAP = 24;
+const CARD_GAP = 240;
+const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
+const hoveredCardId = computed(() => props.hoveredId ?? props.litId);
+
+provideCanvasContext({
+  canvas: computed(() => props.canvas),
+  selectedId: computed(() => props.selectedId),
+  hoveredId: computed(() => props.hoveredId),
+  clickableRegions: new Set(props.clickableRegions ?? []),
+  pressCard: (cardId) => emit('card', cardId),
+  pressRow: (rowId, cardId) => emit('row', rowId, cardId),
+  hasDetails: (targetId, cardId) => props.detailsFor?.(targetId, cardId) ?? false,
+  pressDetails: (targetId, cardId) => emit('details', targetId, cardId),
+  pressRegion: (region) => emit('region', region),
+  toggleCard: (cardId) => emit('toggle', cardId),
+  toggleStructure: (cardId) => emit('structure', cardId),
+});
+
+const nodes = computed<Node[]>(() => [
+  ...(props.canvas?.regions ?? []).map((box) => ({ id: `region:${box.key ?? box.region}`, type: 'region', position: { x: box.x, y: box.y }, zIndex: -3 + (box.level ?? 0), ...fixed })),
+  ...(props.canvas?.cards ?? []).map((card) => ({ id: card.id, type: 'card', position: { x: card.x, y: card.y }, ...fixed })),
+]);
+
+
+const shownEdges = computed(() => props.canvas?.edges ?? []);
+
+const cardsById = computed(() => new Map((props.canvas?.cards ?? []).map((card) => [card.id, card])));
+
+const edges = computed<Edge[]>(() => shownEdges.value.map((edge) => ({
+  id: edge.id, source: edge.source, target: edge.target, ...resolveEdgeSides(edge, cardsById.value),
+  type: edge.route ? 'routed' : 'smoothstep', pathOptions: { borderRadius: 12, offset: 32 },
+  class: [describeEdgeClass(edge), isHoverMuted(edge.source, edge.target) ? 'is-muted' : '', isHoverLit(edge.source, edge.target) ? 'is-lit' : ''].join(' '), label: edge.label,
+  markerEnd: edge.kind === 'foreign-key' ? undefined : { type: MarkerType.ArrowClosed, color: findEdgeColor(edge), width: 14, height: 14 },
+})));
+
+const hoverHasEdges = computed(() => shownEdges.value.some((edge) => edge.source === hoveredCardId.value || edge.target === hoveredCardId.value));
+
+function isHoverMuted(source: string, target: string): boolean {
+  return hoverHasEdges.value && source !== hoveredCardId.value && target !== hoveredCardId.value;
+}
+
+function isHoverLit(source: string, target: string): boolean {
+  return hoveredCardId.value !== undefined && !isHoverMuted(source, target);
+}
+
+async function placeCanvasInView(zoom: number | undefined): Promise<void> {
+  await nextTick();
+  await fitView(zoom === undefined ? { padding: 0.04, minZoom: FIT_MIN_ZOOM, maxZoom: DEFAULT_ZOOM } : { padding: 0.04, minZoom: zoom, maxZoom: zoom });
+
+  const placed = getViewport();
+
+  if (placed.x < 0 || placed.y < 0 || (props.startAtChange === true && !isPaneFitting(placed.zoom))) {
+    await setViewport({ zoom: placed.zoom, ...findStartCorner(placed.zoom) });
+  }
+}
+
+function isPaneFitting(zoom: number): boolean {
+  const cards = props.canvas?.cards ?? [];
+  const width = Math.max(...cards.map((card) => card.x + CARD_WIDTH)) - Math.min(...cards.map((card) => card.x));
+  const height = Math.max(...cards.map((card) => card.y + card.height)) - Math.min(...cards.map((card) => card.y));
+
+  return width * zoom <= dimensions.value.width && height * zoom <= dimensions.value.height;
+}
+
+function findStartCorner(zoom: number): { x: number; y: number } {
+  const cards = props.canvas?.cards ?? [];
+  const left = Math.min(...cards.map((card) => card.x));
+  const top = Math.min(...cards.map((card) => card.y));
+  const [first] = props.startAtChange ? cards.filter((card) => card.changed).sort((one, other) => one.x + one.y - (other.x + other.y)) : [];
+
+  if (first === undefined || !Number.isFinite(left)) {
+    return { x: EDGE_GAP, y: EDGE_GAP };
+  }
+
+  return { x: EDGE_GAP - Math.max(left, first.x - CARD_GAP) * zoom, y: EDGE_GAP - Math.max(top, first.y - CARD_GAP) * zoom };
+}
+
+function saveZoom(zoom: number): void {
+  emit('zoom', Math.round(zoom * 100) / 100);
+}
+
+async function applyZoomStep(step: typeof zoomIn): Promise<void> {
+  await step({ duration: 150 });
+  saveZoom(getViewport().zoom);
+}
+
+async function applyDefaultZoom(): Promise<void> {
+  saveZoom(DEFAULT_ZOOM);
+  await setViewport({ ...getViewport(), zoom: DEFAULT_ZOOM });
+}
+
+async function placeWholeCanvas(): Promise<void> {
+  emit('zoom', undefined);
+  await placeCanvasInView(undefined);
+}
+
+async function focusCard(cardId: string | undefined): Promise<void> {
+  await nextTick();
+
+  const card = props.canvas?.cards.find((candidate) => candidate.id === cardId);
+
+  if (card) {
+    await setCenter(card.x + CARD_WIDTH / 2, card.y + Math.min(card.height, 320) / 2, { zoom: Math.max(getViewport().zoom, 0.9), duration: 300 });
+  }
+}
+
+const fitPending = ref(true);
+
+const gestureStartZoom = ref(DEFAULT_ZOOM);
+
+onViewportChangeStart((change) => {
+  gestureStartZoom.value = change.zoom;
+});
+onViewportChangeEnd((change) => {
+  if (Math.abs(change.zoom - gestureStartZoom.value) > 0.001) {
+    saveZoom(change.zoom);
+  }
+});
+
+onNodesInitialized(() => {
+  if (fitPending.value) {
+    fitPending.value = false;
+    void placeCanvasInView(props.zoom);
+  }
+});
+const revealedKey = ref<string>();
+
+watch([() => props.revealCardId, () => props.revealTick, cardsById], ([cardId, tick, cards]) => {
+  const key = `${cardId ?? ''}|${tick ?? ''}`;
+
+  if (cardId === undefined) {
+    revealedKey.value = undefined;
+  } else if (revealedKey.value !== key && cards.has(cardId)) {
+    revealedKey.value = key;
+    void focusCard(cardId);
+  }
+});
+watch(() => props.fitKey, () => void placeCanvasInView(props.zoom));
+</script>
+
+<template>
+  <div class="flow-canvas">
+    <VueFlow :id="flowId" :nodes="nodes" :edges="edges" :min-zoom="0.2" :max-zoom="2" :elevate-edges-on-select="false" :elements-selectable="false" :edges-focusable="false" :zoom-on-double-click="false" @pane-click="emit('pane')"
+      @node-mouse-enter="({ node }) => emit('hover', node.type === 'card' ? node.id : undefined)"
+      @node-mouse-leave="emit('hover', undefined)"
+    >
+      <template #node-card="{ id }">
+        <CardNode :card-id="id" />
+      </template>
+      <template #node-region="{ id }">
+        <RegionNode :node-id="id" />
+      </template>
+      <template #edge-routed="edgeProps">
+        <RoutedEdge :id="edgeProps.id" :marker-end="edgeProps.markerEnd" />
+      </template>
+    </VueFlow>
+    <slot />
+    <div class="zoom" role="group" aria-label="縮放">
+      <button aria-label="放大" title="放大" @click="void applyZoomStep(zoomIn)">＋</button>
+      <button aria-label="縮小" title="縮小" @click="void applyZoomStep(zoomOut)">－</button>
+      <button class="percent" title="回到 100%" aria-label="目前縮放比例，按一下回到 100%" @click="void applyDefaultZoom()">{{ Math.round(viewport.zoom * 100) }}%</button>
+      <button aria-label="整張圖放進畫面" title="整張圖放進畫面" @click="void placeWholeCanvas()">⤢</button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.flow-canvas {
+  position: relative;
+  isolation: isolate;
+  contain: paint;
+  background: var(--bg);
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.zoom {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.zoom button {
+  width: 48px;
+  height: 30px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.zoom .percent {
+  font-size: var(--text-xs);
+}
+
+.zoom button:last-child {
+  border-bottom: 0;
+}
+
+:deep(.vue-flow__edge-path) {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+:deep(.edge-writes .vue-flow__edge-path) {
+  stroke: var(--write);
+}
+
+:deep(.edge-reads .vue-flow__edge-path) {
+  stroke-dasharray: 5 4;
+}
+
+:deep(.edge-foreign-key .vue-flow__edge-path),
+:deep(.edge-structure .vue-flow__edge-path) {
+  stroke: var(--database-line);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 4;
+}
+
+:deep(.is-focused .vue-flow__edge-path),
+:deep(.is-affected .vue-flow__edge-path) {
+  stroke-width: 2.5;
+}
+
+:deep(.is-focused:not(.edge-writes, .edge-reads) .vue-flow__edge-path) {
+  stroke: var(--accent);
+}
+
+:deep(.is-dimmed) {
+  opacity: 0.22;
+}
+
+:deep(.is-muted) {
+  opacity: 0.12;
+}
+
+:deep(.is-lit .vue-flow__edge-path) {
+  stroke-width: 2.25;
+}
+
+:deep(.vue-flow__edge-textbg) {
+  fill: var(--surface);
+}
+
+:deep(.vue-flow__edge-text) {
+  fill: var(--text);
+  font-size: 12px;
+}
+
+:deep(.vue-flow),
+:deep(.vue-flow__pane) {
+  background: var(--bg);
+}
+
+:deep(.vue-flow__node-region) {
+  pointer-events: none;
+}
+</style>
