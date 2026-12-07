@@ -3,12 +3,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Digua.Extractor.CSharp.Graph;
 
-/// <summary>GraphQL.NET 的 resolver lambda：Field(...).Resolve(context => ...)。</summary>
+/// <summary>resolver lambda：GraphQL.NET 的 Field(...).Resolve(context => ...)，HotChocolate 的 descriptor.Field(...).Resolve(...)、ResolveWith(...)。</summary>
 public static class ResolverLambdas
 {
     private static readonly HashSet<string> ResolveMethodNames =
     [
-        "Resolve", "ResolveAsync", "ResolveScoped", "ResolveScopedAsync", "ResolveStream", "ResolveStreamAsync",
+        "Resolve", "ResolveAsync", "ResolveScoped", "ResolveScopedAsync", "ResolveStream", "ResolveStreamAsync", "ResolveWith", "Resolver",
     ];
 
     public static bool IsResolverLambda(SyntaxNode node)

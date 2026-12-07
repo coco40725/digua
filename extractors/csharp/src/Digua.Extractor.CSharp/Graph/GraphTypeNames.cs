@@ -35,7 +35,7 @@ public static class GraphTypeNames
         return target == "Name" && isStringLiteral ? ((LiteralExpressionSyntax)assignment.Right).Token.ValueText : null;
     }
 
-    private static string RemoveTypeSuffix(string className)
+    public static string RemoveTypeSuffix(string className)
     {
         var hasSuffix = className.Length > TypeSuffix.Length && className.EndsWith(TypeSuffix, StringComparison.Ordinal);
 

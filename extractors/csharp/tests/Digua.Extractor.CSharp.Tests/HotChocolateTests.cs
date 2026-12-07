@@ -51,6 +51,31 @@ public sealed class HotChocolateTests(ExtractedSnapshot snapshot) : IClassFixtur
         Assert.False(snapshot.FindSymbol("OrderService.FindAsync")!.Value.TryGetProperty("entrypoint", out _));
     }
 
+    [Fact]
+    public void CodeFirstResolveLambda_UsesTheRuntimeTypeName()
+    {
+        Assert.Equal("Order.label", ReadGraphQlRoute("OrderObjectType.label"));
+    }
+
+    [Fact]
+    public void CodeFirstResolveWith_NamesTheFieldFromTheProperty()
+    {
+        Assert.Equal("Order.total", ReadGraphQlRoute("OrderObjectType.total"));
+        Assert.True(snapshot.HasEdge("calls", "exact", "#resolver(total)", "OrderLabels.GetTotalAsync(System.Int32)"));
+    }
+
+    [Fact]
+    public void CodeFirstExtension_UsesTheNameGivenToTheDescriptor()
+    {
+        Assert.Equal("Query.search", ReadGraphQlRoute("SearchQueryExtension.search"));
+    }
+
+    [Fact]
+    public void CodeFirstTypeWithoutRuntimeType_DropsTheTypeSuffix()
+    {
+        Assert.Equal("Report.rows", ReadGraphQlRoute("ReportType.rows"));
+    }
+
     private string? ReadGraphQlRoute(string symbolName)
     {
         var entrypoint = snapshot.FindSymbol(symbolName)!.Value.GetProperty("entrypoint");

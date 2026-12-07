@@ -232,13 +232,13 @@
 
 **落點**　`extractors/typescript/src/declared-symbol.ts` 的 `listDeclaredSymbols`
 
-## 9.24 HotChocolate 的 resolver 是 class 裡的 public 方法
+## 9.24 HotChocolate 的 resolver：annotation 寫法是 public 方法，code-first 寫法是 lambda
 
-**決定**　HotChocolate 用 annotation 寫法時，下面這些 class 裡的 public 方法各是一個 `graphql` 入口，symbol 種類是 `resolver`：用 `AddQueryType<T>()`、`AddMutationType<T>()`、`AddSubscriptionType<T>()` 註冊的 class；標了 `[QueryType]`、`[MutationType]`、`[SubscriptionType]` 的 class；`[ExtendObjectType("Query")]`（或 `typeof(T)`、`ExtendObjectType<T>`）擴充的 class；`[ObjectType<T>]`、`[ObjectType]` 的 class。路由是「GraphQL 型別名.欄位名」：型別名是根型別名，或被擴充的型別的 `[GraphQLName]`、class 名；欄位名取 `[GraphQLName]`，沒有就照 HotChocolate 的慣例，方法名去掉開頭的 `Get` 和結尾的 `Async`，第一個字小寫。`[GraphQLIgnore]` 的方法不算。
+**決定**　HotChocolate 用 annotation 寫法時，下面這些 class 裡的 public 方法各是一個 `graphql` 入口，symbol 種類是 `resolver`：用 `AddQueryType<T>()`、`AddMutationType<T>()`、`AddSubscriptionType<T>()` 註冊的 class；標了 `[QueryType]`、`[MutationType]`、`[SubscriptionType]` 的 class；`[ExtendObjectType("Query")]`（或 `typeof(T)`、`ExtendObjectType<T>`）擴充的 class；`[ObjectType<T>]`、`[ObjectType]` 的 class。路由是「GraphQL 型別名.欄位名」：型別名是根型別名，或被擴充的型別的 `[GraphQLName]`、class 名；欄位名取 `[GraphQLName]`，沒有就照 HotChocolate 的慣例，方法名去掉開頭的 `Get` 和結尾的 `Async`，第一個字小寫。`[GraphQLIgnore]` 的方法不算。code-first 寫法（繼承 `ObjectType<T>`、`ObjectType`、`ObjectTypeExtension`，或 `[ObjectType<T>]` class 的 `Configure`）裡，傳給 `Resolve`、`ResolveWith` 的 lambda 照 9.12 的方式各自是一個 resolver；欄位名從 `Field("x")` 或 `Field(x => x.Prop)` 讀，型別名依序取 attribute 或根型別註冊、`descriptor.Name(...)`、`ObjectType<T>` 的 `T`，最後是 class 名去掉結尾的 `Type`。
 
 **為什麼**　HotChocolate 的欄位就是一般的方法，不像 GraphQL.NET 寫成 lambda，所以直接把方法標成入口，路由用 GraphQL 的名字，前端的根欄位才對得上（9.19）。註冊根型別的呼叫跟 class 不在同一個檔，所以每個 Compilation 先掃一次 `AddQueryType<T>()` 這類呼叫。
 
-**代價**　判斷靠 attribute 和方法的名字，不引用 HotChocolate 的組件。code-first 寫法（`descriptor.Field(...).Resolve(...)`、`ResolveWith<T>`）認不到（11.20）。根型別在別的專案註冊時，只有那個專案的 Compilation 知道它是根型別。
+**代價**　判斷靠 attribute 和方法的名字，不引用 HotChocolate 的組件。`Resolve(方法名)` 直接傳方法、`AddQueryType(d => ...)` 在註冊時直接寫欄位，這兩種認不到（11.20）。根型別在別的專案註冊時，只有那個專案的 Compilation 知道它是根型別。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HotChocolateResolvers.cs`、`HotChocolateRoots.cs`、`CompilationWalker.cs` 的 `WalkMember`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HotChocolateResolvers.cs`、`HotChocolateRoots.cs`、`ResolverLambdas.cs`、`CompilationWalker.cs` 的 `WalkMember`、`FindResolverTypeName`
 

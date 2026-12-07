@@ -79,7 +79,10 @@ public static class CompilationWalker
         var invocation = ResolverLambdas.FindResolveInvocation(lambda);
         var owner = lambda.Ancestors().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault();
 
-        if (invocation is null || owner is null || context.Model.GetDeclaredSymbol(owner) is not IMethodSymbol ownerMethod || !EntrypointDetector.IsGraphType(ownerMethod.ContainingType))
+        var ownerMethod = owner is null ? null : context.Model.GetDeclaredSymbol(owner) as IMethodSymbol;
+        var typeName = invocation is null || ownerMethod is null ? null : FindResolverTypeName(ownerMethod.ContainingType, context);
+
+        if (invocation is null || ownerMethod is null || typeName is null)
         {
             return;
         }
@@ -87,11 +90,21 @@ public static class CompilationWalker
         var fieldName = ResolverLambdas.FindFieldName(invocation) ?? $"line{context.LocateLine(lambda)}";
         var id = CreateUniqueResolverId(SymbolIds.CreateId(ownerMethod), fieldName, context.Buffer);
         var name = $"{ownerMethod.ContainingType.Name}.{fieldName}";
-        var route = $"{GraphTypeNames.GetTypeName(ownerMethod.ContainingType)}.{fieldName}";
+        var route = $"{typeName}.{fieldName}";
         var entrypoint = new EntrypointEntry(EntrypointKind.Graphql, route);
 
         context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Resolver, name, LocateMember(lambda, context), BodyHasher.ComputeHash(lambda), entrypoint));
         ReferenceCollector.CollectReferences(id, lambda, context);
+    }
+
+    private static string? FindResolverTypeName(INamedTypeSymbol type, SourceContext context)
+    {
+        if (EntrypointDetector.IsGraphType(type))
+        {
+            return GraphTypeNames.GetTypeName(type);
+        }
+
+        return HotChocolateResolvers.FindCodeFirstTypeName(type, context.HotChocolateRoots, context.Model.Compilation);
     }
 
     private static void WalkType(TypeDeclarationSyntax typeDeclaration, SourceContext context)

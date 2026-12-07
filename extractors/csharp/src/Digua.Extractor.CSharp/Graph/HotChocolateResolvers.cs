@@ -1,13 +1,16 @@
 using Digua.Extractor.CSharp.Model;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Digua.Extractor.CSharp.Graph;
 
-/// <summary>HotChocolate 的 resolver：根型別、型別擴充、[ObjectType] class 裡的 public 方法。</summary>
+/// <summary>HotChocolate 的 resolver：根型別、型別擴充、[ObjectType] class 裡的 public 方法，以及 code-first 型別的名字。</summary>
 public static class HotChocolateResolvers
 {
     private const string GetPrefix = "Get";
     private const string AsyncSuffix = "Async";
+
+    private static readonly HashSet<string> DescriptorBaseNames = new(StringComparer.Ordinal) { "ObjectType", "ObjectTypeExtension" };
 
     private static readonly Dictionary<string, string> RootNamesByAttribute = new(StringComparer.Ordinal)
     {
@@ -24,6 +27,63 @@ public static class HotChocolateResolvers
         var typeName = isFieldMethod ? FindObjectTypeName(method.ContainingType, roots) : null;
 
         return typeName is null ? null : new EntrypointEntry(EntrypointKind.Graphql, $"{typeName}.{GetFieldName(method)}");
+    }
+
+    public static string? FindCodeFirstTypeName(INamedTypeSymbol type, HotChocolateRoots roots, Compilation compilation)
+    {
+        var descriptorBase = FindDescriptorBase(type);
+        var annotatedName = FindObjectTypeName(type, roots);
+
+        if (descriptorBase is null)
+        {
+            return annotatedName;
+        }
+
+        var runtimeType = descriptorBase.TypeArguments.FirstOrDefault() as INamedTypeSymbol;
+        var defaultName = runtimeType is null ? GraphTypeNames.RemoveTypeSuffix(type.Name) : GetTypeName(runtimeType, roots);
+
+        return annotatedName ?? FindDescriptorName(type, compilation) ?? defaultName;
+    }
+
+    private static INamedTypeSymbol? FindDescriptorBase(INamedTypeSymbol type)
+    {
+        for (var current = type.BaseType; current is not null; current = current.BaseType)
+        {
+            if (DescriptorBaseNames.Contains(current.Name))
+            {
+                return current;
+            }
+        }
+
+        return null;
+    }
+
+    private static string? FindDescriptorName(INamedTypeSymbol type, Compilation compilation)
+    {
+        foreach (var reference in type.DeclaringSyntaxReferences)
+        {
+            var model = compilation.GetSemanticModel(reference.SyntaxTree);
+            var declaredName = reference.GetSyntax()
+                .DescendantNodes()
+                .OfType<InvocationExpressionSyntax>()
+                .Where(IsDescriptorNameCall)
+                .Select(call => model.GetConstantValue(call.ArgumentList.Arguments[0].Expression).Value as string)
+                .FirstOrDefault(name => name is not null);
+
+            if (declaredName is not null)
+            {
+                return declaredName;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsDescriptorNameCall(InvocationExpressionSyntax call)
+    {
+        var isNameOnDescriptor = call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Name", Expression: IdentifierNameSyntax };
+
+        return isNameOnDescriptor && call.ArgumentList.Arguments.Count == 1;
     }
 
     private static string? FindObjectTypeName(INamedTypeSymbol type, HotChocolateRoots roots)
