@@ -1,0 +1,101 @@
+import { CARD_WIDTH, measureRowCenter, type CardModel, type EdgeModel } from './card-model';
+import type { LayoutGroup } from './layout-groups';
+
+export interface ElkPortJson {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  layoutOptions: Record<string, string>;
+}
+
+export interface ElkNodeJson {
+  id: string;
+  width?: number;
+  height?: number;
+  x?: number;
+  y?: number;
+  layoutOptions?: Record<string, string>;
+  children?: ElkNodeJson[];
+  ports?: ElkPortJson[];
+  edges?: ElkEdgeJson[];
+}
+
+export interface ElkEdgeJson {
+  id: string;
+  sources: string[];
+  targets: string[];
+  sections?: { startPoint: { x: number; y: number }; endPoint: { x: number; y: number }; bendPoints?: { x: number; y: number }[] }[];
+}
+
+const ROOT_OPTIONS: Record<string, string> = {
+  'elk.algorithm': 'layered',
+  'elk.direction': 'RIGHT',
+  'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+  'elk.edgeRouting': 'ORTHOGONAL',
+  'elk.spacing.nodeNode': '56',
+  'elk.layered.spacing.nodeNodeBetweenLayers': '120',
+  'elk.spacing.edgeNode': '32',
+  'elk.spacing.edgeEdge': '16',
+  'elk.layered.spacing.edgeNodeBetweenLayers': '40',
+  'elk.spacing.componentComponent': '80',
+  'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+  'elk.json.shapeCoords': 'ROOT',
+  'elk.json.edgeCoords': 'ROOT',
+};
+
+const GROUP_PADDING: Record<number, string> = {
+  0: '[top=64,left=40,bottom=40,right=40]',
+  1: '[top=64,left=36,bottom=36,right=36]',
+  2: '[top=56,left=32,bottom=32,right=32]',
+};
+
+export function formatPortId(cardId: string, rowId: string): string {
+  return `${cardId}|in:${rowId}`;
+}
+
+function buildRowPorts(card: CardModel): ElkPortJson[] {
+  if (card.kind !== 'database') {
+    return [];
+  }
+
+  return card.members.map((row, index) => ({
+    id: formatPortId(card.id, row.id), x: 0, y: measureRowCenter(index), width: 1, height: 1, layoutOptions: { 'elk.port.side': 'WEST' },
+  }));
+}
+
+function buildCardNode(card: CardModel): ElkNodeJson {
+  const ports = buildRowPorts(card);
+
+  return { id: card.id, width: CARD_WIDTH, height: card.height, ports, layoutOptions: ports.length > 0 ? { 'elk.portConstraints': 'FIXED_POS' } : {} };
+}
+
+function buildGroupNode(group: LayoutGroup, cardsById: ReadonlyMap<string, CardModel>): ElkNodeJson {
+  const children = group.children.flatMap((child) => {
+    if (typeof child !== 'string') {
+      return [buildGroupNode(child, cardsById)];
+    }
+
+    const card = cardsById.get(child);
+
+    return card ? [buildCardNode(card)] : [];
+  });
+
+  return { id: group.id, layoutOptions: { 'elk.padding': GROUP_PADDING[Math.min(group.level, 2)] ?? '' }, children };
+}
+
+function findEdgeTarget(edge: EdgeModel): string {
+  return edge.targetHandle.startsWith('in:') && edge.target === 'database' ? formatPortId(edge.target, edge.targetHandle.slice('in:'.length)) : edge.target;
+}
+
+export function buildElkGraph(groups: readonly LayoutGroup[], cards: readonly CardModel[], edges: readonly EdgeModel[]): ElkNodeJson {
+  const cardsById = new Map(cards.map((card) => [card.id, card]));
+
+  return {
+    id: 'root',
+    layoutOptions: ROOT_OPTIONS,
+    children: groups.map((group) => buildGroupNode(group, cardsById)),
+    edges: edges.map((edge) => ({ id: edge.id, sources: [edge.source], targets: [findEdgeTarget(edge)] })),
+  };
+}

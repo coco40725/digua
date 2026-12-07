@@ -1,12 +1,70 @@
 <script setup lang="ts">
+import { ref } from 'vue';
+import CanvasHeader from './components/CanvasHeader.vue';
+import HelpDialog from './components/HelpDialog.vue';
+import LeftPanel from './components/LeftPanel.vue';
+import MainCanvas from './components/MainCanvas.vue';
+import SideDrawer from './components/SideDrawer.vue';
+import SplitDivider from './components/SplitDivider.vue';
+import TopBar from './components/TopBar.vue';
+import { useReviewState } from './composables/useReviewState';
+import { useWindowSync, type WindowRole } from './composables/useWindowSync';
 import type { ImpactReport } from './lib/report-model';
 
-defineProps<{ report: ImpactReport }>();
+const props = defineProps<{ report: ImpactReport; role: WindowRole }>();
+const state = useReviewState(props.report);
+const windows = useWindowSync(state, props.role);
+const helpOpen = ref(false);
 </script>
 
 <template>
-  <main class="app">
-    <h1>digua 影響報告</h1>
-    <p>{{ report.changes.length }} 個改動</p>
-  </main>
+  <div v-if="role === 'drawer'" class="drawer-window">
+    <SideDrawer standalone @dock="windows.closeDrawerWindow()" />
+  </div>
+  <div v-else class="app">
+    <TopBar :detached="windows.detached.value" @help="helpOpen = true" @dock="windows.closeDrawerWindow()" />
+    <div class="body">
+      <LeftPanel />
+      <main>
+        <CanvasHeader />
+        <MainCanvas />
+      </main>
+      <template v-if="state.drawerOpen.value && !windows.detached.value">
+        <SplitDivider v-if="!state.drawerCollapsed.value" v-model="state.layout.detailWidth.value" measure="trailing" :min="320" :max="1100" label="調整補充抽屜的寬度" />
+        <SideDrawer :style="{ width: state.drawerCollapsed.value ? undefined : `${state.layout.detailWidth.value}px` }" @popout="windows.openDrawerWindow()" />
+      </template>
+    </div>
+    <HelpDialog v-if="helpOpen" @close="helpOpen = false" />
+  </div>
 </template>
+
+<style scoped>
+.drawer-window {
+  display: flex;
+  height: 100%;
+}
+
+.drawer-window > * {
+  flex: 1;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+</style>

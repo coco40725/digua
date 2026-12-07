@@ -45,9 +45,9 @@ digua 讀一個 MR 的改動，往上追到會呼叫它的 API、排程入口和
 - 入口種類：前端頁面（react-router 的 route）、GraphQL resolver、HTTP API、gRPC、背景工作、程式進入點。
 - 資料表的操作分 SELECT、INSERT、UPDATE、DELETE；寫入比讀取重要。
 - 測試檔裡宣告的路由要標成「測試」，不算進頁面數。
-- 同一個檔案裡同名的方法被刪除又新增時，合併成一筆「簽章改變」。
+- 改動只分新增、修改、刪除三種。同一個檔案裡同名的方法被刪除又新增（參數改了）時，合併成一筆「修改」。
 - 靜態分析有追不到的地方（reflection、event、跨服務呼叫、動態 DI 註冊）。「追不到入口」只代表 digua 沒找到，不代表沒有影響，畫面不能讓人誤會成「安全」。
-- 技術限制：viewer 在 `viewer/`，用 TypeScript 寫、esbuild 打包，跟資料一起內嵌成單一 HTML；不能從網路載入任何東西（字型、CDN 都不行）。
+- 技術限制：viewer 在 `viewer/`，用 Vue 3 和 TypeScript 寫、Vite 打包，跟資料一起內嵌成單一 HTML；不能從網路載入任何東西（字型、CDN 都不行）。
 - 介面語言是繁體中文；程式碼名稱、路由、表名維持原文。
 
 ## Brand Commitments

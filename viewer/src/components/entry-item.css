@@ -1,0 +1,124 @@
+.entry {
+  list-style: none;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: 100%;
+  padding: 8px var(--space-4) 8px 9px;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.head:hover {
+  background: var(--subtle);
+}
+
+.open .head {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.fold {
+  width: 16px;
+  color: var(--muted);
+  line-height: 22px;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.title.code {
+  font-weight: 400;
+}
+
+.open .title {
+  color: var(--accent);
+}
+
+.untouched .title,
+.test .title {
+  color: var(--text);
+}
+
+.summary {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.drawn {
+  min-width: 22px;
+  margin-top: 1px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.paths {
+  padding: 0 var(--space-3) var(--space-2) var(--space-4);
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+}
+
+.bulk {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+}
+
+.bulk button {
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.bulk button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.bulk button:disabled {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--disabled);
+  cursor: default;
+}
+
+.groups {
+  margin: 0;
+  padding: var(--space-1) 0 0;
+}
+
+.empty,
+.more {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

@@ -40,6 +40,7 @@ export interface EntrypointPath {
 export interface TableImpact {
   table: string;
   operations: string[];
+  heuristic?: boolean;
 }
 
 export interface ChangeTrace {
@@ -51,13 +52,138 @@ export interface ChangeTrace {
   nodes: string[];
 }
 
-export interface ImpactReport {
+export interface ImpactReport extends ReportExtensions {
   base: string;
   head: string;
-  projects: { path: string; status: string }[];
+  projects: { path: string; status: string; reason?: string }[];
   changes: ChangeTrace[];
+  unreached?: string[];
+  tables?: TableImpact[];
   unresolved_count: number;
   request_target_count: number;
   unmatched_request_targets: string[];
   graph: { nodes: GraphNode[]; edges: GraphEdge[]; truncated: boolean };
+}
+
+export type SchemaSourceKind = 'dump' | 'migration' | 'ef-core';
+
+export interface SchemaColumn {
+  name: string;
+  type: string;
+  nullable: boolean;
+  primary_key?: boolean;
+}
+
+export interface SchemaIndex {
+  name: string;
+  columns: string[];
+  unique: boolean;
+}
+
+export interface SchemaForeignKey {
+  columns: string[];
+  table: string;
+  references: string[];
+}
+
+export interface SchemaTable {
+  name: string;
+  source: SchemaSourceKind;
+  source_path: string;
+  columns: SchemaColumn[];
+  indexes: SchemaIndex[];
+  foreign_keys: SchemaForeignKey[];
+}
+
+export interface ColumnAccess {
+  from: string;
+  table: string;
+  operation: string;
+  columns: string[];
+  sql: string;
+}
+
+export type ExternalKind = 'http' | 'grpc' | 'storage' | 'cache' | 'queue';
+
+export interface ExternalCall {
+  from: string;
+  service: string;
+  kind: ExternalKind;
+  target: string;
+  heuristic: boolean;
+}
+
+export interface SystemUse {
+  target: string;
+  kind: 'reads' | 'writes' | 'calls' | 'requests';
+  member?: string;
+  target_member?: string;
+}
+
+export interface SystemClass {
+  key: string;
+  name: string;
+  path: string;
+  members: string[];
+  uses?: SystemUse[];
+  member_signatures?: Record<string, string>;
+  member_summaries?: Record<string, string>;
+}
+
+export interface SystemModule {
+  name: string;
+  classes: SystemClass[];
+}
+
+export interface SystemProject {
+  name: string;
+  path: string;
+  region: 'frontend' | 'backend';
+  modules: SystemModule[];
+}
+
+export interface SystemLink {
+  from: string;
+  to: string;
+  kind: 'requests' | 'reads' | 'writes' | 'calls';
+  count: number;
+}
+
+export type SystemEntrypointKind = 'page' | 'http' | 'grpc' | 'graphql' | 'job' | 'main';
+
+export interface SystemEntrypoint {
+  id: string;
+  kind: SystemEntrypointKind;
+  label: string;
+  class: string;
+  member: string;
+}
+
+export interface SystemMap {
+  projects: SystemProject[];
+  links: SystemLink[];
+  entrypoints?: SystemEntrypoint[];
+}
+
+export interface DocParam {
+  name: string;
+  type: string;
+  description: string;
+}
+
+export interface SymbolDoc {
+  summary?: string;
+  signature?: string;
+  params?: DocParam[];
+  returns?: { type: string; description: string };
+}
+
+export interface ReportExtensions {
+  docs?: Record<string, SymbolDoc>;
+  schema?: SchemaTable[];
+  column_access?: ColumnAccess[];
+  external_calls?: ExternalCall[];
+  diffs?: Record<string, string>;
+  source_url?: string;
+  system_map?: SystemMap;
 }

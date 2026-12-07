@@ -1,0 +1,1640 @@
+{
+  "_note": "假資料：只給 dev 模式看畫面用。extractor 還沒產生這些欄位。",
+  "schema": [
+    {
+      "name": "shop.customers",
+      "source": "dump",
+      "source_path": "schema.sql",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "name",
+          "type": "varchar(100)",
+          "nullable": false
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ux_customers_email",
+          "columns": [
+            "email"
+          ],
+          "unique": true
+        }
+      ],
+      "foreign_keys": []
+    },
+    {
+      "name": "shop.orders",
+      "source": "migration",
+      "source_path": "db/migrations/V3__create_orders.sql",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "customer_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "total",
+          "type": "decimal(12,2)",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_orders_customer",
+          "columns": [
+            "customer_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_orders_status_updated",
+          "columns": [
+            "status",
+            "updated_at"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "customer_id"
+          ],
+          "table": "shop.customers",
+          "references": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shop.order_items",
+      "source": "migration",
+      "source_path": "db/migrations/V4__create_order_items.sql",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "sku",
+          "type": "varchar(40)",
+          "nullable": false
+        },
+        {
+          "name": "quantity",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "total",
+          "type": "decimal(12,2)",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_order_items_order",
+          "columns": [
+            "order_id"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "order_id"
+          ],
+          "table": "shop.orders",
+          "references": [
+            "id"
+          ]
+        },
+        {
+          "columns": [
+            "sku"
+          ],
+          "table": "shop.products",
+          "references": [
+            "sku"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shop.order_audit",
+      "source": "migration",
+      "source_path": "db/migrations/V7__create_order_audit.sql",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "total",
+          "type": "decimal(12,2)",
+          "nullable": false
+        },
+        {
+          "name": "recorded_at",
+          "type": "datetime",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_order_audit_order",
+          "columns": [
+            "order_id"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "order_id"
+          ],
+          "table": "shop.orders",
+          "references": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shop.payments",
+      "source": "ef-core",
+      "source_path": "backend/Shop.Api/Checkout/PaymentConfiguration.cs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "order_id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "amount",
+          "type": "decimal(12,2)",
+          "nullable": false
+        },
+        {
+          "name": "paid_at",
+          "type": "datetime",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_payments_order",
+          "columns": [
+            "order_id"
+          ],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "order_id"
+          ],
+          "table": "shop.orders",
+          "references": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shop.products",
+      "source": "dump",
+      "source_path": "schema.sql",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "primary_key": true
+        },
+        {
+          "name": "sku",
+          "type": "varchar(40)",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "varchar(200)",
+          "nullable": false
+        },
+        {
+          "name": "price",
+          "type": "decimal(12,2)",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "PRIMARY",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ux_products_sku",
+          "columns": [
+            "sku"
+          ],
+          "unique": true
+        }
+      ],
+      "foreign_keys": []
+    }
+  ],
+  "column_access": [
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+      "table": "shop.order_audit",
+      "operation": "INSERT",
+      "columns": [
+        "order_id",
+        "total"
+      ],
+      "sql": "INSERT INTO shop.order_audit (order_id, total) VALUES (@OrderId, @Total)"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+      "table": "shop.orders",
+      "operation": "SELECT",
+      "columns": [
+        "id",
+        "customer_id",
+        "total"
+      ],
+      "sql": "SELECT o.id, o.customer_id, o.total FROM shop.orders o JOIN shop.order_items i ON i.order_id = o.id WHERE o.id = @Id"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+      "table": "shop.order_items",
+      "operation": "SELECT",
+      "columns": [
+        "order_id"
+      ],
+      "sql": "SELECT o.id, o.customer_id, o.total FROM shop.orders o JOIN shop.order_items i ON i.order_id = o.id WHERE o.id = @Id"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+      "table": "shop.customers",
+      "operation": "SELECT",
+      "columns": [
+        "id"
+      ],
+      "sql": "SELECT o.id, o.customer_id, o.total FROM shop.orders o JOIN shop.customers c ON c.id = o.customer_id WHERE o.id = @Id"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+      "table": "shop.orders",
+      "operation": "UPDATE",
+      "columns": [
+        "total"
+      ],
+      "sql": "UPDATE shop.orders SET total = @Total WHERE id = @Id"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+      "table": "shop.order_items",
+      "operation": "DELETE",
+      "columns": [
+        "order_id"
+      ],
+      "sql": "DELETE FROM shop.order_items WHERE order_id = @Id"
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+      "table": "shop.order_items",
+      "operation": "INSERT",
+      "columns": [
+        "order_id",
+        "total"
+      ],
+      "sql": "INSERT INTO shop.order_items (order_id, total) VALUES (@Id, @Total)"
+    }
+  ],
+  "external_calls": [
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+      "service": "notification-service",
+      "kind": "http",
+      "target": "POST http://notification-service/api/notifications",
+      "heuristic": false
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+      "service": "Redis order-cache",
+      "kind": "cache",
+      "target": "DEL order:{id}",
+      "heuristic": false
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+      "service": "GCS shop-audit-archive",
+      "kind": "storage",
+      "target": "gs://shop-audit-archive/orders/",
+      "heuristic": true
+    },
+    {
+      "from": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)",
+      "service": "payment-gateway",
+      "kind": "http",
+      "target": "POST https://payments.example.com/v1/charges",
+      "heuristic": false
+    },
+    {
+      "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+      "service": "Sentry",
+      "kind": "http",
+      "target": "POST https://o1.ingest.sentry.io/api/",
+      "heuristic": false
+    },
+    {
+      "from": "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+      "service": "Stripe.js",
+      "kind": "http",
+      "target": "https://js.stripe.com/v3",
+      "heuristic": true
+    }
+  ],
+  "diffs": {
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)": "@@ -9,9 +9,13 @@ public sealed class OrderService\n     public async Task UpdateAsync(int id, decimal total)\n     {\n-        var order = await repository.LoadAsync(id);\n+        var order = await repository.LoadAsync(id, includeItems: true);\n \n-        if (order is not null)\n+        if (order is null || order.Total == total)\n         {\n-            await repository.SaveAsync(order with { Total = total });\n+            return;\n         }\n+\n+        await repository.SaveAsync(order with { Total = total });\n+        await audit.RecordAsync(id, total);\n     }",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)": "@@ -19,5 +23,6 @@ public sealed class OrderRepository\n     {\n         await connection.ExecuteAsync(\"UPDATE shop.orders SET total = @Total WHERE id = @Id\", order);\n         await connection.ExecuteAsync(\"DELETE FROM shop.order_items WHERE order_id = @Id\", order);\n+        await connection.ExecuteAsync(\"INSERT INTO shop.order_items (order_id, total) VALUES (@Id, @Total)\", order);\n     }",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)": "@@ -8,6 +8,10 @@ public sealed class OrderRepository\n-    public async Task<Order?> LoadAsync(int id)\n+    public async Task<Order?> LoadAsync(int id, bool includeItems)\n     {\n-        var orders = await connection.QueryAsync<Order>(\"SELECT ... JOIN shop.customers c ...\", new { Id = id });\n+        var sql = includeItems\n+            ? \"SELECT ... JOIN shop.order_items i ON i.order_id = o.id WHERE o.id = @Id\"\n+            : \"SELECT ... JOIN shop.customers c ON c.id = o.customer_id WHERE o.id = @Id\";\n+        var orders = await connection.QueryAsync<Order>(sql, new { Id = id });",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)": "@@ -0,0 +1,10 @@\n+public sealed class OrderAudit(IDbConnection connection)\n+{\n+    public Task<int> RecordAsync(int orderId, decimal total) =>\n+        connection.ExecuteAsync(\"INSERT INTO shop.order_audit (order_id, total) VALUES (@OrderId, @Total)\", new { OrderId = orderId, Total = total });\n+}",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)": "@@ -7,1 +7,1 @@ public sealed class OrderService\n-    public Task<Order?> FindAsync(int id) => repository.LoadAsync(id);\n+    public Task<Order?> FindAsync(int id) => repository.LoadAsync(id, includeItems: false);",
+    "ts:frontend/src/orders/OrderForm.tsx:OrderForm": "@@ -12,1 +12,1 @@ export function OrderForm() {\n-      <button type=\"button\" onClick={() => updateOrder()}>Save</button>\n+      <button type=\"button\" disabled={!data} onClick={() => updateOrder()}>Save</button>"
+  },
+  "source_url": "https://gitlab.example.com/shop/shop/-/blob/{revision}/{path}#L{line}",
+  "system_map": {
+    "projects": [
+      {
+        "name": "frontend",
+        "path": "frontend/tsconfig.json",
+        "region": "frontend",
+        "modules": [
+          {
+            "name": "src",
+            "classes": [
+              {
+                "key": "ts:frontend/src/App.tsx",
+                "name": "App.tsx",
+                "path": "frontend/src/App.tsx",
+                "members": [
+                  "App"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/OrdersPage.tsx",
+                    "kind": "calls",
+                    "member": "App",
+                    "target_member": "OrdersPage"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/orders/EditOrderPage.tsx",
+                    "kind": "calls",
+                    "member": "App",
+                    "target_member": "EditOrderPage"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/checkout/CheckoutPage.tsx",
+                    "kind": "calls",
+                    "member": "App",
+                    "target_member": "CheckoutPage"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/customers/CustomerPage.tsx",
+                    "kind": "calls",
+                    "member": "App",
+                    "target_member": "CustomerPage"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "src/orders",
+            "classes": [
+              {
+                "key": "ts:frontend/src/orders/EditOrderPage.tsx",
+                "name": "EditOrderPage.tsx",
+                "path": "frontend/src/orders/EditOrderPage.tsx",
+                "members": [
+                  "EditOrderPage"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/OrderForm.tsx",
+                    "kind": "calls",
+                    "member": "EditOrderPage",
+                    "target_member": "OrderForm"
+                  }
+                ],
+                "member_signatures": {
+                  "EditOrderPage": "EditOrderPage(): JSX.Element"
+                },
+                "member_summaries": {
+                  "EditOrderPage": "包住 OrderForm 的頁面。"
+                }
+              },
+              {
+                "key": "ts:frontend/src/orders/OrderForm.tsx",
+                "name": "OrderForm.tsx",
+                "path": "frontend/src/orders/OrderForm.tsx",
+                "members": [
+                  "OrderForm"
+                ],
+                "uses": [
+                  {
+                    "target": "external:Sentry",
+                    "kind": "calls",
+                    "member": "OrderForm"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/api/orderApi.ts",
+                    "kind": "calls",
+                    "member": "OrderForm",
+                    "target_member": "saveOrder"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/orders/useOrder.ts",
+                    "kind": "calls",
+                    "member": "OrderForm",
+                    "target_member": "useOrder"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/orders/useUpdateOrder.ts",
+                    "kind": "calls",
+                    "member": "OrderForm",
+                    "target_member": "useUpdateOrder"
+                  }
+                ],
+                "member_signatures": {
+                  "OrderForm": "OrderForm(): JSX.Element"
+                },
+                "member_summaries": {
+                  "OrderForm": "有「儲存」和「快速儲存」兩個按鈕。"
+                }
+              },
+              {
+                "key": "ts:frontend/src/orders/OrdersPage.tsx",
+                "name": "OrdersPage.tsx",
+                "path": "frontend/src/orders/OrdersPage.tsx",
+                "members": [
+                  "OrdersPage"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/OrderList.tsx",
+                    "kind": "calls",
+                    "member": "OrdersPage",
+                    "target_member": "OrderList"
+                  }
+                ],
+                "member_signatures": {
+                  "OrdersPage": "OrdersPage(): JSX.Element"
+                },
+                "member_summaries": {
+                  "OrdersPage": "顯示 OrderList。"
+                }
+              },
+              {
+                "key": "ts:frontend/src/orders/OrderList.tsx",
+                "name": "OrderList.tsx",
+                "path": "frontend/src/orders/OrderList.tsx",
+                "members": [
+                  "OrderList"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/useOrders.ts",
+                    "kind": "calls",
+                    "member": "OrderList",
+                    "target_member": "useOrders"
+                  }
+                ],
+                "member_signatures": {
+                  "OrderList": "OrderList(): JSX.Element"
+                },
+                "member_summaries": {
+                  "OrderList": "用 useOrders 取資料並列出訂單編號。"
+                }
+              },
+              {
+                "key": "ts:frontend/src/orders/useOrder.ts",
+                "name": "useOrder.ts",
+                "path": "frontend/src/orders/useOrder.ts",
+                "members": [
+                  "useOrder"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/queries.ts",
+                    "kind": "calls",
+                    "member": "useOrder",
+                    "target_member": "ORDER"
+                  }
+                ],
+                "member_signatures": {
+                  "useOrder": "useOrder(): QueryResult"
+                },
+                "member_summaries": {
+                  "useOrder": "送 GraphQL query order。"
+                }
+              },
+              {
+                "key": "ts:frontend/src/orders/useOrders.ts",
+                "name": "useOrders.ts",
+                "path": "frontend/src/orders/useOrders.ts",
+                "members": [
+                  "useOrders"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/queries.ts",
+                    "kind": "calls",
+                    "member": "useOrders",
+                    "target_member": "ORDERS"
+                  }
+                ],
+                "member_signatures": {
+                  "useOrders": "useOrders(): QueryResult"
+                },
+                "member_summaries": {
+                  "useOrders": "送 GraphQL query orders。"
+                }
+              },
+              {
+                "key": "ts:frontend/src/orders/useUpdateOrder.ts",
+                "name": "useUpdateOrder.ts",
+                "path": "frontend/src/orders/useUpdateOrder.ts",
+                "members": [
+                  "useUpdateOrder"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/queries.ts",
+                    "kind": "calls",
+                    "member": "useUpdateOrder",
+                    "target_member": "UPDATE_ORDER"
+                  }
+                ],
+                "member_signatures": {
+                  "useUpdateOrder": "useUpdateOrder(): MutationTuple"
+                },
+                "member_summaries": {
+                  "useUpdateOrder": "送 GraphQL mutation updateOrder。"
+                }
+              },
+              {
+                "key": "ts:frontend/src/orders/queries.ts",
+                "name": "queries.ts",
+                "path": "frontend/src/orders/queries.ts",
+                "members": [
+                  "ORDERS",
+                  "ORDER",
+                  "UPDATE_ORDER"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.ShopQuery",
+                    "kind": "requests",
+                    "member": "ORDER",
+                    "target_member": "order"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.ShopQuery",
+                    "kind": "requests",
+                    "member": "ORDERS",
+                    "target_member": "orders"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.ShopMutation",
+                    "kind": "requests",
+                    "member": "UPDATE_ORDER",
+                    "target_member": "updateOrder"
+                  }
+                ],
+                "member_signatures": {
+                  "ORDERS": "query Orders",
+                  "ORDER": "query Order",
+                  "UPDATE_ORDER": "mutation UpdateOrder"
+                },
+                "member_summaries": {
+                  "ORDERS": "查訂單列表：id、total。",
+                  "ORDER": "查單筆訂單。",
+                  "UPDATE_ORDER": "更新訂單。"
+                }
+              }
+            ]
+          },
+          {
+            "name": "src/checkout",
+            "classes": [
+              {
+                "key": "ts:frontend/src/checkout/CheckoutPage.tsx",
+                "name": "CheckoutPage.tsx",
+                "path": "frontend/src/checkout/CheckoutPage.tsx",
+                "members": [
+                  "CheckoutPage"
+                ],
+                "uses": [
+                  {
+                    "target": "external:Stripe.js",
+                    "kind": "calls",
+                    "member": "CheckoutPage"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/api/orderApi.ts",
+                    "kind": "calls",
+                    "member": "CheckoutPage",
+                    "target_member": "placeOrder"
+                  }
+                ],
+                "member_signatures": {
+                  "CheckoutPage": "CheckoutPage(): JSX.Element"
+                },
+                "member_summaries": {
+                  "CheckoutPage": "按「Pay」送出結帳。"
+                }
+              }
+            ]
+          },
+          {
+            "name": "src/customers",
+            "classes": [
+              {
+                "key": "ts:frontend/src/customers/CustomerPage.tsx",
+                "name": "CustomerPage.tsx",
+                "path": "frontend/src/customers/CustomerPage.tsx",
+                "members": [
+                  "CustomerPage"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.ShopQuery",
+                    "kind": "requests",
+                    "member": "CustomerPage",
+                    "target_member": "customer"
+                  }
+                ],
+                "member_signatures": {
+                  "CustomerPage": "CustomerPage(): JSX.Element"
+                },
+                "member_summaries": {
+                  "CustomerPage": "送 GraphQL query customer 顯示客戶編號。"
+                }
+              }
+            ]
+          },
+          {
+            "name": "src/api",
+            "classes": [
+              {
+                "key": "ts:frontend/src/api/orderApi.ts",
+                "name": "orderApi.ts",
+                "path": "frontend/src/api/orderApi.ts",
+                "members": [
+                  "saveOrder",
+                  "placeOrder"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderController",
+                    "kind": "requests",
+                    "member": "saveOrder",
+                    "target_member": "Update"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Checkout.CheckoutController",
+                    "kind": "requests",
+                    "member": "placeOrder",
+                    "target_member": "Place"
+                  }
+                ],
+                "member_signatures": {
+                  "saveOrder": "saveOrder(id: number, total: number): Promise<AxiosResponse>",
+                  "placeOrder": "placeOrder(order: { id: number; total: number }): Promise<AxiosResponse>"
+                },
+                "member_summaries": {
+                  "saveOrder": "PUT /api/orders/{id}，更新訂單金額。",
+                  "placeOrder": "POST /api/checkout，送出結帳。"
+                }
+              }
+            ]
+          },
+          {
+            "name": "src/test",
+            "classes": [
+              {
+                "key": "ts:frontend/src/test/TestRoutes.tsx",
+                "name": "TestRoutes.tsx",
+                "path": "frontend/src/test/TestRoutes.tsx",
+                "members": [
+                  "TestRoutes"
+                ],
+                "uses": [
+                  {
+                    "target": "class:ts:frontend/src/orders/EditOrderPage.tsx",
+                    "kind": "calls",
+                    "member": "TestRoutes",
+                    "target_member": "EditOrderPage"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Shop.Api",
+        "path": "backend/Shop.Api/Shop.Api.csproj",
+        "region": "backend",
+        "modules": [
+          {
+            "name": "Shop.Api.Orders",
+            "classes": [
+              {
+                "key": "cs:Shop.Api.Orders.OrderController",
+                "name": "OrderController",
+                "path": "backend/Shop.Api/Orders/OrderController.cs",
+                "members": [
+                  "Update"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderService",
+                    "kind": "calls",
+                    "member": "Update",
+                    "target_member": "UpdateAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "Update": "Task Update(int id, decimal total)"
+                },
+                "member_summaries": {
+                  "Update": "PUT /orders/{id}：更新訂單金額。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Orders.ShopQuery",
+                "name": "ShopQuery",
+                "path": "backend/Shop.Api/Orders/ShopQuery.cs",
+                "members": [
+                  "orders",
+                  "order",
+                  "customer"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderService",
+                    "kind": "calls",
+                    "member": "orders",
+                    "target_member": "ListAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderService",
+                    "kind": "calls",
+                    "member": "order",
+                    "target_member": "FindAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Customers.CustomerService",
+                    "kind": "calls",
+                    "member": "customer",
+                    "target_member": "FindAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "orders": "Field orders → OrderService.ListAsync()",
+                  "order": "Field order → OrderService.FindAsync(id)",
+                  "customer": "Field customer → CustomerService.FindAsync(id)"
+                },
+                "member_summaries": {
+                  "orders": "查訂單列表。",
+                  "order": "查單筆訂單。",
+                  "customer": "查客戶。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Orders.ShopMutation",
+                "name": "ShopMutation",
+                "path": "backend/Shop.Api/Orders/ShopMutation.cs",
+                "members": [
+                  "updateOrder"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderService",
+                    "kind": "calls",
+                    "member": "updateOrder",
+                    "target_member": "UpdateAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "updateOrder": "Field updateOrder → OrderService.UpdateAsync(id, total)"
+                },
+                "member_summaries": {
+                  "updateOrder": "更新訂單金額。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Orders.OrderService",
+                "name": "OrderService",
+                "path": "backend/Shop.Api/Orders/OrderService.cs",
+                "members": [
+                  "ListAsync",
+                  "FindAsync",
+                  "UpdateAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "external:notification-service",
+                    "kind": "calls",
+                    "member": "UpdateAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.IOrderRepository",
+                    "kind": "calls",
+                    "member": "ListAsync",
+                    "target_member": "ListAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.IOrderRepository",
+                    "kind": "calls",
+                    "member": "FindAsync",
+                    "target_member": "LoadAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.IOrderRepository",
+                    "kind": "calls",
+                    "member": "UpdateAsync",
+                    "target_member": "LoadAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.IOrderRepository",
+                    "kind": "calls",
+                    "member": "UpdateAsync",
+                    "target_member": "SaveAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderAudit",
+                    "kind": "calls",
+                    "member": "UpdateAsync",
+                    "target_member": "RecordAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "ListAsync": "Task<IEnumerable<Order>> ListAsync()",
+                  "FindAsync": "Task<Order?> FindAsync(int id)",
+                  "UpdateAsync": "Task UpdateAsync(int id, decimal total)"
+                },
+                "member_summaries": {
+                  "ListAsync": "列出所有訂單。",
+                  "FindAsync": "依編號找訂單，不含明細。",
+                  "UpdateAsync": "更新訂單金額；金額沒變就不寫入，寫入後記一筆稽核。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Orders.IOrderRepository",
+                "name": "IOrderRepository",
+                "path": "backend/Shop.Api/Orders/IOrderRepository.cs",
+                "members": [
+                  "LoadAsync",
+                  "ListAsync",
+                  "SaveAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderRepository",
+                    "kind": "calls",
+                    "member": "LoadAsync",
+                    "target_member": "LoadAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderRepository",
+                    "kind": "calls",
+                    "member": "ListAsync",
+                    "target_member": "ListAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.OrderRepository",
+                    "kind": "calls",
+                    "member": "SaveAsync",
+                    "target_member": "SaveAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "LoadAsync": "Task<Order?> LoadAsync(int id, bool includeItems)",
+                  "ListAsync": "Task<IEnumerable<Order>> ListAsync()",
+                  "SaveAsync": "Task SaveAsync(Order order)"
+                },
+                "member_summaries": {
+                  "LoadAsync": "讀一筆訂單。",
+                  "ListAsync": "讀全部訂單。",
+                  "SaveAsync": "儲存訂單。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Orders.OrderRepository",
+                "name": "OrderRepository",
+                "path": "backend/Shop.Api/Orders/OrderRepository.cs",
+                "members": [
+                  "LoadAsync",
+                  "ListAsync",
+                  "SaveAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "table:shop.orders",
+                    "kind": "writes",
+                    "member": "SaveAsync"
+                  },
+                  {
+                    "target": "table:shop.order_items",
+                    "kind": "writes",
+                    "member": "SaveAsync"
+                  },
+                  {
+                    "target": "external:Redis order-cache",
+                    "kind": "calls",
+                    "member": "SaveAsync"
+                  },
+                  {
+                    "target": "table:shop.customers",
+                    "kind": "reads",
+                    "member": "LoadAsync"
+                  },
+                  {
+                    "target": "table:shop.orders",
+                    "kind": "reads",
+                    "member": "LoadAsync"
+                  },
+                  {
+                    "target": "table:shop.orders",
+                    "kind": "reads",
+                    "member": "ListAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "LoadAsync": "Task<Order?> LoadAsync(int id, bool includeItems)",
+                  "ListAsync": "Task<IEnumerable<Order>> ListAsync()",
+                  "SaveAsync": "Task SaveAsync(Order order)"
+                },
+                "member_summaries": {
+                  "LoadAsync": "從資料庫讀一筆訂單，可選擇一起讀明細。",
+                  "ListAsync": "讀全部訂單。",
+                  "SaveAsync": "更新訂單主檔並重寫明細。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Orders.OrderAudit",
+                "name": "OrderAudit",
+                "path": "backend/Shop.Api/Orders/OrderAudit.cs",
+                "members": [
+                  "RecordAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "table:shop.order_audit",
+                    "kind": "writes",
+                    "member": "RecordAsync"
+                  },
+                  {
+                    "target": "external:GCS shop-audit-archive",
+                    "kind": "calls",
+                    "member": "RecordAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "RecordAsync": "Task<int> RecordAsync(int orderId, decimal total)"
+                },
+                "member_summaries": {
+                  "RecordAsync": "記一筆訂單金額異動到稽核表。"
+                }
+              }
+            ]
+          },
+          {
+            "name": "Shop.Api.Checkout",
+            "classes": [
+              {
+                "key": "cs:Shop.Api.Checkout.CheckoutController",
+                "name": "CheckoutController",
+                "path": "backend/Shop.Api/Checkout/CheckoutController.cs",
+                "members": [
+                  "Place"
+                ],
+                "uses": [
+                  {
+                    "target": "class:cs:Shop.Api.Checkout.CheckoutService",
+                    "kind": "calls",
+                    "member": "Place",
+                    "target_member": "PlaceAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "Place": "Task Place(Order order)"
+                },
+                "member_summaries": {
+                  "Place": "POST /checkout：送出結帳。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Checkout.CheckoutService",
+                "name": "CheckoutService",
+                "path": "backend/Shop.Api/Checkout/CheckoutService.cs",
+                "members": [
+                  "PlaceAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "external:payment-gateway",
+                    "kind": "calls",
+                    "member": "PlaceAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Orders.IOrderRepository",
+                    "kind": "calls",
+                    "member": "PlaceAsync",
+                    "target_member": "SaveAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Api.Checkout.PaymentRepository",
+                    "kind": "calls",
+                    "member": "PlaceAsync",
+                    "target_member": "InsertAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "PlaceAsync": "Task PlaceAsync(Order order)"
+                },
+                "member_summaries": {
+                  "PlaceAsync": "存訂單後寫一筆付款紀錄。"
+                }
+              },
+              {
+                "key": "cs:Shop.Api.Checkout.PaymentRepository",
+                "name": "PaymentRepository",
+                "path": "backend/Shop.Api/Checkout/PaymentRepository.cs",
+                "members": [
+                  "InsertAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "table:shop.payments",
+                    "kind": "writes",
+                    "member": "InsertAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "InsertAsync": "Task<int> InsertAsync(int orderId, decimal amount)"
+                },
+                "member_summaries": {
+                  "InsertAsync": "新增一筆付款紀錄。"
+                }
+              }
+            ]
+          },
+          {
+            "name": "Shop.Api.Customers",
+            "classes": [
+              {
+                "key": "cs:Shop.Api.Customers.CustomerService",
+                "name": "CustomerService",
+                "path": "backend/Shop.Api/Customers/CustomerService.cs",
+                "members": [
+                  "FindAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "table:shop.customers",
+                    "kind": "reads",
+                    "member": "FindAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "FindAsync": "Task<IEnumerable<int>> FindAsync(int id)"
+                },
+                "member_summaries": {
+                  "FindAsync": "依編號查客戶。"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Shop.Jobs",
+        "path": "backend/Shop.Jobs/Shop.Jobs.csproj",
+        "region": "backend",
+        "modules": [
+          {
+            "name": "Shop.Jobs.Nightly",
+            "classes": [
+              {
+                "key": "cs:Shop.Jobs.Nightly.ReconcileJob",
+                "name": "ReconcileJob",
+                "path": "backend/Shop.Jobs/Nightly/ReconcileJob.cs",
+                "members": [
+                  "RunAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "table:shop.orders",
+                    "kind": "reads",
+                    "member": "RunAsync"
+                  },
+                  {
+                    "target": "table:shop.payments",
+                    "kind": "reads",
+                    "member": "RunAsync"
+                  },
+                  {
+                    "target": "class:cs:Shop.Jobs.Nightly.PaymentReconciler",
+                    "kind": "calls",
+                    "member": "RunAsync",
+                    "target_member": "ReconcileAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "RunAsync": "Task RunAsync(CancellationToken token)"
+                },
+                "member_summaries": {
+                  "RunAsync": "比對訂單和付款紀錄。"
+                }
+              },
+              {
+                "key": "cs:Shop.Jobs.Nightly.PaymentReconciler",
+                "name": "PaymentReconciler",
+                "path": "backend/Shop.Jobs/Nightly/PaymentReconciler.cs",
+                "members": [
+                  "ReconcileAsync"
+                ],
+                "uses": [
+                  {
+                    "target": "external:payment-gateway",
+                    "kind": "calls",
+                    "member": "ReconcileAsync"
+                  }
+                ],
+                "member_signatures": {
+                  "ReconcileAsync": "Task ReconcileAsync(DateOnly day)"
+                },
+                "member_summaries": {
+                  "ReconcileAsync": "向金流查當天的交易並比對。"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "frontend",
+        "to": "Shop.Api",
+        "kind": "requests",
+        "count": 5
+      },
+      {
+        "from": "Shop.Api",
+        "to": "database",
+        "kind": "writes",
+        "count": 4
+      },
+      {
+        "from": "Shop.Jobs",
+        "to": "database",
+        "kind": "reads",
+        "count": 2
+      },
+      {
+        "from": "Shop.Api",
+        "to": "external:notification-service",
+        "kind": "calls",
+        "count": 1
+      },
+      {
+        "from": "Shop.Api",
+        "to": "external:Redis order-cache",
+        "kind": "calls",
+        "count": 1
+      },
+      {
+        "from": "Shop.Api",
+        "to": "external:GCS shop-audit-archive",
+        "kind": "calls",
+        "count": 1
+      },
+      {
+        "from": "Shop.Api",
+        "to": "external:payment-gateway",
+        "kind": "calls",
+        "count": 1
+      },
+      {
+        "from": "Shop.Jobs",
+        "to": "external:payment-gateway",
+        "kind": "calls",
+        "count": 1
+      },
+      {
+        "from": "frontend",
+        "to": "external:Sentry",
+        "kind": "calls",
+        "count": 1
+      },
+      {
+        "from": "frontend",
+        "to": "external:Stripe.js",
+        "kind": "calls",
+        "count": 1
+      }
+    ],
+    "entrypoints": [
+      {
+        "id": "page:/orders",
+        "kind": "page",
+        "label": "/orders",
+        "class": "ts:frontend/src/orders/OrdersPage.tsx",
+        "member": "OrdersPage"
+      },
+      {
+        "id": "page:/orders/:id/edit",
+        "kind": "page",
+        "label": "/orders/:id/edit",
+        "class": "ts:frontend/src/orders/EditOrderPage.tsx",
+        "member": "EditOrderPage"
+      },
+      {
+        "id": "page:/checkout",
+        "kind": "page",
+        "label": "/checkout",
+        "class": "ts:frontend/src/checkout/CheckoutPage.tsx",
+        "member": "CheckoutPage"
+      },
+      {
+        "id": "page:/customers/:id",
+        "kind": "page",
+        "label": "/customers/:id",
+        "class": "ts:frontend/src/customers/CustomerPage.tsx",
+        "member": "CustomerPage"
+      },
+      {
+        "id": "page:/*",
+        "kind": "page",
+        "label": "/*",
+        "class": "ts:frontend/src/test/TestRoutes.tsx",
+        "member": "TestRoutes"
+      },
+      {
+        "id": "http:PUT /orders/{id}",
+        "kind": "http",
+        "label": "PUT /orders/{id}",
+        "class": "cs:Shop.Api.Orders.OrderController",
+        "member": "Update"
+      },
+      {
+        "id": "http:POST /checkout",
+        "kind": "http",
+        "label": "POST /checkout",
+        "class": "cs:Shop.Api.Checkout.CheckoutController",
+        "member": "Place"
+      },
+      {
+        "id": "graphql:Query.orders",
+        "kind": "graphql",
+        "label": "Query.orders",
+        "class": "cs:Shop.Api.Orders.ShopQuery",
+        "member": "orders"
+      },
+      {
+        "id": "graphql:Query.order",
+        "kind": "graphql",
+        "label": "Query.order",
+        "class": "cs:Shop.Api.Orders.ShopQuery",
+        "member": "order"
+      },
+      {
+        "id": "graphql:Query.customer",
+        "kind": "graphql",
+        "label": "Query.customer",
+        "class": "cs:Shop.Api.Orders.ShopQuery",
+        "member": "customer"
+      },
+      {
+        "id": "graphql:Mutation.updateOrder",
+        "kind": "graphql",
+        "label": "Mutation.updateOrder",
+        "class": "cs:Shop.Api.Orders.ShopMutation",
+        "member": "updateOrder"
+      },
+      {
+        "id": "job:ReconcileJob.RunAsync",
+        "kind": "job",
+        "label": "ReconcileJob.RunAsync",
+        "class": "cs:Shop.Jobs.Nightly.ReconcileJob",
+        "member": "RunAsync"
+      }
+    ]
+  },
+  "docs": {
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)": {
+      "summary": "更新訂單金額；金額沒變就不寫入，寫入後記一筆稽核。",
+      "signature": "public async Task UpdateAsync(int id, decimal total)",
+      "params": [
+        {
+          "name": "id",
+          "type": "int",
+          "description": "訂單編號"
+        },
+        {
+          "name": "total",
+          "type": "decimal",
+          "description": "新的訂單金額"
+        }
+      ],
+      "returns": {
+        "type": "Task",
+        "description": "非同步完成"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)": {
+      "summary": "依編號找訂單，不含明細。",
+      "signature": "public Task<Order?> FindAsync(int id)",
+      "params": [
+        {
+          "name": "id",
+          "type": "int",
+          "description": "訂單編號"
+        }
+      ],
+      "returns": {
+        "type": "Task<Order?>",
+        "description": "找不到時是 null"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)": {
+      "summary": "從資料庫讀一筆訂單。",
+      "signature": "public async Task<Order?> LoadAsync(int id, bool includeItems)",
+      "params": [
+        {
+          "name": "id",
+          "type": "int",
+          "description": "訂單編號"
+        },
+        {
+          "name": "includeItems",
+          "type": "bool",
+          "description": "是否一起讀訂單明細"
+        }
+      ],
+      "returns": {
+        "type": "Task<Order?>",
+        "description": "找不到時是 null"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)": {
+      "summary": "儲存訂單：更新主檔，並重寫訂單明細。",
+      "signature": "public async Task SaveAsync(Order order)",
+      "params": [
+        {
+          "name": "order",
+          "type": "Order",
+          "description": "要儲存的訂單"
+        }
+      ],
+      "returns": {
+        "type": "Task",
+        "description": "非同步完成"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)": {
+      "summary": "記一筆訂單金額異動到稽核表。",
+      "signature": "public Task<int> RecordAsync(int orderId, decimal total)",
+      "params": [
+        {
+          "name": "orderId",
+          "type": "int",
+          "description": "訂單編號"
+        },
+        {
+          "name": "total",
+          "type": "decimal",
+          "description": "異動後的金額"
+        }
+      ],
+      "returns": {
+        "type": "Task<int>",
+        "description": "寫入的筆數"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)": {
+      "summary": "PUT /orders/{id}：更新訂單金額。",
+      "signature": "[HttpPut(\"{id}\")] public Task Update(int id, decimal total)",
+      "params": [
+        {
+          "name": "id",
+          "type": "int",
+          "description": "路由上的訂單編號"
+        },
+        {
+          "name": "total",
+          "type": "decimal",
+          "description": "request body 的金額"
+        }
+      ],
+      "returns": {
+        "type": "Task",
+        "description": "非同步完成"
+      }
+    },
+    "ts:frontend/src/orders/OrderForm.tsx:OrderForm": {
+      "summary": "訂單編輯表單，有「儲存」和「快速儲存」兩個按鈕。",
+      "signature": "export function OrderForm(): JSX.Element",
+      "params": [],
+      "returns": {
+        "type": "JSX.Element",
+        "description": "表單畫面"
+      }
+    },
+    "cs:Shop.Api.Orders.OrderService": {
+      "summary": "訂單的商業邏輯：查詢、更新金額。",
+      "signature": "public sealed class OrderService(IOrderRepository repository, OrderAudit audit)",
+      "params": []
+    },
+    "cs:Shop.Api.Orders.OrderRepository": {
+      "summary": "用 Dapper 讀寫 shop.orders 和 shop.order_items。",
+      "signature": "public sealed class OrderRepository(IDbConnection connection) : IOrderRepository",
+      "params": []
+    },
+    "cs:Shop.Api.Orders.IOrderRepository": {
+      "summary": "訂單的資料存取介面。",
+      "signature": "public interface IOrderRepository",
+      "params": []
+    },
+    "cs:Shop.Api.Orders.OrderAudit": {
+      "summary": "寫入訂單金額異動的稽核紀錄。",
+      "signature": "public sealed class OrderAudit(IDbConnection connection)",
+      "params": []
+    },
+    "cs:Shop.Api.Orders.OrderController": {
+      "summary": "訂單的 REST API。",
+      "signature": "[Route(\"orders\")] public sealed class OrderController(OrderService service) : ControllerBase",
+      "params": []
+    },
+    "ts:frontend/src/orders/EditOrderPage.tsx": {
+      "summary": "訂單編輯頁。"
+    },
+    "ts:frontend/src/orders/OrderForm.tsx": {
+      "summary": "訂單編輯表單。"
+    },
+    "ts:frontend/src/orders/OrdersPage.tsx": {
+      "summary": "訂單列表頁。"
+    },
+    "ts:frontend/src/orders/OrderList.tsx": {
+      "summary": "訂單清單元件。"
+    },
+    "ts:frontend/src/orders/useOrder.ts": {
+      "summary": "讀單筆訂單的 hook。"
+    },
+    "ts:frontend/src/orders/useOrders.ts": {
+      "summary": "讀訂單列表的 hook。"
+    },
+    "ts:frontend/src/orders/useUpdateOrder.ts": {
+      "summary": "更新訂單的 hook。"
+    },
+    "ts:frontend/src/orders/queries.ts": {
+      "summary": "訂單相關的 GraphQL 文件。"
+    },
+    "ts:frontend/src/checkout/CheckoutPage.tsx": {
+      "summary": "結帳頁。"
+    },
+    "ts:frontend/src/customers/CustomerPage.tsx": {
+      "summary": "客戶頁。"
+    },
+    "ts:frontend/src/api/orderApi.ts": {
+      "summary": "訂單相關的 REST 呼叫。"
+    },
+    "cs:Shop.Api.Orders.ShopQuery": {
+      "summary": "GraphQL 的 Query 根型別。"
+    },
+    "cs:Shop.Api.Orders.ShopMutation": {
+      "summary": "GraphQL 的 Mutation 根型別。"
+    },
+    "cs:Shop.Api.Checkout.CheckoutController": {
+      "summary": "結帳的 REST API。"
+    },
+    "cs:Shop.Api.Checkout.CheckoutService": {
+      "summary": "結帳流程：存訂單、寫付款紀錄、呼叫金流。"
+    },
+    "cs:Shop.Api.Checkout.PaymentRepository": {
+      "summary": "寫入 shop.payments。"
+    },
+    "cs:Shop.Api.Customers.CustomerService": {
+      "summary": "客戶查詢。"
+    },
+    "cs:Shop.Jobs.Nightly.ReconcileJob": {
+      "summary": "每晚對帳的排程。"
+    },
+    "cs:Shop.Jobs.Nightly.PaymentReconciler": {
+      "summary": "跟金流對帳。"
+    }
+  }
+}

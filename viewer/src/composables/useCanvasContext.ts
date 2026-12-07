@@ -1,0 +1,33 @@
+import { inject, provide, type ComputedRef, type InjectionKey } from 'vue';
+import type { CanvasModel } from '../lib/card-model';
+import type { Region } from '../lib/regions';
+
+export interface CanvasContext {
+  canvas: ComputedRef<CanvasModel | undefined>;
+  selectedId: ComputedRef<string | undefined>;
+  hoveredId: ComputedRef<string | undefined>;
+  clickableRegions: ReadonlySet<Region>;
+  pressCard: (cardId: string) => void;
+  pressRow: (rowId: string, cardId: string) => void;
+  hasDetails: (targetId: string, cardId: string) => boolean;
+  pressDetails: (targetId: string, cardId: string) => void;
+  pressRegion: (region: Region) => void;
+  toggleCard: (cardId: string) => void;
+  toggleStructure: (cardId: string) => void;
+}
+
+const CANVAS_CONTEXT: InjectionKey<CanvasContext> = Symbol('canvas-context');
+
+export function provideCanvasContext(context: CanvasContext): void {
+  provide(CANVAS_CONTEXT, context);
+}
+
+export function useCanvasContext(): CanvasContext {
+  const context = inject(CANVAS_CONTEXT);
+
+  if (context === undefined) {
+    throw new Error('useCanvasContext needs FlowCanvas in an ancestor component');
+  }
+
+  return context;
+}

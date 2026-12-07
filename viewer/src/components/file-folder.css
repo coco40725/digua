@@ -1,0 +1,110 @@
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  padding-right: var(--space-4);
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--subtle);
+}
+
+.fold {
+  width: 14px;
+  color: var(--muted);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name.project {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.count {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--change) 18%, transparent);
+  color: var(--change);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.file.modified .dot {
+  background: var(--change);
+}
+
+.file.added .dot {
+  background: var(--added);
+}
+
+.file.removed .dot {
+  background: var(--removed);
+}
+
+.file.modified .name {
+  color: var(--change);
+}
+
+.file.added .name {
+  color: var(--added);
+}
+
+.file.removed .name {
+  color: var(--removed);
+  text-decoration: line-through;
+}
+
+.tone {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.file.active {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.file.muted {
+  cursor: default;
+}
+
+.file.muted .name {
+  opacity: 0.55;
+}
+
+.file.muted:hover {
+  background: transparent;
+}

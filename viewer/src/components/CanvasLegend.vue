@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useReviewContext } from '../composables/useReviewState';
+import { listLegendGroups } from '../lib/legend-entries';
+import LegendSample from './LegendSample.vue';
+
+const state = useReviewContext();
+const groups = computed(() => listLegendGroups(state.mode.value));
+</script>
+
+<template>
+  <div class="legend">
+    <section v-if="state.layout.legendOpen.value" class="panel" aria-label="圖例">
+      <div v-for="group in groups" :key="group.title" class="group">
+        <h3>{{ group.title }}</h3>
+        <ul>
+          <li v-for="entry in group.entries" :key="entry.mark">
+            <LegendSample :mark="entry.mark" />
+            {{ entry.label }}
+          </li>
+        </ul>
+      </div>
+      <p v-if="state.mode.value === 'architecture'" class="hint">勾選左邊的路徑，或點類別、方法，就會畫線；按 ⓘ 看細節</p>
+      <p v-else class="hint">點卡片或方法只會標出它和它的線；按 ⓘ 看細節</p>
+    </section>
+    <button class="toggle" :aria-expanded="state.layout.legendOpen.value" @click="state.layout.legendOpen.value = !state.layout.legendOpen.value">
+      圖例 {{ state.layout.legendOpen.value ? '▾' : '▴' }}
+    </button>
+  </div>
+</template>
+
+<style scoped src="./canvas-legend.css"></style>

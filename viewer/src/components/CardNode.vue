@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { Handle, Position } from '@vue-flow/core';
+import { computed } from 'vue';
+import { useCanvasContext } from '../composables/useCanvasContext';
+import { ICON_LABELS, resolveCardIcon, resolveRowIcon } from '../lib/card-icons';
+import { CARD_WIDTH } from '../lib/card-model';
+import { isRouteText } from '../lib/code-text';
+import DetailsButton from './DetailsButton.vue';
+import KindIcon from './KindIcon.vue';
+
+const props = defineProps<{ cardId: string }>();
+const context = useCanvasContext();
+const card = computed(() => context.canvas.value?.cards.find((candidate) => candidate.id === props.cardId));
+const selected = computed(() => context.selectedId.value);
+const holdsSelection = computed(() => card.value?.members.some((row) => row.id === selected.value) ?? false);
+const subline = computed(() => card.value?.location ?? (card.value?.detail === card.value?.title ? '' : card.value?.detail) ?? '');
+const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value ? resolveRowIcon(card.value.kind, card.value.region, icon) : 'method');
+</script>
+
+<template>
+  <div
+    v-if="card"
+    class="card"
+    :class="[card.region, card.kind, card.changeTone ? `change-${card.changeTone}` : '', { panel: card.structure === 'panel', changed: card.changed, dimmed: card.dimmed, dashed: card.dashed, selected: selected === card.id || holdsSelection, hovered: context.hoveredId.value === card.id }]"
+    :style="{ width: `${CARD_WIDTH}px`, height: `${card.height}px` }"
+  >
+    <Handle id="in" type="target" :position="Position.Left" :connectable="false" class="card-handle" />
+    <header @click="context.pressCard(card.id)">
+      <div class="kind-bar">
+        <span class="kind"><KindIcon :name="resolveCardIcon(card.kind, card.region)" :size="13" />{{ card.tag }}</span>
+        <span v-if="card.indirect" class="indirect-tag" :title="card.tagHint">間接影響</span>
+        <button v-if="card.structure === 'panel'" class="close" title="關閉" aria-label="關閉完整結構" @click.stop="context.toggleStructure(card.id)">×</button>
+      </div>
+      <div class="title-row" :class="{ focused: selected === card.id }">
+        <span class="title" :class="{ code: isRouteText(card.title) }" :title="card.title">{{ card.title }}</span>
+        <DetailsButton v-if="context.hasDetails(card.id, card.id)" @press="context.pressDetails(card.id, card.id)" />
+        <button v-if="card.structure === 'closed' || card.structure === 'open'" class="structure-toggle" :title="card.structure === 'open' ? '收起右邊的完整結構' : '在右邊顯示這張表的所有欄位和 index'" @click.stop="context.toggleStructure(card.id)">
+          {{ card.structure === 'open' ? '收起' : '完整結構 →' }}
+        </button>
+      </div>
+      <div class="subline" :class="{ code: isRouteText(subline) }" :title="subline">{{ subline }}</div>
+    </header>
+    <ul v-if="card.members.length > 0" class="members">
+      <li
+        v-for="row in card.members"
+        :key="row.id"
+        :class="[row.tone, { dimmed: row.dimmed, indent: row.indent, selected: selected === row.id }]"
+        :title="row.hint"
+        @click="context.pressRow(row.id, card.id)"
+      >
+        <Handle :id="`in:${row.id}`" type="target" :position="Position.Left" :connectable="false" />
+        <span class="row-icon" :title="ICON_LABELS[findRowIcon(row.icon)]"><KindIcon :name="findRowIcon(row.icon)" /></span>
+        <span class="label">{{ row.label }}</span>
+        <span v-if="row.signature" class="signature code">{{ row.signature }}</span>
+        <span v-if="row.note" class="note">{{ row.note }}</span>
+        <DetailsButton v-if="context.hasDetails(row.id, card.id)" @press="context.pressDetails(row.id, card.id)" />
+        <Handle :id="`out:${row.id}`" type="source" :position="Position.Right" :connectable="false" />
+      </li>
+    </ul>
+    <button v-if="card.moreLabel" class="more" :class="{ 'only-row': card.members.length === 0 }" @click.stop="context.toggleCard(card.id)">{{ card.moreLabel }}</button>
+    <ul v-if="card.footer.length > 0" class="footer">
+      <li v-for="line in card.footer" :key="line">{{ line }}</li>
+    </ul>
+    <Handle id="out" type="source" :position="Position.Right" :connectable="false" class="card-handle" />
+    <Handle id="in-top" type="target" :position="Position.Top" :connectable="false" />
+    <Handle id="in-right" type="target" :position="Position.Right" :connectable="false" class="card-handle" />
+    <Handle id="out-top" type="source" :position="Position.Top" :connectable="false" />
+    <Handle id="in-bottom" type="target" :position="Position.Bottom" :connectable="false" />
+    <Handle id="out-bottom" type="source" :position="Position.Bottom" :connectable="false" />
+  </div>
+</template>
+
+<style scoped src="./card-node.css"></style>

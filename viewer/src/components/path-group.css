@@ -1,0 +1,104 @@
+.group {
+  list-style: none;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 32px;
+}
+
+.group-head label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.group-label {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.fold {
+  width: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+ol {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--space-2) 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.path {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 30px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--text);
+}
+
+.path:hover {
+  background: var(--subtle);
+}
+
+.path.focused {
+  background: var(--accent-soft);
+}
+
+.path.off {
+  color: var(--muted);
+}
+
+.path label {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  min-width: 0;
+  gap: 7px;
+  cursor: pointer;
+}
+
+input {
+  accent-color: var(--accent);
+}
+
+.number {
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.path.off .number {
+  color: var(--muted);
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

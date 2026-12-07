@@ -4,11 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite",
     "build": "vue-tsc -b && vite build && node scripts/build-template.mjs",
     "check": "vue-tsc -b",
     "test": "vitest run",
     "lint": "eslint .",
-    "lint:deps": "depcruise src --config .dependency-cruiser.cjs"
+    "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
+    "demo:data": "node scripts/build-demo-data.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "6.1.1",
@@ -29,8 +31,8 @@
     "vue-tsc": "3.4.1"
   },
   "dependencies": {
-    "@dagrejs/dagre": "3.1.4",
     "@vue-flow/core": "1.48.2",
+    "elkjs": "0.12.2",
     "vue": "3.5.47"
   }
 }

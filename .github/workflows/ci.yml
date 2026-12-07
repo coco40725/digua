@@ -97,6 +97,14 @@ jobs:
       - name: 型別檢查
         run: npm run check
 
+      - name: lint
+        run: |
+          npm run lint
+          npm run lint:deps
+
+      - name: 測試
+        run: npm test
+
       - name: 確認 report-template.html 跟原始碼一致
         run: |
           npm run build

@@ -1,4 +1,5 @@
-import type { ChangeKind, NodeLayer } from './report-model';
+import type { NodeLayer } from './report-model';
+import type { ReviewChangeKind } from './review-changes';
 
 export const LAYER_ORDER: NodeLayer[] = ['page', 'frontend', 'request', 'backend-entry', 'backend', 'table'];
 
@@ -11,10 +12,11 @@ export const LAYER_LABELS: Record<NodeLayer, string> = {
   table: '資料表',
 };
 
-export const CHANGE_LABELS: Record<ChangeKind, string> = {
+export const CHANGE_LABELS: Record<ReviewChangeKind, string> = {
   added: '新增',
   removed: '刪除',
-  body: '內容修改',
+  body: '修改',
+  signature: '修改',
 };
 
 export const ENTRYPOINT_LABELS: Record<string, string> = {
