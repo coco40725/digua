@@ -16,6 +16,14 @@ export class GraphBuffer {
     }
   }
 
+  updateRoute(id: string, route: string): void {
+    const symbol = this.#symbolsById.get(id);
+
+    if (symbol !== undefined) {
+      this.#symbolsById.set(id, { ...symbol, name: `route ${route}`, entrypoint: { kind: 'page', route } });
+    }
+  }
+
   addEdge(edge: EdgeEntry): void {
     const key = [edge.from, edge.to, edge.kind, edge.resolution].join('\u0000');
 

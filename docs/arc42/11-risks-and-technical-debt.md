@@ -58,11 +58,11 @@ SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還
 
 **落點**　`crates/core/src/link.rs` 的 `match_request`
 
-### 11.16 自己包一層的 HTTP client，URL 都算不出來
+### 11.16 包裝函式裡用解構或 class 傳下去的網址和 method 追不到
 
-`request(url, options)` 這種包裝函式裡的 `fetch` 只看得到參數，URL 算不出來，記成 `dynamic` 斷點；呼叫包裝函式時傳的字串不會被看到。整個前端都走同一個包裝函式時，HTTP 請求全部接不上後端，報告只會在涵蓋範圍裡顯示斷點數量（9.22）。
+包裝函式已經會跟著追（9.25），但值要是經過 `const { method, ...rest } = init` 這種解構、`let` 重新賦值，或包在 class 裡（`this.http.get(url)`），就推算不出來：網址變成動態網址的斷點，method 退回 `GET`。驗證時一個前端的 GraphQL 端點因此被記成 `GET /api/graphql`，實際上是 `POST`。
 
-**落點**　`extractors/typescript/src/http-requests.ts` 的 `collectHttpRequest`
+**落點**　`extractors/typescript/src/static-values.ts` 的 `renderValueText`、`http-forwarders.ts`
 
 ### 11.17 靠名字認的第三方呼叫，換個名字就認不到
 
@@ -70,11 +70,11 @@ SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還
 
 **落點**　`extractors/typescript/src/http-requests.ts`、`graphql-tags.ts`、`route-collector.ts` 的 `ROUTE_TAG_NAME`
 
-### 11.18 子元件裡的 `<Routes>` 接不上父 route 的路徑
+### 11.18 同一個元件掛在好幾個 route 底下時，只算一個
 
-react-router 允許在頁面元件裡再寫一組 `<Routes>`，路徑相對於父 route（父 route 寫 `orders/*`）。現在每個檔都從根開始算，子元件裡的 route 會少了父 route 的前綴，報告上的頁面路徑跟實際網址對不上。
+頁面元件裡的 `<Routes>` 會接上畫到它的父 route 的路徑（9.25），但同一個元件被好幾個 route 畫到時，只接路徑最長的那個，其他網址底下的頁面不會出現在報告裡。
 
-**落點**　`extractors/typescript/src/route-collector.ts` 的 `collectRoutes`
+**落點**　`extractors/typescript/src/route-mounts.ts` 的 `computeFullPath`
 
 ### 11.19 只寫在打包工具設定裡的 import alias 解析不到
 

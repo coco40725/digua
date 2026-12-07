@@ -242,3 +242,17 @@
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HotChocolateResolvers.cs`、`HotChocolateRoots.cs`、`ResolverLambdas.cs`、`CompilationWalker.cs` 的 `WalkMember`、`FindResolverTypeName`
 
+## 9.25 前端的網址、route 設定、包裝函式，用靜態推算追值
+
+**決定**　TypeScript extractor 用同一套推算（`static-values.ts`）追值：常數、常數物件的屬性、`?:`、`??`、`||`、`map` callback 的參數、函式參數。三個地方用到它：
+
+- `陣列.map(({ path, component: Page }) => <Route path={path} element={<Page />} />)`：對陣列的每個元素各展開一個 route，`map` 裡再 `map` 也照樣展開；沒有元件的元素不算頁面
+- 頁面元件裡的 `<Routes>`、`useRoutes`：所有檔案分析完之後，找出會畫到這個元件、路徑最長的那個 route，把它的路徑（去掉結尾的 `/*`）接在前面
+- 包裝函式：網址取自參數，而且把參數換成萬用段之後整個網址都算不出來，或參數名字看起來就是網址（`url`、`path`、`endpoint`……），就當成包裝函式。它自己不送請求，呼叫它的地方把實際傳的字串和 `method` 代進去。包裝函式呼叫包裝函式、透過區域物件（`send({ path })`）傳下去，都會跟著追
+
+**為什麼**　驗證時兩個真實前端都用到這些寫法：route 用設定陣列產生、頁面裡再分一層 `<Routes>`、HTTP 呼叫都經過自己的 `apiRequest`。不追的話，大部分頁面收在一個 `/*` 裡，HTTP 請求全部是動態網址。
+
+**代價**　推算只認得常數和字面值；網址或 route 設定用 `let` 改過、從函式回傳、用 class 包起來的 client（`this.http.get`）都追不到。一個元件被好幾個 route 畫到時，只接路徑最長的那個。包裝函式的判斷靠參數名字，名字取得不像網址、前面又有固定前綴的包裝函式（`fetch('/api/' + id)`）會被當成一般函式，自己送出 `/api/*` 的請求。分析時間多了約五成。
+
+**落點**　`extractors/typescript/src/static-values.ts`、`route-collector.ts` 的 `expandMapBindings`、`route-mounts.ts` 的 `resolveRouteMounts`、`http-forwarders.ts` 的 `isForwardingTemplate`
+

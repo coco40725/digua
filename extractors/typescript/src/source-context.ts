@@ -1,6 +1,8 @@
 import path from 'node:path';
 import ts from 'typescript';
 import type { GraphBuffer } from './graph-buffer.ts';
+import type { HttpTemplate } from './http-requests.ts';
+import type { RouteMount } from './route-mounts.ts';
 import type { Evidence, SourceLocation } from './snapshot-model.ts';
 
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -10,11 +12,15 @@ export class SourceContext {
   readonly checker: ts.TypeChecker;
   readonly repositoryRoot: string;
   readonly buffer: GraphBuffer;
+  readonly httpForwarders: Map<string, HttpTemplate>;
+  readonly routeMounts: RouteMount[];
 
-  constructor(checker: ts.TypeChecker, repositoryRoot: string, buffer: GraphBuffer) {
+  constructor(checker: ts.TypeChecker, repositoryRoot: string, buffer: GraphBuffer, httpForwarders: Map<string, HttpTemplate>, routeMounts: RouteMount[]) {
     this.checker = checker;
     this.repositoryRoot = repositoryRoot;
     this.buffer = buffer;
+    this.httpForwarders = httpForwarders;
+    this.routeMounts = routeMounts;
   }
 
   isAnalyzedFile(sourceFile: ts.SourceFile): boolean {

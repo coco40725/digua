@@ -1,49 +1,75 @@
 import ts from 'typescript';
 import type { SourceContext } from './source-context.ts';
+import { findPropertyValue, resolveLiteral, createValueScope } from './static-values.ts';
 import { resolveDefaultExport, resolveReference, resolveSignature, type Resolution } from './symbol-resolver.ts';
 
+type Bindings = ReadonlyMap<string, ts.Node>;
+
+const NO_BINDINGS: Bindings = new Map();
+
 export function collectReferences(fromId: string, body: ts.Node, context: SourceContext): void {
-  walkReferences(body, fromId, context);
+  walkReferences(body, fromId, context, NO_BINDINGS);
 }
 
-export function collectRenderedComponents(fromId: string, expression: ts.Node, context: SourceContext): void {
+export function collectRenderedComponents(fromId: string, expression: ts.Node, context: SourceContext, bindings: Bindings): void {
   if (ts.isIdentifier(expression) || ts.isPropertyAccessExpression(expression)) {
-    recordResolution(fromId, expression, resolveReference(expression, context), 'renders', context);
+    recordResolution(fromId, expression, resolveBoundReference(expression, context, bindings), 'renders', context);
 
     return;
   }
 
-  walkReferences(expression, fromId, context);
+  walkReferences(expression, fromId, context, bindings);
 }
 
-function walkReferences(node: ts.Node, fromId: string, context: SourceContext): void {
+function resolveBoundReference(node: ts.Node, context: SourceContext, bindings: Bindings): Resolution {
+  const boundValue = findBoundValue(node, context, bindings);
+
+  return resolveReference(boundValue ?? node, context);
+}
+
+function findBoundValue(node: ts.Node, context: SourceContext, bindings: Bindings): ts.Node | undefined {
+  if (bindings.size === 0) {
+    return undefined;
+  }
+
+  if (ts.isIdentifier(node)) {
+    return bindings.get(node.text);
+  }
+
+  const owner = ts.isPropertyAccessExpression(node) ? findBoundValue(node.expression, context, bindings) : undefined;
+  const ownerObject = owner === undefined ? undefined : resolveLiteral(owner, createValueScope(context.checker, bindings), ts.isObjectLiteralExpression);
+
+  return ownerObject === undefined || !ts.isPropertyAccessExpression(node) ? undefined : findPropertyValue(ownerObject, node.name.text);
+}
+
+function walkReferences(node: ts.Node, fromId: string, context: SourceContext, bindings: Bindings): void {
   if (isTypeOnly(node)) {
     return;
   }
 
   if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
-    walkCall(node, fromId, context);
+    walkCall(node, fromId, context, bindings);
 
     return;
   }
 
   if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-    recordResolution(fromId, node.tagName, resolveReference(node.tagName, context), 'renders', context);
-    walkReferences(node.attributes, fromId, context);
+    recordResolution(fromId, node.tagName, resolveBoundReference(node.tagName, context, bindings), 'renders', context);
+    walkReferences(node.attributes, fromId, context, bindings);
 
     return;
   }
 
   if (isValueReference(node)) {
-    walkValueReference(node, fromId, context);
+    walkValueReference(node, fromId, context, bindings);
 
     return;
   }
 
-  ts.forEachChild(node, (child) => walkReferences(child, fromId, context));
+  ts.forEachChild(node, (child) => walkReferences(child, fromId, context, bindings));
 }
 
-function walkCall(call: ts.CallExpression | ts.NewExpression, fromId: string, context: SourceContext): void {
+function walkCall(call: ts.CallExpression | ts.NewExpression, fromId: string, context: SourceContext, bindings: Bindings): void {
   const callee = call.expression;
 
   if (callee.kind === ts.SyntaxKind.ImportKeyword && call.arguments?.[0] !== undefined) {
@@ -58,17 +84,17 @@ function walkCall(call: ts.CallExpression | ts.NewExpression, fromId: string, co
   recordResolution(fromId, call, resolution, 'calls', context);
 
   if (ts.isPropertyAccessExpression(callee)) {
-    walkReferences(callee.expression, fromId, context);
+    walkReferences(callee.expression, fromId, context, bindings);
   } else if (!ts.isIdentifier(callee)) {
-    walkReferences(callee, fromId, context);
+    walkReferences(callee, fromId, context, bindings);
   }
 
   for (const argument of call.arguments ?? []) {
-    walkReferences(argument, fromId, context);
+    walkReferences(argument, fromId, context, bindings);
   }
 }
 
-function walkValueReference(node: ts.Identifier | ts.PropertyAccessExpression | ts.ShorthandPropertyAssignment, fromId: string, context: SourceContext): void {
+function walkValueReference(node: ts.Identifier | ts.PropertyAccessExpression | ts.ShorthandPropertyAssignment, fromId: string, context: SourceContext, bindings: Bindings): void {
   const resolution = resolveReference(node, context);
 
   if (resolution.status === 'found' && resolution.symbol.kind !== 'constructor') {
@@ -84,7 +110,7 @@ function walkValueReference(node: ts.Identifier | ts.PropertyAccessExpression | 
   }
 
   if (ts.isPropertyAccessExpression(node)) {
-    walkReferences(node.expression, fromId, context);
+    walkReferences(node.expression, fromId, context, bindings);
   }
 }
 

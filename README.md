@@ -39,8 +39,8 @@ TypeScript／React：
 - 讀 repo 裡每個 tsconfig、jsconfig（含 project references）；沒有設定檔的 `package.json` 資料夾當成 JavaScript 專案分析。不需要 `node_modules`
 - 找出內容有改的函式、元件、class 方法和 `gql` 文件
 - 往上追：一般呼叫、JSX 元件（`<OrderTable />`）、把函式當參數傳、`lazy(() => import(...))`
-- 認得的入口：react-router 的 `<Route>`（含巢狀、`index`）和 `createBrowserRouter`、`useRoutes` 的 route 物件
-- 認得的後端請求：Apollo 這類 `gql` 文件的 query、mutation 根欄位；`fetch`、`axios` 和 `axios.create` 建出來的 client，網址裡算不出來的段當成萬用段
+- 認得的入口：react-router 的 `<Route>`（含巢狀、`index`、用設定陣列 `map` 出來的）和 `createBrowserRouter`、`useRoutes` 的 route 物件；頁面元件裡再寫的 `<Routes>` 會接上外層 route 的路徑
+- 認得的後端請求：Apollo 這類 `gql` 文件的 query、mutation 根欄位；`fetch`、`axios` 和 `axios.create` 建出來的 client，包括自己包一層的 `request(path, options)`（網址從呼叫端算），網址裡算不出來的段當成萬用段
 
 前後端在同一個 repo 時，前端的請求會接到後端的入口：GraphQL 的 `query { orders }` 接 `Query.orders` resolver，`axios.put('/api/orders/' + id)` 接 `PUT /orders/{id}`。改了後端的 service，報告會一路追到用到它的前端頁面。
 
@@ -58,7 +58,7 @@ TypeScript／React：
 - Vue 等 React 以外的前端框架；巢狀 GraphQL 欄位（`order { adGroups }`）接到對應的 resolver
 - C#、TypeScript 以外的語言
 
-靜態分析有它追不到的地方：reflection、event、跨服務的 HTTP 或 Kafka 呼叫、用反射或 Scrutor 動態註冊的 DI、用 `StringBuilder` 組出來的 SQL、前端自己包一層的 HTTP client（網址是參數，算不出來）。這些不會出現在報告的路徑和表裡。報告裡「追不到入口」只代表 digua 沒找到，不代表沒有影響。
+靜態分析有它追不到的地方：reflection、event、跨服務的 HTTP 或 Kafka 呼叫、用反射或 Scrutor 動態註冊的 DI、用 `StringBuilder` 組出來的 SQL、前端用 class 包起來的 HTTP client。這些不會出現在報告的路徑和表裡。報告裡「追不到入口」只代表 digua 沒找到，不代表沒有影響。
 
 ## 需要什麼
 

@@ -12,4 +12,11 @@ export const orderApi = {
   remove(url: string) {
     return fetch(url, { method: 'DELETE' });
   },
+  ping() {
+    return fetch(window.location.href);
+  },
 };
+
+export function deleteOrder() {
+  return orderApi.remove('/api/orders/7');
+}

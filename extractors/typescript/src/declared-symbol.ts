@@ -229,6 +229,41 @@ function readPropertyName(name: ts.PropertyName): string | undefined {
   return undefined;
 }
 
+export function listParameters(node: ts.Node): readonly ts.ParameterDeclaration[] {
+  const functionNode = findFunctionNode(node);
+
+  return functionNode === undefined ? [] : functionNode.parameters;
+}
+
+export function findEnclosingDeclaredSymbol(node: ts.Node, relativePath: string): DeclaredSymbol | undefined {
+  for (let current: ts.Node | undefined = node.parent; current !== undefined && !ts.isSourceFile(current); current = current.parent) {
+    const declared = ts.isArrowFunction(current) || ts.isFunctionExpression(current) ? undefined : findDeclaredSymbol(current, relativePath);
+
+    if (declared !== undefined) {
+      return declared;
+    }
+  }
+
+  return undefined;
+}
+
+function findFunctionNode(node: ts.Node): ts.SignatureDeclaration | undefined {
+  if (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
+    return node;
+  }
+
+  const value = ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node) || ts.isPropertyDeclaration(node) ? node.initializer : ts.isExportAssignment(node) ? node.expression : undefined;
+  const unwrapped = value === undefined ? undefined : unwrapExpression(value);
+
+  if (unwrapped !== undefined && (ts.isArrowFunction(unwrapped) || ts.isFunctionExpression(unwrapped))) {
+    return unwrapped;
+  }
+
+  const wrappedFunction = unwrapped !== undefined && ts.isCallExpression(unwrapped) ? unwrapped.arguments.map(unwrapExpression).find((argument) => ts.isArrowFunction(argument) || ts.isFunctionExpression(argument)) : undefined;
+
+  return wrappedFunction as ts.ArrowFunction | ts.FunctionExpression | undefined;
+}
+
 export function unwrapExpression(expression: ts.Expression): ts.Expression {
   let current = expression;
 

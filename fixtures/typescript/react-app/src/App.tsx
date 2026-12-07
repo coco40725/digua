@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AdminPages } from './admin/AdminPages';
 import { Layout } from '@/components/Layout';
 import { EditOrderPage } from './orders/EditOrderPage';
 import { OrdersPage } from './orders/OrdersPage';
@@ -14,6 +15,7 @@ export function App() {
           <Route index element={<OrdersPage />} />
           <Route path=":id/edit" element={<EditOrderPage />} />
         </Route>
+        <Route path="/admin/*" element={<AdminPages />} />
         <Route
           path="/reports"
           element={
