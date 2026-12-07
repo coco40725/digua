@@ -216,7 +216,7 @@
 
 **決定**　Program 開 `noLib`、`types: []`，不讀 `node_modules` 裡的型別。第三方函式庫的呼叫靠名字認：`gql`／`graphql` tag、`fetch`、`axios` 和 `axios.create` 建出來的變數、`Route`、`createBrowserRouter`／`useRoutes`。只有 repo 內的 import（相對路徑）解析失敗才記成 `unresolved-symbol`。找得到 tsconfig、jsconfig 就照它建 Program，並跟著 project references 找下去；沒有的 `package.json` 資料夾，當成 `allowJs` 的專案分析。
 
-**為什麼**　CI 用 `git archive` 抽出的版本沒有 `node_modules`；跑 `npm install` 很慢、要連 registry，還會執行套件的 install script。公司前端有用 `.jsx` 而沒有 tsconfig 的專案。
+**為什麼**　CI 用 `git archive` 抽出的版本沒有 `node_modules`；跑 `npm install` 很慢、要連 registry，還會執行套件的 install script。很多 React 專案只寫 `.jsx`，根本沒有 tsconfig。
 
 **代價**　靠名字認：axios 換名字 import、自己包一層 HTTP client、自己包的 route 元件都認不到（11.16、11.17）。呼叫第三方套件的地方不會出現在圖上。
 
