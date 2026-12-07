@@ -69,6 +69,38 @@ jobs:
       - name: 打包
         run: npm run build
 
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安裝 rust-toolchain.toml 指定的版本
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: extractors/csharp/global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extractors/typescript/package-lock.json
+
+      - name: build extractors
+        run: |
+          dotnet build extractors/csharp/src/Digua.Extractor.CSharp/Digua.Extractor.CSharp.csproj --configuration Release --output extractors-out/csharp
+          npm ci --prefix extractors/typescript
+          npm run build --prefix extractors/typescript
+
+      - name: 前後端同一個 repo 的端對端測試
+        env:
+          DIGUA_E2E_CSHARP_EXTRACTOR: ${{ github.workspace }}/extractors-out/csharp/digua-extractor-csharp.dll
+          DIGUA_E2E_TYPESCRIPT_EXTRACTOR: ${{ github.workspace }}/extractors/typescript/dist/digua-extractor-typescript.cjs
+        run: cargo test --package digua-cli --test monorepo -- --ignored
+
   deny:
     runs-on: ubuntu-latest
     steps:
