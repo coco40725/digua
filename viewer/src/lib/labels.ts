@@ -1,4 +1,4 @@
-import type { ChangeKind, NodeLayer } from './report-model.ts';
+import type { ChangeKind, NodeLayer } from './report-model';
 
 export const LAYER_ORDER: NodeLayer[] = ['page', 'frontend', 'request', 'backend-entry', 'backend', 'table'];
 

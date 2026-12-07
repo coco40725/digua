@@ -335,3 +335,17 @@
 **代價**　中間層要點了才看得到，想一眼看全貌的人要多按一次「完整呼叫圖」。同一個入口如果有好幾條路徑，只畫最短的那條。
 
 **落點**　`viewer/src/view-state.ts` 的 `ViewBuilder`、`listDistinctEntrypoints`、`viewer/src/file-tree.ts`、`viewer/src/graph-view.ts` 的 `#fitReadable`
+
+## 9.33 報告的 viewer 改用 Vue 3 和 Vue Flow，前端 lint 跟 Rust 同一套精神
+
+**決定**　`viewer/` 從手寫 DOM 加 Cytoscape 改成 Vue 3 加 Vue Flow（`@vue-flow/core`，MIT），排版用 dagre，Vite 加 `vite-plugin-singlefile` 輸出單一 HTML，再由 `scripts/build-template.mjs` 寫成 `crates/cli/assets/report-template.html`。lint 分四層：
+- ESLint：函式長度、陳述式數、巢狀、參數、複雜度、檔案大小、縮寫、註解。
+- dependency-cruiser：`lib` 是純邏輯不碰 Vue，`composables` 不 import 畫面。
+- vitest 規則測試：函式名動詞開頭、不夾介系詞、`useXxx` 要用到 reactivity、template 和 CSS 不寫註解。動詞和介系詞清單直接讀 `xtask/src/verbs.rs`，前後端共用一份。
+- `vue-tsc` 的 strict 型別檢查。
+
+**為什麼**　新的畫面有兩種模式、三種單位、路徑勾選、分區和展開收合，狀態彼此牽動，手寫 DOM 很容易漏更新。節點改成有標籤、兩行字和徽章的卡片，canvas 畫不好，螢幕閱讀器也讀不到；Vue Flow 的節點就是一般元件，縮放、平移、群組節點都現成。規則照 Rust 那邊的精神寫，讓兩邊讀起來是同一種程式。
+
+**代價**　多一組前端套件要維護。Vue Flow 的社群比 React Flow 小。範本一樣要 commit 進 repo，改 viewer 之後要重新打包。
+
+**落點**　`viewer/package.json`、`viewer/eslint.config.js`、`viewer/.dependency-cruiser.cjs`、`viewer/src/test/codeRules.test.ts`、`viewer/vite.config.ts`、`viewer/scripts/build-template.mjs`；畫面的設計見 `docs/design/sketches/README.md`

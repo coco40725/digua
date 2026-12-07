@@ -7,12 +7,18 @@ export interface Entrypoint {
   route: string;
 }
 
+export interface SourceLocation {
+  path: string;
+  start_line: number;
+  end_line: number;
+}
+
 export interface GraphNode {
   id: string;
   name: string;
   layer: NodeLayer;
   kind?: string;
-  location?: { path: string; start_line: number; end_line: number };
+  location?: SourceLocation;
   entrypoint?: Entrypoint;
   change?: ChangeKind;
 }

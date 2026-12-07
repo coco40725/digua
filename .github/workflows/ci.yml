@@ -63,6 +63,14 @@ jobs:
       - name: 型別檢查
         run: npm run check
 
+      - name: lint 與分層
+        run: |
+          npm run lint
+          npm run lint:deps
+
+      - name: 規則與資料層測試
+        run: npm test
+
       - name: test extractor
         run: npm test
 
