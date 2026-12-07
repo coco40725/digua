@@ -6,7 +6,7 @@
 | symbol | 一個 method、建構子、property accessor、GraphQL resolver；前端還有函式（`function`）、元件（`component`）和 GraphQL 文件（`operation`）。每個都有跨版本不變的 `id` | C# 的 `id` 格式是 `cs:<組件名>:<DocId>`；resolver 的 `id` 後面再接欄位名。TypeScript 的是 `ts:<相對路徑>:<名稱>`，名稱像 `useOrders`、`orderApi.update`、`OrderService.save`，頁面是 `route:<路徑>` |
 | 邊（edge） | 兩個 symbol 的關係：`calls`、`implements`、`overrides`、`renders`、`requests` | `implements` 從介面方法指向實作，`overrides` 從基底方法指向覆寫；`renders` 從父元件指向它畫出來的子元件，`requests` 從送出請求的前端 symbol 指向後端入口 |
 | resolution | 一條 `calls` 邊怎麼來的：`exact` 是直接呼叫，`delegate` 是把方法當參數傳 | `delegate` 不保證那個方法一定會被呼叫 |
-| 入口（entrypoint） | 外部會觸發的 symbol：HTTP action、GraphQL resolver、`Main`、背景工作、前端頁面（`page`） | 往上追到入口就停；只有 `requests` 邊會從後端入口繼續往前端走 |
+| 入口（entrypoint） | 外部會觸發的 symbol：HTTP action、GraphQL resolver（GraphQL.NET 的 lambda、HotChocolate 的方法）、`Main`、背景工作、前端頁面（`page`） | 往上追到入口就停；只有 `requests` 邊會從後端入口繼續往前端走 |
 | 斷點（`unresolved`） | 追不下去的呼叫，或還原不出來的 SQL（`dynamic-sql`），附原因 | 有斷點不代表沒有影響 |
 | DB 存取（`db_access`） | 一個 symbol 送給資料庫的一段 SQL，附連線的線索（例如變數名 `adExchange`） | SQL 裡算不出來的部分是佔位符，表名是佔位符時顯示成 `*` |
 | 對外請求（`outbound_requests`） | 前端 symbol 送給後端的請求：GraphQL 寫操作種類和根欄位，HTTP 寫 method 和 path | path 裡算不出來的段寫成 `*`；這是請求本身，接到後端入口之後才變成 `requests` 邊 |

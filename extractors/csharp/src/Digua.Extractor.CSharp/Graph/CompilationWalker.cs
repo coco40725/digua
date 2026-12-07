@@ -11,11 +11,12 @@ public static class CompilationWalker
     public static void WalkCompilation(Compilation compilation, string repositoryRoot, GraphBuffer buffer)
     {
         var sourceTrees = compilation.SyntaxTrees.Where(tree => IsRepositorySource(repositoryRoot, tree.FilePath));
+        var hotChocolateRoots = HotChocolateRoots.Collect(compilation);
 
         foreach (var tree in sourceTrees)
         {
             var relativePath = Path.GetRelativePath(repositoryRoot, tree.FilePath).Replace('\\', '/');
-            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, buffer);
+            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, buffer, hotChocolateRoots);
 
             WalkTree(tree.GetRoot(), context);
         }
@@ -60,13 +61,14 @@ public static class CompilationWalker
         }
 
         var id = SymbolIds.CreateId(method);
+        var hotChocolateEntrypoint = HotChocolateResolvers.FindEntrypoint(method, context.HotChocolateRoots);
         var symbol = new SymbolEntry(
             id,
-            ClassifySymbol(method),
+            hotChocolateEntrypoint is null ? ClassifySymbol(method) : SymbolKind.Resolver,
             $"{method.ContainingType.Name}.{method.Name}",
             LocateMember(member, context),
             BodyHasher.ComputeHash(member),
-            EntrypointDetector.FindEntrypoint(method));
+            hotChocolateEntrypoint ?? EntrypointDetector.FindEntrypoint(method));
 
         context.Buffer.AddSymbol(symbol);
         ReferenceCollector.CollectReferences(id, member, context);

@@ -1,0 +1,62 @@
+namespace Digua.Extractor.CSharp.Tests;
+
+public sealed class HotChocolateTests(ExtractedSnapshot snapshot) : IClassFixture<ExtractedSnapshot>
+{
+    [Fact]
+    public void RegisteredQueryType_MethodIsAQueryFieldWithoutGetAndAsync()
+    {
+        Assert.Equal("Query.order", ReadGraphQlRoute("CatalogQuery.GetOrderAsync"));
+    }
+
+    [Fact]
+    public void GraphQlNameAttribute_NamesTheField()
+    {
+        Assert.Equal("Query.featured", ReadGraphQlRoute("CatalogQuery.LoadHighlightAsync"));
+    }
+
+    [Fact]
+    public void IgnoredAndPrivateMethods_AreNotFields()
+    {
+        Assert.False(snapshot.FindSymbol("CatalogQuery.CountIgnored")!.Value.TryGetProperty("entrypoint", out _));
+        Assert.False(snapshot.FindSymbol("CatalogQuery.Normalize")!.Value.TryGetProperty("entrypoint", out _));
+    }
+
+    [Fact]
+    public void QueryExtension_AddsFieldsToQuery()
+    {
+        Assert.Equal("Query.stockLevel", ReadGraphQlRoute("StockQueries.GetStockLevel"));
+    }
+
+    [Fact]
+    public void MutationTypeAttribute_MakesMutationFields()
+    {
+        Assert.Equal("Mutation.renameOrder", ReadGraphQlRoute("CatalogMutations.RenameOrderAsync"));
+    }
+
+    [Fact]
+    public void ObjectTypeExtension_AddsFieldsToTheRuntimeType()
+    {
+        Assert.Equal("Order.discount", ReadGraphQlRoute("OrderNode.GetDiscount"));
+    }
+
+    [Fact]
+    public void HotChocolateField_IsAResolverSymbol()
+    {
+        Assert.Equal("resolver", snapshot.FindSymbol("CatalogQuery.GetOrderAsync")!.Value.GetProperty("kind").GetString());
+    }
+
+    [Fact]
+    public void PublicMethodOfAnOrdinaryClass_IsNotAField()
+    {
+        Assert.False(snapshot.FindSymbol("OrderService.FindAsync")!.Value.TryGetProperty("entrypoint", out _));
+    }
+
+    private string? ReadGraphQlRoute(string symbolName)
+    {
+        var entrypoint = snapshot.FindSymbol(symbolName)!.Value.GetProperty("entrypoint");
+
+        Assert.Equal("graphql", entrypoint.GetProperty("kind").GetString());
+
+        return entrypoint.GetProperty("route").GetString();
+    }
+}

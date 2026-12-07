@@ -82,6 +82,12 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/typescript/src/program-factory.ts`、`symbol-resolver.ts` 的 `resolveAlias`
 
+### 11.20 HotChocolate 的 code-first resolver 認不到
+
+`ObjectType<T>` 或 `[ObjectType<T>]` 的 `Configure` 裡寫 `descriptor.Field(...).Resolve(ctx => ...)`、`ResolveWith<T>(...)` 的欄位，不會變成入口（9.24）。改了這種 resolver 呼叫的程式，往上追不到那個欄位，前端也接不上。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HotChocolateResolvers.cs`
+
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長

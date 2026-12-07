@@ -31,7 +31,7 @@ C#：
 
 - 找出兩個版本之間內容有改的 method（只改排版不算）
 - 從改動往上追：一般呼叫、介面到實作、覆寫、把方法當參數傳（`Load(repo.GetAsync)` 這種），追到入口為止
-- 認得的入口：ASP.NET Controller action、GraphQL.NET 的 resolver lambda、`Main`、`BackgroundService.ExecuteAsync`
+- 認得的入口：ASP.NET Controller action、GraphQL.NET 的 resolver lambda、HotChocolate 的 resolver 方法（根型別、型別擴充、`[ObjectType]`）、`Main`、`BackgroundService.ExecuteAsync`
 - 從改動往下追到送給資料庫的 SQL，列出會碰到的表和操作（`SELECT`、`INSERT`、`UPDATE`、`DELETE`）。認得 Dapper、`*Command` 建構子、`CommandText`；SQL 是字面字串、常數串接、插值字串或只賦值一次的變數都還原得出來
 
 TypeScript／React：
