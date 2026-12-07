@@ -9,6 +9,7 @@ public static class OrderEndpoints
     public static void Map(EndpointRouteBuilder app, OrderService service)
     {
         app.MapGet(HealthPath, () => "ok");
+        app.MapControllerRoute("default", "legacy/{controller=Home}/{action=Index}/{id?}");
 
         var group = app.MapGroup("/api/orders");
 

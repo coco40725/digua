@@ -2,8 +2,8 @@ using Microsoft.CodeAnalysis;
 
 namespace Digua.Extractor.CSharp.Graph;
 
-/// <summary>走訪一個原始檔需要的東西：語意模型、相對路徑、累積結果的地方、HotChocolate 的根型別、Minimal API 的端點、EF Core 的表名。</summary>
-public sealed record SourceContext(SemanticModel Model, string RelativePath, GraphBuffer Buffer, HotChocolateRoots HotChocolateRoots, MinimalApiRoutes MinimalApiRoutes, EfCoreModel EfCoreModel)
+/// <summary>走訪一個原始檔需要的東西：語意模型、相對路徑、累積結果的地方、HotChocolate 的根型別、Minimal API 的端點、EF Core 的表名、MVC 的慣例路由。</summary>
+public sealed record SourceContext(SemanticModel Model, string RelativePath, GraphBuffer Buffer, HotChocolateRoots HotChocolateRoots, MinimalApiRoutes MinimalApiRoutes, EfCoreModel EfCoreModel, string ConventionalRouteTemplate)
 {
     public int LocateLine(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 }

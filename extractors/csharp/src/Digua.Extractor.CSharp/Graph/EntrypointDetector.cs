@@ -8,7 +8,7 @@ public static class EntrypointDetector
 {
     private static readonly string[] HttpVerbs = ["Get", "Post", "Put", "Delete", "Patch", "Head", "Options"];
 
-    public static EntrypointEntry? FindEntrypoint(IMethodSymbol method)
+    public static EntrypointEntry? FindEntrypoint(IMethodSymbol method, string conventionalTemplate)
     {
         if (method.Name == "Main" && method.IsStatic)
         {
@@ -22,7 +22,7 @@ public static class EntrypointDetector
 
         if (IsControllerAction(method))
         {
-            return new EntrypointEntry(EntrypointKind.Http, ResolveHttpRoute(method));
+            return new EntrypointEntry(EntrypointKind.Http, ResolveHttpRoute(method, conventionalTemplate));
         }
 
         return null;
@@ -49,7 +49,7 @@ public static class EntrypointDetector
         return isPublicAction && isController && !HasAttribute(method, "NonActionAttribute");
     }
 
-    private static string ResolveHttpRoute(IMethodSymbol method)
+    private static string ResolveHttpRoute(IMethodSymbol method, string conventionalTemplate)
     {
         var verbAttribute = method.GetAttributes().FirstOrDefault(attribute => FindHttpVerb(attribute) is not null);
         var verb = verbAttribute is null ? "ANY" : FindHttpVerb(verbAttribute)!.ToUpperInvariant();
@@ -57,13 +57,15 @@ public static class EntrypointDetector
         var classTemplate = ReadTemplate(method.ContainingType.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass?.Name == "RouteAttribute"));
         var template = CombineTemplates(classTemplate, methodTemplate);
 
+        var controllerName = method.ContainingType.Name.Replace("Controller", string.Empty, StringComparison.Ordinal);
+        var actionName = ConventionalRoutes.TrimActionName(method.Name);
+
         if (template.Length == 0)
         {
-            return $"{verb} {method.ContainingType.Name}.{method.Name}";
+            return $"{verb} {ConventionalRoutes.RenderRoute(conventionalTemplate, controllerName, actionName)}";
         }
 
-        var controllerName = method.ContainingType.Name.Replace("Controller", string.Empty, StringComparison.Ordinal);
-        var route = template.Replace("[controller]", controllerName, StringComparison.OrdinalIgnoreCase).Replace("[action]", method.Name, StringComparison.OrdinalIgnoreCase);
+        var route = template.Replace("[controller]", controllerName, StringComparison.OrdinalIgnoreCase).Replace("[action]", actionName, StringComparison.OrdinalIgnoreCase);
 
         return $"{verb} /{route.TrimStart('/')}";
     }

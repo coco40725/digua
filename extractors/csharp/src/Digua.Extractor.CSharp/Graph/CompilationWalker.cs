@@ -13,11 +13,12 @@ public static class CompilationWalker
         var sourceTrees = compilation.SyntaxTrees.Where(tree => IsRepositorySource(repositoryRoot, tree.FilePath));
         var hotChocolateRoots = HotChocolateRoots.Collect(compilation);
         var minimalApiRoutes = MinimalApiRoutes.Collect(compilation);
+        var conventionalTemplate = ConventionalRoutes.FindTemplate(compilation);
 
         foreach (var tree in sourceTrees)
         {
             var relativePath = Path.GetRelativePath(repositoryRoot, tree.FilePath).Replace('\\', '/');
-            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, buffer, hotChocolateRoots, minimalApiRoutes, efCoreModel);
+            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, buffer, hotChocolateRoots, minimalApiRoutes, efCoreModel, conventionalTemplate);
 
             WalkTree(tree.GetRoot(), context);
         }
@@ -74,7 +75,7 @@ public static class CompilationWalker
             $"{method.ContainingType.Name}.{method.Name}",
             LocateMember(member, context),
             BodyHasher.ComputeHash(member),
-            hotChocolateEntrypoint ?? EntrypointDetector.FindEntrypoint(method) ?? context.MinimalApiRoutes.FindMethodEntrypoint(method));
+            hotChocolateEntrypoint ?? EntrypointDetector.FindEntrypoint(method, context.ConventionalRouteTemplate) ?? context.MinimalApiRoutes.FindMethodEntrypoint(method));
 
         context.Buffer.AddSymbol(symbol);
         ReferenceCollector.CollectReferences(id, member, context);

@@ -12,6 +12,14 @@ public sealed class EntrypointTests(ExtractedSnapshot snapshot) : IClassFixture<
     }
 
     [Fact]
+    public void ActionWithoutRouteTemplate_UsesTheConventionalRouteWithoutTheAsyncSuffix()
+    {
+        var entrypoint = snapshot.FindSymbol("AccountController.RegisterAsync")!.Value.GetProperty("entrypoint");
+
+        Assert.Equal("POST /legacy/Account/Register", entrypoint.GetProperty("route").GetString());
+    }
+
+    [Fact]
     public void PrivateControllerHelper_IsNotAnEntrypoint()
     {
         Assert.False(snapshot.FindSymbol("OrderController.Normalize")!.Value.TryGetProperty("entrypoint", out _));

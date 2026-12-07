@@ -7,4 +7,6 @@ public sealed class EndpointRouteBuilder
     public EndpointRouteBuilder MapGet(string pattern, Delegate handler) => this;
 
     public EndpointRouteBuilder MapPost(string pattern, Delegate handler) => this;
+
+    public EndpointRouteBuilder MapControllerRoute(string name, string pattern) => this;
 }

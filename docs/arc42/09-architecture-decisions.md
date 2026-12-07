@@ -279,7 +279,7 @@
 
 ## 9.28 巢狀 GraphQL 欄位用欄位名接到非根型別的 resolver
 
-**決定**　TypeScript extractor 把 GraphQL 文件裡每個巢狀欄位的路徑（`formInstance.cells.fieldCode`，fragment 會展開）寫進 `nested_fields`。接線時，巢狀欄位只看最後一段的欄位名，接到所有非 `Query`／`Mutation`／`Subscription` 型別上同名的 resolver；這些不算進「前端送出的請求」的數量，也不列成對不上。路徑最後一段是 `graphql` 的 HTTP 請求是 GraphQL 的傳輸通道，不接也不計數。
+**決定**　TypeScript extractor 把 GraphQL 文件裡每個巢狀欄位的路徑（`formInstance.cells.fieldCode`，fragment 會展開）寫進 `nested_fields`。接線時，巢狀欄位只看最後一段的欄位名，接到所有非 `Query`／`Mutation`／`Subscription` 型別上同名的 resolver；這些不算進「前端送出的請求」的數量，也不列成對不上。路徑最後一段是 `graphql` 的 HTTP 請求是 GraphQL 的傳輸通道，不接也不計數；`__type`、`__typename` 這類 `__` 開頭的 introspection 欄位不算成請求。
 
 **為什麼**　HotChocolate、GraphQL.NET 的巢狀欄位常有自己的 resolver（`[ObjectType<T>]` 的方法），改了它要追得到用到那個欄位的前端頁面。要照型別精準對上，得知道每個欄位回傳什麼型別，等於要重建整份 schema；用欄位名對，大部分情況就夠了。巢狀欄位大多是一般屬性，沒有 resolver，算進對不上的清單只會是雜訊。
 
@@ -306,4 +306,14 @@
 **代價**　先查出來、改了屬性、再 `SaveChanges` 的寫入要追蹤實體狀態，靜態分析看不出來，只會被算成讀取（11.21）。命名慣例（例如 snake_case）、`HasDefaultSchema` 這類全域設定不會套用。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`
+
+## 9.31 沒寫路由範本的 Controller action 用慣例路由
+
+**決定**　Controller action 的 class 和方法上都沒有路由範本時，用 MVC 的慣例路由產生路徑：範本從 `MapControllerRoute(name, pattern)` 的常數讀，找不到就用 ASP.NET Core 的預設 `{controller=Home}/{action=Index}/{id?}`；`{controller}` 換成去掉 `Controller` 的 class 名，`{action}` 換成去掉結尾 `Async` 的方法名，選填的段（`{id?}`）拿掉。`[action]` token 也照同樣的規則去掉 `Async`。
+
+**為什麼**　驗證的後端有一組登入相關的 Controller 只標 `[HttpPost]`、沒有範本，原本路由寫成 `POST TokenController.Session`，前端打的 `POST /Token/Session` 接不上。
+
+**代價**　只取第一個 `MapControllerRoute`；有好幾條慣例路由、或用 area 的專案，路徑可能不對。關掉 `SuppressAsyncSuffixInActionNames` 的專案，action 名字會多算掉 `Async`。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ConventionalRoutes.cs`、`EntrypointDetector.cs` 的 `ResolveHttpRoute`
 

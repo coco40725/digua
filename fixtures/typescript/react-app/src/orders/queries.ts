@@ -8,6 +8,9 @@ export const ORDERS = gql`
     customer: currentCustomer {
       name
     }
+    __type(name: "Order") {
+      name
+    }
   }
 `;
 

@@ -4,7 +4,7 @@ import { findGraphqlLiteral, parseGraphqlDocument } from './graphql-tags.ts';
 import type { SourceContext } from './source-context.ts';
 import { hasParameterMarker, renderValueTexts, replaceParameterMarkers, WILDCARD_SEGMENT, type ValueScope } from './static-values.ts';
 
-const TYPENAME_FIELD = '__typename';
+const INTROSPECTION_PREFIX = '__';
 const MAX_SELECTION_DEPTH = 12;
 
 interface OperationTarget {
@@ -96,7 +96,7 @@ function collectFieldPaths(selectionSet: SelectionSetNode, parentPath: string, f
 }
 
 function collectFieldSelection(fieldName: string, selectionSet: SelectionSetNode | undefined, parentPath: string, fragmentsByName: Map<string, FragmentDefinitionNode>, visitedFragments: Set<string>, depth: number): string[] {
-  if (fieldName === TYPENAME_FIELD) {
+  if (fieldName.startsWith(INTROSPECTION_PREFIX)) {
     return [];
   }
 
