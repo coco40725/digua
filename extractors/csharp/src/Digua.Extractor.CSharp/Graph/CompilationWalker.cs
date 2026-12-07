@@ -84,10 +84,11 @@ public static class CompilationWalker
 
         var fieldName = ResolverLambdas.FindFieldName(invocation) ?? $"line{context.LocateLine(lambda)}";
         var id = CreateUniqueResolverId(SymbolIds.CreateId(ownerMethod), fieldName, context.Buffer);
-        var route = $"{ownerMethod.ContainingType.Name}.{fieldName}";
+        var name = $"{ownerMethod.ContainingType.Name}.{fieldName}";
+        var route = $"{GraphTypeNames.GetTypeName(ownerMethod.ContainingType)}.{fieldName}";
         var entrypoint = new EntrypointEntry(EntrypointKind.Graphql, route);
 
-        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Resolver, route, LocateMember(lambda, context), BodyHasher.ComputeHash(lambda), entrypoint));
+        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Resolver, name, LocateMember(lambda, context), BodyHasher.ComputeHash(lambda), entrypoint));
         ReferenceCollector.CollectReferences(id, lambda, context);
     }
 

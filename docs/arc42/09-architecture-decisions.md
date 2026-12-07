@@ -114,13 +114,13 @@
 
 ## 9.12 GraphQL resolver lambda 各自是一個入口
 
-**決定**　在名字以 `GraphType` 結尾的型別裡，傳給 `Resolve`、`ResolveAsync` 等方法的 lambda，各自成為一個 symbol，種類 `resolver`，入口種類 `graphql`，路由是「型別名.欄位名」。欄位名從呼叫鏈上的 `Field("name")`、`Name("name")` 或 `Field(x => x.Name)` 讀出來。
+**決定**　在名字以 `GraphType` 結尾的型別裡，傳給 `Resolve`、`ResolveAsync` 等方法的 lambda，各自成為一個 symbol，種類 `resolver`，入口種類 `graphql`，路由是「GraphQL 型別名.欄位名」，例如 `Query.orders`。GraphQL 型別名取建構子裡的 `Name = "Query"`，沒有就用 class 名去掉結尾的 `Type`（`OrderType` → `Order`）；symbol 的名字仍是「class 名.欄位名」。欄位名從呼叫鏈上的 `Field("name")`、`Name("name")` 或 `Field(x => x.Name)` 讀出來。
 
-**為什麼**　GraphQL.NET 的欄位都寫在型別的建構子裡，一個建構子可能有幾十個 resolver。整個建構子當成一個入口的話，改了任何一個欄位，報告都只會說「這個型別受影響」，看不出是哪個欄位。PoC 驗證的 repo 有 1,232 個 resolver。
+**為什麼**　GraphQL.NET 的欄位都寫在型別的建構子裡，一個建構子可能有幾十個 resolver。整個建構子當成一個入口的話，改了任何一個欄位，報告都只會說「這個型別受影響」，看不出是哪個欄位。PoC 驗證的 repo 有 1,232 個 resolver。路由用 GraphQL 的型別名而不是 C# 的 class 名，前端送出的 `query { orders }` 才對得上 `Query.orders`。
 
-**代價**　判斷靠名字（`GraphType` 結尾、`Resolve` 開頭的方法），不認得 GraphQL.NET 以外的寫法；同一個建構子裡欄位名重複時，id 會加 `#2`、`#3`，欄位順序一換就會被當成刪除加新增。建構子本身的 body hash 不含 resolver lambda，改 resolver 不會讓建構子被算成改動。
+**代價**　判斷靠名字（`GraphType` 結尾、`Resolve` 開頭的方法），不認得 GraphQL.NET 以外的寫法；同一個建構子裡欄位名重複時，id 會加 `#2`、`#3`，欄位順序一換就會被當成刪除加新增。`Name` 用變數或常數指定時讀不到，會退回 class 名的規則，前端的 GraphQL 請求就對不上。建構子本身的 body hash 不含 resolver lambda，改 resolver 不會讓建構子被算成改動。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ResolverLambdas.cs`、`CompilationWalker.cs` 的 `WalkResolver`、`BodyHasher.cs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ResolverLambdas.cs`、`GraphTypeNames.cs`、`CompilationWalker.cs` 的 `WalkResolver`、`BodyHasher.cs`
 
 ## 9.13 把方法當參數傳也算一條邊
 

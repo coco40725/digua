@@ -26,6 +26,22 @@ public sealed class EntrypointTests(ExtractedSnapshot snapshot) : IClassFixture<
     }
 
     [Fact]
+    public void GraphQlRoute_UsesTheClassNameWithoutTheTypeSuffix()
+    {
+        var entrypoint = snapshot.FindSymbol("OrderType.order")!.Value.GetProperty("entrypoint");
+
+        Assert.Equal("Order.order", entrypoint.GetProperty("route").GetString());
+    }
+
+    [Fact]
+    public void GraphQlRoute_UsesTheNameAssignedInTheConstructor()
+    {
+        var entrypoint = snapshot.FindSymbol("ShopQuery.orders")!.Value.GetProperty("entrypoint");
+
+        Assert.Equal("Query.orders", entrypoint.GetProperty("route").GetString());
+    }
+
+    [Fact]
     public void GraphTypeConstructor_IsNotAnEntrypoint()
     {
         Assert.False(snapshot.FindSymbol("OrderType..ctor")!.Value.TryGetProperty("entrypoint", out _));
