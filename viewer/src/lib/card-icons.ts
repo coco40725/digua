@@ -59,10 +59,10 @@ export function classifyMember(traits: MemberTraits): IconName {
   return traits.nodeKind === 'method' || traits.region === 'backend' ? 'method' : 'function';
 }
 
-export type CardShape = CardKind | 'project' | 'module' | 'database';
+export type CardShape = CardKind | 'project' | 'module' | 'database' | 'fold';
 
 const CARD_ICONS: Record<CardShape, IconName> = {
-  page: 'page', class: 'class', interface: 'interface', file: 'file', table: 'table', external: 'external', project: 'project', module: 'folder', database: 'database',
+  page: 'page', class: 'class', interface: 'interface', file: 'file', table: 'table', external: 'external', project: 'project', module: 'folder', database: 'database', fold: 'project',
 };
 
 export function resolveCardIcon(kind: CardShape, region: Region): IconName {

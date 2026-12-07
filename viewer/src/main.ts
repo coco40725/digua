@@ -2,13 +2,14 @@ import '@vue-flow/core/dist/style.css';
 import { createApp } from 'vue';
 import App from './App.vue';
 import { DRAWER_HASH } from './composables/useWindowSync';
-import { parseReport } from './lib/parse-report';
+import { decodeReportText, parseReport } from './lib/parse-report';
 import './styles/theme.css';
 
 const PLACEHOLDER = '__DIGUA_DATA__';
 
 async function readReportText(): Promise<string> {
-  const embedded = document.getElementById('digua-data')?.textContent ?? '';
+  const element = document.getElementById('digua-data');
+  const embedded = element?.textContent ?? '';
 
   if (import.meta.env.DEV && embedded.trim() === PLACEHOLDER) {
     const [demo, mock] = await Promise.all([import('../demo/report.json?raw'), import('../demo/mock-extensions.json?raw')]);
@@ -18,7 +19,7 @@ async function readReportText(): Promise<string> {
     return JSON.stringify({ ...(mockFields as object), ...(reportFields as object) });
   }
 
-  return embedded;
+  return decodeReportText(embedded, element?.getAttribute('data-encoding') ?? null);
 }
 
 const role = location.hash === DRAWER_HASH ? 'drawer' : 'main';

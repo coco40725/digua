@@ -20,10 +20,10 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
 </script>
 
 <template>
-  <div v-if="box" class="region" :class="[box.region, `level-${box.level ?? 0}`]" :style="{ width: `${box.width}px`, height: `${box.height}px` }">
+  <div v-if="box" class="region" :class="[box.region, `level-${Math.min(box.level ?? 0, 2)}`, { nested: (box.level ?? 0) > 2 }]" :style="{ width: `${box.width}px`, height: `${box.height}px` }">
     <div v-if="box.level" class="group-heading">
       <KindIcon :name="groupIcon" :size="15" class="group-icon" />
-      <h3 class="heading" :title="box.label">{{ box.label }}</h3>
+      <h3 class="heading" :title="box.hint ?? box.label">{{ box.label }}</h3>
       <span v-if="box.caption" class="caption">{{ box.caption }}</span>
       <button v-if="box.toggleKey" type="button" class="collapse nodrag nopan" title="收起成一張卡片" @click="context.toggleCard(box.toggleKey)">
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>

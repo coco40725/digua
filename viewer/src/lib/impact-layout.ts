@@ -6,7 +6,9 @@ const ROW_GAP = 36;
 const REGION_PADDING = 24;
 const REGION_HEADER = 48;
 const REGION_GAP = 40;
-const EMPTY_REGION_WIDTH = 200;
+const EMPTY_REGION_WIDTH = 120;
+const EMPTY_STACK_WIDTH = 240;
+const BAND_GAP = 72;
 const EMPTY_REGION_HEIGHT = 110;
 const GRID_REGIONS: readonly Region[] = ['frontend', 'backend', 'database'];
 
@@ -17,6 +19,7 @@ export interface LayoutRequest {
   stackedKeys: readonly string[];
   showStacked: boolean;
   findAnchor: (key: string) => string | undefined;
+  columnBudget?: number;
 }
 
 export interface CardLayout {
@@ -103,13 +106,23 @@ function measureColumnCount(columns: ReadonlyMap<string, number>, request: Layou
   return regionColumns.length === 0 ? 0 : Math.max(...regionColumns) + 1;
 }
 
-function measureGridRegions(columns: ReadonlyMap<string, number>, request: LayoutRequest, height: number): RegionBox[] {
+function findColumnLimit(columns: ReadonlyMap<string, number>, request: LayoutRequest): number {
+  const counts = GRID_REGIONS.map((region) => measureColumnCount(columns, request, region));
+  const budget = request.columnBudget ?? Number.POSITIVE_INFINITY;
+  const widest = Math.max(0, ...counts);
+  const isFitting = (limit: number) => counts.reduce((sum, count) => sum + Math.min(count, limit), 0) <= budget;
+  const limits = Array.from({ length: Math.max(0, widest - 1) }, (_, index) => widest - index).filter((limit) => limit >= 2);
+
+  return limits.find(isFitting) ?? Math.min(widest, 2);
+}
+
+function measureGridRegions(columns: ReadonlyMap<string, number>, request: LayoutRequest, grid: { height: number; limit: number }): RegionBox[] {
   let left = 0;
 
   return GRID_REGIONS.map((region) => {
-    const count = measureColumnCount(columns, request, region);
+    const count = Math.min(measureColumnCount(columns, request, region), grid.limit);
     const width = count === 0 ? EMPTY_REGION_WIDTH : REGION_PADDING * 2 + count * (CARD_WIDTH + COLUMN_GAP) - COLUMN_GAP;
-    const box = { region, x: left, y: 0, width, height, empty: count === 0 };
+    const box = { region, x: left, y: 0, width, height: grid.height, empty: count === 0 };
 
     left += width + REGION_GAP;
 
@@ -136,7 +149,7 @@ function placeStacked(request: LayoutRequest, stackedKeys: readonly string[], an
   }
 
   const tallest = Math.max(0, ...ordered.map((key) => request.measureHeight(key)));
-  const width = Math.max(anchor.width, nextFree - COLUMN_GAP / 2 + REGION_PADDING - anchor.x);
+  const width = ordered.length === 0 ? EMPTY_STACK_WIDTH : nextFree - COLUMN_GAP / 2 + REGION_PADDING - anchor.x;
 
   return { region: 'external', x: anchor.x, y: top, width, height: ordered.length === 0 ? EMPTY_REGION_HEIGHT : REGION_HEADER + REGION_PADDING * 2 + tallest, empty: ordered.length === 0 };
 }
@@ -164,15 +177,18 @@ export function placeCards(request: LayoutRequest): CardLayout {
   const columns = placeColumns(request);
   const rowsByKey = placeRows(request, columns);
   const offsets = measureRowOffsets(rowsByKey, request.measureHeight);
-  const gridHeight = Math.max((offsets.at(-1) ?? 0) - ROW_GAP + REGION_PADDING, EMPTY_REGION_HEIGHT);
-  const regions = measureGridRegions(columns, request, gridHeight);
+  const limit = Math.max(1, findColumnLimit(columns, request));
+  const bandStride = (offsets.at(-1) ?? 0) - (offsets[0] ?? 0) + BAND_GAP;
+  const bands = Math.max(1, ...[...columns.values()].map((column) => Math.floor(column / limit) + 1));
+  const gridHeight = Math.max((offsets.at(-1) ?? 0) - ROW_GAP + REGION_PADDING + (bands - 1) * bandStride, EMPTY_REGION_HEIGHT);
+  const regions = measureGridRegions(columns, request, { height: gridHeight, limit });
   const regionLeft = new Map(regions.map((box) => [box.region, box.x]));
   const positions = new Map<string, Point>();
 
   for (const [key, column] of columns) {
     positions.set(key, {
-      x: (regionLeft.get(request.classify(key)) ?? 0) + REGION_PADDING + column * (CARD_WIDTH + COLUMN_GAP),
-      y: offsets[rowsByKey.get(key) ?? 0] ?? 0,
+      x: (regionLeft.get(request.classify(key)) ?? 0) + REGION_PADDING + (column % limit) * (CARD_WIDTH + COLUMN_GAP),
+      y: (offsets[rowsByKey.get(key) ?? 0] ?? 0) + Math.floor(column / limit) * bandStride,
     });
   }
 

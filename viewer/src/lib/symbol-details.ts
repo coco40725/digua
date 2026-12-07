@@ -40,6 +40,7 @@ export const EXTERNAL_KIND_LABELS: Record<ExternalKind, string> = {
   storage: '儲存',
   cache: '快取',
   queue: '佇列',
+  search: '搜尋',
 };
 
 const HUNK_HEADER = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;

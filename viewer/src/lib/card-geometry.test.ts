@@ -87,10 +87,19 @@ describe('formatSignature', () => {
     expect(formatSignature('saveOrder(id: number, total: number): Promise<AxiosResponse>')).toBe('(id, total)');
     expect(formatSignature('placeOrder(order: { id: number; total: number }): Promise<AxiosResponse>')).toBe('(order)');
     expect(formatSignature('Task<Dictionary<string, int>> Load(Dictionary<string, int> map, bool all = true)')).toBe('(map, all)');
-    expect(formatSignature('Form({ id, total }: Props): JSX.Element')).toBe('({…})');
     expect(formatSignature('Task<IEnumerable<Order>> ListAsync()')).toBeUndefined();
     expect(formatSignature('mutation UpdateOrder')).toBe('mutation');
     expect(formatSignature('Field order → OrderService.FindAsync(id)')).toBe('→ OrderService.FindAsync');
     expect(formatSignature(undefined)).toBeUndefined();
+  });
+
+  it('解構參數顯示 props 的名字，太長就截斷；拿不到名字就整段不顯示', () => {
+    expect(formatSignature('Form({ id, total }: Props): JSX.Element')).toBe('({ id, total })');
+    expect(formatSignature('export function RecordPage({ rosterGraceMs = GRACE, autosaveMs }?: { rosterGraceMs?: number; autosaveMs?: number; }): JSX.Element')).toBe('({ rosterGraceMs, autosaveMs })');
+    expect(formatSignature('function reportApiFailure({ path: rawPath, method, body, status }: ApiFailure): void')).toBe('({ path, method, body, … })');
+    expect(formatSignature('createPhotoWrite({ formKind, cellChange }: CellWriting, base: CellWriteBase)')).toBe('({ formKind, cellChange }, base)');
+    expect(formatSignature('export const STAFF_LIST = ([code, name]: [any, any]): Staff')).toBe('([code, name])');
+    expect(formatSignature('function Shell({ ...rest }: Props): JSX.Element')).toBe('({ ...rest })');
+    expect(formatSignature('function Shell({}: Props): JSX.Element')).toBeUndefined();
   });
 });

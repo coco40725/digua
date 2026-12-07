@@ -1,5 +1,7 @@
 const OPENERS = '([{<';
 const CLOSERS = ')]}>';
+const MAX_PATTERN_NAMES = 3;
+const MAX_PATTERN_TEXT = 28;
 const GRAPHQL_DOCUMENT = /^(query|mutation|subscription|fragment)\b/;
 
 export function extractFolder(path: string | undefined): string | undefined {
@@ -39,14 +41,45 @@ function splitTopLevel(text: string, separator: string): string[] {
   return [...parts, text.slice(start)];
 }
 
-function extractParamName(param: string): string {
+function readPattern(param: string): string | undefined {
+  const text = param.replace(/^\.\.\./, '').trim();
+  const end = text.startsWith('{') || text.startsWith('[') ? findClosingParen(text, 0) : -1;
+  const rest = end < 0 ? '' : text.slice(end + 1).trim();
+
+  return end > 0 && (text.startsWith('{') || rest === '' || /^\??\s*:/.test(rest)) ? text.slice(0, end + 1) : undefined;
+}
+
+function listPatternNames(pattern: string): string[] {
+  return splitTopLevel(pattern.slice(1, -1), ',')
+    .map((part) => (splitTopLevel(splitTopLevel(part, '=')[0] ?? '', ':')[0] ?? '').trim())
+    .filter((name) => /^(\.\.\.)?[\w$]+$/.test(name));
+}
+
+function formatPattern(pattern: string): string | undefined {
+  const names = listPatternNames(pattern);
+  const shown = names.filter((_, index) => index < MAX_PATTERN_NAMES && names.slice(0, index + 1).join(', ').length <= MAX_PATTERN_TEXT);
+  const kept = shown.length > 0 ? shown : names.slice(0, 1);
+  const text = kept.length < names.length ? [...kept, '…'].join(', ') : kept.join(', ');
+
+  if (names.length === 0) {
+    return undefined;
+  }
+
+  return pattern.startsWith('{') ? `{ ${text} }` : `[${text}]`;
+}
+
+function extractParamName(param: string): string | undefined {
+  const pattern = readPattern(param);
+
+  if (pattern !== undefined) {
+    return formatPattern(pattern);
+  }
+
   const declared = (splitTopLevel(param, '=')[0] ?? '').replace(/\[[^\]]*\]/g, '').trim();
   const typed = splitTopLevel(declared, ':');
 
   if (typed.length > 1) {
-    const name = (typed[0] ?? '').replace(/^\.\.\.|\?$/g, '').trim();
-
-    return name.startsWith('{') || name.startsWith('[') ? '{…}' : name;
+    return (typed[0] ?? '').replace(/^\.\.\.|\?$/g, '').trim();
   }
 
   return declared.split(/\s+/).at(-1) ?? declared;
@@ -75,5 +108,7 @@ export function formatSignature(signature: string | undefined): string | undefin
 
   const inside = text.slice(open + 1, close).trim();
 
-  return inside === '' ? undefined : `(${splitTopLevel(inside, ',').map(extractParamName).join(', ')})`;
+  const names = inside === '' ? [] : splitTopLevel(inside, ',').flatMap((param) => extractParamName(param) ?? []);
+
+  return names.length === 0 ? undefined : `(${names.join(', ')})`;
 }

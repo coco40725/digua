@@ -39,14 +39,9 @@ try {
     '--schema-dump', schemaDump, '--source-url', sourceUrlTemplate,
   ], { cwd: repositoryRoot, stdio: 'inherit' });
 
-  const html = readFileSync(path.join(reportDirectory, 'report.html'), 'utf8');
-  const embedded = html.split('<script id="digua-data" type="application/json">')[1]?.split('</script>')[0];
+  const impactJson = readFileSync(path.join(reportDirectory, 'impact.json'), 'utf8');
 
-  if (!embedded) {
-    throw new Error('report.html has no embedded data');
-  }
-
-  writeFileSync(outputPath, JSON.stringify(JSON.parse(embedded), null, 2) + '\n');
+  writeFileSync(outputPath, JSON.stringify(JSON.parse(impactJson), null, 2) + '\n');
   console.log(`wrote ${path.relative(process.cwd(), outputPath)}`);
 } finally {
   rmSync(workspace, { recursive: true, force: true });

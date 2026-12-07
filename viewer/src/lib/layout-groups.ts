@@ -4,6 +4,7 @@ export interface LayoutGroup {
   id: string;
   region: Region;
   label: string;
+  hint?: string;
   level: number;
   toggleKey?: string;
   caption?: string;

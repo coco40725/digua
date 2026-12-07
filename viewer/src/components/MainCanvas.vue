@@ -10,7 +10,7 @@ import FlowCanvas from './FlowCanvas.vue';
 const state = useReviewContext();
 const isReview = computed(() => state.mode.value === 'review');
 const isArchitecture = computed(() => state.mode.value === 'architecture');
-const fitKey = computed(() => [state.mode.value, state.selectedKey.value, state.disabledPathKeys.value.size].join('|'));
+const fitKey = computed(() => [state.mode.value, state.selectedKey.value, state.disabledPathKeys.value.size, state.canvas.value === undefined].join('|'));
 const selectedId = computed(() => {
   const selection = state.selection.value;
 
@@ -126,7 +126,7 @@ function selectRow(rowId: string): void {
     @row="selectRow"
     @details="openDetails"
     @region="state.openSchema()"
-    @toggle="(cardId) => (cardId.startsWith('module:') ? state.toggleModule(cardId) : state.toggleCard(cardId))"
+    @toggle="(cardId) => (/^(module|rest):/.test(cardId) ? state.toggleModule(cardId) : state.toggleCard(cardId))"
     @structure="(cardId) => state.toggleTable(cardId.slice(cardId.indexOf(':') + 1))"
     :reveal-card-id="revealCardId"
     :reveal-tick="state.cardFocus.value?.tick"
@@ -134,6 +134,7 @@ function selectRow(rowId: string): void {
     :hovered-id="state.hoveredCardId.value"
     :lit-id="isReview ? focusCardId : undefined"
     :details-for="(targetId, cardId) => describeDetails(targetId, cardId) !== undefined"
+    :start-at-change="!isReview"
     @hover="(cardId) => { state.hoveredCardId.value = cardId; }"
   >
     <p v-if="!state.canvas.value || state.canvas.value.cards.length === 0" class="empty">

@@ -49,7 +49,6 @@ export interface ChangeTrace {
   change: ChangeKind;
   entrypoints: EntrypointPath[];
   tables: TableImpact[];
-  nodes: string[];
 }
 
 export interface ImpactReport extends ReportExtensions {
@@ -103,7 +102,7 @@ export interface ColumnAccess {
   sql: string;
 }
 
-export type ExternalKind = 'http' | 'grpc' | 'storage' | 'cache' | 'queue';
+export type ExternalKind = 'http' | 'grpc' | 'storage' | 'cache' | 'queue' | 'search';
 
 export interface ExternalCall {
   from: string;

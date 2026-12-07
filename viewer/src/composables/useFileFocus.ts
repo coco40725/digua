@@ -18,8 +18,8 @@ export function useFileFocus() {
       return;
     }
 
-    if (!state.expandedModules.value.has(first.moduleKey)) {
-      state.applyModules([...state.expandedModules.value, first.moduleKey]);
+    if (first.folderKeys.some((key) => !state.expandedModules.value.has(key))) {
+      state.applyModules([...state.expandedModules.value, ...first.folderKeys]);
     }
 
     state.focusCanvasCard(`class:${first.classKey}`);

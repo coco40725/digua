@@ -22,8 +22,18 @@ const DEFAULT_LIMITS: WalkLimits = { depth: 12, paths: 10 };
 const COUNT_CAP = 500;
 const CLASS_PREFIX = 'class:';
 
+const classCache = new WeakMap<SystemMap, Map<string, SystemClass>>();
+
 export function mapSystemClasses(map: SystemMap | undefined): Map<string, SystemClass> {
-  return new Map((map?.projects ?? []).flatMap((project) => project.modules.flatMap((module) => module.classes.map((cls) => [cls.key, cls] as const))));
+  if (map === undefined) {
+    return new Map();
+  }
+
+  const cached = classCache.get(map) ?? new Map(map.projects.flatMap((project) => project.modules.flatMap((module) => module.classes.map((cls) => [cls.key, cls] as const))));
+
+  classCache.set(map, cached);
+
+  return cached;
 }
 
 function formatMemberLabel(classKey: string, cls: SystemClass | undefined, member: string): string {

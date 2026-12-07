@@ -10,6 +10,10 @@ import type { ImpactPath, ReviewUnit } from '../lib/review-units';
 import type { ReportMode } from './useCanvasNavigation';
 import { useElkLayout } from './useElkLayout';
 
+const MIN_COLUMNS = 3;
+const SIDE_SPACE = 360;
+const COLUMN_SPACE = 340;
+
 export interface CanvasSources {
   report: ImpactReport;
   changes: readonly ReviewChange[];
@@ -23,15 +27,17 @@ export interface CanvasSources {
   architectureFocus: Ref<string | undefined>;
   architecturePathKeys: Ref<Set<string>>;
   openedTables: Ref<string[]>;
+  layoutPending: Ref<boolean>;
 }
 
 export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel | undefined> {
   const affected = collectAffectedCards(sources.report, sources.changes);
+  const columnBudget = Math.max(MIN_COLUMNS, Math.floor((window.innerWidth - SIDE_SPACE) / COLUMN_SPACE));
   const architectureRequest = computed((): ArchitectureRequest => ({
     report: sources.report, changes: sources.changes, affected, expandedModules: sources.expandedModules.value, expandedCards: sources.expandedCards.value,
   }));
   const structure = computed(() => (sources.mode.value === 'architecture' ? buildArchitectureStructure(architectureRequest.value) : undefined));
-  const laidOut = useElkLayout(structure);
+  const laidOut = useElkLayout(structure, sources.layoutPending);
   const architecturePaths = computed(() => sources.catalogPaths.value.filter((path) => sources.architecturePathKeys.value.has(path.key)));
 
   return computed(() => {
@@ -52,7 +58,7 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
 
     return unit && buildReviewCanvas({
       report: sources.report, changes: sources.changes, unit, enabledPathKeys: new Set(sources.enabledPaths.value.map((path) => path.key)),
-      focusedPathKey: sources.focusedPathKey.value, expandedCards: sources.expandedCards.value, openedTables: sources.openedTables.value,
+      focusedPathKey: sources.focusedPathKey.value, expandedCards: sources.expandedCards.value, openedTables: sources.openedTables.value, columnBudget,
     });
   });
 }

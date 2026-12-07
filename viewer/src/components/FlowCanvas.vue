@@ -10,12 +10,13 @@ import CardNode from './CardNode.vue';
 import RegionNode from './RegionNode.vue';
 import RoutedEdge from './RoutedEdge.vue';
 
-const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; litId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined }>();
+const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; litId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; startAtChange?: boolean }>();
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string]; region: [region: Region]; toggle: [cardId: string]; structure: [cardId: string]; hover: [cardId: string | undefined]; zoom: [zoom: number | undefined]; pane: [] }>();
-const { fitView, getViewport, setCenter, setViewport, zoomIn, zoomOut, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, viewport } = useVueFlow(props.flowId);
+const { fitView, getViewport, setCenter, setViewport, zoomIn, zoomOut, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, viewport, dimensions } = useVueFlow(props.flowId);
 const DEFAULT_ZOOM = 1;
 const FIT_MIN_ZOOM = 0.85;
 const EDGE_GAP = 24;
+const CARD_GAP = 240;
 const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
 const hoveredCardId = computed(() => props.hoveredId ?? props.litId);
 
@@ -66,9 +67,30 @@ async function placeCanvasInView(zoom: number | undefined): Promise<void> {
 
   const placed = getViewport();
 
-  if (placed.x < 0 || placed.y < 0) {
-    await setViewport({ zoom: placed.zoom, x: EDGE_GAP, y: EDGE_GAP });
+  if (placed.x < 0 || placed.y < 0 || (props.startAtChange === true && !isPaneFitting(placed.zoom))) {
+    await setViewport({ zoom: placed.zoom, ...findStartCorner(placed.zoom) });
   }
+}
+
+function isPaneFitting(zoom: number): boolean {
+  const cards = props.canvas?.cards ?? [];
+  const width = Math.max(...cards.map((card) => card.x + CARD_WIDTH)) - Math.min(...cards.map((card) => card.x));
+  const height = Math.max(...cards.map((card) => card.y + card.height)) - Math.min(...cards.map((card) => card.y));
+
+  return width * zoom <= dimensions.value.width && height * zoom <= dimensions.value.height;
+}
+
+function findStartCorner(zoom: number): { x: number; y: number } {
+  const cards = props.canvas?.cards ?? [];
+  const left = Math.min(...cards.map((card) => card.x));
+  const top = Math.min(...cards.map((card) => card.y));
+  const [first] = props.startAtChange ? cards.filter((card) => card.changed).sort((one, other) => one.x + one.y - (other.x + other.y)) : [];
+
+  if (first === undefined || !Number.isFinite(left)) {
+    return { x: EDGE_GAP, y: EDGE_GAP };
+  }
+
+  return { x: EDGE_GAP - Math.max(left, first.x - CARD_GAP) * zoom, y: EDGE_GAP - Math.max(top, first.y - CARD_GAP) * zoom };
 }
 
 function saveZoom(zoom: number): void {

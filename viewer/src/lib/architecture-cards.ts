@@ -1,10 +1,11 @@
 import type { AffectedCards } from './affected-cards';
 import { classifyMember } from './card-icons';
 import { formatMemberName, resolveCard } from './card-keys';
-import { measureCardHeight, type CardModel, type CardRow, type ChangeTone, type RowTone } from './card-model';
+import { measureCardHeight, type CardModel, type CardRow, type ChangeTone } from './card-model';
 import { CHANGE_LABELS } from './labels';
+import { formatRestKey, listFolderClasses, type FolderNode } from './folder-tree';
 import { extractFolder, formatSignature } from './member-text';
-import type { GraphNode, ImpactReport, SystemClass, SystemModule, SystemProject } from './report-model';
+import type { GraphNode, ImpactReport, SystemClass, SystemProject } from './report-model';
 import type { ReviewChange } from './review-changes';
 
 export interface ArchitectureCardContext {
@@ -33,24 +34,28 @@ export function mapChangedMembers(report: ImpactReport, changes: readonly Review
   return changedMembers;
 }
 
-function describeClassState(cls: SystemClass, context: ArchitectureCardContext): { note: string; tone: RowTone; hint?: string } {
-  if (context.affected.changed.has(cls.key)) {
-    return { note: '有改動', tone: 'changed' };
-  }
-
-  return context.affected.reached.has(cls.key) ? { note: '間接影響', tone: 'plain', hint: '這個類別沒改，但會直接或間接呼叫到這次改動的方法' } : { note: '', tone: 'plain' };
+export function describeFolderCount(project: SystemProject, count: number): string {
+  return `${count} 個${project.region === 'frontend' ? '檔案' : '類別'}`;
 }
 
-export function buildModuleCard(project: SystemProject, module: SystemModule, context: ArchitectureCardContext): CardModel {
-  const members: CardRow[] = module.classes.map((cls) => ({ id: `class:${cls.key}`, label: cls.name, ...describeClassState(cls, context), dimmed: false }));
-  const changed = module.classes.filter((cls) => context.affected.changed.has(cls.key)).length;
-  const reached = module.classes.filter((cls) => context.affected.reached.has(cls.key)).length;
+export function buildFolderCard(project: SystemProject, folder: FolderNode, context: ArchitectureCardContext): CardModel {
+  const classes = listFolderClasses(folder);
+  const changed = classes.filter((cls) => context.affected.changed.has(cls.key)).length;
+  const reached = classes.filter((cls) => context.affected.reached.has(cls.key)).length;
+  const counts = [describeFolderCount(project, folder.fileCount), changed > 0 ? `${changed} 個有改動` : '', reached > changed ? `${reached - changed} 個間接影響` : ''];
 
   return {
-    id: `module:${project.name}/${module.name}`, kind: 'module', title: module.name, tag: project.region === 'frontend' ? '資料夾' : '命名空間',
-    detail: reached > 0 ? `${changed} 個改動 · ${reached} 個間接影響` : `${module.classes.length} 個類別`,
-    region: project.region, members, footer: [], changed: changed > 0, dimmed: false,
-    dashed: false, expandable: true, expanded: false, moreLabel: '展開成類別卡 ▸', x: 0, y: 0, height: measureCardHeight(members.length + 1),
+    id: folder.key, kind: 'module', title: folder.label, titleHint: folder.path, tag: project.region === 'frontend' ? '資料夾' : '命名空間',
+    detail: counts.filter(Boolean).join(' · '), region: project.region, members: [], footer: [], changed: changed > 0, dimmed: false,
+    dashed: false, expandable: true, expanded: false, moreLabel: '展開 ▸', x: 0, y: 0, height: measureCardHeight(1),
+  };
+}
+
+export function buildRestCard(project: SystemProject, folder: FolderNode, count: number): CardModel {
+  return {
+    id: formatRestKey(folder.key), kind: 'module', title: `其他 ${describeFolderCount(project, count)}`, titleHint: folder.path || project.name,
+    tag: project.region === 'frontend' ? '資料夾' : '命名空間', detail: '這次沒改到', region: project.region, members: [], footer: [], changed: false,
+    dimmed: false, dashed: false, expandable: true, expanded: false, moreLabel: '展開 ▸', x: 0, y: 0, height: measureCardHeight(1),
   };
 }
 

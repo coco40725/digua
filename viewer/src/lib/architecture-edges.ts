@@ -1,21 +1,17 @@
 import type { EdgeModel } from './card-model';
+import { mapClassProjects, mapFolderChains } from './folder-tree';
 import { listPathHops } from './path-hops';
 import type { GraphNode, ImpactReport, SystemClass, SystemUse } from './report-model';
 import type { ImpactPath, PathHop } from './review-units';
 
 export interface ArchitectureEdgeRequest {
   report: ImpactReport;
-  expandedModules: ReadonlySet<string>;
+  anchors: ReadonlyMap<string, string>;
   focus: string | undefined;
   frontendServices: ReadonlySet<string>;
   affectedClasses?: ReadonlySet<string>;
   paths: readonly ImpactPath[];
   rowIds?: ReadonlySet<string>;
-}
-
-interface ClassHome {
-  project: string;
-  module: string;
 }
 
 interface EdgeEnd {
@@ -25,25 +21,13 @@ interface EdgeEnd {
 }
 
 interface AnchorContext {
-  homes: ReadonlyMap<string, ClassHome>;
+  chains: ReadonlyMap<string, string[]>;
+  projects: ReadonlyMap<string, string>;
   request: ArchitectureEdgeRequest;
 }
 
-function mapClassHomes(report: ImpactReport): Map<string, ClassHome> {
-  return new Map((report.system_map?.projects ?? []).flatMap((project) =>
-    project.modules.flatMap((module) => module.classes.map((cls) => [cls.key, { project: project.name, module: module.name }] as const))));
-}
-
 function findAnchorCard(classKey: string, context: AnchorContext): string | undefined {
-  const home = context.homes.get(classKey);
-
-  if (home === undefined) {
-    return undefined;
-  }
-
-  const moduleKey = `module:${home.project}/${home.module}`;
-
-  return context.request.expandedModules.has(moduleKey) ? `class:${classKey}` : moduleKey;
+  return context.request.anchors.get(classKey);
 }
 
 function placeEnd(card: string, side: 'in' | 'out', rowId: string | undefined, context: AnchorContext): EdgeEnd {
@@ -113,9 +97,9 @@ function buildPathEdges(context: AnchorContext): EdgeModel[] {
 }
 
 function isFocusedClass(classKey: string, focus: string | undefined, context: AnchorContext): boolean {
-  const home = context.homes.get(classKey);
+  const chain = context.chains.get(classKey) ?? [];
 
-  return focus !== undefined && home !== undefined && [`class:${classKey}`, `module:${home.project}/${home.module}`, `project:${home.project}`].includes(focus);
+  return focus !== undefined && [`class:${classKey}`, ...chain, context.request.anchors.get(classKey), `project:${context.projects.get(classKey) ?? ''}`].includes(focus);
 }
 
 function isFocusedMember(cls: SystemClass, use: SystemUse, focus: string): boolean {
@@ -162,7 +146,7 @@ function buildFocusEdges(context: AnchorContext): EdgeModel[] {
 }
 
 export function buildArchitectureEdges(request: ArchitectureEdgeRequest): EdgeModel[] {
-  const context: AnchorContext = { homes: mapClassHomes(request.report), request };
+  const context: AnchorContext = { chains: mapFolderChains(request.report), projects: mapClassProjects(request.report), request };
   const edgesById = new Map<string, EdgeModel>();
 
   for (const edge of [...buildFocusEdges(context), ...buildPathEdges(context)]) {

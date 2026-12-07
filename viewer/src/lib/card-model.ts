@@ -20,6 +20,7 @@ export interface CardModel {
   id: string;
   kind: CardShape;
   title: string;
+  titleHint?: string;
   tag: string;
   detail: string;
   region: Region;
@@ -35,6 +36,8 @@ export interface CardModel {
   expandable: boolean;
   expanded: boolean;
   moreLabel?: string;
+  foldKey?: string;
+  foldLabel?: string;
   structure?: 'closed' | 'open' | 'panel';
   x: number;
   y: number;
@@ -62,6 +65,7 @@ export interface RegionBox {
   region: Region;
   key?: string;
   label?: string;
+  hint?: string;
   level?: number;
   toggleKey?: string;
   caption?: string;

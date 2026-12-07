@@ -7,8 +7,10 @@ const builtPath = path.join(viewerRoot, 'dist/index.html');
 const outputPath = path.resolve(viewerRoot, '../crates/cli/assets/report-template.html');
 const html = await readFile(builtPath, 'utf8');
 
-if (html.split('__DIGUA_DATA__').length !== 2) {
-  throw new Error('the built page must contain exactly one __DIGUA_DATA__ placeholder');
+const dataElement = '<script id="digua-data" type="application/json">__DIGUA_DATA__</script>';
+
+if (html.split('__DIGUA_DATA__').length !== 2 || !html.includes(dataElement)) {
+  throw new Error(`the built page must contain exactly one ${dataElement}, which digua fills with gzip+base64 data`);
 }
 
 if (/<script[^>]+src=|<link[^>]+href=/.test(html)) {

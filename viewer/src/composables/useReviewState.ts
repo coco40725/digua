@@ -1,4 +1,6 @@
-import { computed, inject, provide, watch, type InjectionKey } from 'vue';
+import { computed, inject, provide, ref, watch, type InjectionKey } from 'vue';
+import { collectAffectedCards } from '../lib/affected-cards';
+import { listDefaultFolders } from '../lib/folder-tree';
 import type { ImpactReport } from '../lib/report-model';
 import { mergeSignatureChanges } from '../lib/review-changes';
 import { buildReviewUnits } from '../lib/review-units';
@@ -24,7 +26,10 @@ function createReviewState(report: ImpactReport) {
   const entryCatalog = useEntryCatalog(report, units);
   const enabledPaths = computed(() => unitSelection.selectedUnit.value?.paths.filter((path) => !pathChoice.disabledPathKeys.value.has(path.key)) ?? []);
   const schemaCanvas = computed(() => (navigation.schemaOpen.value ? buildSchemaCanvas(report, navigation.schemaFocus.value) : undefined));
-  const canvas = useCanvasModel({ report, changes, ...navigation, ...unitSelection, enabledPaths, focusedPathKey: pathChoice.focusedPathKey, catalogPaths: entryCatalog.catalogPaths });
+  navigation.applyModules(listDefaultFolders(report, collectAffectedCards(report, changes).reached));
+
+  const layoutPending = ref(false);
+  const canvas = useCanvasModel({ report, changes, layoutPending, ...navigation, ...unitSelection, enabledPaths, focusedPathKey: pathChoice.focusedPathKey, catalogPaths: entryCatalog.catalogPaths });
 
   function selectUnit(key: string | undefined): void {
     unitSelection.selectedKey.value = key;
@@ -34,7 +39,7 @@ function createReviewState(report: ImpactReport) {
 
   watch(unitSelection.unitKind, (kind) => selectUnit(units[kind].find((unit) => !unit.isTest)?.key ?? units[kind][0]?.key), { immediate: true });
 
-  return { report, changes, units, ...unitSelection, ...pathChoice, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout: useLayoutPrefs(), enabledPaths, canvas, schemaCanvas, selectUnit };
+  return { report, changes, units, ...unitSelection, ...pathChoice, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout: useLayoutPrefs(), enabledPaths, canvas, schemaCanvas, layoutPending, selectUnit };
 }
 
 export function useReviewState(report: ImpactReport): ReviewState {

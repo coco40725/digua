@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { usePathToggles } from '../composables/usePathToggles';
-import { useReviewContext } from '../composables/useReviewState';
 import { isRouteText } from '../lib/code-text';
 import type { PathGroup } from '../lib/path-groups';
+import PathCluster from './PathCluster.vue';
+import PathEntryRow from './PathEntryRow.vue';
 
 const props = defineProps<{ group: PathGroup }>();
-const state = useReviewContext();
 const toggles = usePathToggles();
 const open = ref(true);
 const paths = computed(() => props.group.entries.map((entry) => entry.path));
-const isReview = computed(() => state.mode.value === 'review');
 const enabledCount = computed(() => paths.value.filter((path) => toggles.isEnabled(path.key)).length);
 </script>
 
@@ -30,19 +29,10 @@ const enabledCount = computed(() => paths.value.filter((path) => toggles.isEnabl
       <span class="count">{{ group.entries.length }}</span>
     </div>
     <ol v-if="open">
-      <li
-        v-for="entry in group.entries"
-        :key="entry.path.key"
-        class="path"
-        :class="{ focused: state.focusedPathKey.value === entry.path.key, off: isReview && !toggles.isEnabled(entry.path.key) }"
-        @mouseenter="state.focusPath(toggles.isEnabled(entry.path.key) ? entry.path.key : undefined)"
-      >
-        <label :title="entry.path.names.join(' → ')">
-          <input type="checkbox" :checked="toggles.isEnabled(entry.path.key)" @change="toggles.togglePathChoice(entry.path.key)">
-          <span class="number">{{ entry.number }}</span>
-          <span class="label">{{ entry.label }}</span>
-        </label>
-      </li>
+      <template v-for="cluster in group.clusters" :key="cluster.key">
+        <PathCluster v-if="cluster.entries.length > 1" :cluster="cluster" />
+        <PathEntryRow v-else-if="cluster.entries[0]" :entry="cluster.entries[0]" />
+      </template>
     </ol>
   </li>
 </template>

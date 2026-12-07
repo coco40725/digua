@@ -1,4 +1,5 @@
 import { ref, type Ref } from 'vue';
+import { formatRestKey } from '../lib/folder-tree';
 
 function toggleKey(target: Ref<Set<string>>, key: string): void {
   const next = new Set(target.value);
@@ -23,14 +24,22 @@ export function useExpansion() {
     lastOpenedTable.value = isOpen ? undefined : table;
   }
 
+  function toggleModule(key: string): void {
+    const next = new Set(expandedModules.value);
+    const restKey = key.startsWith('module:') ? formatRestKey(key) : key;
+    const opening = !next.has(key);
+
+    [key, restKey].forEach((member) => (opening ? next.add(member) : next.delete(member)));
+    expandedModules.value = next;
+  }
+
   function applyModules(moduleKeys: readonly string[]): void {
     expandedModules.value = new Set(moduleKeys);
   }
 
   return {
-    applyModules,
+    applyModules, toggleModule,
     expandedCards, expandedModules, openedTables, lastOpenedTable, toggleTable,
     toggleCard: (key: string) => toggleKey(expandedCards, key),
-    toggleModule: (key: string) => toggleKey(expandedModules, key),
   };
 }

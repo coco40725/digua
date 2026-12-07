@@ -1,4 +1,4 @@
-import { measureRowCenter, type CardModel, type EdgeModel } from './card-model';
+import { CARD_WIDTH, measureRowCenter, type CardModel, type EdgeModel } from './card-model';
 
 type Point = { x: number; y: number };
 
@@ -36,8 +36,29 @@ function insertRowJog(route: readonly Point[], rowY: number | undefined): Point[
   return [{ x: first.x, y: rowY }, { x: turnX, y: rowY }, { x: turnX, y: first.y }, ...route.slice(1)];
 }
 
+function findPortY(card: CardModel, handle: string): number {
+  const index = card.kind === 'database' ? card.members.findIndex((row) => `in:${row.id}` === handle) : -1;
+
+  return index < 0 ? card.y + card.height / 2 : card.y + measureRowCenter(index);
+}
+
+export function buildDirectRoute(edge: EdgeModel, cardsById: ReadonlyMap<string, CardModel>): Point[] | undefined {
+  const source = cardsById.get(edge.source);
+  const target = cardsById.get(edge.target);
+
+  if (source === undefined || target === undefined) {
+    return undefined;
+  }
+
+  const start = { x: source.x + CARD_WIDTH, y: source.y + source.height / 2 };
+  const end = { x: target.x, y: findPortY(target, edge.targetHandle) };
+  const middle = (start.x + end.x) / 2;
+
+  return [start, { x: middle, y: start.y }, { x: middle, y: end.y }, end];
+}
+
 export function resolveRowRoute(edge: EdgeModel, routes: ReadonlyMap<string, Point[]>, cardsById: ReadonlyMap<string, CardModel>): Point[] | undefined {
-  const route = routes.get(edge.id) ?? routes.get(edge.routeKey ?? edge.id);
+  const route = routes.get(edge.id) ?? routes.get(edge.routeKey ?? edge.id) ?? buildDirectRoute(edge, cardsById);
 
   if (route === undefined) {
     return undefined;

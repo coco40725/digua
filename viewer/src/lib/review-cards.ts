@@ -26,7 +26,7 @@ export interface CardDraft {
 }
 
 const CARD_TAGS: Record<CardKind, string> = { page: '頁面', class: '類別', interface: '介面', file: '檔案', table: '資料表', external: '外部服務' };
-const EXTERNAL_TAGS: Record<ExternalKind, string> = { http: 'HTTP 服務', grpc: 'gRPC 服務', storage: '雲端儲存', cache: '快取', queue: '訊息佇列' };
+const EXTERNAL_TAGS: Record<ExternalKind, string> = { http: 'HTTP 服務', grpc: 'gRPC 服務', storage: '雲端儲存', cache: '快取', queue: '訊息佇列', search: '搜尋' };
 const GROUPED_KINDS: ReadonlySet<CardKind> = new Set(['class', 'interface', 'file']);
 
 export function groupCards(symbolIds: Iterable<string>, nodes: ReadonlyMap<string, GraphNode>): Map<string, CardDraft> {

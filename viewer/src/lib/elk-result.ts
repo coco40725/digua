@@ -33,7 +33,7 @@ export function readElkLayout(root: ElkNodeJson, groups: readonly LayoutGroup[],
   const regions = collectGroups(groups).map((group) => {
     const node = nodesById.get(group.id);
 
-    return { region: group.region, key: group.id, label: group.label, level: group.level, toggleKey: group.toggleKey, caption: group.caption, x: node?.x ?? 0, y: node?.y ?? 0, width: node?.width ?? 0, height: node?.height ?? 0, empty: group.children.length === 0 };
+    return { region: group.region, key: group.id, label: group.label, hint: group.hint, level: group.level, toggleKey: group.toggleKey, caption: group.caption, x: node?.x ?? 0, y: node?.y ?? 0, width: node?.width ?? 0, height: node?.height ?? 0, empty: group.children.length === 0 };
   });
   const placed = cards.map((card) => ({ ...card, x: nodesById.get(card.id)?.x ?? 0, y: nodesById.get(card.id)?.y ?? 0 }));
 

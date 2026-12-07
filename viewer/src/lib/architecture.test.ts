@@ -7,6 +7,7 @@ import { buildArchitectureOverlay, buildArchitectureStructure, type Architecture
 import { CARD_WIDTH, measureRowCenter } from './card-model';
 import { buildElkGraph, type ElkNodeJson } from './elk-graph';
 import { readElkLayout } from './elk-result';
+import { formatRestKey, listFolderKeys } from './folder-tree';
 import { parseReport } from './parse-report';
 import { mergeSignatureChanges } from './review-changes';
 import { buildReviewUnits } from './review-units';
@@ -15,7 +16,8 @@ import { resolveRowRoute } from './row-routes';
 const report = parseReport(JSON.stringify({ ...JSON.parse(demoText), ...JSON.parse(mockText) }));
 const changes = mergeSignatureChanges(report);
 const units = buildReviewUnits(report, changes);
-const allModules = (report.system_map?.projects ?? []).flatMap((project) => project.modules.map((module) => `module:${project.name}/${module.name}`));
+const folderKeys = [...listFolderKeys(report), ...(report.system_map?.projects ?? []).map((project) => `project:${project.name}`)];
+const allModules = [...folderKeys, ...folderKeys.map(formatRestKey)];
 const requestFor = (expandedModules: string[]): ArchitectureRequest => ({ report, changes, affected: collectAffectedCards(report, changes), expandedModules: new Set(expandedModules), expandedCards: new Set() });
 
 type Point = { x: number; y: number };
@@ -29,16 +31,16 @@ function crossesBox(start: Point, end: Point, box: { x: number; y: number; width
 }
 
 describe('系統架構的結構與線', () => {
-  it('預設停在 namespace 層；沒勾路徑、沒點東西時一條線都不畫', () => {
+  it('全部收起時停在最上層的 namespace，卡片只寫最後一段；沒勾路徑、沒點東西時一條線都不畫', () => {
     const request = requestFor([]);
     const structure = buildArchitectureStructure(request);
 
-    expect(structure.cards.some((card) => card.id === 'module:Shop.Api/Shop.Api.Orders')).toBe(true);
-    expect(structure.cards.some((card) => card.id.startsWith('class:'))).toBe(false);
+    expect(structure.cards.find((card) => card.id === 'module:Shop.Api/Shop.Api.Orders')?.title).toBe('Orders');
+    expect(structure.cards.some((card) => card.id.startsWith('class:cs:Shop.Api.'))).toBe(false);
     expect(buildArchitectureOverlay(structure, request, undefined, [])).toEqual([]);
   });
 
-  it('勾了路徑，線沿著路徑接到目前打開的層級，而且每條都在排版用的線裡（才有路線）', () => {
+  it('勾了路徑，線沿著路徑接到目前打開的層級；兩端都是展開的卡片時，線在排版用的線裡（才有 ELK 路線）', () => {
     const path = units.page[0]?.paths.find((candidate) => candidate.names.includes('OrderController.Update'));
     const request = requestFor(['module:Shop.Api/Shop.Api.Orders']);
     const structure = buildArchitectureStructure(request);
@@ -46,7 +48,18 @@ describe('系統架構的結構與線', () => {
     const structural = new Set(structure.edges.map((edge) => edge.id));
 
     expect(overlay.map((edge) => `${edge.source}>${edge.target}`)).toContain('class:cs:Shop.Api.Orders.OrderController>class:cs:Shop.Api.Orders.OrderService');
-    expect(overlay.every((edge) => structural.has(edge.routeKey ?? edge.id))).toBe(true);
+    expect(overlay.filter((edge) => ![edge.source, edge.target].some((card) => /^(module|rest):/.test(card))).every((edge) => structural.has(edge.routeKey ?? edge.id))).toBe(true);
+  });
+
+  it('收起的資料夾卡不進 ELK，線改用直接的折線接過去', () => {
+    const request = requestFor([]);
+    const structure = buildArchitectureStructure(request);
+    const overlay = buildArchitectureOverlay(structure, request, 'module:Shop.Api/Shop.Api.Orders', []);
+    const cardsById = new Map(structure.cards.map((card, index) => [card.id, { ...card, x: index * 400, y: 0 }]));
+    const edge = overlay[0];
+
+    expect(structure.edges.some((candidate) => /^(module|rest):/.test(candidate.source) || /^(module|rest):/.test(candidate.target))).toBe(false);
+    expect(edge && resolveRowRoute(edge, new Map(), cardsById)?.length).toBeGreaterThan(1);
   });
 
   it('點了這次沒改到的 namespace，也畫得出它跟整個系統的關係', () => {

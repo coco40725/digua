@@ -3,7 +3,7 @@ import { measureCardHeight, type CardModel, type CardRow, type RowTone } from '.
 import type { ExternalCall, ImpactReport } from './report-model';
 import { isWriteOperation } from './table-impacts';
 
-const EXTERNAL_TAGS: Record<ExternalCall['kind'], string> = { http: 'HTTP 服務', grpc: 'gRPC 服務', storage: '雲端儲存', cache: '快取', queue: '訊息佇列' };
+const EXTERNAL_TAGS: Record<ExternalCall['kind'], string> = { http: 'HTTP 服務', grpc: 'gRPC 服務', storage: '雲端儲存', cache: '快取', queue: '訊息佇列', search: '搜尋' };
 
 function toTableTone(operations: readonly string[]): RowTone {
   if (operations.some(isWriteOperation)) {

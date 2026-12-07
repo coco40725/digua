@@ -110,13 +110,41 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 `HttpClient` 的網址或 `BaseAddress` 從 `IConfiguration`、options、環境變數讀時，拿不到主機：`service` 退回具名 client 的名字或呼叫端的型別名，`target` 只剩 HTTP method。`BaseAddress` 只認 `AddHttpClient` 的 lambda 和型別自己的賦值，`ConfigureHttpClient` 這類另外設定的認不到。SDK 只認表上的型別（9.37），AWS S3、SQS、RabbitMQ、Azure Service Bus 這類 client 的呼叫不會出現在外部服務。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HttpClientCalls.cs` 的 `FindTarget`、`HttpBaseAddresses.cs`、`ExternalSdkCalls.cs` 的 `KnownSdks`
+搜尋引擎（`search`）的 index 名稱還有這些情況讀不到，只能標 `heuristic: true`：
+
+- index 名稱從設定檔或 options 讀（Inspection Management System 就是這樣，報表索引的別名和前綴都在設定裡），或是插值字串、字串相加（例如 `$"{prefix}*"`）。
+- `client.Transport.RequestAsync(method, path, ...)` 送的原始請求，index 寫在 `path` 裡，不會去拆。
+- request 物件從別的方法回傳、存在欄位，或區域變數之後才改 index；只會往回看區域變數的初始值一次。
+- `DefaultMappingFor<T>(m => m.IndexName("x"))` 這種依文件型別設的預設 index 不認。
+- `DefaultIndex` 是整個 repo 依 SDK 各記一個，不會追是哪一個 settings 建出哪一個 client；同一個 SDK 有兩個 client 各設不同的 `DefaultIndex` 時，兩邊都不用。
+
+另外，`Elasticsearch.Net` 的低階 client（`IElasticLowLevelClient`）、`Elastic.Clients.Elasticsearch.Serverless` 和 `OpenSearch.Net` 都不在表上。專案自己把 client 包成另一層（例如 IMS 的 `ReportIndexTransport`），外部呼叫只記在真正碰到 client 的那個方法，呼叫包裝層的地方要靠呼叫圖才看得到。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HttpClientCalls.cs` 的 `FindTarget`、`HttpBaseAddresses.cs`、`ExternalSdkCalls.cs` 的 `KnownSdks`、`SearchIndexNames.cs` 的 `ReadQualifiers`、`SearchDefaultIndexes.cs`
 
 ### 11.25 EF Core 的資料表結構只認得常見寫法
 
 `[Index]` attribute、`HasMaxLength`、`HasAlternateKey`、一對一的 `HasForeignKey<T>()`、owned type、繼承對應（TPH、TPT）、shadow property、全域命名慣例（snake_case）、`HasDefaultSchema` 都不會套用（9.39）。結構會少欄位、索引或外鍵，畫面上看起來就像沒有。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreFluentCalls.cs` 的 `ReadCall`、`EfCoreConventions.cs`、`EfCoreSchemaTables.cs`、`EfCoreColumnTypes.cs`
+
+### 11.31 前端有幾種 interface 實作和模組層級的呼叫還接不上
+
+9.49 只認三種「這個物件實作了某個 interface」的寫法：最上層 const 的型別註記、`satisfies`、class 的 `implements`。下面這些還追不到：
+
+- 工廠函式用回傳型別標 interface，直接 `return { ... }`（`createRecordCellAccess(): CellAccess<RecordContent>`）
+- 用 `as ReportApi` 轉型，或把物件直接寫在傳給別人的參數裡（`new ReportService({ reportApi: { loadChains } })`）
+- 沒有 const 承接的最上層敘述（`registerPlugins()`、`createRoot(...).render(<App />)`）
+
+碰到時，實作那一端會變成「追不到入口」，或從 interface 方法完全找不到實作。驗證的 repo 修完 9.48、9.49 之後，剩下的 24 個「追不到入口」裡，22 個是 mock（11.33），2 個只有測試輔助程式在呼叫，還沒看到這條造成的漏追。
+
+**落點**　`extractors/typescript/src/interface-members.ts` 的 `collectImplementations`，`extractors/typescript/src/declared-symbol.ts` 的 `isInitializedValue`
+
+### 11.33 mock 與開發用的假後端改動算成「追不到入口」
+
+`frontend/src/api/mock/` 這類 MSW 假後端是開發和展示用的，沒有正式入口，改到它們一律落在 `unreached`，跟真的漏追混在一起。測試檔（`*.test.ts`）extractor 已經不收，不會出現；`e2e/`、`src/test/` 的輔助程式還是 symbol。驗證的 MR 裡這類有 20 個（約 8%），還不到要另外分類的程度。
+
+**落點**　`crates/core/src/impact.rs` 的 `trace_impact`
 
 ## 會被發現的
 
@@ -192,3 +220,40 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 **落點**　`crates/core/src/link.rs` 的 `is_same_http_call`、`crates/core/src/extension.rs` 的 `collect_external_calls`
 
+### 11.32 report.html 縮到 2.7MB，剩下的大頭是 viewer 本身
+
+驗證的那份報告（308 個改動）一路縮下來：
+
+| | `report.html` | `impact.json` |
+|---|---|---|
+| 一開始 | 19.8MB | 17.8MB |
+| 9.46：只帶路徑上的說明、JSON 不縮排 | 8.5MB | 6.6MB |
+| 9.47：嵌入資料 gzip＋base64、拿掉 `changes[].nodes` | 2.7MB | 5.3MB |
+
+`report.html` 已經在 5MB 的目標以下。現在 2.7MB 裡，viewer 本身佔 2.0MB，嵌入的資料只剩 0.66MB；要再縮就得從 viewer 下手（例如 ELK、Vue Flow 的打包大小）。在 headless Chromium 打開同一份報告，`load` 從約 550ms 降到約 100ms，畫面掛上去的時間從約 630ms 降到約 430ms，解壓縮沒有拖慢開啟（前後兩份的 viewer 版本不同，數字只能看量級）。
+
+`impact.json` 沒有壓縮，還有 5.3MB，最大的是 `system_map` 的 `uses`（沒受影響的卡片約 2.0MB）。它只存成 CI artifact，暫時不處理；真的嫌大時，再考慮讓沒受影響的卡片不帶 `uses`，但入口清單和架構模式的連線都靠它（9.46），要先改 viewer。
+
+**落點**　`crates/cli/src/report.rs` 的 `render_html`，`crates/core/src/extension/system_map_builder.rs` 的 `build_system_map`
+
+### 11.34 大專案的系統架構還是靠收合撐著
+
+真實報告（前端 2587 個檔案、308 個改動）在 headless Chromium 量的時間：
+
+| | 改前 | 改後 |
+|---|---|---|
+| 開啟到畫面穩定 | 約 820ms | 約 660ms |
+| 切到系統架構 | 約 3.5 秒（347 個節點） | 約 1.0 秒（332 個節點） |
+| 展開一個資料夾 | 約 2.3 秒 | 約 0.5 秒 |
+| 全部展開（348 個資料夾，檔案收在「其他」） | — | 約 1.5 秒（839 個節點） |
+| 勾一條路徑 | 約 30ms | 約 50ms |
+
+快起來的原因是 ELK 只排兩端都展開的線、沒改到的檔案收成「其他」（9.34）。把每個資料夾的「其他」也全部攤開（2765 張卡、6900 條線），在 Node 裡量 ELK 要約 13 秒，所以「全部展開」不攤開檔案。排出來的圖還是很大（預設約 2 萬 × 2 萬 px），巢狀群組讓 ELK 留了很多空白；要再縮得換排版方式，例如資料夾內改用 rectpacking、或分層各自排版再接線。
+
+**落點**　`viewer/src/composables/useElkLayout.ts`、`viewer/src/lib/architecture-canvas.ts` 的 `isLayoutEdge`、`architecture-folders.ts` 的 `listHiddenClasses`、`elk-graph.ts` 的 `ROOT_OPTIONS`
+
+### 11.35 收合中間類別和換排只看單位裡的圖
+
+「中間經過 N 個類別」只看這個單位勾著的路徑：同一個類別在別的頁面有分岔，這裡還是會收。取消勾選某條路徑後，原本有分岔的類別可能變成可以收，卡片會跟著變。換排的欄數用開頁當下的視窗寬度算，之後拖動視窗或收起左邊清單不會重算。
+
+**落點**　`viewer/src/lib/review-folds.ts` 的 `findFoldRuns`、`viewer/src/composables/useCanvasModel.ts` 的 `columnBudget`、`viewer/src/lib/impact-layout.ts` 的 `findColumnLimit`
