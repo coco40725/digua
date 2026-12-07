@@ -7,6 +7,7 @@ digua:
   variables:
     GIT_DEPTH: "0"
   script:
+    - apt-get update && apt-get install --yes --no-install-recommends nodejs
     - curl --silent --show-error --fail --location "$DIGUA_DOWNLOAD_URL" --output digua.tar.gz
     - mkdir -p .digua && tar -xzf digua.tar.gz -C .digua
     - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
@@ -15,7 +16,8 @@ digua:
       --repo .
       --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
       --head "$CI_COMMIT_SHA"
-      --extractor .digua/extractor/digua-extractor-csharp.dll
+      --csharp-extractor .digua/extractor/digua-extractor-csharp.dll
+      --typescript-extractor .digua/extractor/digua-extractor-typescript.cjs
       --out digua-report
     - >
       .digua/digua publish

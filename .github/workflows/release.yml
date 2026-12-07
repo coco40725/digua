@@ -26,6 +26,16 @@ jobs:
       - name: publish extractor
         run: dotnet publish extractors/csharp/src/Digua.Extractor.CSharp/Digua.Extractor.CSharp.csproj --configuration Release --output dist/extractor
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: bundle typescript extractor
+        run: |
+          npm ci --prefix extractors/typescript
+          npm run build --prefix extractors/typescript
+          cp extractors/typescript/dist/digua-extractor-typescript.cjs dist/extractor/
+
       - name: package
         run: |
           cp target/x86_64-unknown-linux-musl/release/digua dist/digua
