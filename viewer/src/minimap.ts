@@ -1,5 +1,4 @@
 import type { Core } from 'cytoscape';
-import type { NodeLayer } from './report-model.ts';
 import { readThemeColors, type ThemeName } from './theme.ts';
 
 export class Minimap {
@@ -16,6 +15,7 @@ export class Minimap {
     this.canvas.width = 220;
     this.canvas.height = 140;
     this.canvas.setAttribute('aria-label', '小地圖，點一下移到那裡');
+    this.canvas.hidden = true;
     container.append(this.canvas);
     cy.on('viewport render layoutstop add remove', () => this.#schedule());
     this.canvas.addEventListener('pointerdown', (event) => this.#panTo(event));
@@ -64,7 +64,7 @@ export class Minimap {
     this.#cy.nodes(':visible').forEach((node) => {
       const nodeBox = node.boundingBox();
 
-      context.fillStyle = node.data('change') === '' ? colors.layers[node.data('layer') as NodeLayer] : colors.changed;
+      context.fillStyle = node.data('change') === '' ? (colors.layers[node.data('layer') as string] ?? colors.nodeBorder) : colors.changed;
       context.fillRect(mapping.offsetX + (nodeBox.x1 - box.x1) * mapping.scale, mapping.offsetY + (nodeBox.y1 - box.y1) * mapping.scale, Math.max(nodeBox.w * mapping.scale, 2), Math.max(nodeBox.h * mapping.scale, 2));
     });
 
@@ -74,7 +74,7 @@ export class Minimap {
     const right = Math.min(mapping.offsetX + (extent.x2 - box.x1) * mapping.scale, this.canvas.width - 1);
     const bottom = Math.min(mapping.offsetY + (extent.y2 - box.y1) * mapping.scale, this.canvas.height - 1);
 
-    context.strokeStyle = colors.path;
+    context.strokeStyle = colors.focus;
     context.lineWidth = 2;
     context.strokeRect(left, top, right - left, bottom - top);
   }

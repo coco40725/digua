@@ -131,3 +131,9 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 `WITH recent AS (...) SELECT * FROM recent` 裡的 `recent` 會出現在表清單（9.15）。
 
 **落點**　`crates/core/src/sql.rs` 的 `collect_statement_accesses`
+
+### 11.15 影響圖少了介面方法的節點
+
+改動的入口路徑會經過介面方法，但 `impact.json` 的 `graph.nodes` 只放快照裡有 symbol 的節點，介面方法沒有，路徑在那一步就斷掉。HTML 報告展開路徑時，用路徑上記錄的名字補畫一個後端節點；這個節點沒有位置資訊，也不會出現在「完整呼叫圖」裡（9.32）。
+
+**落點**　`crates/core/src/impact/impact_graph.rs` 的 `build_node`、`viewer/src/view-state.ts` 的 `addPathNode`

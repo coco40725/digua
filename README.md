@@ -48,7 +48,7 @@ TypeScript／React：
 報告：
 
 - 開頭一張總覽表；每個改動的入口依種類分組，路徑收在可展開的區塊裡
-- `report.html`：互動式的分層影響圖，可以找節點、追路徑、看每個節點的詳細資料
+- `report.html`：互動式的分層影響圖。預設只畫改動、受影響的入口和寫入的表，中間的呼叫鏈點了才展開；也可以找節點、追路徑、看每個節點的詳細資料
 - 前端送出的請求有幾個對不上後端入口，逐一列出
 - 貼到 GitLab MR 或 GitHub PR，同一個 MR 只維護一則 comment，重跑時原地更新
 
@@ -109,7 +109,7 @@ npm ci --prefix extractors/typescript && npm run build --prefix extractors/types
 跑完 `impact/` 底下有三個檔：
 
 - `summary.md`：給人看的摘要，`publish` 貼到 MR 的就是它
-- `report.html`：互動式的影響圖，用瀏覽器直接打開，不用連網。左邊勾選改動，右邊畫出從頁面一路到資料表的分層圖；`/` 找節點、`R` 點兩個節點追出中間的路徑、點節點看位置和會影響的頁面、`T` 切換明暗
+- `report.html`：互動式的影響圖，用瀏覽器直接打開，不用連網。左邊是改到的檔案樹，點檔案或改動，右邊由上到下畫出受影響的頁面、API、改動和會寫入的表。虛線代表中間還有程式，點了才展開；`/` 找節點、`R` 點兩個節點追出中間的路徑、`+`／`-`／方向鍵縮放平移、`?` 打開說明
 - `impact.json`：同樣的內容加上完整的 symbol id 和影響圖，給程式讀
 
 要貼到 MR，再跑 `digua publish --forge gitlab --report impact/`。它讀 GitLab CI 內建的 `CI_API_V4_URL`、`CI_PROJECT_ID`、`CI_MERGE_REQUEST_IID`，加上 `DIGUA_GITLAB_TOKEN`；GitHub 則讀 `GITHUB_REPOSITORY`、`GITHUB_TOKEN`，PR 編號從 `GITHUB_REF` 或 `DIGUA_PR_NUMBER` 取得。

@@ -14,12 +14,15 @@
   <nav id="toolbar" class="toolbar" aria-label="工具列"></nav>
 </header>
 <main class="layout">
-  <aside id="sidebar" class="sidebar" aria-label="改動清單"></aside>
+  <aside id="sidebar" class="sidebar" aria-label="改到的檔案"></aside>
   <section id="canvas-area" class="canvas-area">
-    <div id="legend" class="legend"></div>
+    <div id="crumbs" class="caption" aria-live="polite"></div>
     <div id="graph" class="graph" aria-label="影響圖"></div>
-    <p id="empty" class="empty-state" hidden>左邊勾選改動，這裡會畫出它從頁面到資料表的影響。</p>
+    <p id="empty" class="empty-state" hidden>從左邊的檔案樹挑一個改動，這裡會畫出它影響了哪些頁面和 API。</p>
+    <div id="zoom-controls" class="zoom-controls" aria-label="縮放"></div>
     <p id="status" class="status" role="status"></p>
+    <aside id="guide" class="guide" hidden aria-label="說明"></aside>
+    <div id="legend" class="legend"></div>
   </section>
   <aside id="details" class="details" aria-label="節點詳細資料" hidden></aside>
 </main>

@@ -27,6 +27,8 @@ export interface EntrypointPath {
   id: string;
   kind: string;
   route: string;
+  path: string[];
+  names: string[];
 }
 
 export interface TableImpact {

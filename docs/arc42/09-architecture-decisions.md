@@ -289,7 +289,7 @@
 
 ## 9.29 HTML 報告是一個自帶資料的檔案，用 Cytoscape.js 畫
 
-**決定**　`digua analyze` 多寫一個 `report.html`：左邊是改動清單，右邊是由左到右分層的影響圖，可以縮放平移、找節點（`/`）、點兩個節點追出中間的路徑（`R`）、點節點看詳細資料、依層隱藏、看小地圖、切換明暗主題。圖用 Cytoscape.js 畫，dagre 由左到右排版。前端程式在 `viewer/`，用 esbuild 打包，和 CSS 一起內嵌成 `crates/cli/assets/report-template.html` 並 commit 進 repo；Rust 用 `include_str!` 把範本編進執行檔，執行時把 `impact.json` 的內容塞進 `__DIGUA_DATA__`，`<` 一律寫成 `\u003c`。GitLab 範本的報告連結改指向 `report.html`。
+**決定**　`digua analyze` 多寫一個 `report.html`：左邊是改到的檔案樹，右邊是由上到下分層的影響圖，可以縮放平移、找節點（`/`）、點兩個節點追出中間的路徑（`R`）、點節點看詳細資料、依層隱藏、看小地圖、切換明暗主題。圖用 Cytoscape.js 畫，dagre 由上到下排版。圖上預設畫多少東西見 9.32。前端程式在 `viewer/`，用 esbuild 打包，和 CSS 一起內嵌成 `crates/cli/assets/report-template.html` 並 commit 進 repo；Rust 用 `include_str!` 把範本編進執行檔，執行時把 `impact.json` 的內容塞進 `__DIGUA_DATA__`，`<` 一律寫成 `\u003c`。GitLab 範本的報告連結改指向 `report.html`。
 
 **為什麼**　這個做法是參考 archify：一個檔案打開就能看，不用安裝、不用連網，CI artifact 直接點開。資料是靜態分析算出來的，不靠 AI 產生，所以同一個版本畫出來的圖每次都一樣。範本 commit 進 repo，是為了讓 build Rust 不需要 Node；CI 的 `viewer` job 會重新打包、比對，範本跟原始碼不一致時會擋下來。
 
@@ -317,3 +317,21 @@
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ConventionalRoutes.cs`、`EntrypointDetector.cs` 的 `ResolveHttpRoute`
 
+## 9.32 影響圖預設只畫摘要，其他的點了才展開
+
+**決定**　選一個改動時，圖上只畫：
+- 改動本身。
+- 它影響的入口：同一個路徑只算一次，頁面排前面，最多 6 個，多的收成一個「還有 N 個入口」節點。
+- 它會寫入的表。
+
+入口到改動之間畫一條虛線，標「經過 N 層」，點了才把中間那幾層展開。只讀不寫的表收成「另外讀 N 張表」。「完整呼叫圖」要另外按，超過 150 個節點時先確認。
+
+節點都是兩行：第一行是路徑或方法名，超過 36 字從前面截掉；第二行是種類或「入口數」這類摘要。縮放有下限，字會小到看不清楚時，不再縮小，改成拖曳或方向鍵平移。
+
+左邊照 GitHub MR 的檔案樹排：改動依所在檔案分資料夾，只有一個子資料夾的層會併成一行，每層標改動數。點檔案只看那個檔案的改動，勾選可以疊加。圖例、追路徑、小地圖、明暗主題、快捷鍵都收進「說明」面板；小地圖預設關閉。
+
+**為什麼**　一次把改動的整個呼叫子圖畫出來，在真實的 MR 上常常是上百個節點，排版後字小到看不見，連要放大哪裡都找不到。reviewer 第一個想知道的是「哪些頁面和 API 會受影響、會不會寫到哪張表」，中間經過哪些方法是第二步才要看的。版面參考 archify 的生命週期圖：一張圖控制在十個節點左右，每個節點帶一行短說明，進階工具收起來。
+
+**代價**　中間層要點了才看得到，想一眼看全貌的人要多按一次「完整呼叫圖」。同一個入口如果有好幾條路徑，只畫最短的那條。
+
+**落點**　`viewer/src/view-state.ts` 的 `ViewBuilder`、`listDistinctEntrypoints`、`viewer/src/file-tree.ts`、`viewer/src/graph-view.ts` 的 `#fitReadable`

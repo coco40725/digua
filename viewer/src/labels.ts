@@ -35,16 +35,3 @@ export const EDGE_LABELS: Record<string, string> = {
   reads: '讀取',
   writes: '寫入',
 };
-
-export function describeNodeLabel(name: string, route: string | undefined): string {
-  const title = route ?? name;
-  const shortTitle = title.length > 44 ? `${title.slice(0, 43)}…` : title;
-
-  const isRouteName = route !== undefined && name.endsWith(route);
-
-  return route === undefined || isRouteName ? shortTitle : `${shortTitle}\n${shortenName(name)}`;
-}
-
-function shortenName(name: string): string {
-  return name.length > 44 ? `${name.slice(0, 43)}…` : name;
-}
