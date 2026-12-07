@@ -483,7 +483,8 @@
             "grpc",
             "storage",
             "cache",
-            "queue"
+            "queue",
+            "search"
           ]
         },
         "target": {

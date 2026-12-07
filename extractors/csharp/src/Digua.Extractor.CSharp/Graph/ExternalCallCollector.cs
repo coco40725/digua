@@ -13,7 +13,7 @@ public static class ExternalCallCollector
         var callerType = FindCallerType(invocation, context.Model);
         var target = HttpClientCalls.FindTarget(invocation, method, receiverType, callerType, context)
             ?? GrpcClientCalls.FindTarget(method)
-            ?? ExternalSdkCalls.FindTarget(invocation, method, receiverType, context.Model);
+            ?? ExternalSdkCalls.FindTarget(invocation, method, receiverType, context);
 
         if (target is null)
         {

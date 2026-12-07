@@ -14,7 +14,8 @@ public static class SnapshotAnalyzer
         var compilationsByProject = CompilationOrder.CreateCompilations(outcomes);
         var efCoreModel = EfCoreModel.Collect(compilationsByProject.Values);
         var httpBaseAddresses = HttpBaseAddresses.Collect(compilationsByProject.Values);
-        var projects = outcomes.Select(outcome => AnalyzeOutcome(repositoryRoot, outcome, compilationsByProject, buffer, efCoreModel, httpBaseAddresses)).ToList();
+        var searchDefaultIndexes = SearchDefaultIndexes.Collect(compilationsByProject.Values);
+        var projects = outcomes.Select(outcome => AnalyzeOutcome(repositoryRoot, outcome, compilationsByProject, buffer, efCoreModel, httpBaseAddresses, searchDefaultIndexes)).ToList();
         var analyzedAssemblies = projects
             .Where(project => project.Status == ProjectStatus.Analyzed && project.Assembly is not null)
             .Select(project => project.Assembly!)
@@ -31,7 +32,7 @@ public static class SnapshotAnalyzer
         return new SnapshotDocument(1, revision, ExtractionRun.Identity, projects, symbols, edges, buffer.DbAccess, buffer.Unresolved, externalCalls, schemaTables);
     }
 
-    private static ProjectEntry AnalyzeOutcome(string repositoryRoot, BuildOutcome outcome, IReadOnlyDictionary<string, Compilation> compilationsByProject, GraphBuffer buffer, EfCoreModel efCoreModel, HttpBaseAddresses httpBaseAddresses)
+    private static ProjectEntry AnalyzeOutcome(string repositoryRoot, BuildOutcome outcome, IReadOnlyDictionary<string, Compilation> compilationsByProject, GraphBuffer buffer, EfCoreModel efCoreModel, HttpBaseAddresses httpBaseAddresses, SearchDefaultIndexes searchDefaultIndexes)
     {
         var relativePath = Path.GetRelativePath(repositoryRoot, outcome.ProjectPath).Replace('\\', '/');
 
@@ -40,7 +41,7 @@ public static class SnapshotAnalyzer
             return new ProjectEntry(relativePath, null, ProjectStatus.Skipped, outcome.FailureReason);
         }
 
-        CompilationWalker.WalkCompilation(compilation, repositoryRoot, buffer, efCoreModel, httpBaseAddresses);
+        CompilationWalker.WalkCompilation(compilation, repositoryRoot, buffer, efCoreModel, httpBaseAddresses, searchDefaultIndexes);
 
         return new ProjectEntry(relativePath, compilation.AssemblyName, ProjectStatus.Analyzed, null);
     }

@@ -16,9 +16,20 @@ public static class ExternalSdkCalls
         new("StackExchange.Redis", "IDatabase", ExternalCallKind.Cache, "Redis", null, "key"),
         new("StackExchange.Redis", "IDatabaseAsync", ExternalCallKind.Cache, "Redis", null, "key"),
         new("Confluent.Kafka", "IProducer", ExternalCallKind.Queue, "Kafka", "topic", "topic"),
+        new("Elastic.Clients.Elasticsearch", "ElasticsearchClient", ExternalCallKind.Search, "Elasticsearch", null, null),
+        new("Elastic.Clients.Elasticsearch", "NamespacedClientProxy", ExternalCallKind.Search, "Elasticsearch", null, null),
+        new("Elastic.Transport", "ITransport", ExternalCallKind.Search, "Elasticsearch", null, null),
+        new("Nest", "IElasticClient", ExternalCallKind.Search, "Elasticsearch", null, null),
+        new("Nest", "ElasticClient", ExternalCallKind.Search, "Elasticsearch", null, null),
+        new("Nest", "NamespacedClientProxy", ExternalCallKind.Search, "Elasticsearch", null, null),
+        new("OpenSearch.Client", "IOpenSearchClient", ExternalCallKind.Search, "OpenSearch", null, null),
+        new("OpenSearch.Client", "OpenSearchClient", ExternalCallKind.Search, "OpenSearch", null, null),
+        new("OpenSearch.Client", "NamespacedClientProxy", ExternalCallKind.Search, "OpenSearch", null, null),
     ];
 
-    public static ExternalTarget? FindTarget(InvocationExpressionSyntax invocation, IMethodSymbol method, ITypeSymbol? receiverType, SemanticModel model)
+    public static IReadOnlySet<string> SearchNamespaces { get; } = KnownSdks.Where(sdk => sdk.Kind == ExternalCallKind.Search).Select(sdk => sdk.Namespace).ToHashSet(StringComparer.Ordinal);
+
+    public static ExternalTarget? FindTarget(InvocationExpressionSyntax invocation, IMethodSymbol method, ITypeSymbol? receiverType, SourceContext context)
     {
         var sdk = FindSdk(receiverType);
 
@@ -27,14 +38,22 @@ public static class ExternalSdkCalls
             return null;
         }
 
-        var operation = model.GetOperation(invocation) as IInvocationOperation;
+        var operation = context.Model.GetOperation(invocation) as IInvocationOperation;
+        var qualifiers = sdk.Kind == ExternalCallKind.Search
+            ? SearchIndexNames.ReadQualifiers(operation, sdk.Namespace, context)
+            : ReadParameterQualifiers(operation, sdk, context.Model);
+        var service = qualifiers.Service is null ? sdk.Service : $"{sdk.Service} {qualifiers.Service}";
+        var target = qualifiers.Target is null ? method.Name : $"{method.Name} {qualifiers.Target}";
+
+        return new ExternalTarget(service, sdk.Kind, target, qualifiers.IsServiceGuessed);
+    }
+
+    private static ExternalQualifiers ReadParameterQualifiers(IInvocationOperation? operation, ExternalSdk sdk, SemanticModel model)
+    {
         var serviceQualifier = ReadArgument(operation, sdk.ServiceParameter, model);
         var targetQualifier = ReadArgument(operation, sdk.TargetParameter, model);
-        var service = serviceQualifier is null ? sdk.Service : $"{sdk.Service} {serviceQualifier}";
-        var target = targetQualifier is null ? method.Name : $"{method.Name} {targetQualifier}";
-        var isServiceGuessed = sdk.ServiceParameter is not null && serviceQualifier is null;
 
-        return new ExternalTarget(service, sdk.Kind, target, isServiceGuessed);
+        return new ExternalQualifiers(serviceQualifier, targetQualifier, sdk.ServiceParameter is not null && serviceQualifier is null);
     }
 
     private static ExternalSdk? FindSdk(ITypeSymbol? receiverType)

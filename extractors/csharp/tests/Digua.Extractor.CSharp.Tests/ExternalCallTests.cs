@@ -116,6 +116,76 @@ public sealed class ExternalCallTests(ExtractedSnapshot snapshot)
         Assert.Equal("Azure Blob|storage|UploadBlobAsync orders/latest.json|False", Describe(call));
     }
 
+    [Fact]
+    public void ElasticsearchSearchThroughAClientProperty_NamesTheIndexFromTheDescriptor()
+    {
+        var call = snapshot.ListExternalCalls("OrderSearch.FindAsync").Single();
+
+        Assert.Equal("Elasticsearch shop-orders|search|SearchAsync shop-orders|False", Describe(call));
+    }
+
+    [Fact]
+    public void ElasticsearchIndexAsync_ReadsTheIndexFromTheDescriptorLambda()
+    {
+        var call = snapshot.ListExternalCalls("OrderSearch.SaveAsync").Single();
+
+        Assert.Equal("Elasticsearch shop-orders|search|IndexAsync shop-orders|False", Describe(call));
+    }
+
+    [Fact]
+    public void ElasticsearchSearchRequest_ReadsTheIndexFromTheConstructor()
+    {
+        var call = snapshot.ListExternalCalls("OrderSearch.FindByRequestAsync").Single();
+
+        Assert.Equal("Elasticsearch shop-orders|search|SearchAsync shop-orders|False", Describe(call));
+    }
+
+    [Fact]
+    public void ElasticsearchIndexKnownOnlyAtRuntime_IsAGuess()
+    {
+        var call = snapshot.ListExternalCalls("OrderSearch.FindInAsync").Single();
+
+        Assert.Equal("Elasticsearch|search|SearchAsync|True", Describe(call));
+    }
+
+    [Fact]
+    public void ElasticsearchNamespacedClient_IsASearchCall()
+    {
+        var call = snapshot.ListExternalCalls("OrderSearch.RefreshAsync").Single();
+
+        Assert.Equal("Elasticsearch shop-orders|search|RefreshAsync shop-orders|False", Describe(call));
+    }
+
+    [Fact]
+    public void ElasticsearchRawTransportRequest_IsAGuessedSearchCall()
+    {
+        var call = snapshot.ListExternalCalls("OrderSearch.SendRawAsync").Single();
+
+        Assert.Equal("Elasticsearch|search|RequestAsync|True", Describe(call));
+    }
+
+    [Fact]
+    public void NestSearchWithoutAnIndex_UsesTheDefaultIndex()
+    {
+        var call = snapshot.ListExternalCalls("OrderSearch.FindLegacyAsync").Single();
+
+        Assert.Equal("Elasticsearch legacy-orders|search|SearchAsync legacy-orders|False", Describe(call));
+    }
+
+    [Fact]
+    public void OpenSearchWithoutAnyIndex_IsAGuess()
+    {
+        var call = snapshot.ListExternalCalls("OrderSearch.FindOpenAsync").Single();
+
+        Assert.Equal("OpenSearch|search|SearchAsync|True", Describe(call));
+    }
+
+    [Fact]
+    public void SearchAsyncOnAnOrdinaryClass_IsNotAnExternalCall()
+    {
+        Assert.Empty(snapshot.ListExternalCalls("OrderSearch.FindLocalAsync"));
+    }
+
     private static string Describe(JsonElement call)
     {
         return $"{call.GetProperty("service").GetString()}|{call.GetProperty("kind").GetString()}|{call.GetProperty("target").GetString()}|{call.GetProperty("heuristic").GetBoolean()}";

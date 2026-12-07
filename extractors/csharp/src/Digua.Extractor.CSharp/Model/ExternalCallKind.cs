@@ -8,4 +8,5 @@ public enum ExternalCallKind
     Storage,
     Cache,
     Queue,
+    Search,
 }
