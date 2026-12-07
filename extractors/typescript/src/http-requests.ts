@@ -1,12 +1,12 @@
 import ts from 'typescript';
 import { unwrapExpression } from './declared-symbol.ts';
 import type { SourceContext } from './source-context.ts';
-import { findObjectPropertyValue, findParameterMarker, renderValueText, resolveLiteral, WILDCARD_SEGMENT, type ValueScope } from './static-values.ts';
+import { findObjectPropertyValue, findParameterMarker, renderValueText, renderValueTexts, resolveLiteral, WILDCARD_SEGMENT, type ValueScope } from './static-values.ts';
 import { normalizeUrlPath } from './url-text.ts';
 
 export interface HttpTemplate {
   method: string;
-  urlText: string;
+  urlTexts: string[];
 }
 
 const AXIOS_NAME = 'axios';
@@ -14,6 +14,8 @@ const FETCH_NAME = 'fetch';
 const DEFAULT_METHOD = 'GET';
 const GLOBAL_OBJECT_NAMES = new Set(['window', 'globalThis', 'self']);
 const HTTP_VERBS = new Set(['get', 'post', 'put', 'delete', 'patch', 'head', 'options']);
+const CLIENT_NAME_PATTERN = /axios|http|client/i;
+const AXIOS_METHOD_NAMES = new Set([...HTTP_VERBS, 'request']);
 const ABSOLUTE_URL_PATTERN = /^[a-z][a-z0-9+.-]*:\/\//i;
 
 export function findHttpTemplate(call: ts.CallExpression, scope: ValueScope): HttpTemplate | undefined {
@@ -23,13 +25,13 @@ export function findHttpTemplate(call: ts.CallExpression, scope: ValueScope): Ht
     return readFetchTemplate(call, scope);
   }
 
-  const clientBaseUrl = findAxiosBaseUrl(callee, scope);
+  const instanceBaseUrl = ts.isIdentifier(callee) && mayCallAxiosInstance(callee, call) ? findAxiosBaseUrl(callee, scope) : undefined;
 
-  if (clientBaseUrl !== undefined) {
-    return readAxiosConfigTemplate(call.arguments, clientBaseUrl, scope);
+  if (instanceBaseUrl !== undefined) {
+    return readAxiosConfigTemplate(call.arguments, instanceBaseUrl, scope);
   }
 
-  if (!ts.isPropertyAccessExpression(callee)) {
+  if (!ts.isPropertyAccessExpression(callee) || !AXIOS_METHOD_NAMES.has(callee.name.text)) {
     return undefined;
   }
 
@@ -40,15 +42,24 @@ export function findHttpTemplate(call: ts.CallExpression, scope: ValueScope): Ht
 
 export function emitHttpRequest(fromId: string, call: ts.CallExpression, template: HttpTemplate, context: SourceContext): void {
   const evidence = context.createEvidence(call);
-  const path = normalizeUrlPath(template.urlText);
+  const paths = [...new Set(template.urlTexts.map(normalizeUrlPath).filter((path) => path !== undefined))];
 
-  if (path === undefined) {
-    context.buffer.addUnresolved({ from: fromId, reason: 'dynamic', detail: `${template.method} ${template.urlText}`, evidence });
+  if (paths.length === 0) {
+    context.buffer.addUnresolved({ from: fromId, reason: 'dynamic', detail: `${template.method} ${template.urlTexts.join(' | ')}`, evidence });
 
     return;
   }
 
-  context.buffer.addRequest({ from: fromId, protocol: 'http', method: template.method.toUpperCase(), path, evidence });
+  for (const path of paths) {
+    context.buffer.addRequest({ from: fromId, protocol: 'http', method: template.method.toUpperCase(), path, evidence });
+  }
+}
+
+function mayCallAxiosInstance(callee: ts.Identifier, call: ts.CallExpression): boolean {
+  const firstArgument = call.arguments[0] === undefined ? undefined : unwrapExpression(call.arguments[0]);
+  const hasUrlConfig = firstArgument !== undefined && ts.isObjectLiteralExpression(firstArgument) && firstArgument.properties.some((property) => property.name?.getText() === 'url');
+
+  return hasUrlConfig || CLIENT_NAME_PATTERN.test(callee.text);
 }
 
 function isFetch(callee: ts.Expression): boolean {
@@ -66,7 +77,7 @@ function readFetchTemplate(call: ts.CallExpression, scope: ValueScope): HttpTemp
     return undefined;
   }
 
-  return { method: renderMethod(optionsArgument, scope), urlText: renderValueText(urlArgument, scope) };
+  return { method: renderMethod(optionsArgument, scope), urlTexts: renderValueTexts(urlArgument, scope) };
 }
 
 function readAxiosMethodTemplate(verb: string, callArguments: ts.NodeArray<ts.Expression>, baseUrl: string, scope: ValueScope): HttpTemplate | undefined {
@@ -80,7 +91,7 @@ function readAxiosMethodTemplate(verb: string, callArguments: ts.NodeArray<ts.Ex
     return undefined;
   }
 
-  return { method: verb.toUpperCase(), urlText: joinBaseUrl(baseUrl, renderValueText(urlArgument, scope)) };
+  return { method: verb.toUpperCase(), urlTexts: renderValueTexts(urlArgument, scope).map((urlText) => joinBaseUrl(baseUrl, urlText)) };
 }
 
 function readAxiosConfigTemplate(callArguments: ts.NodeArray<ts.Expression>, baseUrl: string, scope: ValueScope): HttpTemplate | undefined {
@@ -92,9 +103,9 @@ function readAxiosConfigTemplate(callArguments: ts.NodeArray<ts.Expression>, bas
 
   const isConfigOnly = resolveLiteral(firstArgument, scope, ts.isObjectLiteralExpression) !== undefined;
   const urlNode = isConfigOnly ? findObjectPropertyValue(firstArgument, 'url', scope) : firstArgument;
-  const urlText = urlNode === undefined ? WILDCARD_SEGMENT : renderValueText(urlNode, scope);
+  const urlTexts = urlNode === undefined ? [WILDCARD_SEGMENT] : renderValueTexts(urlNode, scope);
 
-  return { method: renderMethod(isConfigOnly ? firstArgument : secondArgument, scope), urlText: joinBaseUrl(baseUrl, urlText) };
+  return { method: renderMethod(isConfigOnly ? firstArgument : secondArgument, scope), urlTexts: urlTexts.map((urlText) => joinBaseUrl(baseUrl, urlText)) };
 }
 
 function findAxiosBaseUrl(expression: ts.Expression, scope: ValueScope): string | undefined {

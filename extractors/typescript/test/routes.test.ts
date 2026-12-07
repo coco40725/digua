@@ -16,11 +16,13 @@ test('nested, index, lazy and router-object routes all become pages', () => {
     '/admin/users',
     '/admin/users/*',
     '/admin/users/:id',
+    '/admin/users/:id/history',
     '/dashboard',
     '/orders',
     '/orders/:id/edit',
     '/reports',
     '/settings/profile',
+    '/settings/profile/history',
   ]);
 });
 
@@ -53,4 +55,9 @@ test('a config entry without a component does not become a page', () => {
 test('routes declared inside a page component are mounted under the route that renders it', () => {
   assert.ok(findEdge(findPageId('/admin/users/:id') ?? '', 'ts:react-app/src/admin/UserDetail.tsx:UserDetail'));
   assert.ok(findEdge(findPageId('/admin/users') ?? '', 'ts:react-app/src/admin/UserList.tsx:UserList'));
+});
+
+test('a component with its own routes, rendered under two routes, gets a page under each', () => {
+  assert.ok(findEdge(findPageId('/admin/users/:id/history') ?? '', 'ts:react-app/src/shared/HistoryList.tsx:HistoryList'));
+  assert.ok(findEdge(findPageId('/settings/profile/history') ?? '', 'ts:react-app/src/shared/HistoryList.tsx:HistoryList'));
 });

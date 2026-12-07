@@ -74,3 +74,53 @@ test('a parameter named like a URL makes a wrapper even after a fixed prefix', (
   assert.deepEqual(describeRequests(':getJson'), []);
   assert.deepEqual(describeRequests(':loadHealth'), ['GET /api/health']);
 });
+
+test('a method taken from a rest-destructured options object is followed to the caller', () => {
+  assert.deepEqual(describeRequests(':saveCustomer'), ['PUT /customers/*']);
+});
+
+test('a let variable extended with += yields one request per possible URL', () => {
+  assert.deepEqual(describeRequests(':searchOrders'), ['GET /api/orders', 'GET /api/orders/archived']);
+});
+
+test('a condition that cannot be decided keeps both URLs', () => {
+  assert.deepEqual(describeRequests(':loadEither'), ['GET /api/legacy/orders', 'GET /api/v2/orders']);
+});
+
+test('a class client built with its base URL is followed from the instance to the caller', () => {
+  assert.deepEqual(describeRequests(':ApiClient.get'), []);
+  assert.deepEqual(describeRequests(':loadDailyReport'), ['GET /api/reports/daily']);
+});
+
+test('a base URL assigned in the constructor is taken from the new expression', () => {
+  assert.deepEqual(describeRequests(':sendFeedback'), ['POST /v2/feedback']);
+});
+
+test('an axios instance stored in a class field keeps its baseURL', () => {
+  assert.deepEqual(describeRequests(':OrderService.list'), ['GET /api/orders']);
+});
+
+test('the rest of a destructured local object keeps the remaining options', () => {
+  assert.deepEqual(describeRequests(':patchProfile'), ['PATCH /api/profile/*']);
+});
+
+test('a field name picked from a config object by an unknown key yields every candidate', () => {
+  assert.deepEqual(describeRequests(':createOrderMutation'), ['mutation createRetailOrder', 'mutation createWholesaleOrder']);
+});
+
+test('a GraphQL document built from a parameter is sent by the caller with the argument filled in', () => {
+  assert.deepEqual(describeRequests(':mutateDocument'), []);
+  assert.deepEqual(describeRequests(':useArchive'), ['mutation archiveOrder']);
+});
+
+test('an axios instance called as a function reads url and method from its config', () => {
+  assert.deepEqual(describeRequests(':loadAuditTrail'), ['GET /api/orders/*/audit']);
+});
+
+test('a URL returned by a helper function is worked out from the arguments', () => {
+  assert.deepEqual(describeRequests(':loadPreview'), ['GET /api/preview']);
+});
+
+test('a name returned by a helper with an undecided condition yields both names', () => {
+  assert.deepEqual(describeRequests(':useNoteSaver'), ['mutation updateOrderNote', 'mutation addOrderNote']);
+});

@@ -8,22 +8,52 @@ import type { Evidence, SourceLocation } from './snapshot-model.ts';
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const TEST_DIRECTORY_NAMES = new Set(['__tests__', '__mocks__']);
 
+export interface SharedState {
+  buffer: GraphBuffer;
+  analyzedFiles: Set<string>;
+  httpForwarders: Map<string, HttpTemplate>;
+  graphqlForwarders: Map<string, string[]>;
+  routeMounts: RouteMount[];
+  forwarderNames: Set<string>;
+}
+
 export class SourceContext {
   readonly checker: ts.TypeChecker;
   readonly repositoryRoot: string;
   readonly buffer: GraphBuffer;
   readonly httpForwarders: Map<string, HttpTemplate>;
+  readonly graphqlForwarders: Map<string, string[]>;
   readonly routeMounts: RouteMount[];
+  readonly forwarderNames: Set<string>;
+  readonly calleeIdsByCall = new WeakMap<ts.Node, string | undefined>();
+  readonly #relativePathsByFile = new WeakMap<ts.SourceFile, string>();
+  readonly #analyzedByFile = new WeakMap<ts.SourceFile, boolean>();
 
-  constructor(checker: ts.TypeChecker, repositoryRoot: string, buffer: GraphBuffer, httpForwarders: Map<string, HttpTemplate>, routeMounts: RouteMount[]) {
+  constructor(checker: ts.TypeChecker, repositoryRoot: string, shared: SharedState) {
     this.checker = checker;
     this.repositoryRoot = repositoryRoot;
-    this.buffer = buffer;
-    this.httpForwarders = httpForwarders;
-    this.routeMounts = routeMounts;
+    this.buffer = shared.buffer;
+    this.httpForwarders = shared.httpForwarders;
+    this.graphqlForwarders = shared.graphqlForwarders;
+    this.routeMounts = shared.routeMounts;
+    this.forwarderNames = shared.forwarderNames;
   }
 
   isAnalyzedFile(sourceFile: ts.SourceFile): boolean {
+    const cached = this.#analyzedByFile.get(sourceFile);
+
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const isAnalyzed = this.#computeAnalyzed(sourceFile);
+
+    this.#analyzedByFile.set(sourceFile, isAnalyzed);
+
+    return isAnalyzed;
+  }
+
+  #computeAnalyzed(sourceFile: ts.SourceFile): boolean {
     const relativePath = path.relative(this.repositoryRoot, sourceFile.fileName);
     const segments = relativePath.split(path.sep);
 
@@ -34,7 +64,17 @@ export class SourceContext {
   }
 
   toRelativePath(sourceFile: ts.SourceFile): string {
-    return path.relative(this.repositoryRoot, sourceFile.fileName).split(path.sep).join('/');
+    const cached = this.#relativePathsByFile.get(sourceFile);
+
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const relativePath = path.relative(this.repositoryRoot, sourceFile.fileName).split(path.sep).join('/');
+
+    this.#relativePathsByFile.set(sourceFile, relativePath);
+
+    return relativePath;
   }
 
   locate(node: ts.Node): SourceLocation {

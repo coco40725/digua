@@ -1,9 +1,9 @@
 import ts from 'typescript';
-import { collectGraphqlRequest } from './graphql-requests.ts';
-import { findCallTemplate } from './http-forwarders.ts';
+import { emitGraphqlRequests, findGraphqlTexts, hasForwardedText } from './graphql-requests.ts';
 import { emitHttpRequest } from './http-requests.ts';
+import { findCallGraphqlTexts, findCallTemplate } from './request-forwarders.ts';
 import type { SourceContext } from './source-context.ts';
-import { createValueScope, hasParameterMarker, replaceParameterMarkers, substituteParameterMarkers, WILDCARD_SEGMENT, type ValueScope } from './static-values.ts';
+import { createValueScope, hasParameterMarker, replaceParameterMarkers, WILDCARD_SEGMENT, type ValueScope } from './static-values.ts';
 
 const DEFAULT_METHOD = 'GET';
 
@@ -12,19 +12,43 @@ export function collectRequests(fromId: string, body: ts.Node, context: SourceCo
 }
 
 function walkRequests(fromId: string, node: ts.Node, context: SourceContext, scope: ValueScope): void {
-  if (collectGraphqlRequest(fromId, node, context)) {
+  const graphqlTexts = findGraphqlTexts(node, scope);
+
+  if (graphqlTexts !== undefined) {
+    emitGraphqlUnlessForwarded(fromId, node, graphqlTexts, context);
+
     return;
   }
 
-  const template = ts.isCallExpression(node) ? findCallTemplate(node, scope, context) : undefined;
-
-  const isForwardedByCaller = context.httpForwarders.has(fromId) && template !== undefined && hasParameterMarker(template.urlText);
-
-  if (template !== undefined && ts.isCallExpression(node) && !isForwardedByCaller) {
-    const method = substituteParameterMarkers(template.method, [], scope, DEFAULT_METHOD);
-
-    emitHttpRequest(fromId, node, { method, urlText: replaceParameterMarkers(template.urlText, WILDCARD_SEGMENT) }, context);
+  if (ts.isCallExpression(node)) {
+    collectCallRequests(fromId, node, context, scope);
   }
 
   ts.forEachChild(node, (child) => walkRequests(fromId, child, context, scope));
+}
+
+function collectCallRequests(fromId: string, call: ts.CallExpression, context: SourceContext, scope: ValueScope): void {
+  const template = findCallTemplate(call, scope, context);
+  const forwardedGraphqlTexts = findCallGraphqlTexts(call, scope, context);
+
+  if (forwardedGraphqlTexts !== undefined) {
+    emitGraphqlUnlessForwarded(fromId, call, forwardedGraphqlTexts, context);
+  }
+
+  const isForwardedByCaller = context.httpForwarders.has(fromId) && template !== undefined && template.urlTexts.some(hasParameterMarker);
+
+  if (template !== undefined && !isForwardedByCaller) {
+    const method = hasParameterMarker(template.method) ? DEFAULT_METHOD : template.method;
+    const urlTexts = template.urlTexts.map((urlText) => replaceParameterMarkers(urlText, WILDCARD_SEGMENT));
+
+    emitHttpRequest(fromId, call, { method, urlTexts }, context);
+  }
+}
+
+function emitGraphqlUnlessForwarded(fromId: string, node: ts.Node, texts: readonly string[], context: SourceContext): void {
+  if (context.graphqlForwarders.has(fromId) && hasForwardedText(texts)) {
+    return;
+  }
+
+  emitGraphqlRequests(fromId, node, texts, context);
 }

@@ -24,6 +24,20 @@ export class GraphBuffer {
     }
   }
 
+  cloneRoute(sourceId: string, cloneId: string, route: string): void {
+    const symbol = this.#symbolsById.get(sourceId);
+
+    if (symbol === undefined) {
+      return;
+    }
+
+    this.#symbolsById.set(cloneId, { ...symbol, id: cloneId, name: `route ${route}`, entrypoint: { kind: 'page', route } });
+
+    for (const edge of [...this.#edgesByKey.values()].filter((candidate) => candidate.from === sourceId)) {
+      this.addEdge({ ...edge, from: cloneId });
+    }
+  }
+
   addEdge(edge: EdgeEntry): void {
     const key = [edge.from, edge.to, edge.kind, edge.resolution].join('\u0000');
 

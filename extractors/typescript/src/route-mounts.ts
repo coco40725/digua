@@ -8,17 +8,15 @@ export interface RouteMount {
 
 const MAX_REACHED_SYMBOLS = 20000;
 const MAX_MOUNT_DEPTH = 8;
+const MAX_MOUNT_PATHS = 20;
 
 export function resolveRouteMounts(mounts: readonly RouteMount[], buffer: GraphBuffer): void {
-  const targetsById = groupEdgeTargets(buffer);
-  const reachedById = new Map<string, Set<string>>();
-  const fullPathById = new Map<string, string>();
-  const resolver = { mounts, targetsById, reachedById, fullPathById };
+  const resolver: MountResolver = { mounts, targetsById: groupEdgeTargets(buffer), reachedById: new Map(), fullPathsById: new Map() };
+  const fullPathsByMount = mounts.map((mount) => [mount, computeFullPaths(mount, resolver, 0)] as const);
 
-  for (const mount of mounts) {
-    const fullPath = computeFullPath(mount, resolver, 0);
-
-    buffer.updateRoute(mount.id, fullPath);
+  for (const [mount, fullPaths] of fullPathsByMount) {
+    buffer.updateRoute(mount.id, fullPaths[0] ?? mount.localPath);
+    fullPaths.slice(1).forEach((fullPath, index) => buffer.cloneRoute(mount.id, `${mount.id}@${index + 2}`, fullPath));
   }
 }
 
@@ -26,35 +24,41 @@ interface MountResolver {
   mounts: readonly RouteMount[];
   targetsById: Map<string, string[]>;
   reachedById: Map<string, Set<string>>;
-  fullPathById: Map<string, string>;
+  fullPathsById: Map<string, string[]>;
 }
 
-function computeFullPath(mount: RouteMount, resolver: MountResolver, depth: number): string {
-  const cached = resolver.fullPathById.get(mount.id);
+function computeFullPaths(mount: RouteMount, resolver: MountResolver, depth: number): string[] {
+  const cached = resolver.fullPathsById.get(mount.id);
 
   if (cached !== undefined) {
     return cached;
   }
 
-  const parentPaths = depth >= MAX_MOUNT_DEPTH ? [] : listParentPaths(mount, resolver, depth);
-  const longestParentPath = parentPaths.sort((left, right) => right.length - left.length)[0];
-  const fullPath = longestParentPath === undefined ? mount.localPath : joinRoutePaths(removeTrailingWildcard(longestParentPath), mount.localPath);
+  resolver.fullPathsById.set(mount.id, [mount.localPath]);
 
-  resolver.fullPathById.set(mount.id, fullPath);
+  const parents = depth >= MAX_MOUNT_DEPTH ? [] : listNearestParents(mount, resolver);
+  const parentPaths = parents.flatMap((parent) => computeFullPaths(parent, resolver, depth + 1));
+  const fullPaths = parentPaths.length === 0 ? [mount.localPath] : [...new Set(parentPaths.map((parentPath) => joinRoutePaths(removeTrailingWildcard(parentPath), mount.localPath)))].slice(0, MAX_MOUNT_PATHS);
 
-  return fullPath;
+  resolver.fullPathsById.set(mount.id, fullPaths);
+
+  return fullPaths;
 }
 
-function listParentPaths(mount: RouteMount, resolver: MountResolver, depth: number): string[] {
+function listNearestParents(mount: RouteMount, resolver: MountResolver): RouteMount[] {
   const ownerId = mount.ownerId;
 
   if (ownerId === undefined) {
     return [];
   }
 
-  return resolver.mounts
-    .filter((candidate) => candidate.ownerId !== ownerId && findReached(candidate.id, resolver).has(ownerId))
-    .map((parent) => computeFullPath(parent, resolver, depth + 1));
+  const candidates = resolver.mounts.filter((candidate) => candidate.ownerId !== ownerId && findReached(candidate.id, resolver).has(ownerId));
+
+  return candidates.filter((parent) => !candidates.some((nested) => isNestedUnder(nested, parent, resolver)));
+}
+
+function isNestedUnder(nested: RouteMount, parent: RouteMount, resolver: MountResolver): boolean {
+  return nested.ownerId !== undefined && nested.ownerId !== parent.ownerId && findReached(parent.id, resolver).has(nested.ownerId);
 }
 
 function findReached(startId: string, resolver: MountResolver): Set<string> {

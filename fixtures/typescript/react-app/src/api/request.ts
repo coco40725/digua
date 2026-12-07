@@ -10,8 +10,9 @@ function send(context: { path: string; method: string }) {
   return fetch(context.path, { method: context.method });
 }
 
-export function apiRequest(path: string, init: { method?: string } = {}) {
-  const context = { path, method: init.method ?? 'GET' };
+export function apiRequest(path: string, init: { method?: string; timeoutMs?: number } = {}) {
+  const { timeoutMs = 1000, ...rest } = init;
+  const context = { path, method: (rest.method ?? 'GET'), timeoutMs };
 
   return send(context);
 }

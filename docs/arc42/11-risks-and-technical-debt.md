@@ -58,11 +58,11 @@ SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還
 
 **落點**　`crates/core/src/link.rs` 的 `match_request`
 
-### 11.16 包裝函式裡用解構或 class 傳下去的網址和 method 追不到
+### 11.16 執行時才算得出的網址和 GraphQL 欄位追不到
 
-包裝函式已經會跟著追（9.25），但值要是經過 `const { method, ...rest } = init` 這種解構、`let` 重新賦值，或包在 class 裡（`this.http.get(url)`），就推算不出來：網址變成動態網址的斷點，method 退回 `GET`。驗證時一個前端的 GraphQL 端點因此被記成 `GET /api/graphql`，實際上是 `POST`。
+推算不執行程式（9.25）：`reduce`、迴圈、陣列的 `join` 組出來的網址或查詢，以及從 API 回來的資料（例如下載使用者上傳的圖片），都記成 `dynamic` 斷點，那個請求接不上後端。驗證時一個前端剩 3 處，都屬於這一類。
 
-**落點**　`extractors/typescript/src/static-values.ts` 的 `renderValueText`、`http-forwarders.ts`
+**落點**　`extractors/typescript/src/static-values.ts` 的 `renderValueTexts`
 
 ### 11.17 靠名字認的第三方呼叫，換個名字就認不到
 
@@ -70,11 +70,11 @@ SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還
 
 **落點**　`extractors/typescript/src/http-requests.ts`、`graphql-tags.ts`、`route-collector.ts` 的 `ROUTE_TAG_NAME`
 
-### 11.18 同一個元件掛在好幾個 route 底下時，只算一個
+### 11.18 掛載點只看圖上的邊
 
-頁面元件裡的 `<Routes>` 會接上畫到它的父 route 的路徑（9.25），但同一個元件被好幾個 route 畫到時，只接路徑最長的那個，其他網址底下的頁面不會出現在報告裡。
+頁面元件裡的 `<Routes>` 要接上哪個父 route，看的是 route 往下走得到哪些元件（9.25）。元件要是執行時才決定（例如依 API 回來的設定挑要畫的頁面），走不到它，它的 route 就少了父 route 的前綴。
 
-**落點**　`extractors/typescript/src/route-mounts.ts` 的 `computeFullPath`
+**落點**　`extractors/typescript/src/route-mounts.ts` 的 `listNearestParents`
 
 ### 11.19 只寫在打包工具設定裡的 import alias 解析不到
 
