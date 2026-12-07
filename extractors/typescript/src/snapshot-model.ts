@@ -48,7 +48,7 @@ export interface ExternalCall {
 export interface EdgeEntry {
   from: string;
   to: string;
-  kind: 'calls' | 'renders';
+  kind: 'calls' | 'renders' | 'implements';
   resolution: 'exact' | 'delegate';
   evidence?: Evidence;
 }

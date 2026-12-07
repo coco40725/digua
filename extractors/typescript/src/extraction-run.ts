@@ -3,6 +3,7 @@ import type ts from 'typescript';
 import { computeBodyHash } from './body-hasher.ts';
 import { listDeclaredSymbols, listParameters, type DeclaredSymbol } from './declared-symbol.ts';
 import { GraphBuffer } from './graph-buffer.ts';
+import { collectImplementations } from './interface-members.ts';
 import { createProjectProgram, type ProjectProgram } from './program-factory.ts';
 import { findProjectCandidates, type ProjectCandidate } from './project-discovery.ts';
 import { collectReferences } from './reference-collector.ts';
@@ -11,7 +12,7 @@ import { collectRequestForwarders } from './request-forwarders.ts';
 import { collectRoutes } from './route-collector.ts';
 import { resolveRouteMounts } from './route-mounts.ts';
 import { collectSdkCalls } from './sdk-calls.ts';
-import type { ExtractorRequest, ProjectEntry, SnapshotDocument } from './snapshot-model.ts';
+import type { EdgeEntry, ExtractorRequest, ProjectEntry, SnapshotDocument } from './snapshot-model.ts';
 import { SourceContext, type SharedState } from './source-context.ts';
 import { describeSymbolDoc } from './symbol-docs.ts';
 
@@ -20,7 +21,7 @@ export const EXTRACTOR_IDENTITY = { id: 'typescript-compiler', version: '0.1.0' 
 export function extractSnapshot(request: ExtractorRequest): SnapshotDocument {
   const repositoryRoot = path.resolve(request.repository_root);
   const buffer = new GraphBuffer();
-  const shared: SharedState = { buffer, analyzedFiles: new Set<string>(), httpForwarders: new Map(), graphqlForwarders: new Map(), routeMounts: [], forwarderNames: new Set() };
+  const shared: SharedState = { buffer, analyzedFiles: new Set<string>(), httpForwarders: new Map(), graphqlForwarders: new Map(), routeMounts: [], forwarderNames: new Set(), interfaceCalls: [] };
   const pendingCandidates = findProjectCandidates(repositoryRoot);
   const visitedConfigs = new Set<string>();
   const projects: ProjectEntry[] = [];
@@ -38,6 +39,7 @@ export function extractSnapshot(request: ExtractorRequest): SnapshotDocument {
   }
 
   resolveRouteMounts(shared.routeMounts, buffer);
+  linkInterfaceCalls(shared.interfaceCalls, buffer);
 
   return {
     schema_version: 1,
@@ -97,6 +99,15 @@ function analyzeSourceFile(sourceFile: ts.SourceFile, declaredSymbols: readonly 
   }
 
   collectRoutes(sourceFile, context);
+  collectImplementations(sourceFile, context);
+}
+
+function linkInterfaceCalls(interfaceCalls: readonly EdgeEntry[], buffer: GraphBuffer): void {
+  const implementedIds = new Set(buffer.listEdges().filter((edge) => edge.kind === 'implements').map((edge) => edge.from));
+
+  for (const call of interfaceCalls.filter((candidate) => implementedIds.has(candidate.to))) {
+    buffer.addEdge(call);
+  }
 }
 
 function isForwarder(id: string, context: SourceContext): boolean {
