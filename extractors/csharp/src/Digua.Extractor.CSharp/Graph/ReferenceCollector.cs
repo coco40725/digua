@@ -36,6 +36,9 @@ public static class ReferenceCollector
             case ConstructorInitializerSyntax initializer:
                 AddEdge(ownerId, FindMethod(initializer, context), EdgeResolution.Exact, initializer, context);
                 break;
+            case MemberAccessExpressionSyntax memberAccess:
+                EfCoreAccessCollector.CollectMemberAccess(ownerId, memberAccess, context);
+                break;
             case SimpleNameSyntax name when IsMethodGroup(name):
                 AddEdge(ownerId, FindMethod(name, context), EdgeResolution.Delegate, name, context);
                 break;
@@ -55,6 +58,7 @@ public static class ReferenceCollector
         {
             AddEdge(ownerId, method, EdgeResolution.Exact, invocation, context);
             DbAccessCollector.CollectInvocation(ownerId, invocation, method, context);
+            EfCoreAccessCollector.CollectInvocation(ownerId, invocation, method, context);
 
             foreach (var batchMethod in DataLoaderBatches.FindBatchMethods(invocation, method, context.Model))
             {

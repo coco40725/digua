@@ -33,7 +33,7 @@ C#：
 - 從改動往上追：一般呼叫、介面到實作、覆寫、把方法當參數傳（`Load(repo.GetAsync)` 這種），追到入口為止
 - 認得的入口：ASP.NET Controller action、Minimal API（`MapGet`、`MapPost`……含 `MapGroup` 前綴）、GraphQL.NET 的 resolver lambda、HotChocolate 的 resolver（根型別、型別擴充、`[ObjectType]`、code-first 的 `Resolve`）、`Main`、`BackgroundService.ExecuteAsync`
 - HotChocolate 的 DataLoader：呼叫 `LoadAsync` 會接到自己寫的批次方法
-- 從改動往下追到送給資料庫的 SQL，列出會碰到的表和操作（`SELECT`、`INSERT`、`UPDATE`、`DELETE`）。認得 Dapper、`*Command` 建構子、`CommandText`；SQL 是字面字串、常數串接、插值字串或只賦值一次的變數都還原得出來
+- 從改動往下追到送給資料庫的 SQL，列出會碰到的表和操作（`SELECT`、`INSERT`、`UPDATE`、`DELETE`）。認得 Dapper、`*Command` 建構子、`CommandText`，以及 EF Core 的 `DbSet` 查詢、`Add`／`Update`／`Remove`、`ExecuteUpdate`／`ExecuteDelete`；SQL 是字面字串、常數串接、插值字串或只賦值一次的變數都還原得出來
 
 TypeScript／React：
 

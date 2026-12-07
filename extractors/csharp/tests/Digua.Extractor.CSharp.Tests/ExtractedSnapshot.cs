@@ -35,6 +35,16 @@ public sealed class ExtractedSnapshot
         return Root.GetProperty("db_access").EnumerateArray().First(access => access.GetProperty("from").GetString()!.Contains(fromFragment, StringComparison.Ordinal));
     }
 
+    public IReadOnlyList<string> ListSql(string fromFragment)
+    {
+        return Root.GetProperty("db_access").EnumerateArray()
+            .Where(access => access.GetProperty("from").GetString()!.Contains(fromFragment, StringComparison.Ordinal))
+            .Select(access => access.GetProperty("sql").GetString()!)
+            .Distinct()
+            .Order(StringComparer.Ordinal)
+            .ToList();
+    }
+
     public JsonElement? FindSymbol(string name)
     {
         var matches = Symbols.Where(symbol => symbol.GetProperty("name").GetString() == name).ToList();

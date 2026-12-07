@@ -7,8 +7,6 @@ import { SearchBox } from './search-box.ts';
 import { createButton, createElement, Sidebar } from './sidebar.ts';
 import { applyTheme, findInitialTheme, type ThemeName } from './theme.ts';
 
-const MAX_INITIAL_NODES = 400;
-
 interface TraceState {
   isActive: boolean;
   startId: string | undefined;
@@ -37,7 +35,11 @@ function startViewer(): void {
     details.show(node);
     graphView.highlightNeighborhood(node?.id);
   };
-  const describeGraph = (): string => `圖上 ${graphView.cy.nodes().length} 個節點、${graphView.cy.edges().length} 條邊`;
+  const describeGraph = (): string => {
+    const counts = `圖上 ${graphView.cy.nodes().length} 個節點、${graphView.cy.edges().length} 條邊`;
+
+    return graphView.isShowingEverything() ? counts : `${counts}，目前聚焦在改動附近，按 0 看全部`;
+  };
   const resetView = (): void => {
     trace.isActive = false;
     trace.startId = undefined;
@@ -64,7 +66,7 @@ function startViewer(): void {
     },
   });
 
-  sidebar.selectInitial(report.changes, MAX_INITIAL_NODES);
+  sidebar.selectInitial(report.changes);
 }
 
 interface ViewerActions {

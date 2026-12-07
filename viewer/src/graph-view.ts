@@ -6,6 +6,8 @@ import { readThemeColors, type ThemeName } from './theme.ts';
 
 cytoscape.use(dagre);
 
+const MIN_READABLE_ZOOM = 0.6;
+const FOCUS_MAX_ZOOM = 1.2;
 const LAYOUT_OPTIONS = { name: 'dagre', rankDir: 'LR', nodeSep: 16, rankSep: 110, edgeSep: 8, animate: false, fit: true, padding: 40 } as const;
 
 export interface GraphViewEvents {
@@ -52,7 +54,30 @@ export class GraphView {
     this.cy.elements().remove();
     this.cy.add(elements);
     this.#applyHiddenLayers();
-    this.cy.layout(LAYOUT_OPTIONS).run();
+
+    const layout = this.cy.layout(LAYOUT_OPTIONS);
+
+    layout.one('layoutstop', () => this.#focusChangesWhenUnreadable());
+    layout.run();
+  }
+
+  #focusChangesWhenUnreadable(): void {
+    const changed = this.cy.nodes('[change != ""]');
+
+    if (this.cy.zoom() >= MIN_READABLE_ZOOM || changed.empty()) {
+      return;
+    }
+
+    const busiestChange = changed.max((node) => node.degree(false)).ele;
+
+    this.cy.zoom(Math.min(MIN_READABLE_ZOOM * 1.5, FOCUS_MAX_ZOOM));
+    this.cy.center(busiestChange);
+  }
+
+  isShowingEverything(): boolean {
+    const visible = this.cy.elements(':visible').renderedBoundingBox();
+
+    return visible.x1 >= 0 && visible.y1 >= 0 && visible.x2 <= this.cy.width() && visible.y2 <= this.cy.height();
   }
 
   setTheme(theme: ThemeName): void {

@@ -97,3 +97,26 @@ fn quoted_table_name_is_unquoted() {
         [("shop.orders".to_owned(), SqlOperation::Select, false)]
     );
 }
+
+#[test]
+fn statements_written_for_ef_core_parse_without_guessing() {
+    let accesses: Vec<(String, SqlOperation, bool)> = [
+        "SELECT * FROM shop_orders",
+        "INSERT INTO customer_accounts (entity) VALUES (1)",
+        "UPDATE flow_state SET entity = 1",
+        "DELETE FROM audit_log",
+    ]
+    .iter()
+    .flat_map(|sql| describe_accesses(sql))
+    .collect();
+
+    assert_eq!(
+        accesses,
+        [
+            ("shop_orders".to_owned(), SqlOperation::Select, false),
+            ("customer_accounts".to_owned(), SqlOperation::Insert, false),
+            ("flow_state".to_owned(), SqlOperation::Update, false),
+            ("audit_log".to_owned(), SqlOperation::Delete, false),
+        ]
+    );
+}

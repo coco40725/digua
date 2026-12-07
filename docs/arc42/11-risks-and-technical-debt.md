@@ -88,6 +88,12 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HotChocolateResolvers.cs`
 
+### 11.21 EF Core 追蹤到的修改看不出是寫入
+
+先用 `DbSet` 查出實體、改了屬性、最後 `SaveChanges`，這種寫入只會被當成讀取那張表（9.30）。報告的「會寫入的表」會漏掉它。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreAccessCollector.cs`
+
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長

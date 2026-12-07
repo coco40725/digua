@@ -15,12 +15,14 @@ export class Sidebar {
     container.replaceChildren(renderSummary(report), this.#renderControls(), this.#renderChangeList(report.changes));
   }
 
-  selectInitial(changes: ChangeTrace[], maxInitialNodes: number): void {
-    const reachedChanges = changes.filter((change) => change.entrypoints.length > 0);
-    const totalNodes = new Set(reachedChanges.flatMap((change) => change.nodes)).size;
-    const initial = totalNodes <= maxInitialNodes ? reachedChanges : reachedChanges.slice(0, 1);
+  selectInitial(changes: ChangeTrace[]): void {
+    const widestChange = [...changes].sort((left, right) => right.entrypoints.length - left.entrypoints.length || right.nodes.length - left.nodes.length)[0];
 
-    this.#replaceSelection((initial.length > 0 ? initial : changes.slice(0, 1)).map((change) => change.id));
+    this.#replaceSelection(widestChange === undefined ? [] : [widestChange.id]);
+
+    if (widestChange !== undefined) {
+      this.#checkboxesById.get(widestChange.id)?.scrollIntoView({ block: 'center' });
+    }
   }
 
   #renderControls(): HTMLElement {
