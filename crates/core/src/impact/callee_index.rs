@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use crate::schema::Snapshot;
+use crate::schema::Edge;
 
 /// 每個 symbol 往下一層會走到的 symbol。
 pub struct CalleeIndex {
@@ -9,10 +9,10 @@ pub struct CalleeIndex {
 
 impl CalleeIndex {
     #[must_use]
-    pub fn new(snapshot: &Snapshot) -> Self {
+    pub fn new(edges: &[Edge]) -> Self {
         let mut callees_by_id: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
-        for edge in &snapshot.edges {
+        for edge in edges {
             callees_by_id
                 .entry(edge.from.clone())
                 .or_default()

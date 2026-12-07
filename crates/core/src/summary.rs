@@ -63,6 +63,38 @@ fn render_coverage(report: &ImpactReport) -> String {
     }
 
     coverage.push('\n');
+    coverage.push_str(&render_request_coverage(report));
+
+    coverage
+}
+
+fn render_request_coverage(report: &ImpactReport) -> String {
+    if report.request_target_count == 0 {
+        return String::new();
+    }
+
+    let unmatched = &report.unmatched_request_targets;
+    let mut coverage = format!(
+        "前端送出的請求 {} 個，{} 個對不上後端入口。\n\n",
+        report.request_target_count,
+        unmatched.len()
+    );
+
+    if unmatched.is_empty() {
+        return coverage;
+    }
+
+    let _ = writeln!(
+        coverage,
+        "<details><summary>對不上後端入口的請求（{}）</summary>\n",
+        unmatched.len()
+    );
+
+    for target in unmatched {
+        let _ = writeln!(coverage, "- `{target}`");
+    }
+
+    coverage.push_str("\n</details>\n\n");
 
     coverage
 }

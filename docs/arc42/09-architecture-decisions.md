@@ -181,3 +181,13 @@
 **代價**　只讀的表要往下翻才看得到名稱。
 
 **落點**　`crates/core/src/summary.rs` 的 `describe_tables_briefly`、`render_report_tables`
+
+## 9.19 前端請求用根欄位和路徑對上後端入口
+
+**決定**　`digua-core` 在分析時把快照裡的 `outbound_requests` 接到後端入口，產生 `requests` 邊。GraphQL：query 接 `Query.<根欄位>`、mutation 接 `Mutation.<根欄位>`。HTTP：method 要相同（後端沒標 verb 的 `ANY` 都算），path 逐段比對；後端的 `{id}`、前端的 `*` 都算對上，`{*rest}` 吃掉剩下的段；前端可以多一段前綴（例如 `/api`），開頭是 `*`（base URL 算不出來）時這段可以不算；至少要有一段字面相同才算對上。往上追時，走到後端入口之後只沿著 `requests` 邊繼續往前端走。
+
+**為什麼**　兩個 extractor 各自只看得到自己的語言，接線放在 Rust 才能在同一張圖上看到前後端。路徑比對放寬，是因為前端的 base URL 和 proxy 前綴通常寫在設定檔或環境變數裡，靜態分析拿不到。「至少一段字面相同」是為了擋掉 `GET /{**path}` 這種 SPA fallback，不然它會接上所有 GET 請求。過了後端入口只走 `requests` 邊，是為了不讓「呼叫這個 controller 的其他入口」混進報告。
+
+**代價**　放寬的比對會多接：`/orders/*` 同時對上 `/orders/{id}` 和 `/orders/search`；前端多出來的那段前綴不檢查內容。巢狀的 GraphQL 欄位接不到（11.15）。
+
+**落點**　`crates/core/src/link.rs` 的 `link_requests`、`is_path_matching`；`crates/core/src/impact.rs` 的 `collect_unvisited_callers`

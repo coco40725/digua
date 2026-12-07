@@ -34,6 +34,7 @@ pub const VERBS: &[&str] = &[
     "list",
     "load",
     "locate",
+    "link",
     "lint",
     "main",
     "map",

@@ -52,6 +52,12 @@ SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/SqlTextResolver.cs`
 
+### 11.15 巢狀的 GraphQL 欄位接不到 resolver
+
+前端送出 `query { order { adGroups { id } } }` 時，只會接到 `Query.order`。`adGroups` 由 `Order` 型別上的 resolver 處理，要知道 `order` 回傳什麼型別才對得上，第一版沒做（9.19）。改了 `Order.adGroups` 的 resolver，報告不會列出用到它的前端頁面。
+
+**落點**　`crates/core/src/link.rs` 的 `match_request`
+
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長

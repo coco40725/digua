@@ -15,7 +15,8 @@ pub use table_impact::TableImpact;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::compare::{ChangeKind, SymbolChange, compare_snapshots};
-use crate::schema::{Entrypoint, Snapshot, SymbolKind};
+use crate::link::{LinkedRequests, link_requests};
+use crate::schema::{Edge, Entrypoint, Snapshot, SymbolKind};
 use crate::sql::{SqlOperation, TableAccess, parse_table_accesses};
 
 const MAX_REACHED_SYMBOLS: usize = 5000;
@@ -26,6 +27,7 @@ struct TracedGraph {
     callees: CalleeIndex,
     entrypoints_by_id: BTreeMap<String, Entrypoint>,
     sql_by_symbol: BTreeMap<String, Vec<String>>,
+    linked_requests: LinkedRequests,
 }
 
 #[must_use]
@@ -51,6 +53,8 @@ pub fn trace_impact(base: &Snapshot, head: &Snapshot) -> ImpactReport {
         unreached,
         tables,
         unresolved_count: head.unresolved.len(),
+        request_target_count: head_graph.linked_requests.target_count,
+        unmatched_request_targets: head_graph.linked_requests.unmatched_targets.clone(),
     }
 }
 
@@ -75,13 +79,21 @@ fn build_traced_graph(snapshot: &Snapshot) -> TracedGraph {
         .iter()
         .map(|symbol| (symbol.id.clone(), (symbol.name.clone(), symbol.kind)))
         .collect();
+    let linked_requests = link_requests(snapshot);
+    let edges: Vec<Edge> = snapshot
+        .edges
+        .iter()
+        .chain(&linked_requests.edges)
+        .cloned()
+        .collect();
 
     TracedGraph {
         symbols_by_id,
-        callers: CallerIndex::new(snapshot),
-        callees: CalleeIndex::new(snapshot),
+        callers: CallerIndex::new(&edges),
+        callees: CalleeIndex::new(&edges),
         entrypoints_by_id,
         sql_by_symbol,
+        linked_requests,
     }
 }
 
@@ -136,13 +148,14 @@ fn collect_unvisited_callers(
     graph: &TracedGraph,
     parents: &BTreeMap<String, Option<String>>,
 ) -> Vec<String> {
-    if current != start && graph.entrypoints_by_id.contains_key(current) {
-        return Vec::new();
-    }
+    let is_passed_entrypoint = current != start && graph.entrypoints_by_id.contains_key(current);
+    let callers = if is_passed_entrypoint {
+        graph.callers.list_requesters(current)
+    } else {
+        graph.callers.list_callers(current)
+    };
 
-    graph
-        .callers
-        .list_callers(current)
+    callers
         .iter()
         .filter(|caller| !parents.contains_key(*caller))
         .cloned()

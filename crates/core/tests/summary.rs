@@ -167,3 +167,37 @@ fn overview_lists_written_tables_and_counts_read_only_ones() {
     );
     assert!(summary.contains("**只讀取的表（2）**"), "{summary}");
 }
+
+#[test]
+fn unmatched_frontend_requests_are_listed_in_the_coverage() {
+    let entrypoint = build_entrypoint("Controller.Get", "GET /orders");
+    let mut base = build_snapshot(vec![entrypoint.clone()], Vec::new());
+
+    base.outbound_requests = vec![digua_core::schema::OutboundRequest {
+        from: "loadReports".to_owned(),
+        target: digua_core::schema::RequestTarget::Http {
+            method: "GET".to_owned(),
+            path: "/reports".to_owned(),
+        },
+        evidence: None,
+    }];
+
+    let mut head = base.clone();
+
+    head.symbols[0] = replace_body_hash(&entrypoint, "new");
+
+    let summary = render_summary(&trace_impact(&base, &head));
+
+    assert!(
+        summary.contains("前端送出的請求 1 個，1 個對不上後端入口。"),
+        "{summary}"
+    );
+    assert!(summary.contains("- `GET /reports`"), "{summary}");
+}
+
+#[test]
+fn coverage_has_no_request_line_without_frontend_requests() {
+    let summary = render_changed_method(Vec::new());
+
+    assert!(!summary.contains("前端送出的請求"), "{summary}");
+}
