@@ -7,4 +7,5 @@ public sealed record SymbolEntry(
     string Name,
     SourceLocation Location,
     string BodyHash,
-    EntrypointEntry? Entrypoint);
+    EntrypointEntry? Entrypoint,
+    SymbolDoc? Doc);

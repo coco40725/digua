@@ -53,6 +53,25 @@ public sealed class ExtractedSnapshot
             .ToList();
     }
 
+    public IReadOnlyList<JsonElement> ListExternalCalls(string fromFragment)
+    {
+        return Root.GetProperty("external_calls").EnumerateArray()
+            .Where(call => call.GetProperty("from").GetString()!.Contains(fromFragment, StringComparison.Ordinal))
+            .ToList();
+    }
+
+    public JsonElement? FindSchemaTable(string name)
+    {
+        var matches = Root.GetProperty("schema_tables").EnumerateArray().Where(table => table.GetProperty("name").GetString() == name).ToList();
+
+        return matches.Count == 0 ? null : matches[0];
+    }
+
+    public JsonElement GetSymbolDoc(string idSuffix)
+    {
+        return Symbols.Single(symbol => symbol.GetProperty("id").GetString()!.EndsWith(idSuffix, StringComparison.Ordinal)).GetProperty("doc");
+    }
+
     public JsonElement? FindSymbol(string name)
     {
         var matches = Symbols.Where(symbol => symbol.GetProperty("name").GetString() == name).ToList();

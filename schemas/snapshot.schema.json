@@ -72,6 +72,18 @@
       "items": {
         "$ref": "#/$defs/outbound_request"
       }
+    },
+    "external_calls": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/external_call"
+      }
+    },
+    "schema_tables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/schema_table"
+      }
     }
   },
   "$defs": {
@@ -198,6 +210,9 @@
         },
         "entrypoint": {
           "$ref": "#/$defs/entrypoint"
+        },
+        "doc": {
+          "$ref": "#/$defs/symbol_doc"
         }
       }
     },
@@ -395,6 +410,200 @@
           }
         }
       ]
+    },
+    "symbol_doc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "type"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "returns": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "external_call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "service",
+        "kind",
+        "target",
+        "heuristic"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "http",
+            "grpc",
+            "storage",
+            "cache",
+            "queue"
+          ]
+        },
+        "target": {
+          "type": "string"
+        },
+        "heuristic": {
+          "type": "boolean"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "schema_table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "source",
+        "source_path",
+        "columns",
+        "indexes",
+        "foreign_keys"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "dump",
+            "migration",
+            "ef-core"
+          ]
+        },
+        "source_path": {
+          "type": "string"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "type",
+              "nullable"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "nullable": {
+                "type": "boolean"
+              },
+              "primary_key": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "indexes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "columns",
+              "unique"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "unique": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "foreign_keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "columns",
+              "table",
+              "references"
+            ],
+            "properties": {
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "table": {
+                "type": "string"
+              },
+              "references": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

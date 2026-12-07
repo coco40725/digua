@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Digua.Extractor.CSharp.Graph;
 
-/// <summary>EF Core 的 entity 對到哪張表：ToTable("x")、[Table("x")]、DbSet 屬性名，跨所有專案收集。</summary>
+/// <summary>EF Core 的 entity 對到哪張表：ToTable("x", "schema")、[Table("x", Schema = "schema")]、DbSet 屬性名，跨所有專案收集。</summary>
 public sealed class EfCoreModel
 {
     private const string DbContextTypeName = "DbContext";
@@ -85,12 +85,26 @@ public sealed class EfCoreModel
         var receiver = (invocation.Expression as MemberAccessExpressionSyntax)?.Expression;
         var builderType = receiver is null ? null : model.GetTypeInfo(receiver).Type as INamedTypeSymbol;
         var entity = builderType is { TypeArguments.Length: 1 } ? builderType.TypeArguments[0] as INamedTypeSymbol : null;
-        var tableName = model.GetConstantValue(invocation.ArgumentList.Arguments[0].Expression).Value as string;
+        var tableName = ReadQualifiedName(invocation, model);
 
         if (entity is not null && tableName is not null)
         {
             tableNamesByEntity[entity.OriginalDefinition.ToDisplayString()] = tableName;
         }
+    }
+
+    private static string? ReadQualifiedName(InvocationExpressionSyntax invocation, SemanticModel model)
+    {
+        var arguments = invocation.ArgumentList.Arguments;
+        var tableName = model.GetConstantValue(arguments[0].Expression).Value as string;
+        var schemaName = arguments.Count > 1 ? model.GetConstantValue(arguments[1].Expression).Value as string : null;
+
+        return QualifyName(tableName, schemaName);
+    }
+
+    private static string? QualifyName(string? tableName, string? schemaName)
+    {
+        return tableName is null || schemaName is null ? tableName : $"{schemaName}.{tableName}";
     }
 
     private static bool IsToTableCall(InvocationExpressionSyntax invocation)
@@ -102,6 +116,9 @@ public sealed class EfCoreModel
     {
         var attribute = entity.GetAttributes().FirstOrDefault(candidate => candidate.AttributeClass?.Name == "TableAttribute");
 
-        return attribute?.ConstructorArguments.FirstOrDefault().Value as string;
+        var tableName = attribute?.ConstructorArguments.FirstOrDefault().Value as string;
+        var schemaName = attribute?.NamedArguments.FirstOrDefault(argument => argument.Key == "Schema").Value.Value as string;
+
+        return QualifyName(tableName, schemaName);
     }
 }

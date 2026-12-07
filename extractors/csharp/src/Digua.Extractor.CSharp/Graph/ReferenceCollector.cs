@@ -59,6 +59,7 @@ public static class ReferenceCollector
             AddEdge(ownerId, method, EdgeResolution.Exact, invocation, context);
             DbAccessCollector.CollectInvocation(ownerId, invocation, method, context);
             EfCoreAccessCollector.CollectInvocation(ownerId, invocation, method, context);
+            ExternalCallCollector.CollectInvocation(ownerId, invocation, method, context);
 
             foreach (var batchMethod in DataLoaderBatches.FindBatchMethods(invocation, method, context.Model))
             {
