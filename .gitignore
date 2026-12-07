@@ -3,3 +3,5 @@
 **/obj/
 /mutants.out*
 *.pending-snap
+/extractors/typescript/node_modules/
+/extractors/typescript/dist/

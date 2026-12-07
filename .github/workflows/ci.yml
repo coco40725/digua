@@ -43,6 +43,32 @@ jobs:
       - name: test extractor
         run: dotnet test extractors/csharp/Digua.Extractor.CSharp.sln --no-build
 
+  typescript:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extractors/typescript
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extractors/typescript/package-lock.json
+
+      - name: 安裝套件
+        run: npm ci
+
+      - name: 型別檢查
+        run: npm run check
+
+      - name: test extractor
+        run: npm test
+
+      - name: 打包
+        run: npm run build
+
   deny:
     runs-on: ubuntu-latest
     steps:

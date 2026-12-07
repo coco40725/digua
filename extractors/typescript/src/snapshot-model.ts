@@ -1,0 +1,66 @@
+export interface SourceLocation {
+  path: string;
+  start_line: number;
+  end_line: number;
+}
+
+export interface Evidence {
+  path: string;
+  line: number;
+}
+
+export type SymbolKind = 'function' | 'component' | 'method' | 'constructor' | 'accessor' | 'operation';
+
+export interface SymbolEntry {
+  id: string;
+  kind: SymbolKind;
+  name: string;
+  location: SourceLocation;
+  body_hash: string;
+  entrypoint?: { kind: 'page'; route: string };
+}
+
+export interface EdgeEntry {
+  from: string;
+  to: string;
+  kind: 'calls' | 'renders';
+  resolution: 'exact' | 'delegate';
+  evidence?: Evidence;
+}
+
+export interface UnresolvedEntry {
+  from: string;
+  reason: 'unresolved-symbol' | 'dynamic';
+  detail?: string;
+  evidence?: Evidence;
+}
+
+export type GraphqlOperation = 'query' | 'mutation' | 'subscription';
+
+export type OutboundRequest =
+  | { from: string; protocol: 'graphql'; operation: GraphqlOperation; root_fields: string[]; evidence?: Evidence }
+  | { from: string; protocol: 'http'; method: string; path: string; evidence?: Evidence };
+
+export interface ProjectEntry {
+  path: string;
+  status: 'analyzed' | 'skipped';
+  reason?: string;
+}
+
+export interface ExtractorRequest {
+  protocol_version: number;
+  repository_root: string;
+  revision: string;
+}
+
+export interface SnapshotDocument {
+  schema_version: 1;
+  revision: string;
+  extractor: { id: string; version: string };
+  projects: ProjectEntry[];
+  symbols: SymbolEntry[];
+  edges: EdgeEntry[];
+  db_access: [];
+  unresolved: UnresolvedEntry[];
+  outbound_requests: OutboundRequest[];
+}

@@ -1,0 +1,23 @@
+{
+  "name": "digua-extractor-typescript",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=cjs --target=node22 --outfile=dist/digua-extractor-typescript.cjs",
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "graphql": "17.1.0",
+    "typescript": "6.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2"
+  }
+}
