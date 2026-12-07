@@ -19,6 +19,7 @@ pub fn build_snapshot(symbols: Vec<Symbol>, edges: Vec<Edge>) -> Snapshot {
         edges,
         db_access: Vec::new(),
         unresolved: Vec::new(),
+        outbound_requests: Vec::new(),
     }
 }
 

@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-use crate::schema::{DbAccess, Edge, ExtractorIdentity, ProjectEntry, Symbol, UnresolvedReference};
+use crate::schema::{
+    DbAccess, Edge, ExtractorIdentity, OutboundRequest, ProjectEntry, Symbol, UnresolvedReference,
+};
 
 /// extractor 對某一個版本輸出的完整快照。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -14,4 +16,6 @@ pub struct Snapshot {
     #[serde(default)]
     pub db_access: Vec<DbAccess>,
     pub unresolved: Vec<UnresolvedReference>,
+    #[serde(default)]
+    pub outbound_requests: Vec<OutboundRequest>,
 }

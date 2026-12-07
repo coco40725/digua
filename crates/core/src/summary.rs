@@ -6,7 +6,8 @@ use crate::impact::{ChangeTrace, EntrypointPath, ImpactReport, TableImpact};
 use crate::schema::{EntrypointKind, ProjectStatus, SymbolKind};
 use crate::sql::SqlOperation;
 
-const ENTRYPOINT_KINDS: [EntrypointKind; 5] = [
+const ENTRYPOINT_KINDS: [EntrypointKind; 6] = [
+    EntrypointKind::Page,
     EntrypointKind::Http,
     EntrypointKind::Graphql,
     EntrypointKind::Grpc,
@@ -329,6 +330,7 @@ fn describe_kind(kind: EntrypointKind) -> &'static str {
         EntrypointKind::Grpc => "gRPC",
         EntrypointKind::Job => "背景工作",
         EntrypointKind::Main => "Main",
+        EntrypointKind::Page => "頁面",
     }
 }
 

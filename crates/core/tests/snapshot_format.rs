@@ -1,4 +1,6 @@
-use digua_core::schema::{EdgeResolution, EntrypointKind, ProjectStatus, Snapshot};
+use digua_core::schema::{
+    EdgeResolution, EntrypointKind, GraphqlOperation, ProjectStatus, RequestTarget, Snapshot,
+};
 
 const SNAPSHOT_JSON: &str = r#"{
   "schema_version": 1,
@@ -37,6 +39,16 @@ const SNAPSHOT_JSON: &str = r#"{
   ],
   "unresolved": [
     { "from": "cs:Api:M:Api.UserType.#resolver(email)", "reason": "dynamic-sql", "detail": "builder.ToString()" }
+  ],
+  "outbound_requests": [
+    {
+      "from": "ts:web/src/orders.ts:ORDERS",
+      "protocol": "graphql",
+      "operation": "query",
+      "root_fields": ["orders"],
+      "evidence": { "path": "web/src/orders.ts", "line": 3 }
+    },
+    { "from": "ts:web/src/api.ts:saveOrder", "protocol": "http", "method": "PUT", "path": "/api/orders/*" }
   ]
 }"#;
 
@@ -65,6 +77,51 @@ fn snapshot_written_back_keeps_every_field() {
 #[test]
 fn unknown_edge_resolution_is_rejected() {
     let altered = SNAPSHOT_JSON.replace("\"delegate\"", "\"guessed\"");
+
+    assert!(serde_json::from_str::<Snapshot>(&altered).is_err());
+}
+
+#[test]
+fn outbound_requests_are_read_by_their_protocol() {
+    let snapshot: Snapshot = serde_json::from_str(SNAPSHOT_JSON).unwrap();
+    let targets: Vec<&RequestTarget> = snapshot
+        .outbound_requests
+        .iter()
+        .map(|request| &request.target)
+        .collect();
+
+    assert_eq!(
+        targets,
+        [
+            &RequestTarget::Graphql {
+                operation: GraphqlOperation::Query,
+                root_fields: vec!["orders".to_owned()],
+            },
+            &RequestTarget::Http {
+                method: "PUT".to_owned(),
+                path: "/api/orders/*".to_owned(),
+            },
+        ]
+    );
+}
+
+#[test]
+fn snapshot_without_outbound_requests_is_still_read() {
+    let mut original: serde_json::Value = serde_json::from_str(SNAPSHOT_JSON).unwrap();
+
+    original
+        .as_object_mut()
+        .unwrap()
+        .remove("outbound_requests");
+
+    let snapshot: Snapshot = serde_json::from_value(original).unwrap();
+
+    assert_eq!(snapshot.outbound_requests, Vec::new());
+}
+
+#[test]
+fn http_request_without_a_path_is_rejected() {
+    let altered = SNAPSHOT_JSON.replace(r#", "path": "/api/orders/*""#, "");
 
     assert!(serde_json::from_str::<Snapshot>(&altered).is_err());
 }

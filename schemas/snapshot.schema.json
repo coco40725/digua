@@ -66,6 +66,12 @@
       "items": {
         "$ref": "#/$defs/unresolved"
       }
+    },
+    "outbound_requests": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/outbound_request"
+      }
     }
   },
   "$defs": {
@@ -147,7 +153,8 @@
             "graphql",
             "grpc",
             "job",
-            "main"
+            "main",
+            "page"
           ]
         },
         "route": {
@@ -174,7 +181,10 @@
             "method",
             "constructor",
             "accessor",
-            "resolver"
+            "resolver",
+            "function",
+            "component",
+            "operation"
           ]
         },
         "name": {
@@ -211,7 +221,9 @@
           "enum": [
             "calls",
             "implements",
-            "overrides"
+            "overrides",
+            "renders",
+            "requests"
           ]
         },
         "resolution": {
@@ -272,6 +284,101 @@
           "$ref": "#/$defs/evidence"
         }
       }
+    },
+    "outbound_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "protocol"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "protocol": {
+          "enum": [
+            "graphql",
+            "http"
+          ]
+        },
+        "operation": {
+          "enum": [
+            "query",
+            "mutation",
+            "subscription"
+          ]
+        },
+        "root_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "算不出來的段寫成 *"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "protocol": {
+              "const": "graphql"
+            }
+          },
+          "required": [
+            "operation",
+            "root_fields"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "method"
+                ]
+              },
+              {
+                "required": [
+                  "path"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "protocol": {
+              "const": "http"
+            }
+          },
+          "required": [
+            "method",
+            "path"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "operation"
+                ]
+              },
+              {
+                "required": [
+                  "root_fields"
+                ]
+              }
+            ]
+          }
+        }
+      ]
     }
   }
 }
