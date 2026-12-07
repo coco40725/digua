@@ -30,6 +30,7 @@ export function emitGraphqlRequests(fromId: string, node: ts.Node, texts: readon
   }
 
   const seenTargets = new Set<string>();
+  const speculative = documents.length > 1 ? { speculative: true as const } : {};
 
   for (const document of documents) {
     for (const target of listOperationTargets(document)) {
@@ -39,7 +40,7 @@ export function emitGraphqlRequests(fromId: string, node: ts.Node, texts: readon
         seenTargets.add(targetKey);
         const nestedFields = target.nestedFields.length === 0 ? {} : { nested_fields: target.nestedFields };
 
-        context.buffer.addRequest({ from: fromId, protocol: 'graphql', operation: target.operation, root_fields: target.rootFields, ...nestedFields, evidence });
+        context.buffer.addRequest({ from: fromId, protocol: 'graphql', operation: target.operation, root_fields: target.rootFields, ...nestedFields, ...speculative, evidence });
       }
     }
   }

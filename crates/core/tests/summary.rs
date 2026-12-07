@@ -179,6 +179,7 @@ fn unmatched_frontend_requests_are_listed_in_the_coverage() {
             method: "GET".to_owned(),
             path: "/reports".to_owned(),
         },
+        speculative: false,
         evidence: None,
     }];
 

@@ -17,6 +17,7 @@ fn build_graphql_request(operation: GraphqlOperation, root_fields: &[&str]) -> O
                 .collect(),
             nested_fields: Vec::new(),
         },
+        speculative: false,
         evidence: None,
     }
 }
@@ -28,6 +29,7 @@ fn build_http_request(method: &str, path: &str) -> OutboundRequest {
             method: method.to_owned(),
             path: path.to_owned(),
         },
+        speculative: false,
         evidence: None,
     }
 }
@@ -224,4 +226,26 @@ fn request_to_the_graphql_endpoint_is_neither_linked_nor_counted() {
 
     assert_eq!(linked.target_count, 0);
     assert_eq!(linked.unmatched_targets, Vec::<String>::new());
+}
+
+#[test]
+fn speculative_request_that_matches_nothing_is_not_counted() {
+    let mut speculative = build_http_request("POST", "/reports");
+    let certain = build_http_request("POST", "/exports");
+
+    speculative.speculative = true;
+
+    let linked = link_requests(&build_backend(vec![speculative, certain]));
+
+    assert_eq!(linked.target_count, 1);
+    assert_eq!(linked.unmatched_targets, ["POST /exports"]);
+}
+
+#[test]
+fn speculative_request_that_matches_is_linked() {
+    let mut request = build_http_request("PUT", "/orders/*");
+
+    request.speculative = true;
+
+    assert_eq!(list_linked_targets(request), ["Orders.Put"]);
 }

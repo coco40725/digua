@@ -50,8 +50,10 @@ export function emitHttpRequest(fromId: string, call: ts.CallExpression, templat
     return;
   }
 
+  const speculative = paths.length > 1 ? { speculative: true as const } : {};
+
   for (const path of paths) {
-    context.buffer.addRequest({ from: fromId, protocol: 'http', method: template.method.toUpperCase(), path, evidence });
+    context.buffer.addRequest({ from: fromId, protocol: 'http', method: template.method.toUpperCase(), path, ...speculative, evidence });
   }
 }
 

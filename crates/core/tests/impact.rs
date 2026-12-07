@@ -128,6 +128,7 @@ fn trace_backend_change(
             method: "PUT".to_owned(),
             path: "/api/orders/*".to_owned(),
         },
+        speculative: false,
         evidence: None,
     }];
 

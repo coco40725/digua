@@ -130,3 +130,12 @@ test('nested fields are listed by their path, with fragments expanded', () => {
 
   assert.deepEqual([...new Set(nestedFields)].sort(), ['createRetailOrder.lines', 'createRetailOrder.lines.id', 'createWholesaleOrder.lines', 'createWholesaleOrder.lines.id']);
 });
+
+test('requests expanded from several candidate values are marked speculative', () => {
+  const speculativeSources = new Set(loadFixtureSnapshot().outbound_requests.filter((request) => request.speculative === true).map((request) => request.from.split(':').pop()));
+
+  assert.ok(speculativeSources.has('loadEither'));
+  assert.ok(speculativeSources.has('createOrderMutation'));
+  assert.ok(!speculativeSources.has('orderApi.update'));
+  assert.ok(!speculativeSources.has('ORDERS'));
+});

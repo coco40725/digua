@@ -330,6 +330,10 @@
           "type": "string",
           "description": "算不出來的段寫成 *"
         },
+        "speculative": {
+          "const": true,
+          "description": "從多個候選值展開出來的請求；接不上後端時不算對不上"
+        },
         "evidence": {
           "$ref": "#/$defs/evidence"
         }

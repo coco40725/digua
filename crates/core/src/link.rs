@@ -222,6 +222,10 @@ fn add_matches(
     target: &str,
     entrypoint_ids: &[String],
 ) {
+    if request.speculative && entrypoint_ids.is_empty() {
+        return;
+    }
+
     linked.target_count += 1;
 
     if entrypoint_ids.is_empty() {
