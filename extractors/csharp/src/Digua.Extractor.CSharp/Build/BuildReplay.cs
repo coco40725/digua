@@ -8,6 +8,7 @@ public static class BuildReplay
 {
     private const int FailureSummaryLength = 3000;
     private static readonly TimeSpan BuildTimeout = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan OutputDrainTimeout = TimeSpan.FromSeconds(30);
 
     public static BuildOutcome RunBuild(string projectPath, string artifactsDirectory)
     {
@@ -61,6 +62,38 @@ public static class BuildReplay
 
     private static (int ExitCode, string Output) RunDotnet(IReadOnlyList<string> arguments)
     {
+        var output = new System.Text.StringBuilder();
+
+        using var process = new Process { StartInfo = CreateStartInfo(arguments), EnableRaisingEvents = true };
+        using var exited = new ManualResetEventSlim();
+        using var outputClosed = new CountdownEvent(2);
+
+        process.Exited += (_, _) => exited.Set();
+        process.OutputDataReceived += (_, line) => AppendLine(output, line.Data, outputClosed);
+        process.ErrorDataReceived += (_, line) => AppendLine(output, line.Data, outputClosed);
+
+        if (!process.Start())
+        {
+            throw new InvalidOperationException("dotnet could not be started");
+        }
+
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+
+        if (!exited.Wait(BuildTimeout))
+        {
+            process.Kill(entireProcessTree: true);
+
+            return (-1, "build timed out");
+        }
+
+        outputClosed.Wait(OutputDrainTimeout);
+
+        return (process.ExitCode, ReadOutput(output));
+    }
+
+    private static ProcessStartInfo CreateStartInfo(IReadOnlyList<string> arguments)
+    {
         var startInfo = new ProcessStartInfo(DotnetHost.GetExecutablePath())
         {
             RedirectStandardOutput = true,
@@ -68,23 +101,38 @@ public static class BuildReplay
             UseShellExecute = false,
         };
 
+        startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+        startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
+
         foreach (var argument in arguments)
         {
             startInfo.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("dotnet could not be started");
-        var standardError = process.StandardError.ReadToEndAsync();
-        var standardOutput = process.StandardOutput.ReadToEnd();
+        return startInfo;
+    }
 
-        if (!process.WaitForExit(BuildTimeout))
+    private static void AppendLine(System.Text.StringBuilder output, string? line, CountdownEvent outputClosed)
+    {
+        if (line is null)
         {
-            process.Kill(entireProcessTree: true);
+            outputClosed.Signal();
 
-            return (-1, "build timed out");
+            return;
         }
 
-        return (process.ExitCode, standardOutput + standardError.Result);
+        lock (output)
+        {
+            output.AppendLine(line);
+        }
+    }
+
+    private static string ReadOutput(System.Text.StringBuilder output)
+    {
+        lock (output)
+        {
+            return output.ToString();
+        }
     }
 
     private static ProjectBuild ReadBuildResult(string projectPath, string resultPath)

@@ -1,6 +1,7 @@
 namespace Digua.Extractor.CSharp.Tests;
 
-public sealed class EfCoreTests(ExtractedSnapshot snapshot) : IClassFixture<ExtractedSnapshot>
+[Collection(ExtractedSnapshotCollection.Name)]
+public sealed class EfCoreTests(ExtractedSnapshot snapshot)
 {
     [Fact]
     public void QueryingADbSet_ReadsTheTableNamedByToTable()

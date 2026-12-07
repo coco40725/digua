@@ -1,6 +1,7 @@
 namespace Digua.Extractor.CSharp.Tests;
 
-public sealed class HotChocolateTests(ExtractedSnapshot snapshot) : IClassFixture<ExtractedSnapshot>
+[Collection(ExtractedSnapshotCollection.Name)]
+public sealed class HotChocolateTests(ExtractedSnapshot snapshot)
 {
     [Fact]
     public void RegisteredQueryType_MethodIsAQueryFieldWithoutGetAndAsync()

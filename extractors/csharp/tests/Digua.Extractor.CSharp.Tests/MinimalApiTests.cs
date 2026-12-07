@@ -1,6 +1,7 @@
 namespace Digua.Extractor.CSharp.Tests;
 
-public sealed class MinimalApiTests(ExtractedSnapshot snapshot) : IClassFixture<ExtractedSnapshot>
+[Collection(ExtractedSnapshotCollection.Name)]
+public sealed class MinimalApiTests(ExtractedSnapshot snapshot)
 {
     [Fact]
     public void LambdaHandler_IsAnEntrypointWithTheConstantPath()

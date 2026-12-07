@@ -1,6 +1,7 @@
 namespace Digua.Extractor.CSharp.Tests;
 
-public sealed class EntrypointTests(ExtractedSnapshot snapshot) : IClassFixture<ExtractedSnapshot>
+[Collection(ExtractedSnapshotCollection.Name)]
+public sealed class EntrypointTests(ExtractedSnapshot snapshot)
 {
     [Fact]
     public void ControllerAction_CombinesClassAndMethodRoutes()

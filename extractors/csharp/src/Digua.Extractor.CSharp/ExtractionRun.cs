@@ -23,10 +23,12 @@ public static class ExtractionRun
                 .ToList();
             var roslynTargetsPath = outcomes.Select(outcome => outcome.Build?.RoslynTargetsPath).FirstOrDefault(path => !string.IsNullOrEmpty(path));
 
-            if (roslynTargetsPath is not null)
+            if (roslynTargetsPath is null)
             {
-                RoslynLoader.UseSdkRoslyn(roslynTargetsPath);
+                return SkippedSnapshot.Create(repositoryRoot, request.Revision, Identity, outcomes);
             }
+
+            RoslynLoader.UseSdkRoslyn(roslynTargetsPath);
 
             return AnalyzeWithRoslyn(repositoryRoot, request.Revision, outcomes, artifactsDirectory);
         }

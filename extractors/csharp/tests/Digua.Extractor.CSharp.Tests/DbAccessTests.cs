@@ -1,6 +1,7 @@
 namespace Digua.Extractor.CSharp.Tests;
 
-public sealed class DbAccessTests(ExtractedSnapshot snapshot) : IClassFixture<ExtractedSnapshot>
+[Collection(ExtractedSnapshotCollection.Name)]
+public sealed class DbAccessTests(ExtractedSnapshot snapshot)
 {
     [Fact]
     public void LiteralSql_IsCapturedWithItsConnection()

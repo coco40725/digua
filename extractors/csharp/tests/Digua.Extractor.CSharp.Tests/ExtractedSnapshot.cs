@@ -3,6 +3,13 @@ using System.Text.Json;
 
 namespace Digua.Extractor.CSharp.Tests;
 
+/// <summary>所有測試共用的快照：對 fixtures/csharp/call-graph 只跑一次 extractor。</summary>
+[CollectionDefinition(Name)]
+public sealed class ExtractedSnapshotCollection : ICollectionFixture<ExtractedSnapshot>
+{
+    public const string Name = "extracted snapshot";
+}
+
 /// <summary>對 fixtures/csharp/call-graph 實際執行一次 extractor 得到的快照。</summary>
 public sealed class ExtractedSnapshot
 {
@@ -13,6 +20,7 @@ public sealed class ExtractedSnapshot
         var snapshotText = RunExtractor(request);
 
         Root = JsonDocument.Parse(snapshotText).RootElement.Clone();
+        EnsureEveryProjectAnalyzed(Root);
     }
 
     public JsonElement Root { get; }
@@ -52,7 +60,7 @@ public sealed class ExtractedSnapshot
         return matches.Count == 0 ? null : matches[0];
     }
 
-    private static string RunExtractor(string request)
+    public static string RunExtractor(string request)
     {
         var extractorPath = Path.Combine(AppContext.BaseDirectory, "digua-extractor-csharp.dll");
         var startInfo = new ProcessStartInfo("dotnet", [extractorPath])
@@ -74,6 +82,19 @@ public sealed class ExtractedSnapshot
         process.WaitForExit();
 
         return process.ExitCode == 0 ? snapshotText : throw new InvalidOperationException(standardError.Result);
+    }
+
+    private static void EnsureEveryProjectAnalyzed(JsonElement root)
+    {
+        var skippedProjects = root.GetProperty("projects").EnumerateArray()
+            .Where(project => project.GetProperty("status").GetString() != "analyzed")
+            .Select(project => $"{project.GetProperty("path").GetString()}: {(project.TryGetProperty("reason", out var reason) ? reason.GetString() : "no reason")}")
+            .ToList();
+
+        if (skippedProjects.Count > 0)
+        {
+            throw new InvalidOperationException("fixture projects were skipped:\n" + string.Join("\n", skippedProjects));
+        }
     }
 
     private static string FindFixtureRoot()

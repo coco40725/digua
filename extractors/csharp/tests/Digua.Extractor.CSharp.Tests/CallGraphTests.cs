@@ -1,6 +1,7 @@
 namespace Digua.Extractor.CSharp.Tests;
 
-public sealed class CallGraphTests(ExtractedSnapshot snapshot) : IClassFixture<ExtractedSnapshot>
+[Collection(ExtractedSnapshotCollection.Name)]
+public sealed class CallGraphTests(ExtractedSnapshot snapshot)
 {
     [Fact]
     public void InterfaceCall_IsLinkedToItsImplementation()
