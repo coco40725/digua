@@ -50,7 +50,9 @@ export function formatSourceUrl(report: ImpactReport, location: SourceLocation |
     return undefined;
   }
 
-  return report.source_url.replace('{revision}', report.head).replace('{path}', location.path).replace('{line}', String(location.start_line));
+  const lines = { '{revision}': report.head, '{sha}': report.head, '{path}': location.path, '{line}': String(location.start_line), '{start}': String(location.start_line), '{end}': String(location.end_line) };
+
+  return Object.entries(lines).reduce((url, [token, value]) => url.replaceAll(token, value), report.source_url);
 }
 
 export function describeSymbolName(report: ImpactReport, symbolId: string): string {

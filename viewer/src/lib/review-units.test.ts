@@ -66,7 +66,7 @@ describe('buildReviewCanvas', () => {
     const canvas = unit && buildReviewCanvas({ report, changes, unit, enabledPathKeys, expandedCards: new Set() });
     const repository = canvas?.cards.find((card) => card.title === 'OrderRepository');
 
-    expect(new Set(canvas?.cards.map((card) => card.region))).toEqual(new Set(['frontend', 'backend', 'database']));
+    expect(new Set(canvas?.cards.map((card) => card.region))).toEqual(new Set(['frontend', 'backend', 'database', 'external']));
     expect(repository?.members.find((row) => row.label === 'LoadAsync')?.note).toBe('修改');
     expect(canvas?.edges.some((edge) => edge.kind === 'writes')).toBe(true);
   });

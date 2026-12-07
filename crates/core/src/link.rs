@@ -5,14 +5,16 @@ pub use linked_requests::LinkedRequests;
 use std::collections::BTreeMap;
 
 use crate::schema::{
-    Edge, EdgeKind, EdgeResolution, EntrypointKind, ExtractorIdentity, GraphqlOperation,
-    OutboundRequest, RequestTarget, Snapshot,
+    Edge, EdgeKind, EdgeResolution, EntrypointKind, ExternalCall, ExternalCallKind,
+    ExtractorIdentity, GraphqlOperation, OutboundRequest, RequestTarget, Snapshot,
 };
 
 const WILDCARD_SEGMENT: &str = "*";
 const ANY_METHOD: &str = "ANY";
 const GRAPHQL_TRANSPORT_SEGMENT: &str = "graphql";
 const ROOT_TYPE_NAMES: [&str; 3] = ["Query", "Mutation", "Subscription"];
+const URL_SCHEME_SEPARATOR: &str = "://";
+const ROOT_PATH: &str = "/";
 
 struct HttpRoute {
     id: String,
@@ -46,6 +48,8 @@ pub fn merge_snapshots(revision: &str, snapshots: Vec<Snapshot>) -> Snapshot {
         db_access: Vec::new(),
         unresolved: Vec::new(),
         outbound_requests: Vec::new(),
+        external_calls: Vec::new(),
+        schema_tables: Vec::new(),
     };
 
     for snapshot in snapshots {
@@ -61,7 +65,12 @@ pub fn link_requests(snapshot: &Snapshot) -> LinkedRequests {
     let mut linked = LinkedRequests::default();
 
     for request in &snapshot.outbound_requests {
-        for (target, entrypoint_ids) in match_request(request, &index) {
+        let is_external = is_external_request(request, snapshot);
+        let counted_matches = match_request(request, &index)
+            .into_iter()
+            .filter(|(_, entrypoint_ids)| !(is_external && entrypoint_ids.is_empty()));
+
+        for (target, entrypoint_ids) in counted_matches {
             add_matches(&mut linked, request, &target, &entrypoint_ids);
         }
 
@@ -71,6 +80,38 @@ pub fn link_requests(snapshot: &Snapshot) -> LinkedRequests {
     }
 
     linked
+}
+
+fn is_external_request(request: &OutboundRequest, snapshot: &Snapshot) -> bool {
+    snapshot
+        .external_calls
+        .iter()
+        .any(|call| is_same_http_call(request, call))
+}
+
+#[must_use]
+pub fn is_same_http_call(request: &OutboundRequest, call: &ExternalCall) -> bool {
+    let RequestTarget::Http { method, path } = &request.target else {
+        return false;
+    };
+
+    split_http_target(call).is_some_and(|(call_method, call_path)| {
+        request.from == call.from && method.eq_ignore_ascii_case(call_method) && path == call_path
+    })
+}
+
+fn split_http_target(call: &ExternalCall) -> Option<(&str, &str)> {
+    if call.kind != ExternalCallKind::Http {
+        return None;
+    }
+
+    let (method, url) = call.target.split_once(' ')?;
+    let (_, host_and_path) = url.split_once(URL_SCHEME_SEPARATOR)?;
+    let path = host_and_path
+        .find('/')
+        .map_or(ROOT_PATH, |slash_index| &host_and_path[slash_index..]);
+
+    Some((method, path))
 }
 
 fn compose_identity_part(
@@ -92,6 +133,8 @@ fn extend_snapshot(merged: &mut Snapshot, snapshot: Snapshot) {
     merged.db_access.extend(snapshot.db_access);
     merged.unresolved.extend(snapshot.unresolved);
     merged.outbound_requests.extend(snapshot.outbound_requests);
+    merged.external_calls.extend(snapshot.external_calls);
+    merged.schema_tables.extend(snapshot.schema_tables);
 }
 
 fn build_entrypoint_index(snapshot: &Snapshot) -> EntrypointIndex {
@@ -230,6 +273,8 @@ fn add_matches(
 
     if entrypoint_ids.is_empty() {
         linked.unmatched_targets.push(target.to_owned());
+    } else {
+        linked.matched_requests.push(request.clone());
     }
 
     for entrypoint_id in entrypoint_ids {

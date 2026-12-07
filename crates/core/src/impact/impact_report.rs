@@ -1,9 +1,10 @@
 use serde::Serialize;
 
+use crate::extension::ReportExtensions;
 use crate::impact::{ChangeTrace, ImpactGraph, TableImpact};
 use crate::schema::ProjectEntry;
 
-/// 一次分析的結果：每個改動追到的入口與碰到的表、追不到入口的改動、分析涵蓋的專案與前端請求、畫圖用的影響圖。
+/// 一次分析的結果：改動追到的入口與表、追不到入口的改動、涵蓋的專案與請求、影響圖，以及 viewer 的補充資料。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ImpactReport {
     pub base: String,
@@ -16,4 +17,6 @@ pub struct ImpactReport {
     pub request_target_count: usize,
     pub unmatched_request_targets: Vec<String>,
     pub graph: ImpactGraph,
+    #[serde(flatten)]
+    pub extensions: ReportExtensions,
 }

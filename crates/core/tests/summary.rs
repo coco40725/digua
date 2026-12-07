@@ -202,3 +202,44 @@ fn coverage_has_no_request_line_without_frontend_requests() {
 
     assert!(!summary.contains("前端送出的請求"), "{summary}");
 }
+
+#[test]
+fn page_reached_through_two_backend_entries_is_counted_once() {
+    let symbols = vec![
+        support::build_typed_entrypoint("route /orders", "/orders", EntrypointKind::Page),
+        build_symbol("saveOrder", "same"),
+        build_symbol("UPDATE_ORDER", "same"),
+        support::build_typed_entrypoint("Controller.Put", "PUT /orders", EntrypointKind::Http),
+        support::build_typed_entrypoint(
+            "Mutation.updateOrder",
+            "Mutation.updateOrder",
+            EntrypointKind::Graphql,
+        ),
+        build_symbol("Service.Update", "old"),
+    ];
+    let edges = vec![
+        build_edge("route /orders", "saveOrder", EdgeKind::Renders),
+        build_edge("route /orders", "UPDATE_ORDER", EdgeKind::Calls),
+        build_edge("saveOrder", "Controller.Put", EdgeKind::Requests),
+        build_edge("UPDATE_ORDER", "Mutation.updateOrder", EdgeKind::Requests),
+        build_edge("Controller.Put", "Service.Update", EdgeKind::Calls),
+        build_edge("Mutation.updateOrder", "Service.Update", EdgeKind::Calls),
+    ];
+    let base = build_snapshot(symbols.clone(), edges.clone());
+    let mut head_symbols = symbols;
+
+    head_symbols[5] = replace_body_hash(&head_symbols[5], "new");
+
+    let head = build_snapshot(head_symbols, edges);
+    let summary = render_summary(&trace_impact(&base, &head));
+
+    assert!(
+        summary.contains("| `Service.Update` | 內容修改 | 頁面 1、HTTP 1、GraphQL 1 | — |"),
+        "{summary}"
+    );
+    assert!(summary.contains("- 頁面（1）：`/orders`\n"), "{summary}");
+    assert!(
+        summary.contains("<details><summary>從入口到改動的路徑（4 條）</summary>"),
+        "{summary}"
+    );
+}

@@ -1,0 +1,185 @@
+---
+source: crates/core/tests/extensions.rs
+expression: extensions.system_map
+---
+{
+  "projects": [
+    {
+      "name": "web",
+      "path": "web/tsconfig.json",
+      "region": "frontend",
+      "modules": [
+        {
+          "name": "src/api",
+          "classes": [
+            {
+              "key": "ts:web/src/api/orderApi.ts",
+              "name": "orderApi.ts",
+              "path": "web/src/api/orderApi.ts",
+              "members": [
+                "saveOrder"
+              ],
+              "uses": [
+                {
+                  "target": "class:cs:Shop.Api.Orders.OrderController",
+                  "kind": "requests",
+                  "member": "saveOrder",
+                  "target_member": "Update"
+                }
+              ],
+              "member_signatures": {
+                "saveOrder": "export function saveOrder(id: number)"
+              },
+              "member_summaries": {
+                "saveOrder": "存訂單。"
+              }
+            }
+          ]
+        },
+        {
+          "name": "src/orders",
+          "classes": [
+            {
+              "key": "ts:web/src/orders/OrderForm.tsx",
+              "name": "OrderForm.tsx",
+              "path": "web/src/orders/OrderForm.tsx",
+              "members": [
+                "OrderForm"
+              ],
+              "uses": [
+                {
+                  "target": "class:ts:web/src/api/orderApi.ts",
+                  "kind": "calls",
+                  "member": "OrderForm",
+                  "target_member": "saveOrder"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Shop.Api",
+      "path": "api/Shop.Api.csproj",
+      "region": "backend",
+      "modules": [
+        {
+          "name": "Shop.Api.Orders",
+          "classes": [
+            {
+              "key": "cs:Shop.Api.Orders.IOrderRepository",
+              "name": "IOrderRepository",
+              "path": "",
+              "members": [
+                "SaveAsync"
+              ],
+              "uses": [
+                {
+                  "target": "class:cs:Shop.Api.Orders.OrderRepository",
+                  "kind": "calls",
+                  "member": "SaveAsync",
+                  "target_member": "SaveAsync"
+                }
+              ]
+            },
+            {
+              "key": "cs:Shop.Api.Orders.OrderController",
+              "name": "OrderController",
+              "path": "api/Orders/OrderController.cs",
+              "members": [
+                "Update"
+              ],
+              "uses": [
+                {
+                  "target": "class:cs:Shop.Api.Orders.OrderService",
+                  "kind": "calls",
+                  "member": "Update",
+                  "target_member": "UpdateAsync"
+                }
+              ],
+              "member_signatures": {
+                "Update": "public Task Update(int id)"
+              },
+              "member_summaries": {
+                "Update": "更新訂單。"
+              }
+            },
+            {
+              "key": "cs:Shop.Api.Orders.OrderRepository",
+              "name": "OrderRepository",
+              "path": "api/Orders/OrderRepository.cs",
+              "members": [
+                "SaveAsync"
+              ],
+              "uses": [
+                {
+                  "target": "table:shop.orders",
+                  "kind": "writes",
+                  "member": "SaveAsync"
+                }
+              ]
+            },
+            {
+              "key": "cs:Shop.Api.Orders.OrderService",
+              "name": "OrderService",
+              "path": "api/Orders/OrderService.cs",
+              "members": [
+                "UpdateAsync"
+              ],
+              "uses": [
+                {
+                  "target": "class:cs:Shop.Api.Orders.IOrderRepository",
+                  "kind": "calls",
+                  "member": "UpdateAsync",
+                  "target_member": "SaveAsync"
+                },
+                {
+                  "target": "external:payments.example.com",
+                  "kind": "calls",
+                  "member": "UpdateAsync"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "Shop.Api",
+      "to": "database",
+      "kind": "writes",
+      "count": 1
+    },
+    {
+      "from": "Shop.Api",
+      "to": "external:payments.example.com",
+      "kind": "calls",
+      "count": 1
+    },
+    {
+      "from": "web",
+      "to": "Shop.Api",
+      "kind": "requests",
+      "count": 1
+    }
+  ],
+  "entrypoints": [
+    {
+      "id": "http:PUT /orders/{id}",
+      "kind": "http",
+      "label": "PUT /orders/{id}",
+      "class": "cs:Shop.Api.Orders.OrderController",
+      "member": "Update"
+    },
+    {
+      "id": "page:/orders/:id",
+      "kind": "page",
+      "label": "/orders/:id",
+      "class": "ts:web/src/orders/OrderForm.tsx",
+      "member": "OrderForm"
+    }
+  ]
+}

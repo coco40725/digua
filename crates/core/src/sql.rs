@@ -1,18 +1,32 @@
+mod column_reader;
+mod column_usage;
+mod ddl_parts;
+mod merged_schema;
+mod schema_catalog;
 mod sql_operation;
+mod sql_script;
 mod table_access;
 
+pub use column_reader::parse_column_usages;
+pub use column_usage::ColumnUsage;
+pub use merged_schema::MergedSchema;
+pub use schema_catalog::SchemaCatalog;
 pub use sql_operation::SqlOperation;
+pub use sql_script::SqlScript;
 pub use table_access::TableAccess;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
 use sqlparser::ast::{Statement, visit_relations};
 use sqlparser::dialect::MySqlDialect;
 use sqlparser::parser::Parser;
 
+use crate::schema::{SchemaTable, SchemaTableSource};
+
 const HOLE: &str = "__digua_hole__";
 const TABLE_KEYWORDS: [&str; 4] = ["FROM", "JOIN", "INTO", "UPDATE"];
+const MIGRATION_VERSION_SEPARATOR: &str = "__";
 
 #[must_use]
 pub fn parse_table_accesses(sql: &str) -> Vec<TableAccess> {
@@ -124,4 +138,59 @@ fn classify_keyword_target(
 
 fn normalize_table_name(name: &str) -> String {
     name.replace(['`', '"'], "").replace(HOLE, "*")
+}
+
+#[must_use]
+pub fn merge_schema_sources(
+    dump: Option<&SqlScript>,
+    migrations: &[SqlScript],
+    ef_core_tables: &[SchemaTable],
+) -> MergedSchema {
+    let mut dump_catalog = SchemaCatalog::new();
+    let mut migration_catalog = SchemaCatalog::new();
+    let mut unparsed_statements: Vec<String> = dump.map_or_else(Vec::new, |script| {
+        dump_catalog.apply_script(script, SchemaTableSource::Dump)
+    });
+
+    for migration in &sort_migrations(migrations.to_vec()) {
+        unparsed_statements
+            .extend(migration_catalog.apply_script(migration, SchemaTableSource::Migration));
+    }
+
+    let mut tables_by_key: BTreeMap<String, SchemaTable> = ef_core_tables
+        .iter()
+        .map(|table| (table.name.to_ascii_lowercase(), table.clone()))
+        .collect();
+
+    tables_by_key.extend(migration_catalog.into_tables());
+    tables_by_key.extend(dump_catalog.into_tables());
+
+    MergedSchema {
+        tables: tables_by_key.into_values().collect(),
+        unparsed_statements,
+    }
+}
+
+#[must_use]
+pub fn sort_migrations(migrations: Vec<SqlScript>) -> Vec<SqlScript> {
+    let mut sorted = migrations;
+
+    sorted
+        .sort_by_cached_key(|script| (parse_migration_version(&script.path), script.path.clone()));
+
+    sorted
+}
+
+fn parse_migration_version(path: &str) -> Vec<u64> {
+    let file_name = path.rsplit('/').next().unwrap_or(path);
+    let version_text = file_name
+        .split(MIGRATION_VERSION_SEPARATOR)
+        .next()
+        .unwrap_or_default()
+        .trim_start_matches(['V', 'v']);
+
+    version_text
+        .split(|character: char| !character.is_ascii_digit())
+        .map_while(|part| part.parse::<u64>().ok())
+        .collect()
 }

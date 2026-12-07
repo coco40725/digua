@@ -12,8 +12,10 @@ async function readReportText(): Promise<string> {
 
   if (import.meta.env.DEV && embedded.trim() === PLACEHOLDER) {
     const [demo, mock] = await Promise.all([import('../demo/report.json?raw'), import('../demo/mock-extensions.json?raw')]);
+    const reportFields: unknown = JSON.parse(demo.default);
+    const mockFields: unknown = JSON.parse(mock.default);
 
-    return JSON.stringify({ ...JSON.parse(demo.default), ...JSON.parse(mock.default) });
+    return JSON.stringify({ ...(mockFields as object), ...(reportFields as object) });
   }
 
   return embedded;

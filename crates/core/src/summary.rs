@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use crate::compare::ChangeKind;
@@ -190,10 +190,11 @@ fn render_change(change: &ChangeTrace) -> String {
 }
 
 fn render_entrypoint_groups(entrypoints: &[EntrypointPath]) -> String {
+    let distinct_entrypoints = list_distinct_entrypoints(entrypoints);
     let mut groups = String::new();
 
     for kind in ENTRYPOINT_KINDS {
-        let routes: Vec<String> = entrypoints
+        let routes: Vec<String> = distinct_entrypoints
             .iter()
             .filter(|entrypoint| entrypoint.kind == kind)
             .map(|entrypoint| format!("`{}`", entrypoint.route))
@@ -282,7 +283,7 @@ fn count_entrypoints(entrypoints: &[EntrypointPath]) -> String {
 
     let mut counts: BTreeMap<usize, usize> = BTreeMap::new();
 
-    for entrypoint in entrypoints {
+    for entrypoint in list_distinct_entrypoints(entrypoints) {
         let order = ENTRYPOINT_KINDS
             .iter()
             .position(|kind| *kind == entrypoint.kind)
@@ -297,6 +298,15 @@ fn count_entrypoints(entrypoints: &[EntrypointPath]) -> String {
         .collect();
 
     parts.join("、")
+}
+
+fn list_distinct_entrypoints(entrypoints: &[EntrypointPath]) -> Vec<&EntrypointPath> {
+    let mut seen_ids: BTreeSet<&str> = BTreeSet::new();
+
+    entrypoints
+        .iter()
+        .filter(|entrypoint| seen_ids.insert(entrypoint.id.as_str()))
+        .collect()
 }
 
 fn describe_tables_briefly(tables: &[TableImpact]) -> String {

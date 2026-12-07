@@ -1,0 +1,68 @@
+---
+source: crates/core/tests/schema_sources.rs
+expression: merged.tables
+---
+[
+  {
+    "name": "shop.customers",
+    "source": "dump",
+    "source_path": "schema.sql",
+    "columns": [
+      {
+        "name": "id",
+        "type": "bigint",
+        "nullable": false,
+        "primary_key": true
+      },
+      {
+        "name": "name",
+        "type": "varchar(100)",
+        "nullable": false
+      },
+      {
+        "name": "email",
+        "type": "varchar(255)",
+        "nullable": true
+      },
+      {
+        "name": "team_id",
+        "type": "int",
+        "nullable": true
+      }
+    ],
+    "indexes": [
+      {
+        "name": "PRIMARY",
+        "columns": [
+          "id"
+        ],
+        "unique": true
+      },
+      {
+        "name": "ux_customers_email",
+        "columns": [
+          "email"
+        ],
+        "unique": true
+      },
+      {
+        "name": "ix_customers_team",
+        "columns": [
+          "team_id"
+        ],
+        "unique": false
+      }
+    ],
+    "foreign_keys": [
+      {
+        "columns": [
+          "team_id"
+        ],
+        "table": "shop.teams",
+        "references": [
+          "id"
+        ]
+      }
+    ]
+  }
+]

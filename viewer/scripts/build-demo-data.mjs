@@ -10,6 +10,8 @@ const fixtureRoot = path.join(repositoryRoot, 'fixtures/demo');
 const outputPath = path.join(viewerRoot, 'demo/report.json');
 const csharpExtractor = process.env.DIGUA_CSHARP_EXTRACTOR;
 const typescriptExtractor = path.join(repositoryRoot, 'extractors/typescript/dist/digua-extractor-typescript.cjs');
+const schemaDump = 'fixtures/demo/base/schema.sql';
+const sourceUrlTemplate = 'https://gitlab.example.com/shop/shop/-/blob/{revision}/{path}#L{line}';
 
 if (!csharpExtractor) {
   throw new Error('set DIGUA_CSHARP_EXTRACTOR to the built digua-extractor-csharp.dll');
@@ -34,6 +36,7 @@ try {
     'run', '--quiet', '--package', 'digua-cli', '--',
     'analyze', '--base', 'HEAD~1', '--head', 'HEAD', '--repo', demoRepository,
     '--csharp-extractor', csharpExtractor, '--typescript-extractor', typescriptExtractor, '--out', reportDirectory,
+    '--schema-dump', schemaDump, '--source-url', sourceUrlTemplate,
   ], { cwd: repositoryRoot, stdio: 'inherit' });
 
   const html = readFileSync(path.join(reportDirectory, 'report.html'), 'utf8');
