@@ -33,13 +33,14 @@ impl ImpactGraph {
             .map(|change| (change.id.as_str(), change.change))
             .collect();
         let kept_ids: BTreeSet<&str> = all_ids.iter().copied().take(MAX_GRAPH_NODES).collect();
-        let nodes = kept_ids
+        let nodes: Vec<GraphNode> = kept_ids
             .iter()
             .filter_map(|id| build_node(id, &changes_by_id, base, head))
             .collect();
+        let node_ids: BTreeSet<&str> = nodes.iter().map(|node| node.id.as_str()).collect();
         let mut edges: Vec<GraphEdge> = [head, base]
             .iter()
-            .flat_map(|graph| collect_graph_edges(&kept_ids, graph))
+            .flat_map(|graph| collect_graph_edges(&node_ids, graph))
             .collect();
 
         edges.sort();

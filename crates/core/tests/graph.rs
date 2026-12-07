@@ -165,3 +165,44 @@ fn request_edge_from_the_frontend_is_kept_in_the_graph() {
                 && edge.kind == GraphEdgeKind::Requests)
     );
 }
+
+#[test]
+fn edges_only_join_nodes_that_are_in_the_graph() {
+    let mut report_input_symbols = vec![
+        build_typed_entrypoint("cs:Api:Orders.Get", "GET /orders", EntrypointKind::Http),
+        build_symbol("cs:Api:OrderLoader.LoadBatch", "old"),
+    ];
+    let edges = vec![
+        build_edge(
+            "cs:Api:Orders.Get",
+            "cs:Library:BatchLoader.Load",
+            EdgeKind::Calls,
+        ),
+        build_edge(
+            "cs:Library:BatchLoader.Load",
+            "cs:Api:OrderLoader.LoadBatch",
+            EdgeKind::Overrides,
+        ),
+    ];
+    let base = build_snapshot(report_input_symbols.clone(), edges.clone());
+
+    report_input_symbols[1] = replace_body_hash(&report_input_symbols[1], "new");
+
+    let report = trace_impact(&base, &build_snapshot(report_input_symbols, edges));
+    let node_ids: Vec<&str> = report
+        .graph
+        .nodes
+        .iter()
+        .map(|node| node.id.as_str())
+        .collect();
+    let dangling_edges = report
+        .graph
+        .edges
+        .iter()
+        .filter(|edge| {
+            !node_ids.contains(&edge.from.as_str()) || !node_ids.contains(&edge.to.as_str())
+        })
+        .count();
+
+    assert_eq!(dangling_edges, 0);
+}

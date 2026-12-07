@@ -173,8 +173,9 @@ function buildElements(nodeIds: ReadonlySet<string>, nodesById: Map<string, Grap
 
     return node === undefined ? [] : [{ group: 'nodes' as const, data: { id: node.id, label: describeNodeLabel(node.name, node.entrypoint?.route), layer: node.layer, change: node.change ?? '', entry: node.entrypoint === undefined ? '' : 'yes' } }];
   });
+  const shownIds = new Set(nodeElements.map((element) => element.data.id));
   const edgeElements = edges
-    .filter((edge) => nodeIds.has(edge.from) && nodeIds.has(edge.to) && edge.from !== edge.to)
+    .filter((edge) => shownIds.has(edge.from) && shownIds.has(edge.to) && edge.from !== edge.to)
     .map((edge) => ({ group: 'edges' as const, data: { id: `${edge.from}→${edge.to}→${edge.kind}`, source: edge.from, target: edge.to, kind: edge.kind } }));
 
   return [...nodeElements, ...edgeElements];
