@@ -4,7 +4,12 @@ use std::process::{Command, Stdio};
 
 use digua_core::schema::Snapshot;
 
+mod extractor_runtime;
+
+pub use extractor_runtime::ExtractorRuntime;
+
 pub fn run_extractor(
+    runtime: ExtractorRuntime,
     extractor: &Path,
     tree_root: &Path,
     revision: &str,
@@ -14,13 +19,13 @@ pub fn run_extractor(
         "repository_root": tree_root,
         "revision": revision,
     });
-    let mut extractor_process = Command::new(find_dotnet())
+    let mut extractor_process = Command::new(runtime.program())
         .arg(extractor)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
         .spawn()
-        .map_err(|error| format!("extractor could not start: {error}"))?;
+        .map_err(|error| format!("{} could not start: {error}", extractor.display()))?;
     let mut request_input = extractor_process
         .stdin
         .take()
@@ -36,13 +41,9 @@ pub fn run_extractor(
         .map_err(|error| format!("extractor did not finish: {error}"))?;
 
     if !output.status.success() {
-        return Err(format!("extractor failed for {revision}"));
+        return Err(format!("{} failed for {revision}", extractor.display()));
     }
 
     serde_json::from_slice(&output.stdout)
         .map_err(|error| format!("extractor output is not a snapshot: {error}"))
-}
-
-fn find_dotnet() -> String {
-    std::env::var("DIGUA_DOTNET").unwrap_or_else(|_| "dotnet".to_owned())
 }

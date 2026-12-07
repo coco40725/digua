@@ -10,7 +10,9 @@ use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
 use digua_core::impact::trace_impact;
+use digua_core::link::merge_snapshots;
 use digua_core::schema::Snapshot;
+use runner::ExtractorRuntime;
 
 /// digua：把一個 MR 的改動往上追到 API 入口。
 #[derive(Parser)]
@@ -52,9 +54,12 @@ struct AnalyzeArguments {
     /// MR 的 head commit。
     #[arg(long)]
     head: String,
-    /// C# extractor 的 digua-extractor-csharp.dll。
+    /// C# extractor 的 digua-extractor-csharp.dll，用 dotnet 執行。
+    #[arg(long, alias = "extractor")]
+    csharp_extractor: Option<PathBuf>,
+    /// TypeScript extractor 的 digua-extractor-typescript.cjs，用 node 執行。
     #[arg(long)]
-    extractor: PathBuf,
+    typescript_extractor: Option<PathBuf>,
     /// 報告輸出的資料夾。
     #[arg(long)]
     out: PathBuf,
@@ -86,19 +91,51 @@ fn main() -> ExitCode {
 }
 
 fn run_analyze(arguments: &AnalyzeArguments) -> Result<PathBuf, String> {
+    let extractors = list_extractors(arguments)?;
     let head = git::resolve_commit(&arguments.repo, &arguments.head)?;
     let base = git::find_merge_base(&arguments.repo, &arguments.base, &head)?;
     let workspace = tempfile::tempdir()
         .map_err(|error| format!("temporary directory could not be created: {error}"))?;
-    let base_snapshot = extract_revision(arguments, &base, &workspace.path().join("base"))?;
-    let head_snapshot = extract_revision(arguments, &head, &workspace.path().join("head"))?;
+    let base_snapshot = extract_revision(
+        arguments,
+        &extractors,
+        &base,
+        &workspace.path().join("base"),
+    )?;
+    let head_snapshot = extract_revision(
+        arguments,
+        &extractors,
+        &head,
+        &workspace.path().join("head"),
+    )?;
     let report = trace_impact(&base_snapshot, &head_snapshot);
 
     report::write_report(&report, &arguments.out)
 }
 
+fn list_extractors(
+    arguments: &AnalyzeArguments,
+) -> Result<Vec<(ExtractorRuntime, PathBuf)>, String> {
+    let extractors: Vec<(ExtractorRuntime, PathBuf)> = [
+        (ExtractorRuntime::Dotnet, &arguments.csharp_extractor),
+        (ExtractorRuntime::Node, &arguments.typescript_extractor),
+    ]
+    .into_iter()
+    .filter_map(|(runtime, extractor)| Some((runtime, extractor.clone()?)))
+    .collect();
+
+    if extractors.is_empty() {
+        return Err(
+            "give at least one of --csharp-extractor and --typescript-extractor".to_owned(),
+        );
+    }
+
+    Ok(extractors)
+}
+
 fn extract_revision(
     arguments: &AnalyzeArguments,
+    extractors: &[(ExtractorRuntime, PathBuf)],
     revision: &str,
     tree_root: &Path,
 ) -> Result<Snapshot, String> {
@@ -106,5 +143,10 @@ fn extract_revision(
         .map_err(|error| format!("{} could not be created: {error}", tree_root.display()))?;
     git::export_tree(&arguments.repo, revision, tree_root)?;
 
-    runner::run_extractor(&arguments.extractor, tree_root, revision)
+    let snapshots = extractors
+        .iter()
+        .map(|(runtime, extractor)| runner::run_extractor(*runtime, extractor, tree_root, revision))
+        .collect::<Result<Vec<Snapshot>, String>>()?;
+
+    Ok(merge_snapshots(revision, snapshots))
 }
