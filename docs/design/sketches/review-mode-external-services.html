@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><title>digua 影響報告：canon-ext</title>
+<style>
+:root{
+--bg:#1c2128;--surface:#22272e;--subtle:#2d333b;--border:#373e47;--border2:#444c56;
+--ink:#e6edf3;--text2:#cdd9e5;--muted:#909dab;--muted2:#768390;
+--accent:#6cb6ff;--accent-soft:#1f2d42;--on-accent:#1c2128;
+--p1:#6cb6ff;--p2:#6cb6ff;--p3:#dcbdfb;
+--chg:#f69d50;--chg-soft:#3a2a1c;--chg-tag:#4d3420;--on-chg:#1c2128;--sig:#eac55f;
+--write:#f47067;--write-soft:#3a2326;--read:#768390;--shadow:rgba(0,0,0,.28);
+--fe-bg:rgba(130,80,223,.08);--fe-line:#5b4a8a;--fe-ink:#dcbdfb;
+--be-bg:rgba(57,197,207,.07);--be-line:#2f6d73;--be-ink:#96d0d4;
+--db-bg:rgba(218,170,63,.08);--db-line:#7a6230;--db-ink:#eac55f;
+--ext-bg:rgba(120,200,130,.06);--ext-line:#3f6b47;--ext-ink:#8fd694;
+--kp-bg:#3c2f63;--kp-fg:#dcbdfb;--kc-bg:#35305a;--kc-fg:#c6b6f5;--kh-bg:#35305a;--kh-fg:#c6b6f5;
+--kg-bg:#2f3c63;--kg-fg:#a5c8ff;--kr-bg:#1f4a4d;--kr-fg:#96d0d4;--km-bg:#24413f;--km-fg:#8ddbcf;
+--ki-bg:#24413f;--ki-fg:#8ddbcf;--kt-bg:#4a3c1c;--kt-fg:#eac55f;--kx-bg:#243a29;--kx-fg:#8fd694;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.top{position:absolute;left:0;top:0;width:1440px;height:52px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:14px;background:var(--surface)}
+.logo{width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;display:grid;place-items:center}
+.brand{font-weight:600;font-size:14px}
+.sep{width:1px;height:20px;background:var(--border)}
+.mr{color:var(--muted);font-size:12.5px}.mr b{color:var(--ink);font-weight:600}.mr .m{font-size:12px;color:var(--text2)}
+.seg{display:flex;background:var(--subtle);border-radius:8px;padding:3px;margin-left:10px}
+.seg span{padding:0 12px;line-height:26px;border-radius:6px;color:var(--text2);font-weight:500}
+.seg span b{font-weight:500;color:var(--muted2);margin-left:4px}
+.seg .on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px var(--shadow)}.seg .on b{color:var(--accent);font-weight:600}
+.sp{flex:1}
+.search{width:300px;height:32px;border:1px solid var(--border2);border-radius:6px;background:var(--bg);color:var(--muted2);padding:0 10px;display:flex;align-items:center;gap:8px;font-size:12.5px}
+.search i{width:11px;height:11px;border:1.6px solid var(--muted2);border-radius:50%;display:inline-block}
+.btn{height:32px;padding:0 12px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);display:flex;align-items:center;font-weight:500;color:var(--text2)}
+.side{position:absolute;left:0;top:52px;width:300px;height:848px;border-right:1px solid var(--border);background:var(--surface);padding:16px 0}
+.sh{padding:0 16px 12px;border-bottom:1px solid var(--subtle);margin-bottom:6px;display:flex;align-items:baseline}
+.sh h2{font-size:13px;font-weight:600}.sh p{color:var(--muted);font-size:11.5px;margin-left:auto}
+.row{padding:9px 16px 10px 14px;border-left:2px solid transparent;display:flex;align-items:center}
+.row .r{font-size:13px;font-weight:600}.row .s{color:var(--muted);font-size:12px;margin-top:2px}
+.row.on{background:var(--accent-soft);border-left-color:var(--accent)}.row.on .r{color:var(--accent)}
+.row em{margin-left:auto;font-style:normal;color:color-mix(in srgb,var(--accent) 55%,var(--surface));font-size:16px}
+.row.mute{opacity:.55}.row.mute .r{font-weight:500}
+.div{margin:8px 16px 4px;border-top:1px dashed var(--border)}
+.main{position:absolute;left:300px;top:52px;width:1140px;height:848px}
+.head{height:132px;background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px 0}
+.cap{font-size:18px;font-weight:600}.cap .m{font-size:16.5px}
+.paths{display:flex;align-items:center;gap:8px;margin-top:10px}
+.pl{color:var(--muted);font-size:12px;margin-right:4px}.pl b{color:var(--ink);font-weight:600}
+.ch{display:flex;align-items:center;gap:7px;height:30px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);padding:0 10px 0 8px;font-size:12.5px;color:var(--text2)}
+.ch .m{font-size:11.5px}
+.cb{width:14px;height:14px;border-radius:3px;background:var(--accent);color:var(--on-accent);font-size:10px;line-height:14px;text-align:center;font-weight:700}
+.no{font-weight:600}.no.p1{color:var(--p1)}.no.p2{color:var(--p2)}.no.p3{color:var(--p3)}
+.ch.f{border:1.5px solid var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink)}
+.only{color:var(--accent);font-size:12px;font-weight:500;border-left:1px solid color-mix(in srgb,var(--accent) 35%,transparent);padding-left:8px;margin-left:2px}
+.leg{display:flex;gap:8px;margin-top:12px;align-items:center}
+.lc{display:flex;align-items:center;gap:6px;height:22px;padding:0 8px;border:1px solid var(--border);border-radius:999px;background:var(--bg);color:var(--text2);font-size:11.5px}
+.sw,.ln{display:inline-block}
+.sw{width:14px;height:10px;border-radius:3px;border:1px solid var(--muted2);background:var(--surface)}
+.sw.c{border:2px solid var(--chg);background:var(--chg-soft)}.sw.u{opacity:.35}
+.ln{width:18px;border-top:2px solid var(--p1)}.ln.p3{border-top-color:var(--p3)}.ln.w{border-top-color:var(--write)}.ln.r{border-top:1px solid var(--read)}
+.cv{position:absolute;left:0;top:132px;width:1140px;height:716px}
+.rg{position:absolute;top:12px;height:648px;border:1.5px dashed;border-radius:12px}
+.rg h3{position:absolute;left:14px;top:11px;font-size:13px;font-weight:600}
+.rg h3 span{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+.rg.fe{background:var(--fe-bg);border-color:var(--fe-line)}.rg.fe h3{color:var(--fe-ink)}
+.rg.be{background:var(--be-bg);border-color:var(--be-line)}.rg.be h3{color:var(--be-ink)}
+.rg.db{background:var(--db-bg);border-color:var(--db-line)}.rg.db h3{color:var(--db-ink)}
+svg{position:absolute;left:0;top:0}
+.e{fill:none}.e-p1{stroke:var(--p1);stroke-width:2}.e-p3{stroke:var(--p3);stroke-width:1.6}
+.e-w{stroke:var(--write);stroke-width:1.6}.e-rd{stroke:var(--read);stroke-width:1.2}
+.mk-p1{fill:var(--p1)}.mk-p3{fill:var(--p3)}.mk-w{fill:var(--write)}.mk-rd{fill:var(--read)}
+.n{position:absolute;height:70px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 1px 3px var(--shadow);padding:7px 9px}
+.n .t{display:flex;align-items:center;gap:6px;height:16px}
+.k{font-size:10.5px;border-radius:4px;padding:0 5px;line-height:16px}
+.kp{background:var(--kp-bg);color:var(--kp-fg)}.kc{background:var(--kc-bg);color:var(--kc-fg)}.kh{background:var(--kh-bg);color:var(--kh-fg)}
+.kg{background:var(--kg-bg);color:var(--kg-fg)}.kr{background:var(--kr-bg);color:var(--kr-fg)}.km{background:var(--km-bg);color:var(--km-fg)}
+.ki{background:var(--ki-bg);color:var(--ki-fg)}.kt{background:var(--kt-bg);color:var(--kt-fg)}.kx{background:var(--kx-bg);color:var(--kx-fg)}
+.nm{font-size:12.5px;font-weight:600;margin-top:3px;line-height:18px;white-space:nowrap}
+.sub{font-size:11.5px;color:var(--muted);line-height:16px;white-space:nowrap}.sub.m{font-size:11px}
+.n.c{border:2px solid var(--chg);background:var(--chg-soft);padding:6px 8px;box-shadow:0 0 0 3px color-mix(in srgb,var(--chg) 18%,transparent)}
+.n.c .k{background:var(--chg-tag);color:var(--chg)}
+.bd{margin-left:auto;background:var(--chg);color:var(--on-chg);font-size:10.5px;border-radius:4px;padding:0 6px;line-height:16px;font-weight:600}.bd.sig{background:var(--sig)}
+.n.u{opacity:.35;box-shadow:none}
+.n.rd .nm{color:var(--muted);font-weight:500}
+.wr{color:var(--write)}
+.pill{margin-left:auto;height:16px;line-height:14px;padding:0 5px;border-radius:4px;background:var(--write-soft);border:1px solid color-mix(in srgb,var(--write) 40%,transparent);color:var(--write);font-size:10.5px;font-weight:600}
+.zm{position:absolute;right:12px;bottom:12px;display:flex;border:1px solid var(--border2);border-radius:6px;background:var(--surface);box-shadow:0 1px 2px var(--shadow)}
+.zm span{width:30px;height:28px;display:grid;place-items:center;color:var(--text2);font-size:14px;border-left:1px solid var(--border)}.zm span:first-child{border-left:0}
+.zl{position:absolute;right:112px;bottom:18px;color:var(--muted2);font-size:11.5px}
+.rg.ex{background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--ext-line) 22%,transparent) 8px 9px),var(--ext-bg);border-color:var(--ext-line)}.rg.ex h3{color:var(--ext-ink)}
+.e-x{stroke:var(--ext-ink);stroke-width:1.5;stroke-dasharray:5 4}.mk-x{fill:var(--ext-ink)}.ln.x{border-top:2px dashed var(--ext-ink)}
+.n.b2{height:86px}.n.b2 .sub{font-size:11px}.cl{font-weight:400;color:var(--text2)}.n.c .cl{color:var(--text2)}.n.b2 .sub.m{font-size:10.5px}
+</style></head><body>
+<div class="top">
+  <div class="logo">地</div><div class="brand">digua 影響報告</div><div class="sep"></div>
+  <div class="mr"><b>!42</b> · <span class="m">feature/order-edit → main</span></div>
+  <div class="seg"><span class="on">頁面<b>3</b></span><span>API<b>3</b></span><span>改動<b>6</b></span></div>
+  <div class="sp"></div>
+  <div class="search"><i></i>找頁面、API、方法（/）</div>
+  <div class="btn">說明</div>
+</div>
+<div class="side">
+  <div class="sh"><h2>受影響的頁面 · 3</h2><p>依走到的改動數排序</p></div>
+  <div class="row on"><div><div class="r m">/orders/:id/edit</div><div class="s">走到 3 個改動 · 寫入 2 張表</div></div><em>›</em></div>
+  <div class="row"><div><div class="r m">/checkout</div><div class="s">走到 2 個改動 · 寫入 1 張表</div></div></div>
+  <div class="row"><div><div class="r m">/orders</div><div class="s">走到 1 個改動 · 只讀</div></div></div>
+  <div class="div"></div>
+  <div class="row mute"><div><div class="r m">/*</div><div class="s">測試路由，不計入</div></div></div>
+</div>
+<div class="main">
+  <div class="head">
+    <div class="cap"><span class="m">/orders/:id/edit</span> 會走到 3 個改動，寫入 2 張表，呼叫 2 個外部服務</div>
+    <div class="paths">
+      <span class="pl">路徑 <b>3</b> 條</span>
+      <span class="ch f"><span class="cb">✓</span><span class="no p1">①</span>儲存訂單 → <span class="m">OrderRepository.SaveAsync</span><span class="only">只看這條</span></span>
+      <span class="ch"><span class="cb">✓</span><span class="no p2">②</span>儲存訂單 → <span class="m">OrderService.UpdateAsync</span></span>
+      <span class="ch"><span class="cb">✓</span><span class="no p3">③</span>載入訂單 → <span class="m">OrderRepository.LoadAsync</span></span>
+    </div>
+    <div class="leg">
+      <span class="lc"><i class="sw c"></i>改動</span><span class="lc"><i class="sw"></i>這頁走得到</span><span class="lc"><i class="sw u"></i>不在這頁的路徑上</span>
+      <span class="lc"><i class="ln"></i>目前看的路徑</span><span class="lc"><i class="ln p3"></i>路徑 ③</span><span class="lc"><i class="ln w"></i>寫入</span><span class="lc"><i class="ln r"></i>讀取</span><span class="lc"><i class="ln x"></i>外部呼叫（字串比對）</span>
+    </div>
+  </div>
+  <div class="cv">
+    <div class="rg fe" style="left:6px;width:436px"><h3>前端<span>7 個節點</span></h3></div>
+    <div class="rg be" style="left:448px;width:348px"><h3>後端<span>3 個改動</span></h3></div>
+    <div class="rg db" style="left:802px;width:156px"><h3>資料庫<span>寫入 2 張表</span></h3></div>
+    <div class="rg ex" style="left:964px;width:172px"><h3>外部服務<span>偵測到才出現</span></h3></div>
+    <svg width="1140" height="716">
+      <defs>
+        <marker id="a1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-p1" d="M0 0.5L7 4L0 7.5z"/></marker>
+        <marker id="a3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-p3" d="M0 0.5L7 4L0 7.5z"/></marker>
+        <marker id="aw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-w" d="M0 0.5L7 4L0 7.5z"/></marker>
+        <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-rd" d="M0 0.5L7 4L0 7.5z"/></marker>
+        <marker id="ax" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-x" d="M0 0.5L7 4L0 7.5z"/></marker>
+      </defs>
+      <g class="e e-p3" marker-end="url(#a3)"><path d="M130 274H143"/><path d="M268 274H281"/><path d="M434 274H455"/><path d="M616 274H629"/></g>
+      <g class="e e-rd" marker-end="url(#ar)"><path d="M788 274H809"/></g>
+      <g class="e e-p1" marker-end="url(#a1)">
+        <path d="M72 173V238"/><path d="M72 309V374"/><path d="M130 410H143"/><path d="M268 410H281"/><path d="M434 410H455"/><path d="M616 410H629"/>
+        <path d="M709 453V470Q709 478 701 478H592Q584 478 584 486V502"/><path d="M616 546H629"/>
+      </g>
+      <g class="e e-w" marker-end="url(#aw)"><path d="M788 536C799 536 799 504 809 504"/><path d="M788 556C799 556 799 588 809 588"/></g>
+      <g class="e e-x" marker-end="url(#ax)"><path d="M788 402H971"/><path d="M788 418H953Q960 418 960 425V539Q960 546 967 546H971"/></g>
+    </svg>
+
+    <div class="n" style="left:14px;top:103px;width:140px"><div class="t"><span class="k kp">頁面</span></div><div class="nm m">/orders/:id/edit</div><div class="sub">目前選取的頁面</div></div>
+    <div class="n" style="left:14px;top:239px;width:116px"><div class="t"><span class="k kc">元件</span></div><div class="nm m">OrderEditPage</div><div class="sub m">OrderEdit.tsx</div></div>
+    <div class="n" style="left:144px;top:239px;width:124px"><div class="t"><span class="k kh">hook</span></div><div class="nm m">useOrder</div><div class="sub">載入訂單資料</div></div>
+    <div class="n" style="left:282px;top:239px;width:152px"><div class="t"><span class="k kg">GraphQL 文件</span></div><div class="nm m">ORDER_QUERY</div><div class="sub m">query order</div></div>
+    <div class="n" style="left:14px;top:375px;width:116px"><div class="t"><span class="k kc">元件</span></div><div class="nm m">OrderForm</div><div class="sub">訂單編輯表單</div></div>
+    <div class="n" style="left:144px;top:375px;width:124px"><div class="t"><span class="k kh">hook</span></div><div class="nm m">useUpdateOrder</div><div class="sub">送出訂單修改</div></div>
+    <div class="n" style="left:282px;top:375px;width:152px"><div class="t"><span class="k kg">GraphQL 文件</span></div><div class="nm m">UPDATE_ORDER</div><div class="sub m">mutation updateOrder</div></div>
+
+    <div class="n b2 u" style="left:630px;top:95px;width:158px"><div class="t"><span class="k km">方法</span></div><div class="nm m"><span class="cl">CheckoutHandler.</span><br>PlaceAsync</div><div class="sub">不在這頁的路徑上</div></div>
+    <div class="n b2" style="left:456px;top:231px;width:160px"><div class="t"><span class="k kr">GraphQL resolver</span></div><div class="nm m"><span class="cl">Query.</span><br>order</div><div class="sub">接收 query order</div></div>
+    <div class="n b2 c" style="left:630px;top:231px;width:158px"><div class="t"><span class="k km">方法</span><span class="bd sig">簽章改變</span></div><div class="nm m"><span class="cl">OrderRepository.</span><br>LoadAsync</div><div class="sub m">OrderRepository.cs:22</div></div>
+    <div class="n b2" style="left:456px;top:367px;width:160px"><div class="t"><span class="k kr">GraphQL resolver</span></div><div class="nm m"><span class="cl">Mutation.</span><br>updateOrder</div><div class="sub">接收 mutation updateOrder</div></div>
+    <div class="n b2 c" style="left:630px;top:367px;width:158px"><div class="t"><span class="k km">方法</span><span class="bd">內容修改</span></div><div class="nm m"><span class="cl">OrderService.</span><br>UpdateAsync</div><div class="sub m">OrderService.cs:31</div></div>
+    <div class="n b2" style="left:456px;top:503px;width:160px"><div class="t"><span class="k ki">介面</span></div><div class="nm m"><span class="cl">IOrderRepository.</span><br>SaveAsync</div><div class="sub">由 OrderRepository 實作</div></div>
+    <div class="n b2 c" style="left:630px;top:503px;width:158px"><div class="t"><span class="k km">方法</span><span class="bd">內容修改</span></div><div class="nm m"><span class="cl">OrderRepository.</span><br>SaveAsync</div><div class="sub m">OrderRepository.cs:48</div></div>
+
+    <div class="n rd" style="left:810px;top:239px;width:140px"><div class="t"><span class="k kt">資料表</span></div><div class="nm m">shop.customers</div><div class="sub">SELECT 讀取</div></div>
+    <div class="n" style="left:810px;top:469px;width:140px"><div class="t"><span class="k kt">資料表</span><span class="pill">寫入</span></div><div class="nm m">shop.orders</div><div class="sub wr">UPDATE 寫入</div></div>
+    <div class="n" style="left:810px;top:553px;width:140px"><div class="t"><span class="k kt">資料表</span><span class="pill">寫入</span></div><div class="nm m">shop.order_items</div><div class="sub wr">INSERT／DELETE 寫入</div></div>
+
+    <div class="n b2" style="left:972px;top:367px;width:156px"><div class="t"><span class="k kx">外部儲存</span></div><div class="nm m"><span class="cl">GCS ·</span><br>orders-attachments</div><div class="sub">上傳訂單附件</div></div>
+    <div class="n b2" style="left:972px;top:503px;width:156px"><div class="t"><span class="k kx">外部 API</span></div><div class="nm m"><span class="cl">HTTP ·</span><br>payment-service</div><div class="sub m">POST /payments/refund</div></div>
+
+    <span class="zl">100%</span>
+    <div class="zm"><span>＋</span><span>－</span><span>⤢</span></div>
+  </div>
+</div>
+</body></html>
