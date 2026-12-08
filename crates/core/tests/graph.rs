@@ -12,6 +12,10 @@ fn build_frontend_symbol(id: &str) -> Symbol {
 }
 
 fn trace_service_change() -> ImpactReport {
+    trace_service_change_through(None)
+}
+
+fn trace_service_change_through(db_set_id: Option<&str>) -> ImpactReport {
     let symbols = vec![
         build_typed_entrypoint(
             "ts:web/App.tsx:route:/orders",
@@ -61,6 +65,7 @@ fn trace_service_change() -> ImpactReport {
         "cs:Api:OrderRepository.Save",
         "UPDATE orders SET total = @Total",
     )];
+    base.db_access[0].via = db_set_id.map(str::to_owned);
 
     let mut head = base.clone();
 
@@ -205,4 +210,38 @@ fn edges_only_join_nodes_that_are_in_the_graph() {
         .count();
 
     assert_eq!(dangling_edges, 0);
+}
+
+const ORDERS_DB_SET: &str = "cs:Api:P:Api.Data.ShopDbContext.Orders";
+
+#[test]
+fn ef_core_write_goes_through_a_db_set_node_named_after_its_context() {
+    let report = trace_service_change_through(Some(ORDERS_DB_SET));
+    let db_set = report
+        .graph
+        .nodes
+        .iter()
+        .find(|node| node.id == ORDERS_DB_SET)
+        .unwrap();
+    let edges: Vec<(&str, &str, GraphEdgeKind)> = report
+        .graph
+        .edges
+        .iter()
+        .filter(|edge| edge.from == ORDERS_DB_SET || edge.to == ORDERS_DB_SET)
+        .map(|edge| (edge.from.as_str(), edge.to.as_str(), edge.kind))
+        .collect();
+
+    assert_eq!(db_set.name, "ShopDbContext.Orders");
+    assert_eq!(db_set.layer, NodeLayer::Backend);
+    assert_eq!(
+        edges,
+        [
+            (
+                "cs:Api:OrderRepository.Save",
+                ORDERS_DB_SET,
+                GraphEdgeKind::Writes
+            ),
+            (ORDERS_DB_SET, "table:orders", GraphEdgeKind::Maps),
+        ]
+    );
 }

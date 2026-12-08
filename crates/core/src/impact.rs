@@ -314,11 +314,17 @@ fn collect_change_nodes(
     let table_ids = tables
         .iter()
         .map(|table| format!("{TABLE_ID_PREFIX}{}", table.table));
+    let db_set_ids = graph
+        .db_sets_by_access
+        .iter()
+        .filter(|((symbol_id, _), _)| reached.contains(symbol_id))
+        .map(|(_, db_set_id)| db_set_id.clone());
     let mut nodes: Vec<String> = parents
         .keys()
         .cloned()
         .chain(collect_table_paths(reached, graph))
         .chain(table_ids)
+        .chain(db_set_ids)
         .collect();
 
     nodes.sort();

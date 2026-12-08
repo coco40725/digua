@@ -301,13 +301,13 @@
 
 ## 9.30 EF Core 的讀寫換成等價的 SQL，交給同一套表名解析
 
-**決定**　C# extractor 把 EF Core 的存取寫成 `db_access`：讀 `DbContext` 上的 `DbSet<T>` 屬性或呼叫 `Set<T>()` 是 `SELECT * FROM 表`；對 `DbSet<T>` 或 `DbContext` 呼叫 `Add`、`AddRange`、`Attach` 是 `INSERT`，`Update` 是 `UPDATE`，`Remove`、`RemoveRange` 是 `DELETE`；查詢上的 `ExecuteUpdate(Async)`、`ExecuteDelete(Async)` 是 `UPDATE`、`DELETE`。表名依序取 `ToTable("x")`（看 receiver 是哪個 `EntityTypeBuilder<T>`；有第二個參數 schema 時寫成 `schema.x`）、entity 上的 `[Table("x")]`（有 `Schema = "schema"` 時一樣寫成 `schema.x`）、`DbContext` 上 `DbSet` 屬性的名字，最後才是 class 名；設定常寫在另一個專案，所以先掃過所有 Compilation。連線的線索寫成 `ef-core:<DbContext 名>`。每筆存取另外記 `via`：經過的 `DbSet` 屬性 id（例如 `cs:Shop:P:Shop.Store.ShopDbContext.Orders`）。直接讀 `DbSet` 屬性時就是那個屬性；`Set<T>()`、`db.Add(x)`、查詢上的 `ExecuteDelete` 從實體型別反查宣告它的 `DbSet`，同一個實體出現在兩個 `DbContext` 時不猜、不記。系統地圖照第 8 章「圖上的線」，有 `via` 的存取畫成「方法 ─讀／寫→ `DbContext` 的那個 `DbSet` ─對應→ 資料表」，沒有的（手寫 SQL）照舊直接接到表；改動碰到哪些表、哪些欄位照舊算在寫查詢的方法上。
+**決定**　C# extractor 把 EF Core 的存取寫成 `db_access`：讀 `DbContext` 上的 `DbSet<T>` 屬性或呼叫 `Set<T>()` 是 `SELECT * FROM 表`；對 `DbSet<T>` 或 `DbContext` 呼叫 `Add`、`AddRange`、`Attach` 是 `INSERT`，`Update` 是 `UPDATE`，`Remove`、`RemoveRange` 是 `DELETE`；查詢上的 `ExecuteUpdate(Async)`、`ExecuteDelete(Async)` 是 `UPDATE`、`DELETE`。表名依序取 `ToTable("x")`（看 receiver 是哪個 `EntityTypeBuilder<T>`；有第二個參數 schema 時寫成 `schema.x`）、entity 上的 `[Table("x")]`（有 `Schema = "schema"` 時一樣寫成 `schema.x`）、`DbContext` 上 `DbSet` 屬性的名字，最後才是 class 名；設定常寫在另一個專案，所以先掃過所有 Compilation。連線的線索寫成 `ef-core:<DbContext 名>`。每筆存取另外記 `via`：經過的 `DbSet` 屬性 id（例如 `cs:Shop:P:Shop.Store.ShopDbContext.Orders`）。直接讀 `DbSet` 屬性時就是那個屬性；`Set<T>()`、`db.Add(x)`、查詢上的 `ExecuteDelete` 從實體型別反查宣告它的 `DbSet`，同一個實體出現在兩個 `DbContext` 時不猜、不記。系統地圖和 MR 頁的後端呼叫樹都照第 8 章「圖上的線」，有 `via` 的存取畫成「方法 ─讀／寫→ `DbContext` 的那個 `DbSet` ─對應→ 資料表」，沒有的（手寫 SQL）照舊直接接到表；改動碰到哪些表、哪些欄位照舊算在寫查詢的方法上。
 
 **為什麼**　驗證的 HotChocolate 後端全部用 EF Core，原本報告上一張表都沒有。換成 SQL 字串，Rust 那邊的表名解析、讀寫分類、影響圖都不用改。
 
 **代價**　先查出來、改了屬性、再 `SaveChanges` 的寫入要追蹤實體狀態，靜態分析看不出來，只會被算成讀取（11.21）。命名慣例（例如 snake_case）、`HasDefaultSchema` 這類全域設定不會套用。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/extension/system_map_builder.rs` 的 `add_table_uses`、`push_db_set_uses`、`member_placement.rs` 的 `MEMBER_PREFIXES`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/extension/system_map_builder.rs` 的 `add_table_uses`、`push_db_set_uses`、`member_placement.rs` 的 `MEMBER_PREFIXES`、`crates/core/src/impact/impact_graph.rs` 的 `build_table_edges`、`create_db_set_node`、`traced_graph.rs` 的 `find_db_set`、`viewer/src/lib/edge-tables.ts` 的 `listEdgeTables`
 
 ## 9.31 沒寫路由範本的 Controller action 用慣例路由
 
@@ -632,7 +632,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **決定**　分析時先在 head 的圖上，不管這次改了什麼，替整個 codebase 算出兩種路線：
 
 - **頁面路線**：每個頁面入口沿著 `renders`、`calls` 等邊往下走，只走前端，碰到別的頁面入口就停。走到的 `requests` 邊依發出請求的 symbol 分組，一個請求（一份 GraphQL 文件或一次 HTTP 呼叫）是一支 API。它的前端段是「從頁面走得到、而且走得到這個請求」的所有節點，不只最短的那一條；它接到的後端入口可能有好幾個（根欄位加上巢狀欄位的 resolver）。API 的名稱取根欄位（`Query.`、`Mutation.`、`Subscription.` 開頭）或 HTTP 路由，都沒有時用請求 symbol 的名字。
-- **後端呼叫樹**：每個後端入口往下走 `calls`、`implements`、`overrides`，有 SQL 的 symbol 接上 `table:` 的讀寫邊，同一個入口只算一次，最多 400 個節點，超過就停並標 `truncated`。
+- **後端呼叫樹**：每個後端入口往下走 `calls`、`implements`、`overrides`，有 SQL 的 symbol 接上 `table:` 的讀寫邊（EF Core 的存取照第 8 章「圖上的線」先讀寫經過的 `DbSet`，`DbSet` 再用 `maps` 邊接到表；`DbSet` 不是 symbol，影響圖另外產生它的節點，名字取 `DbContext.DbSet`），同一個入口只算一次，最多 400 個節點，超過就停並標 `truncated`。
 
 接著用改動的 **method** 挑出被碰到的路徑（`touched_paths`）：改動在某支 API 的前端段或它入口的後端呼叫樹上，就是那條 **API 路徑**；改動是頁面走得到、但不在這頁任何 API 前端段上的前端 symbol，同一頁的併成一條**畫面路徑**，前端段是頁面到每個改動的最短鏈；改動在沒有任何頁面呼叫的後端入口的呼叫樹上，是**入口路徑**。新增、修改的 method 用 head 的路線比；刪掉的 method 改用 base 的路線比，標 `from_base`，因為 head 已經沒有它，這種路徑另外帶上後端段的邊。
 

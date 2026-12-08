@@ -1,6 +1,6 @@
 export type NodeLayer = 'page' | 'frontend' | 'request' | 'backend-entry' | 'backend' | 'table';
 export type ChangeKind = 'added' | 'removed' | 'body';
-export type GraphEdgeKind = 'calls' | 'implements' | 'overrides' | 'renders' | 'requests' | 'reads' | 'writes';
+export type GraphEdgeKind = 'calls' | 'implements' | 'overrides' | 'renders' | 'requests' | 'reads' | 'writes' | 'maps';
 
 export interface Entrypoint {
   kind: string;

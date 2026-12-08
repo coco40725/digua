@@ -110,3 +110,52 @@ fn page_entries_get_no_backend_tree() {
 
     assert_eq!(entry_ids, ["cs:Query.orders"]);
 }
+
+const ORDERS_DB_SET: &str = "cs:Shop:P:Shop.Data.ShopDbContext.Orders";
+
+fn list_tree_edges(tree: &BackendTree) -> Vec<(&str, &str, GraphEdgeKind)> {
+    tree.edges
+        .iter()
+        .filter(|edge| edge.from.contains("Repository") || edge.from.contains("DbContext"))
+        .map(|edge| (edge.from.as_str(), edge.to.as_str(), edge.kind))
+        .collect()
+}
+
+#[test]
+fn ef_core_access_reaches_the_table_through_its_db_set() {
+    let mut snapshot = build_orders_backend();
+
+    snapshot.db_access[0].via = Some(ORDERS_DB_SET.to_owned());
+
+    let trees = trace_backend_trees(&TracedGraph::new(&snapshot));
+    let tree = find_tree(&trees, "cs:Query.orders").unwrap();
+
+    assert_eq!(
+        list_tree_edges(tree),
+        [
+            (
+                "cs:OrderRepository.Load",
+                ORDERS_DB_SET,
+                GraphEdgeKind::Reads
+            ),
+            (ORDERS_DB_SET, "table:orders", GraphEdgeKind::Maps),
+        ]
+    );
+}
+
+#[test]
+fn tables_a_tree_touches_stay_counted_on_the_querying_method() {
+    let mut snapshot = build_orders_backend();
+
+    snapshot.db_access[0].via = Some(ORDERS_DB_SET.to_owned());
+
+    let trees = trace_backend_trees(&TracedGraph::new(&snapshot));
+    let tables: Vec<&str> = find_tree(&trees, "cs:Query.orders")
+        .unwrap()
+        .tables
+        .iter()
+        .map(|table| table.table.as_str())
+        .collect();
+
+    assert_eq!(tables, ["audit_log", "orders"]);
+}

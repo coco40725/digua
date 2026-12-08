@@ -6,7 +6,7 @@ use crate::compare::ChangeKind;
 use crate::impact::traced_graph::TracedGraph;
 use crate::impact::{ChangeTrace, GraphEdge, GraphEdgeKind, GraphNode, NodeLayer};
 use crate::schema::{EdgeKind, EntrypointKind, Symbol, SymbolKind};
-use crate::sql::{SqlOperation, parse_table_accesses};
+use crate::sql::{SqlOperation, TableAccess, parse_table_accesses};
 
 /// 所有改動的影響子圖合在一起：給 HTML 報告畫圖用；節點太多時截斷。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Default)]
@@ -88,6 +88,10 @@ fn build_node(
         });
     }
 
+    if head.is_db_set(id) || base.is_db_set(id) {
+        return Some(create_db_set_node(id));
+    }
+
     let symbol = head
         .symbols_by_id
         .get(id)
@@ -102,6 +106,27 @@ fn build_node(
         entrypoint: symbol.entrypoint.clone(),
         change: changes_by_id.get(id).copied(),
     })
+}
+
+fn create_db_set_node(id: &str) -> GraphNode {
+    let member_path = id
+        .rsplit_once(':')
+        .map_or(id, |(_, member_path)| member_path);
+    let mut segments = member_path.rsplit('.');
+    let member = segments.next().unwrap_or(member_path);
+    let name = segments
+        .next()
+        .map_or_else(|| member.to_owned(), |owner| format!("{owner}.{member}"));
+
+    GraphNode {
+        id: id.to_owned(),
+        name,
+        layer: NodeLayer::Backend,
+        kind: None,
+        location: None,
+        entrypoint: None,
+        change: None,
+    }
 }
 
 pub(crate) fn is_frontend_id(id: &str) -> bool {
@@ -134,7 +159,7 @@ fn collect_graph_edges(kept_ids: &BTreeSet<&str>, graph: &TracedGraph) -> Vec<Gr
         .sql_by_symbol
         .iter()
         .filter(|(id, _)| kept_ids.contains(id.as_str()))
-        .flat_map(|(id, statements)| collect_table_edges(id, statements, kept_ids));
+        .flat_map(|(id, statements)| collect_table_edges(id, statements, kept_ids, graph));
 
     symbol_edges.chain(table_edges).collect()
 }
@@ -143,27 +168,54 @@ fn collect_table_edges(
     id: &str,
     statements: &[String],
     kept_ids: &BTreeSet<&str>,
+    graph: &TracedGraph,
 ) -> Vec<GraphEdge> {
-    build_table_edges(id, statements)
+    build_table_edges(id, statements, graph)
         .into_iter()
-        .filter(|edge| kept_ids.contains(edge.to.as_str()))
+        .filter(|edge| kept_ids.contains(edge.from.as_str()) && kept_ids.contains(edge.to.as_str()))
         .collect()
 }
 
-pub(crate) fn build_table_edges(id: &str, statements: &[String]) -> Vec<GraphEdge> {
+pub(crate) fn build_table_edges(
+    id: &str,
+    statements: &[String],
+    graph: &TracedGraph,
+) -> Vec<GraphEdge> {
     statements
         .iter()
-        .flat_map(|sql| parse_table_accesses(sql))
-        .map(|access| GraphEdge {
-            from: id.to_owned(),
-            to: format!("{TABLE_ID_PREFIX}{}", access.table),
-            kind: if access.operation == SqlOperation::Select {
-                GraphEdgeKind::Reads
-            } else {
-                GraphEdgeKind::Writes
-            },
+        .flat_map(|sql| {
+            let db_set_id = graph.find_db_set(id, sql);
+
+            parse_table_accesses(sql)
+                .into_iter()
+                .flat_map(move |access| build_access_edges(id, db_set_id, &access))
         })
         .collect()
+}
+
+fn build_access_edges(id: &str, db_set_id: Option<&str>, access: &TableAccess) -> Vec<GraphEdge> {
+    let table_id = format!("{TABLE_ID_PREFIX}{}", access.table);
+    let kind = if access.operation == SqlOperation::Select {
+        GraphEdgeKind::Reads
+    } else {
+        GraphEdgeKind::Writes
+    };
+
+    match db_set_id {
+        Some(db_set_id) => vec![
+            create_graph_edge(id, db_set_id, kind),
+            create_graph_edge(db_set_id, &table_id, GraphEdgeKind::Maps),
+        ],
+        None => vec![create_graph_edge(id, &table_id, kind)],
+    }
+}
+
+fn create_graph_edge(from: &str, to: &str, kind: GraphEdgeKind) -> GraphEdge {
+    GraphEdge {
+        from: from.to_owned(),
+        to: to.to_owned(),
+        kind,
+    }
 }
 
 pub(crate) fn convert_edge_kind(kind: EdgeKind) -> GraphEdgeKind {

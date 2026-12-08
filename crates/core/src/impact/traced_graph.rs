@@ -4,7 +4,7 @@ use crate::impact::{CalleeIndex, CallerIndex};
 use crate::link::{LinkedRequests, link_requests};
 use crate::schema::{Edge, Entrypoint, Snapshot, Symbol};
 
-/// 一個版本可以拿來追蹤的圖：symbol、邊（含接上的前端請求）、入口、送出的 SQL。
+/// 一個版本可以拿來追蹤的圖：symbol、邊（含接上的前端請求）、入口、送出的 SQL 和它經過的 `DbSet`。
 pub struct TracedGraph {
     pub symbols_by_id: BTreeMap<String, Symbol>,
     pub edges: Vec<Edge>,
@@ -12,6 +12,7 @@ pub struct TracedGraph {
     pub callees: CalleeIndex,
     pub entrypoints_by_id: BTreeMap<String, Entrypoint>,
     pub sql_by_symbol: BTreeMap<String, Vec<String>>,
+    pub db_sets_by_access: BTreeMap<(String, String), String>,
     pub linked_requests: LinkedRequests,
 }
 
@@ -43,6 +44,7 @@ impl TracedGraph {
             edges,
             entrypoints_by_id,
             sql_by_symbol: group_sql(snapshot),
+            db_sets_by_access: group_db_sets(snapshot),
             linked_requests,
         }
     }
@@ -52,6 +54,20 @@ impl TracedGraph {
         self.symbols_by_id
             .get(id)
             .map(|symbol| symbol.name.as_str())
+    }
+
+    #[must_use]
+    pub fn find_db_set(&self, symbol_id: &str, sql: &str) -> Option<&str> {
+        self.db_sets_by_access
+            .get(&(symbol_id.to_owned(), sql.to_owned()))
+            .map(String::as_str)
+    }
+
+    #[must_use]
+    pub fn is_db_set(&self, id: &str) -> bool {
+        self.db_sets_by_access
+            .values()
+            .any(|db_set_id| db_set_id == id)
     }
 }
 
@@ -66,4 +82,16 @@ fn group_sql(snapshot: &Snapshot) -> BTreeMap<String, Vec<String>> {
     }
 
     sql_by_symbol
+}
+
+fn group_db_sets(snapshot: &Snapshot) -> BTreeMap<(String, String), String> {
+    snapshot
+        .db_access
+        .iter()
+        .filter_map(|access| {
+            let db_set_id = access.via.clone()?;
+
+            Some(((access.from.clone(), access.sql.clone()), db_set_id))
+        })
+        .collect()
 }

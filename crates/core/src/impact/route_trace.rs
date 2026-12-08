@@ -289,7 +289,9 @@ fn trace_backend_tree(
         graph
             .sql_by_symbol
             .get(id)
-            .map_or_else(Vec::new, |statements| build_table_edges(id, statements))
+            .map_or_else(Vec::new, |statements| {
+                build_table_edges(id, statements, graph)
+            })
     });
     let mut edges: Vec<GraphEdge> = walk.tree_edges.iter().cloned().chain(table_edges).collect();
 

@@ -1,4 +1,5 @@
 import type { BackendTree, GraphEdge, GraphNode, ImpactReport, TableImpact, TouchedPath, TouchedPathKind } from './report-model';
+import { listEdgeTables } from './edge-tables';
 import type { ReviewChange } from './review-changes';
 import { formatSymbolName } from './symbol-names';
 import { isWrittenTable, mergeTables } from './table-impacts';
@@ -78,9 +79,7 @@ function listPathEdges(touched: TouchedPath, context: UnitContext): GraphEdge[] 
 
 function listPathTables(touched: TouchedPath, edges: readonly GraphEdge[], context: UnitContext): TableImpact[] {
   const treeTables = (touched.entry_ids ?? []).flatMap((entryId) => context.treesByEntry.get(entryId)?.tables ?? []);
-  const edgeTables = edges
-    .filter((edge) => edge.to.startsWith(TABLE_PREFIX))
-    .map((edge) => ({ table: edge.to.slice(TABLE_PREFIX.length), operations: [edge.kind === 'writes' ? 'UPDATE' : 'SELECT'] }));
+  const edgeTables = listEdgeTables(edges);
   const knownTables = new Set(treeTables.map((table) => table.table));
 
   return mergeTables([...treeTables, ...edgeTables.filter((table) => !knownTables.has(table.table))]);
