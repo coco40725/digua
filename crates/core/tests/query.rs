@@ -1,8 +1,9 @@
 mod support;
 
-use digua_core::impact::TracedGraph;
+use digua_core::impact::{TracedGraph, trace_symbol_reach};
 use digua_core::query::find_symbols;
 use digua_core::schema::{DbAccess, EdgeKind, EntrypointKind, Snapshot, Symbol};
+use digua_core::sql::SqlOperation;
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
 
 const PAGE_ROUTE: &str = "ts:web/App.tsx:route:/orders/:id/edit";
@@ -86,4 +87,23 @@ fn full_name_ignores_case_and_wins_over_partial_matches() {
 #[test]
 fn nothing_matches_returns_empty() {
     assert_eq!(list_match_ids("Shipment"), Vec::<String>::new());
+}
+
+#[test]
+fn reach_lists_the_page_and_api_above_and_the_table_below() {
+    let graph = TracedGraph::new(&build_shop());
+    let reach = trace_symbol_reach(ORDER_LOAD, &graph);
+    let routes: Vec<&str> = reach
+        .entrypoints
+        .iter()
+        .map(|entrypoint| entrypoint.route.as_str())
+        .collect();
+    let tables: Vec<(&str, &[SqlOperation])> = reach
+        .tables
+        .iter()
+        .map(|table| (table.table.as_str(), table.operations.as_slice()))
+        .collect();
+
+    assert_eq!(routes, ["PUT /orders/{id}", "/orders/:id/edit"]);
+    assert_eq!(tables, [("orders", [SqlOperation::Update].as_slice())]);
 }

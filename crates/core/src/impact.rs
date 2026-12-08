@@ -12,6 +12,7 @@ mod impact_report;
 mod node_layer;
 mod page_route;
 mod route_trace;
+mod symbol_reach;
 mod table_impact;
 mod touch_trace;
 mod touched_path;
@@ -32,6 +33,7 @@ pub use impact_report::ImpactReport;
 pub use node_layer::NodeLayer;
 pub use page_route::PageRoute;
 pub use route_trace::{trace_backend_trees, trace_page_routes};
+pub use symbol_reach::SymbolReach;
 pub use table_impact::TableImpact;
 pub use touched_path::TouchedPath;
 pub use touched_path_kind::TouchedPathKind;
@@ -110,9 +112,11 @@ fn trace_change(
         head_graph
     };
     let parents = walk_callers(&change.id, &change.id, graph);
-    let entrypoints = collect_entrypoint_paths(&change.id, &parents, graph);
     let reached = walk_callees(&change.id, graph);
-    let tables = collect_change_tables(&reached, graph);
+    let SymbolReach {
+        entrypoints,
+        tables,
+    } = collect_reach(&change.id, &parents, &reached, graph);
     let nodes = collect_change_nodes(&parents, &reached, &tables, graph);
     let symbol = graph.symbols_by_id.get(&change.id);
 
@@ -124,6 +128,26 @@ fn trace_change(
         entrypoints,
         tables,
         nodes,
+    }
+}
+
+#[must_use]
+pub fn trace_symbol_reach(id: &str, graph: &TracedGraph) -> SymbolReach {
+    let parents = walk_callers(id, id, graph);
+    let reached = walk_callees(id, graph);
+
+    collect_reach(id, &parents, &reached, graph)
+}
+
+fn collect_reach(
+    id: &str,
+    parents: &BTreeMap<String, Option<String>>,
+    reached: &BTreeSet<String>,
+    graph: &TracedGraph,
+) -> SymbolReach {
+    SymbolReach {
+        entrypoints: collect_entrypoint_paths(id, parents, graph),
+        tables: collect_change_tables(reached, graph),
     }
 }
 
