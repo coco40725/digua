@@ -1,4 +1,5 @@
 mod linked_requests;
+mod nested_fields;
 
 pub use linked_requests::LinkedRequests;
 
@@ -25,6 +26,7 @@ struct HttpRoute {
 struct EntrypointIndex {
     graphql_ids_by_field: BTreeMap<String, Vec<String>>,
     nested_ids_by_field: BTreeMap<String, Vec<String>>,
+    returns_by_field: BTreeMap<String, String>,
     http_routes: Vec<HttpRoute>,
 }
 
@@ -50,6 +52,7 @@ pub fn merge_snapshots(revision: &str, snapshots: Vec<Snapshot>) -> Snapshot {
         outbound_requests: Vec::new(),
         external_calls: Vec::new(),
         schema_tables: Vec::new(),
+        graphql_fields: Vec::new(),
     };
 
     for snapshot in snapshots {
@@ -74,7 +77,7 @@ pub fn link_requests(snapshot: &Snapshot) -> LinkedRequests {
             add_matches(&mut linked, request, &target, &entrypoint_ids);
         }
 
-        for entrypoint_id in match_nested_fields(request, &index) {
+        for entrypoint_id in nested_fields::match_nested_fields(request, &index) {
             push_request_edge(&mut linked, request, &entrypoint_id);
         }
     }
@@ -135,12 +138,23 @@ fn extend_snapshot(merged: &mut Snapshot, snapshot: Snapshot) {
     merged.outbound_requests.extend(snapshot.outbound_requests);
     merged.external_calls.extend(snapshot.external_calls);
     merged.schema_tables.extend(snapshot.schema_tables);
+    merged.graphql_fields.extend(snapshot.graphql_fields);
 }
 
 fn build_entrypoint_index(snapshot: &Snapshot) -> EntrypointIndex {
     let mut index = EntrypointIndex {
         graphql_ids_by_field: BTreeMap::new(),
         nested_ids_by_field: BTreeMap::new(),
+        returns_by_field: snapshot
+            .graphql_fields
+            .iter()
+            .map(|field| {
+                (
+                    format!("{}.{}", field.owner, field.name),
+                    field.returns.clone(),
+                )
+            })
+            .collect(),
         http_routes: Vec::new(),
     };
 
@@ -233,24 +247,6 @@ fn match_http_routes(method: &str, path: &str, routes: &[HttpRoute]) -> Vec<Stri
         .filter(|route| is_path_matching(&request_segments, &route.segments))
         .map(|route| route.id.clone())
         .collect()
-}
-
-fn match_nested_fields(request: &OutboundRequest, index: &EntrypointIndex) -> Vec<String> {
-    let RequestTarget::Graphql { nested_fields, .. } = &request.target else {
-        return Vec::new();
-    };
-    let mut entrypoint_ids: Vec<String> = nested_fields
-        .iter()
-        .filter_map(|field_path| field_path.rsplit('.').next())
-        .filter_map(|field_name| index.nested_ids_by_field.get(field_name))
-        .flatten()
-        .cloned()
-        .collect();
-
-    entrypoint_ids.sort();
-    entrypoint_ids.dedup();
-
-    entrypoint_ids
 }
 
 fn is_graphql_transport(path: &str) -> bool {

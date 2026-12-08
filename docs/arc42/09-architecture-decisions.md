@@ -279,15 +279,15 @@
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/DataLoaderBatches.cs`、`ReferenceCollector.cs` 的 `CollectInvocation`
 
-## 9.28 巢狀 GraphQL 欄位用欄位名接到非根型別的 resolver
+## 9.28 巢狀 GraphQL 欄位照欄位型別接到 resolver，查不到型別才看欄位名
 
-**決定**　TypeScript extractor 把 GraphQL 文件裡每個巢狀欄位的路徑（`formInstance.cells.fieldCode`，fragment 會展開）寫進 `nested_fields`。接線時，巢狀欄位只看最後一段的欄位名，接到所有非 `Query`／`Mutation`／`Subscription` 型別上同名的 resolver；這些不算進「前端送出的請求」的數量，也不列成對不上。路徑最後一段是 `graphql` 的 HTTP 請求是 GraphQL 的傳輸通道，不接也不計數；`__type`、`__typename` 這類 `__` 開頭的 introspection 欄位不算成請求。
+**決定**　TypeScript extractor 把 GraphQL 文件裡每個巢狀欄位的路徑（`formInstance.cells.fieldCode`，fragment 會展開）寫進 `nested_fields`。C# extractor 另外輸出 `graphql_fields`：HotChocolate schema 裡每個物件型別的欄位回傳什麼型別（拆掉 `Task`、清單、nullable、`NonNullType`、`ObjectType<T>`）。resolver 方法看回傳型別；descriptor 的 `Field(...)` 先看 `.Type<T>()`，再看 `Field(x => x.Prop)` 的屬性型別，再看 `ResolveWith` 呼叫的方法；一般屬性看屬性型別，從 resolver 回傳的型別一路往下收。回傳 `object` 的 resolver lambda 不收，寧可少也不猜。接線時從根欄位的回傳型別開始，沿著路徑一層層查型別，只接「最後那層型別.欄位名」這個 resolver；路徑中間有一層查不到型別，才退回舊做法：只看最後一段的欄位名，接到所有非 `Query`／`Mutation`／`Subscription` 型別上同名的 resolver。巢狀欄位接到的 resolver 不算進「前端送出的請求」的數量，也不列成對不上。路徑最後一段是 `graphql` 的 HTTP 請求是 GraphQL 的傳輸通道，不接也不計數；`__type`、`__typename` 這類 `__` 開頭的 introspection 欄位不算成請求。
 
-**為什麼**　HotChocolate、GraphQL.NET 的巢狀欄位常有自己的 resolver（`[ObjectType<T>]` 的方法），改了它要追得到用到那個欄位的前端頁面。要照型別精準對上，得知道每個欄位回傳什麼型別，等於要重建整份 schema；用欄位名對，大部分情況就夠了。巢狀欄位大多是一般屬性，沒有 resolver，算進對不上的清單只會是雜訊。
+**為什麼**　HotChocolate、GraphQL.NET 的巢狀欄位常有自己的 resolver（`[ObjectType<T>]` 的方法），改了它要追得到用到那個欄位的前端頁面。原本只看欄位名，MR 頁畫完整路徑後，接錯的每個 resolver 都會長出一整串呼叫和資料表：驗證的 repo 裡，一支查詢實際只會跑到 5 個 resolver，卻因為 `updatedAt`、`forms` 這類常見欄位名接上了 17 個，那一頁的後端樹邊數從 51 膨脹到 162。型別表不用重建整份 schema，只收 resolver 回傳型別看得到的那些型別。巢狀欄位大多是一般屬性，沒有 resolver，算進對不上的清單只會是雜訊。
 
-**代價**　不同型別上同名的 resolver 會一起接上，報告可能多列頁面。
+**代價**　型別表只認 HotChocolate；GraphQL.NET、自己寫的 descriptor 改了型別、介面或 union 型別（`... on X`）都查不到，那一段退回看欄位名，同名的 resolver 會一起接上（11.15）。
 
-**落點**　`extractors/typescript/src/graphql-requests.ts` 的 `collectFieldPaths`、`crates/core/src/link.rs` 的 `match_nested_fields`、`is_graphql_transport`
+**落點**　`extractors/typescript/src/graphql-requests.ts` 的 `collectFieldPaths`、`extractors/csharp/src/Digua.Extractor.CSharp/Graph/GraphqlFieldTypes.cs`、`GraphqlTypeNamer.cs`、`crates/core/src/link/nested_fields.rs` 的 `match_nested_fields`、`find_parent_type`、`crates/core/src/link.rs` 的 `is_graphql_transport`
 
 ## 9.29 HTML 報告是一個自帶資料的檔案，用 Cytoscape.js 畫
 

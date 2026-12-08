@@ -80,6 +80,9 @@ const SNAPSHOT_JSON: &str = r#"{
       "indexes": [{ "name": "PK_users", "columns": ["id"], "unique": true }],
       "foreign_keys": [{ "columns": ["team_id"], "table": "auth.teams", "references": ["id"] }]
     }
+  ],
+  "graphql_fields": [
+    { "owner": "Query", "name": "users", "returns": "User" }
   ]
 }"#;
 

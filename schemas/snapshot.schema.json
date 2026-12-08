@@ -84,9 +84,38 @@
       "items": {
         "$ref": "#/$defs/schema_table"
       }
+    },
+    "graphql_fields": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/graphql_field"
+      }
     }
   },
   "$defs": {
+    "graphql_field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "name",
+        "returns"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "returns": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "location": {
       "type": "object",
       "additionalProperties": false,

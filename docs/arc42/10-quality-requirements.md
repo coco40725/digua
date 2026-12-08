@@ -112,5 +112,5 @@ migration 原本一支都沒讀到：SQL 放在 `Migrations/Scripts/`、`Migrati
 
 - API 依後端入口分組時，30 個頁面拆出 1185 條路徑（一份 GraphQL 查詢的每個巢狀欄位都算一條）；依請求分組後是 252 條，一頁最多 21 條。
 - 整個 codebase 有 171 棵後端呼叫樹，17 棵超過 400 個節點被截斷（11.37）。報告只帶被碰到的入口的樹，並修剪到走得到資料表或改動的邊；全部帶時 `impact.json` 是 16.5 MB，只帶被碰到的是 8.5 MB。
-- 只改前端的報表 MR，報表頁現在列得出 `Query.reportChains`、`Query.mesAccounts`、`Query.staffCodes`、`POST /api/client-logs` 這幾支 API；畫面路徑收了 100 個改動，主要是動態組出來的 GraphQL 文件接不到後端（11.37）。
+- 只改前端的報表 MR，報表頁現在列得出四支 GraphQL 和 REST API；畫面路徑收了 100 個改動，主要是動態組出來的 GraphQL 文件接不到後端（11.37）。
 - 分析時間：`trace_impact`（含原本的改動追蹤和兩個版本的路線）3.5 秒，補充資料 1.7 秒；兩個版本的 extractor 339 秒。量的時候機器同時在跑另一個 build，負載約 7，extractor 比平常慢（12-07 量到整次分析約 230 秒）。

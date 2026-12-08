@@ -45,7 +45,7 @@ public static class HotChocolateResolvers
         return annotatedName ?? FindDescriptorName(type, compilation) ?? defaultName;
     }
 
-    private static INamedTypeSymbol? FindDescriptorBase(INamedTypeSymbol type)
+    public static INamedTypeSymbol? FindDescriptorBase(INamedTypeSymbol type)
     {
         for (var current = type.BaseType; current is not null; current = current.BaseType)
         {
@@ -86,7 +86,7 @@ public static class HotChocolateResolvers
         return isNameOnDescriptor && call.ArgumentList.Arguments.Count == 1;
     }
 
-    private static string? FindObjectTypeName(INamedTypeSymbol type, HotChocolateRoots roots)
+    public static string? FindObjectTypeName(INamedTypeSymbol type, HotChocolateRoots roots)
     {
         return roots.FindRootName(type)
             ?? type.GetAttributes().Select(attribute => FindDeclaredTypeName(attribute, type, roots)).FirstOrDefault(name => name is not null);
@@ -124,12 +124,12 @@ public static class HotChocolateResolvers
         };
     }
 
-    private static string GetTypeName(INamedTypeSymbol type, HotChocolateRoots roots)
+    public static string GetTypeName(INamedTypeSymbol type, HotChocolateRoots roots)
     {
         return roots.FindRootName(type) ?? FindGraphQlName(type) ?? type.Name;
     }
 
-    private static string GetFieldName(IMethodSymbol method)
+    public static string GetFieldName(IMethodSymbol method)
     {
         var declaredName = FindGraphQlName(method);
 
@@ -147,14 +147,14 @@ public static class HotChocolateResolvers
         return char.ToLowerInvariant(fieldName[0]) + fieldName[1..];
     }
 
-    private static string? FindGraphQlName(ISymbol symbol)
+    public static string? FindGraphQlName(ISymbol symbol)
     {
         var attribute = symbol.GetAttributes().FirstOrDefault(candidate => candidate.AttributeClass?.Name == "GraphQLNameAttribute");
 
         return attribute?.ConstructorArguments.FirstOrDefault().Value as string;
     }
 
-    private static bool HasAttribute(ISymbol symbol, string attributeName)
+    public static bool HasAttribute(ISymbol symbol, string attributeName)
     {
         return symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == attributeName);
     }

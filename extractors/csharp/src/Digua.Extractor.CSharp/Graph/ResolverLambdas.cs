@@ -70,7 +70,7 @@ public static class ResolverLambdas
         return null;
     }
 
-    private static string? ReadNameArgument(ExpressionSyntax? argument)
+    public static string? ReadNameArgument(ExpressionSyntax? argument)
     {
         return argument switch
         {

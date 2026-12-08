@@ -28,8 +28,9 @@ public static class SnapshotAnalyzer
         var symbols = buffer.Symbols.OrderBy(symbol => symbol.Id, StringComparer.Ordinal).ToList();
         var externalCalls = buffer.ExternalCalls.OrderBy(call => call.From, StringComparer.Ordinal).ThenBy(call => call.Target, StringComparer.Ordinal).ToList();
         var schemaTables = EfCoreSchema.CollectTables(compilationsByProject.Values, repositoryRoot, efCoreModel);
+        var graphqlFields = GraphqlFieldTypes.Collect(compilationsByProject.Values);
 
-        return new SnapshotDocument(1, revision, ExtractionRun.Identity, projects, symbols, edges, buffer.DbAccess, buffer.Unresolved, externalCalls, schemaTables);
+        return new SnapshotDocument(1, revision, ExtractionRun.Identity, projects, symbols, edges, buffer.DbAccess, buffer.Unresolved, externalCalls, schemaTables, graphqlFields);
     }
 
     private static ProjectEntry AnalyzeOutcome(string repositoryRoot, BuildOutcome outcome, IReadOnlyDictionary<string, Compilation> compilationsByProject, GraphBuffer buffer, EfCoreModel efCoreModel, HttpBaseAddresses httpBaseAddresses, SearchDefaultIndexes searchDefaultIndexes)

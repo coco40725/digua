@@ -52,11 +52,11 @@ SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/SqlTextResolver.cs`
 
-### 11.15 巢狀的 GraphQL 欄位只用欄位名對
+### 11.15 查不到欄位型別的巢狀 GraphQL 欄位只用欄位名對
 
-巢狀欄位用最後一段的名字，接到所有非根型別上同名的 resolver（9.28）。`Order.status` 和 `Invoice.status` 都有 resolver 時，前端查 `order { status }` 也會接到 `Invoice.status`，報告會多列頁面，看起來像有影響，其實沒有。
+巢狀欄位照 `graphql_fields` 的型別一層層接（9.28），但型別表只認 HotChocolate，而且介面、union、descriptor 自己改型別的欄位查不到。路徑中間有一層查不到時，那一段退回看最後一段的欄位名，接到所有非根型別上同名的 resolver：`Order.status` 和 `Invoice.status` 都有 resolver 時，前端查 `order { status }` 也會接到 `Invoice.status`，報告會多列頁面和整串後端呼叫。GraphQL.NET 的後端完全沒有型別表，全部走這個退路。
 
-**落點**　`crates/core/src/link.rs` 的 `match_nested_fields`
+**落點**　`crates/core/src/link/nested_fields.rs` 的 `match_nested_field`、`extractors/csharp/src/Digua.Extractor.CSharp/Graph/GraphqlFieldTypes.cs`
 
 ### 11.16 執行時才算得出的網址和 GraphQL 欄位追不到
 

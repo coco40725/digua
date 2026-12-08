@@ -2,8 +2,8 @@ mod support;
 
 use digua_core::link::{link_requests, merge_snapshots};
 use digua_core::schema::{
-    EdgeKind, EntrypointKind, ExternalCall, ExternalCallKind, GraphqlOperation, OutboundRequest,
-    RequestTarget, Snapshot,
+    EdgeKind, EntrypointKind, ExternalCall, ExternalCallKind, GraphqlField, GraphqlOperation,
+    OutboundRequest, RequestTarget, Snapshot,
 };
 use support::{build_snapshot, build_typed_entrypoint};
 
@@ -271,4 +271,84 @@ fn unmatched_request_that_is_also_an_external_call_is_not_counted_as_unmatched()
 
     assert_eq!(linked.unmatched_targets, ["GET /missing"]);
     assert_eq!(linked.target_count, 1);
+}
+
+fn build_typed_backend(request: OutboundRequest) -> Snapshot {
+    let symbols = vec![
+        build_typed_entrypoint(
+            "Query.shipments",
+            "Query.shipments",
+            EntrypointKind::Graphql,
+        ),
+        build_typed_entrypoint("Carrier.label", "Carrier.label", EntrypointKind::Graphql),
+        build_typed_entrypoint("Order.label", "Order.label", EntrypointKind::Graphql),
+        build_typed_entrypoint("Parcel.label", "Parcel.label", EntrypointKind::Graphql),
+    ];
+    let mut snapshot = build_snapshot(symbols, Vec::new());
+
+    snapshot.outbound_requests = vec![request];
+    snapshot.graphql_fields = [
+        ("Query", "shipments", "Shipment"),
+        ("Shipment", "carrier", "Carrier"),
+        ("Shipment", "parcels", "Parcel"),
+    ]
+    .into_iter()
+    .map(|(owner, name, returns)| GraphqlField {
+        owner: owner.to_owned(),
+        name: name.to_owned(),
+        returns: returns.to_owned(),
+    })
+    .collect();
+
+    snapshot
+}
+
+fn build_shipments_request(nested_fields: &[&str]) -> OutboundRequest {
+    let mut request = build_graphql_request(GraphqlOperation::Query, &["shipments"]);
+
+    if let RequestTarget::Graphql {
+        nested_fields: fields,
+        ..
+    } = &mut request.target
+    {
+        fields.extend(nested_fields.iter().map(|field| (*field).to_owned()));
+    }
+
+    request
+}
+
+fn list_typed_targets(nested_fields: &[&str]) -> Vec<String> {
+    let request = build_shipments_request(nested_fields);
+    let linked = link_requests(&build_typed_backend(request));
+
+    linked.edges.into_iter().map(|edge| edge.to).collect()
+}
+
+#[test]
+fn nested_field_follows_field_types_and_skips_same_named_resolvers_on_other_types() {
+    assert_eq!(
+        list_typed_targets(&["shipments.carrier", "shipments.carrier.label"]),
+        ["Query.shipments", "Carrier.label"]
+    );
+}
+
+#[test]
+fn nested_field_under_a_list_field_uses_the_element_type() {
+    assert_eq!(
+        list_typed_targets(&["shipments.parcels", "shipments.parcels.label"]),
+        ["Query.shipments", "Parcel.label"]
+    );
+}
+
+#[test]
+fn nested_field_under_a_field_missing_from_the_type_table_falls_back_to_the_name() {
+    assert_eq!(
+        list_typed_targets(&["shipments.insurer", "shipments.insurer.label"]),
+        [
+            "Query.shipments",
+            "Carrier.label",
+            "Order.label",
+            "Parcel.label"
+        ]
+    );
 }
