@@ -470,18 +470,18 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **決定**　報告的 `schema` 合併三種來源，同一張表（表名不分大小寫）只取優先序最高的那份，`source` 和 `source_path` 記它實際取自哪裡：
 
 1. schema dump：CI 匯出的結構檔，用 `digua analyze --schema-dump <路徑>` 傳入，`source_path` 是傳入的路徑。
-2. SQL migration：head 版本裡所有 `**/migrations/*.sql`（略過 `.git`、`node_modules`、`bin`），照檔名開頭的版本號依數字排序後依序套用（`V2__` 在 `V10__` 前面，`V1_1__` 拆成 1、1）。`source_path` 是建立那張表的檔案。
+2. SQL migration：head 版本裡的 `.sql`，路徑上任何一層資料夾叫 `migrations`（不分大小寫，例如 `Migrations/Scripts/0219_x.sql`）就算，只看 repo 裡的相對路徑（略過 `.git`、`node_modules`、`bin`），照檔名開頭的版本號依數字排序後依序套用（`V2__` 在 `V10__` 前面，`V1_1__` 拆成 1、1）。`source_path` 是建立那張表的檔案。
 3. EF Core：C# extractor 輸出的 `schema_tables`（9.39）。
 
 解析 SQL 用 sqlparser，先用 MySQL 方言，失敗再試 PostgreSQL。認得的寫法：`CREATE TABLE`（欄位、`NOT NULL`、欄位上或表上的 `PRIMARY KEY`、`UNIQUE KEY`、`KEY`／`INDEX`、`FOREIGN KEY`）、`CREATE [UNIQUE] INDEX`、`ALTER TABLE ... ADD COLUMN`、`ADD CONSTRAINT`、`DROP COLUMN`、`DROP TABLE`。主鍵另外列成一個叫 `PRIMARY` 的唯一索引；欄位型別是 sqlparser 印出來的寫法轉小寫（`decimal(12,2)`）。檔案先用 tokenizer 依分號切成一句一句再各自解析，解析不了的那一句略過，在 stderr 印一行 `skipped a SQL statement`，其他句照樣套用。
 
 讀檔放 cli，解析、套用、排序、合併放 core。
 
-**為什麼**　dump 是資料庫真正的樣子，最可信；migration 是 repo 裡的歷史，可能還沒上線或被手動改過；EF Core 的型別是對照表猜的（9.39）。dump 常帶 `LOCK TABLES`、`SET` 這類 sqlparser 不認得的語句，整份一起解析會因為一句失敗而全部丟掉，所以逐句解析。
+**為什麼**　dump 是資料庫真正的樣子，最可信；migration 是 repo 裡的歷史，可能還沒上線或被手動改過；EF Core 的型別是對照表猜的（9.39）。migration 資料夾原本只認上一層剛好叫小寫 `migrations` 的，驗證的 repo 把 SQL 放在 `Migrations/Scripts/` 和 `Migrations/PostDeploy/`，結果一支都沒讀到，所以改成路徑上任何一層、不分大小寫。dump 常帶 `LOCK TABLES`、`SET` 這類 sqlparser 不認得的語句，整份一起解析會因為一句失敗而全部丟掉，所以逐句解析。
 
-**代價**　`MODIFY`、`CHANGE COLUMN`、`RENAME`、預存程序、`IF` 包起來的 DDL 都不會套用（11.28）。dump 的 `source_path` 是 CLI 給的路徑，不一定在 repo 裡，原始碼連結可能打不開。
+**代價**　`MODIFY`、`CHANGE COLUMN`、`RENAME`、預存程序、`IF` 包起來的 DDL、用 `PREPARE` 執行的字串都不會套用（11.28）。dump 的 `source_path` 是 CLI 給的路徑，不一定在 repo 裡，原始碼連結可能打不開。
 
-**落點**　`crates/core/src/sql.rs` 的 `merge_schema_sources`、`sort_migrations`、`parse_migration_version`，`crates/core/src/sql/schema_catalog.rs` 的 `SchemaCatalog::apply_script`、`split_statements`，`ddl_parts.rs` 的 `apply_table_constraint`、`mark_primary_key`，`crates/cli/src/schema_files.rs` 的 `load_schema_dump`、`load_migrations`，`crates/cli/src/main.rs` 的 `compose_extensions`
+**落點**　`crates/core/src/sql.rs` 的 `merge_schema_sources`、`sort_migrations`、`parse_migration_version`，`crates/core/src/sql/schema_catalog.rs` 的 `SchemaCatalog::apply_script`、`split_statements`，`ddl_parts.rs` 的 `apply_table_constraint`、`mark_primary_key`，`crates/cli/src/schema_files.rs` 的 `load_schema_dump`、`load_migrations`、`is_migration_file`，`crates/cli/src/main.rs` 的 `compose_extensions`
 
 ## 9.41 碰到的欄位從 `db_access` 的 SQL 解析，寫入的表只列寫到的欄位
 

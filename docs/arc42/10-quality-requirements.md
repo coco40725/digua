@@ -84,3 +84,18 @@ DB 的部分在 PoC 之後補上，驗證結果在最後一節。
 B 對不上的請求，逐一查過後端原始碼：大多數（AI 素材、追蹤碼、受眾等十幾組 GraphQL 欄位，以及登入相關的幾支 HTTP）在這個版本的後端裡找不到，看起來是別的服務提供，或前端比後端新；這些列成對不上是對的。digua 自己造成的有三類，都已經修正：從設定物件展開出不存在的 `scheduledUpdate*` 組合（9.25，改成推測的請求接不上就不算，少了 5 個）、沒寫路由範本的 Controller（9.31，登入和帳號相關的 7 支 HTTP 接上了）、`__type` introspection 欄位。
 
 HTML 報告用 A 的資料打開：203 個節點、約 3 秒排版完成；一開始只選影響入口最多的那個改動，畫面太大時聚焦在改動附近。
+
+## top-level `Main` 與 migration 資料夾（2026-12-08）
+
+拿 A 那個 monorepo 的另一個 MR 驗證：拔掉照片與簽名的 GraphQL 相容層、電氣表單的星期欄位，並帶三支刪欄位、刪資料的 migration（65 個 C# 檔、6 個測試用的 TS 檔）。
+
+| 項目 | 修正前 | 修正後 |
+|---|---|---|
+| 一次分析的時間 | 245 秒 | 228 秒 |
+| `Main` 入口 | 0 個（`Program.cs` 是 top-level statements） | 2 個（9.50） |
+| 追不到入口的改動 | 6／42 | 5／42，改 DI 註冊的方法接上 `Main` |
+| 資料表結構的來源 | EF Core 36 張 | migration 41 張、EF Core 2 張，共 43 張 |
+
+migration 原本一支都沒讀到：SQL 放在 `Migrations/Scripts/`、`Migrations/PostDeploy/`，上一層不叫 `migrations`（9.40）。讀到之後，36 張兩邊都有的表裡有 16 張欄位不同，多半是 migration 多出 EF Core 沒對應的欄位（generated column、`*_guard` 檢查欄位）；被拔掉的欄位在 head 版本確實不見了。少掉的兩個 EF Core 欄位記在 11.28。
+
+剩下 5 個追不到入口的改動都說得通：2 個是 HotChocolate 的 `Configure`（11.36），2 個只有單元測試呼叫，1 個是 EF Core `HasConversion` 裡的轉換函式。報告裡看不到那三支 migration 和錯誤碼改名，記在 11.36。

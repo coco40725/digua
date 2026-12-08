@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Component, Path};
 
 use digua_core::sql::SqlScript;
 
@@ -34,11 +34,12 @@ fn collect_migrations(
 
     for entry in entries.flatten() {
         let entry_path = entry.path();
+        let relative_path = entry_path.strip_prefix(tree_root).unwrap_or(&entry_path);
 
         if entry_path.is_dir() && !is_skipped_directory(&entry_path) {
             collect_migrations(tree_root, &entry_path, migrations)?;
-        } else if is_migration_file(&entry_path) {
-            migrations.push(load_migration(tree_root, &entry_path)?);
+        } else if is_migration_file(relative_path) {
+            migrations.push(load_migration(&entry_path, relative_path)?);
         }
     }
 
@@ -51,22 +52,26 @@ fn is_skipped_directory(directory: &Path) -> bool {
         .is_some_and(|name| SKIPPED_DIRECTORIES.iter().any(|skipped| name == *skipped))
 }
 
-fn is_migration_file(file_path: &Path) -> bool {
-    let in_migrations_directory = file_path
+fn is_migration_file(relative_path: &Path) -> bool {
+    let in_migrations_directory = relative_path
         .parent()
-        .and_then(Path::file_name)
-        .is_some_and(|name| name == MIGRATIONS_DIRECTORY);
-    let is_sql = file_path
+        .is_some_and(|directory| directory.components().any(is_migrations_directory));
+    let is_sql = relative_path
         .extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case(SQL_EXTENSION));
 
     in_migrations_directory && is_sql
 }
 
-fn load_migration(tree_root: &Path, file_path: &Path) -> Result<SqlScript, String> {
+fn is_migrations_directory(component: Component<'_>) -> bool {
+    component
+        .as_os_str()
+        .eq_ignore_ascii_case(MIGRATIONS_DIRECTORY)
+}
+
+fn load_migration(file_path: &Path, relative_path: &Path) -> Result<SqlScript, String> {
     let text = std::fs::read_to_string(file_path)
         .map_err(|error| format!("{} could not be read: {error}", file_path.display()))?;
-    let relative_path = file_path.strip_prefix(tree_root).unwrap_or(file_path);
     let path_segments: Vec<String> = relative_path
         .components()
         .map(|component| component.as_os_str().to_string_lossy().into_owned())
@@ -76,4 +81,75 @@ fn load_migration(tree_root: &Path, file_path: &Path) -> Result<SqlScript, Strin
         path: path_segments.join("/"),
         text,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::load_migrations;
+
+    fn write_sql_files(tree_root: &Path, relative_paths: &[&str]) {
+        for relative_path in relative_paths {
+            let file_path = tree_root.join(relative_path);
+
+            std::fs::create_dir_all(file_path.parent().unwrap()).unwrap();
+            std::fs::write(file_path, "CREATE TABLE orders (id INT);").unwrap();
+        }
+    }
+
+    fn list_loaded_paths(tree_root: &Path) -> Vec<String> {
+        let mut loaded_paths: Vec<String> = load_migrations(tree_root)
+            .unwrap()
+            .into_iter()
+            .map(|migration| migration.path)
+            .collect();
+
+        loaded_paths.sort();
+
+        loaded_paths
+    }
+
+    #[test]
+    fn sql_anywhere_under_a_migrations_folder_of_any_case_is_loaded() {
+        let workspace = tempfile::tempdir().unwrap();
+
+        write_sql_files(
+            workspace.path(),
+            &[
+                "backend/Migrations/Scripts/0219_drop.sql",
+                "db/migrations/V1__create.sql",
+            ],
+        );
+
+        assert_eq!(
+            list_loaded_paths(workspace.path()),
+            [
+                "backend/Migrations/Scripts/0219_drop.sql",
+                "db/migrations/V1__create.sql"
+            ]
+        );
+    }
+
+    #[test]
+    fn files_outside_a_migrations_folder_or_not_sql_are_not_loaded() {
+        let workspace = tempfile::tempdir().unwrap();
+
+        write_sql_files(
+            workspace.path(),
+            &["sql/report.sql", "migrations/README.md"],
+        );
+
+        assert_eq!(list_loaded_paths(workspace.path()), Vec::<String>::new());
+    }
+
+    #[test]
+    fn migrations_folder_above_the_tree_root_does_not_count() {
+        let workspace = tempfile::tempdir().unwrap();
+        let tree_root = workspace.path().join("migrations/head");
+
+        write_sql_files(&tree_root, &["sql/report.sql"]);
+
+        assert_eq!(list_loaded_paths(&tree_root), Vec::<String>::new());
+    }
 }

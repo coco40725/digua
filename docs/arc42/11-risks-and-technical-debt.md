@@ -146,6 +146,18 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`crates/core/src/impact.rs` 的 `trace_impact`
 
+### 11.36 只有方法算改動：常數、欄位、migration、`Configure` 裡的欄位宣告都看不到
+
+比對兩個版本只比 symbol（方法、建構子、accessor、resolver），下面這些改了不會變成改動：
+
+- 常數和靜態欄位：`const string ImageTooLarge = "IMAGE_TOO_LARGE"` 改了值，前端收到的錯誤碼就變了，但報告只看得到「引用它的方法改了名字」；只改值、不改名字時完全看不到。
+- SQL migration：讀進來只拿來建資料表結構（9.40），`DROP COLUMN`、刪資料、`UPDATE` 都不會列在「會寫入的表」。
+- HotChocolate code-first 的 `Configure`：拔掉 `descriptor.Field(x => x.Seq)` 這種沒有 resolver 的欄位，是 GraphQL 的契約變更，但 `Configure` 本身不是入口，報告寫「追不到入口」。
+
+驗證時一個拔掉舊相容層的 MR，最需要 reviewer 看的三支 migration 和錯誤碼改名，報告裡都沒有。
+
+**落點**　`crates/core/src/compare.rs`（只比 `symbols`），`crates/cli/src/schema_files.rs` 的 `load_migrations`，`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HotChocolateResolvers.cs`
+
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長
@@ -210,7 +222,9 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 ### 11.28 SQL 結構檔只認得常見的 DDL
 
-`ALTER TABLE ... MODIFY`／`CHANGE COLUMN`／`RENAME`、`CREATE TABLE ... LIKE`、view、預存程序裡的 DDL 都不會套用；sqlparser 兩種方言都解析不了的陳述式整句略過，只在 stderr 印一行。migration 只找 `migrations` 資料夾底下的 `.sql`，EF Core 的 C# migration、Flyway 的 `R__` 可重複 migration 不分版本、照檔名排。
+`ALTER TABLE ... MODIFY`／`CHANGE COLUMN`／`RENAME`、`CREATE TABLE ... LIKE`、view、預存程序裡的 DDL、用 `PREPARE` 執行的字串都不會套用；sqlparser 兩種方言都解析不了的陳述式整句略過，只在 stderr 印一行。路徑上有一層資料夾叫 `migrations`（不分大小寫）的 `.sql` 都當成 migration，只放資料的腳本（例如 `Migrations/PostDeploy/`）也會一起排序套用，裡面的 `INSERT`、`UPDATE` 不影響結構；`db/sql/`、`schema/` 這類不叫 `migrations` 的資料夾不會讀。EF Core 的 C# migration、Flyway 的 `R__` 可重複 migration 不分版本、照檔名排。
+
+同一張表只取優先序最高的來源（9.40），所以 migration 少套用一句，EF Core 原本知道的欄位也會跟著不見。驗證的 repo 有 111 句被略過（多半是 trigger 和 `SET @x = ...`），少掉兩個 EF Core 有的欄位：一個是 `PREPARE` 執行的 `ADD COLUMN`，一個是 sqlparser 解析不了的 `ALTER TABLE`。
 
 **落點**　`crates/core/src/sql/schema_catalog.rs` 的 `SchemaCatalog::apply_statement`、`apply_alter_operation`，`crates/cli/src/schema_files.rs` 的 `is_migration_file`
 
