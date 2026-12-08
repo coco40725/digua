@@ -1,7 +1,7 @@
 mod support;
 
 use digua_core::impact::{TracedGraph, trace_symbol_reach};
-use digua_core::query::find_symbols;
+use digua_core::query::{find_symbols, list_table_users};
 use digua_core::schema::{DbAccess, EdgeKind, EntrypointKind, Snapshot, Symbol};
 use digua_core::sql::SqlOperation;
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
@@ -15,6 +15,8 @@ const ORDER_SAVE: &str = "cs:Api:M:Shop.OrderRepository.Save";
 const ORDER_LOAD_ALL: &str = "cs:Api:M:Shop.OrderService.LoadAll";
 const NIGHTLY_JOB: &str = "cs:Api:M:Shop.Nightly.Run";
 const ORDERS_DB_SET: &str = "cs:Api:P:Shop.ShopDbContext.Orders";
+
+type TableUserView = (String, Vec<SqlOperation>, Option<String>, Vec<String>);
 
 fn build_named(id: &str, name: &str) -> Symbol {
     Symbol {
@@ -106,4 +108,39 @@ fn reach_lists_the_page_and_api_above_and_the_table_below() {
 
     assert_eq!(routes, ["PUT /orders/{id}", "/orders/:id/edit"]);
     assert_eq!(tables, [("orders", [SqlOperation::Update].as_slice())]);
+}
+
+#[test]
+fn table_users_say_how_they_reach_the_table_and_which_entrypoints_they_serve() {
+    let graph = TracedGraph::new(&build_shop());
+    let users: Vec<TableUserView> = list_table_users(&graph, "ORDERS")
+        .into_iter()
+        .map(|user| {
+            let routes = user
+                .entrypoints
+                .iter()
+                .map(|entrypoint| entrypoint.route.clone())
+                .collect();
+
+            (user.symbol.name, user.operations, user.via, routes)
+        })
+        .collect();
+
+    assert_eq!(
+        users,
+        [
+            (
+                "InvoiceService.Load".to_owned(),
+                vec![SqlOperation::Select],
+                None,
+                vec!["Nightly".to_owned()],
+            ),
+            (
+                "OrderRepository.Save".to_owned(),
+                vec![SqlOperation::Update],
+                Some(ORDERS_DB_SET.to_owned()),
+                vec!["PUT /orders/{id}".to_owned(), "/orders/:id/edit".to_owned()],
+            ),
+        ]
+    );
 }

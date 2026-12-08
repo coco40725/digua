@@ -1,10 +1,15 @@
 //! 給 agent 和人查詢的問題：找 symbol、影響範圍、誰讀寫一張表、symbol 的上下游、頁面或 API 的路線。
 
 mod symbol_match;
+mod table_user;
 
 pub use symbol_match::SymbolMatch;
+pub use table_user::TableUser;
 
-use crate::impact::TracedGraph;
+use std::collections::BTreeSet;
+
+use crate::impact::{TracedGraph, trace_symbol_reach};
+use crate::sql::{SqlOperation, parse_table_accesses};
 
 const MAX_MATCHES: usize = 20;
 
@@ -43,4 +48,53 @@ fn collect_matches(graph: &TracedGraph, needle: &str, rule: NameRule) -> Vec<Sym
     matches.truncate(MAX_MATCHES);
 
     matches
+}
+
+#[must_use]
+pub fn list_table_users(graph: &TracedGraph, table: &str) -> Vec<TableUser> {
+    let mut users: Vec<TableUser> = graph
+        .sql_by_symbol
+        .iter()
+        .filter_map(|(symbol_id, statements)| find_table_user(graph, symbol_id, statements, table))
+        .collect();
+
+    users.sort_by(|left, right| left.symbol.name.cmp(&right.symbol.name));
+
+    users
+}
+
+fn find_table_user(
+    graph: &TracedGraph,
+    symbol_id: &str,
+    statements: &[String],
+    table: &str,
+) -> Option<TableUser> {
+    let symbol = graph.symbols_by_id.get(symbol_id)?;
+    let touching: Vec<&String> = statements
+        .iter()
+        .filter(|sql| is_touching_table(sql, table))
+        .collect();
+    let operations: BTreeSet<SqlOperation> = touching
+        .iter()
+        .flat_map(|sql| parse_table_accesses(sql))
+        .filter(|access| access.table.eq_ignore_ascii_case(table))
+        .map(|access| access.operation)
+        .collect();
+    let via = touching
+        .iter()
+        .find_map(|sql| graph.find_db_set(symbol_id, sql))
+        .map(str::to_owned);
+
+    (!operations.is_empty()).then(|| TableUser {
+        symbol: SymbolMatch::from(symbol),
+        operations: operations.into_iter().collect(),
+        via,
+        entrypoints: trace_symbol_reach(symbol_id, graph).entrypoints,
+    })
+}
+
+fn is_touching_table(sql: &str, table: &str) -> bool {
+    parse_table_accesses(sql)
+        .iter()
+        .any(|access| access.table.eq_ignore_ascii_case(table))
 }
