@@ -9,9 +9,9 @@ export const TRACE_DIRECTIONS: readonly TraceDirection[] = ['down', 'up', 'both'
 export const TRACE_LABELS: Record<TraceDirection, string> = { down: '下游', up: '上游', both: '全部' };
 
 export const TRACE_HINTS: Record<TraceDirection, string> = {
-  down: '下游：從選的卡片或方法出去，會跑到哪些地方（藍色）',
-  up: '上游：哪些地方會走到選的卡片或方法（紫色）',
-  both: '上游加下游，經過選取的整條鏈',
+  down: '下游：選的卡片或方法直接呼叫到哪裡（藍色）；想再往下，點下一張卡',
+  up: '上游：誰直接呼叫選的卡片或方法（紫色）；想再往上，點上一張卡',
+  both: '上游加下游，各一層',
 };
 
 interface TracePoint {
@@ -20,8 +20,6 @@ interface TracePoint {
 }
 
 type EdgeSide = 'source' | 'target';
-
-const OPPOSITE: Record<EdgeSide, EdgeSide> = { source: 'target', target: 'source' };
 
 function readRowId(handle: string): string | undefined {
   const separator = handle.indexOf(':');
@@ -33,44 +31,10 @@ function readEnd(edge: EdgeModel, side: EdgeSide): TracePoint {
   return side === 'source' ? { cardId: edge.source, rowId: readRowId(edge.sourceHandle) } : { cardId: edge.target, rowId: readRowId(edge.targetHandle) };
 }
 
-function isLeaving(edge: EdgeModel, point: TracePoint, side: EdgeSide): boolean {
+function isTouching(edge: EdgeModel, point: TracePoint, side: EdgeSide): boolean {
   const end = readEnd(edge, side);
 
   return end.cardId === point.cardId && (point.rowId === undefined || end.rowId === undefined || end.rowId === point.rowId);
-}
-
-const FOLDER_CARD_PATTERN = /^(module|project|rest):/;
-
-function isFolderCard(cardId: string): boolean {
-  return FOLDER_CARD_PATTERN.test(cardId);
-}
-
-function collectOneWay(edges: readonly EdgeModel[], start: TracePoint, from: EdgeSide): Set<string> {
-  const tracedIds = new Set<string>();
-  const visited = new Set<string>();
-  const pending: TracePoint[] = [start];
-
-  for (let point = pending.shift(); point !== undefined; point = pending.shift()) {
-    const key = `${point.cardId}|${point.rowId ?? ''}`;
-
-    if (visited.has(key)) {
-      continue;
-    }
-
-    visited.add(key);
-
-    for (const edge of edges.filter((candidate) => !tracedIds.has(candidate.id) && isLeaving(candidate, point, from))) {
-      const next = readEnd(edge, OPPOSITE[from]);
-
-      tracedIds.add(edge.id);
-
-      if (!isFolderCard(next.cardId)) {
-        pending.push(next);
-      }
-    }
-  }
-
-  return tracedIds;
 }
 
 export function locateTraceStart(cards: readonly CardModel[], focusId: string): TracePoint | undefined {
@@ -80,11 +44,17 @@ export function locateTraceStart(cards: readonly CardModel[], focusId: string): 
 }
 
 export function collectTracedEdges(edges: readonly EdgeModel[], starts: readonly TracePoint[], direction: TraceDirection): Map<string, TraceFlow> {
-  const downIds = direction === 'up' ? [] : starts.flatMap((start) => [...collectOneWay(edges, start, 'source')]);
-  const upIds = direction === 'down' ? [] : starts.flatMap((start) => [...collectOneWay(edges, start, 'target')]);
-  const flowsById = new Map<string, TraceFlow>(upIds.map((id) => [id, 'up']));
+  const flowsById = new Map<string, TraceFlow>();
+  const isLeavingStart = (edge: EdgeModel) => starts.some((start) => isTouching(edge, start, 'source'));
+  const isEnteringStart = (edge: EdgeModel) => starts.some((start) => isTouching(edge, start, 'target'));
 
-  downIds.forEach((id) => flowsById.set(id, 'down'));
+  if (direction !== 'down') {
+    edges.filter(isEnteringStart).forEach((edge) => flowsById.set(edge.id, 'up'));
+  }
+
+  if (direction !== 'up') {
+    edges.filter(isLeavingStart).forEach((edge) => flowsById.set(edge.id, 'down'));
+  }
 
   return flowsById;
 }

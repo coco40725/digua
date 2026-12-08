@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardModel, CardRow, EdgeModel } from './card-model';
-import { collectTracedEdges, locateTraceStart } from './edge-trace';
+import { collectTracedEdges, locateTraceStart, type TraceDirection } from './edge-trace';
 
 const row = (id: string): CardRow => ({ id, label: id, note: '', tone: 'plain', dimmed: false });
 
@@ -21,48 +21,39 @@ const edges = [
   edge('api', 'out:api.load', 'repo', 'in:repo.read'),
   edge('repo', 'out:repo.write', 'table', 'in'),
   edge('repo', 'out:repo.read', 'table', 'in'),
+  edge('repo', 'out:repo.read', 'api', 'in:api.load'),
 ];
 
-const traceIds = (focusId: string, direction: 'down' | 'up' | 'both') => {
-  const start = locateTraceStart(cards, focusId);
+const traceIds = (focusIds: string[], direction: TraceDirection) => {
+  const starts = focusIds.flatMap((focusId) => locateTraceStart(cards, focusId) ?? []);
 
-  return start === undefined ? [] : [...collectTracedEdges(edges, [start], direction).keys()].sort();
+  return [...collectTracedEdges(edges, starts, direction).keys()].sort();
 };
 
-describe('點卡片或方法時，照方向追出要畫的線', () => {
-  it('往下只追這個方法呼叫出去的那條鏈，不會因為同一張卡上的其他方法岔出去', () => {
-    expect(traceIds('api.save', 'down')).toEqual(['api.save>repo.write', 'repo.write>table'].sort());
+describe('點卡片或方法時，只畫它往上或往下的一層', () => {
+  it('下游只畫這個方法直接呼叫出去的線，不往下一層延伸', () => {
+    expect(traceIds(['api.save'], 'down')).toEqual(['api.save>repo.write']);
   });
 
-  it('往上追誰會走到這個方法；線接到整張卡時，卡上每一列都算走得到', () => {
-    expect(traceIds('repo.read', 'up')).toEqual(['api.load>repo.read', 'page>api'].sort());
+  it('點整張卡時卡上每個方法都算起點，但還是只畫一層', () => {
+    expect(traceIds(['api'], 'down')).toEqual(['api.load>repo.read', 'api.save>repo.write']);
   });
 
-  it('全部是往上加往下；點整張卡時卡上每一列都是起點', () => {
-    expect(traceIds('repo', 'both')).toEqual(edges.map((candidate) => candidate.id).sort());
-    expect(traceIds('table', 'down')).toEqual([]);
+  it('上游只畫直接呼叫進來的線；線接到整張卡時，卡上每個方法都算被呼叫', () => {
+    expect(traceIds(['api.load'], 'up')).toEqual(['page>api', 'repo.read>api.load'].sort());
   });
 
-  it('複選時把每個起點追到的線合起來', () => {
-    const starts = ['api.save', 'api.load'].flatMap((id) => locateTraceStart(cards, id) ?? []);
-
-    expect([...collectTracedEdges(edges, starts, 'down').keys()].sort()).toEqual(['api.load>repo.read', 'api.save>repo.write', 'repo.read>table', 'repo.write>table'].sort());
+  it('互相呼叫時，兩個方向各畫一層，不會繞一圈再回來', () => {
+    expect(traceIds(['repo.read'], 'down')).toEqual(['repo.read>api.load', 'repo.read>table'].sort());
   });
 
-  it('追到收起來的資料夾卡就停，不從它再往外擴散；起點是資料夾卡時照樣從它出發', () => {
-    const folderEdges = [edge('api', 'out', 'module:Forms', 'in'), edge('module:Forms', 'out', 'repo', 'in'), edge('repo', 'out', 'table', 'in')];
-    const traced = (focusId: string) => [...collectTracedEdges(folderEdges, [{ cardId: focusId }], 'down').keys()].sort();
+  it('再點下一張卡，就多展開那一層；全部時分得出上游和下游', () => {
+    const starts = ['api.save', 'repo.write'].flatMap((focusId) => locateTraceStart(cards, focusId) ?? []);
+    const flows = collectTracedEdges(edges, starts, 'both');
 
-    expect(traced('api')).toEqual(['api>module:Forms']);
-    expect(traced('module:Forms')).toEqual(['module:Forms>repo', 'repo>table'].sort());
-  });
-
-  it('全部時，走到起點的線標成上游、從起點出去的線標成下游', () => {
-    const start = locateTraceStart(cards, 'api');
-    const flows = start === undefined ? new Map() : collectTracedEdges(edges, [start], 'both');
-
-    expect(flows.get('page>api')).toBe('up');
-    expect(flows.get('api.save>repo.write')).toBe('down');
+    expect([...flows.keys()].sort()).toEqual(['api.save>repo.write', 'page>api', 'repo.write>table'].sort());
+    expect(flows.get('repo.write>table')).toBe('down');
+    expect(collectTracedEdges(edges, [{ cardId: 'api' }], 'both').get('page>api')).toBe('up');
   });
 
   it('找不到的卡片不追', () => {
