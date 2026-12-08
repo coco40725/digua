@@ -5,6 +5,7 @@ import { isRouteText } from '../lib/code-text';
 import type { PathGroup } from '../lib/path-groups';
 import PathCluster from './PathCluster.vue';
 import PathEntryRow from './PathEntryRow.vue';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ group: PathGroup }>();
 const toggles = usePathToggles();
@@ -16,7 +17,7 @@ const enabledCount = computed(() => paths.value.filter((path) => toggles.isEnabl
 <template>
   <li class="group">
     <div class="group-head">
-      <button class="fold" :aria-expanded="open" @click="open = !open">{{ open ? '▾' : '▸' }}</button>
+      <button class="fold" :aria-expanded="open" @click="open = !open"><UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="12" /></button>
       <label>
         <input
           type="checkbox"

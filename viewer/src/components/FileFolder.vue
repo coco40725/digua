@@ -4,6 +4,7 @@ import { useFileFocus } from '../composables/useFileFocus';
 import { useReviewContext } from '../composables/useReviewState';
 import type { TreeFile, TreeFolder } from '../lib/file-tree';
 import { CHANGE_LABELS } from '../lib/labels';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ folder: TreeFolder; depth: number }>();
 const state = useReviewContext();
@@ -24,7 +25,7 @@ function describeFile(file: TreeFile): string {
 <template>
   <li role="treeitem" :aria-expanded="open">
     <button class="row folder" :style="formatIndent(depth)" @click="state.toggleFolder(folder.key)">
-      <span class="fold" aria-hidden="true">{{ open ? '▾' : '▸' }}</span>
+      <span class="fold" aria-hidden="true"><UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="12" /></span>
       <span class="name" :class="{ project: depth === 0 }">{{ folder.name }}</span>
       <span v-if="folder.changedCount > 0" class="count" :title="`${folder.changedCount} 個檔案有改動`">{{ folder.changedCount }}</span>
     </button>

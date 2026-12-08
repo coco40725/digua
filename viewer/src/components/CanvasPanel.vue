@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import TraceStartName from './TraceStartName.vue';
 import { describeTraceStart, findTraceStartParts, locateTraceStart, TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../lib/edge-trace';
+import IconButton from './IconButton.vue';
 
 const state = useReviewContext();
 const cards = computed(() => state.canvas.value?.cards ?? []);
@@ -36,7 +37,7 @@ function locateStart(targetId: string): void {
         <li v-for="[targetId, direction] in state.traceStarts.value" :key="targetId" class="pick">
           <div class="pick-head">
             <TraceStartName :parts="findStartParts(targetId)" :title="`移到 ${describeStart(targetId)}`" @click="locateStart(targetId)" />
-            <button class="pick-remove" :aria-label="`取消選取 ${describeStart(targetId)}`" title="取消這個選取" @click="state.removeTraceStart(targetId)">×</button>
+            <IconButton class="pick-remove" icon="close" :label="`取消選取 ${describeStart(targetId)}`" title="取消這個選取" @click="state.removeTraceStart(targetId)" />
           </div>
           <div class="segmented" role="group" :aria-label="`${describeStart(targetId)} 的線`">
             <button

@@ -4,6 +4,7 @@ import { useCanvasContext } from '../composables/useCanvasContext';
 import type { IconName } from '../lib/card-icons';
 import { REGION_LABELS } from '../lib/regions';
 import KindIcon from './KindIcon.vue';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ nodeId: string }>();
 const context = useCanvasContext();
@@ -39,7 +40,7 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
       </button>
     </div>
     <button v-else-if="clickable" class="heading clickable" @click="context.pressRegion(box.region)">
-      {{ box.label ?? REGION_LABELS[box.region] }} <span>看完整結構 →</span>
+      {{ box.label ?? REGION_LABELS[box.region] }} <span>看完整結構 <UiIcon name="arrow-right" :size="12" /></span>
     </button>
     <div v-else class="heading-row">
       <h3 class="heading">{{ box.label ?? REGION_LABELS[box.region] }}</h3>

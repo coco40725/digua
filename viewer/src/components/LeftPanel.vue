@@ -36,7 +36,7 @@ const isArchitecture = computed(() => state.mode.value === 'architecture');
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 320px;
+  width: 280px;
   min-height: 0;
   border-right: 1px solid var(--border);
   background: var(--surface);

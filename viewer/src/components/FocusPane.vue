@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import CanvasLegend from './CanvasLegend.vue';
 import FlowCanvas from './FlowCanvas.vue';
+import UiIcon from './UiIcon.vue';
 
 defineProps<{ title: string; selectedId?: string; detailsFor: (targetId: string, cardId: string) => boolean }>();
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string] }>();
@@ -18,7 +19,7 @@ const fitKey = computed(() => [...state.traceStarts.value.keys()][0] ?? '');
         <p>只畫選取的東西，和直接用到它、它直接用到的類別；點卡片會再多一層</p>
       </div>
       <span v-if="state.focusPending.value" class="focus-pending">排版中…</span>
-      <button type="button" class="focus-close" aria-label="關閉焦點圖（Esc）" title="關閉焦點圖，取消所有選取（Esc）" @click="state.removeTraceStarts()">×</button>
+      <button type="button" class="focus-close" aria-label="關閉焦點圖（Esc）" title="關閉焦點圖，取消所有選取（Esc）" @click="state.removeTraceStarts()"><UiIcon name="close" /></button>
     </header>
     <FlowCanvas
       flow-id="focus"

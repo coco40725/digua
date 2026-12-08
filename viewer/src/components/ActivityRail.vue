@@ -37,11 +37,11 @@ function toggleTab(tab: LeftTab): void {
       type="button"
       :class="{ active: openTab === item.tab }"
       :aria-pressed="openTab === item.tab"
+      :aria-label="item.label"
       :title="openTab === item.tab ? `收起${item.label}` : item.label"
       @click="toggleTab(item.tab)"
     >
       <svg viewBox="0 0 16 16" aria-hidden="true"><path v-for="stroke in item.strokes" :key="stroke" :d="stroke" /></svg>
-      <span class="label">{{ item.label }}</span>
       <span v-if="item.tab === 'notes' && state.unreadNoteCount.value > 0" class="badge" :aria-label="`${state.unreadNoteCount.value} 則新筆記`">{{ state.unreadNoteCount.value }}</span>
     </button>
   </nav>
@@ -54,7 +54,7 @@ function toggleTab(tab: LeftTab): void {
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-1);
-  width: 56px;
+  width: 48px;
   padding: var(--space-2) 0;
   border-right: 1px solid var(--border);
   background: var(--surface);
@@ -62,12 +62,11 @@ function toggleTab(tab: LeftTab): void {
 
 button {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  width: 48px;
-  padding: 7px 0 5px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -101,15 +100,10 @@ svg {
   stroke-linejoin: round;
 }
 
-.label {
-  font-size: 12px;
-  line-height: 1.2;
-}
-
 .badge {
   position: absolute;
-  top: 2px;
-  right: 4px;
+  top: -3px;
+  right: -4px;
   min-width: 16px;
   padding: 0 4px;
   border-radius: 8px;

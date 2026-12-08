@@ -12,22 +12,31 @@ export interface ViewContextPost {
   selected: string[];
 }
 
+export interface AgentView extends ViewContextPost {
+  selectedTotal: number;
+}
+
 const MAX_SELECTED = 20;
 
-export function readAgentView(state: ReviewState): ViewContextPost {
+export function readAgentView(state: ReviewState): AgentView {
   const isReview = state.mode.value === 'review';
   const selection = state.selection.value?.id;
   const traced = [...state.traceStarts.value.keys()];
+  const picked = [...new Set([...(selection === undefined ? [] : [selection]), ...traced])];
 
   return {
     mode: state.mode.value,
     unit: isReview ? (state.selectedUnit.value?.title ?? null) : null,
-    selected: [...new Set([...(selection === undefined ? [] : [selection]), ...traced])].slice(0, MAX_SELECTED),
+    selected: picked.slice(0, MAX_SELECTED),
+    selectedTotal: picked.length,
   };
 }
 
 function describeView(state: ReviewState): string {
-  return JSON.stringify(readAgentView(state));
+  const { mode, unit, selected } = readAgentView(state);
+  const view: ViewContextPost = { mode, unit, selected };
+
+  return JSON.stringify(view);
 }
 
 async function loadNotes(state: ReviewState, lastText: { value: string }): Promise<void> {

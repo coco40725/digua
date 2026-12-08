@@ -5,6 +5,7 @@ import { CHANGE_LABELS } from '../lib/labels';
 import type { PathCluster } from '../lib/path-groups';
 import KindIcon from './KindIcon.vue';
 import PathEntryRow from './PathEntryRow.vue';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ cluster: PathCluster }>();
 const toggles = usePathToggles();
@@ -18,7 +19,7 @@ const TONE_MARKS = { added: '增', modified: '改', removed: '刪' };
 <template>
   <li class="cluster">
     <div class="cluster-head">
-      <button class="fold" :aria-expanded="open" :aria-label="open ? '收起' : '展開'" @click="open = !open">{{ open ? '▾' : '▸' }}</button>
+      <button class="fold" :aria-expanded="open" :aria-label="open ? '收起' : '展開'" @click="open = !open"><UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="12" /></button>
       <label :title="cluster.path">
         <input
           type="checkbox"

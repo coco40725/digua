@@ -1,0 +1,33 @@
+<script setup lang="ts">
+export type UiIconName = 'chevron-right' | 'chevron-down' | 'chevron-up' | 'chevron-left' | 'close' | 'arrow-right' | 'fit';
+
+const STROKES: Record<UiIconName, string[]> = {
+  'chevron-right': ['M6 3.5L10.5 8L6 12.5'],
+  'chevron-down': ['M3.5 6L8 10.5L12.5 6'],
+  'chevron-up': ['M3.5 10L8 5.5L12.5 10'],
+  'chevron-left': ['M10 3.5L5.5 8L10 12.5'],
+  close: ['M4 4l8 8', 'M12 4l-8 8'],
+  'arrow-right': ['M2.5 8h11', 'M9.5 4l4 4l-4 4'],
+  fit: ['M2 6V2h4', 'M10 2h4v4', 'M14 10v4h-4', 'M6 14H2v-4'],
+};
+
+withDefaults(defineProps<{ name: UiIconName; size?: number }>(), { size: 14 });
+</script>
+
+<template>
+  <svg class="ui-icon" viewBox="0 0 16 16" :width="size" :height="size" aria-hidden="true" focusable="false">
+    <path v-for="stroke in STROKES[name]" :key="stroke" :d="stroke" />
+  </svg>
+</template>
+
+<style scoped>
+.ui-icon {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -2px;
+}
+</style>

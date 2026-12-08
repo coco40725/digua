@@ -9,6 +9,7 @@ import { listCardNotes } from '../lib/note-cards';
 import { useReviewContext } from '../composables/useReviewState';
 import DetailsButton from './DetailsButton.vue';
 import KindIcon from './KindIcon.vue';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ cardId: string }>();
 const context = useCanvasContext();
@@ -37,13 +38,13 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
         <span v-if="card.indirect" class="indirect-tag" :title="card.tagHint">間接影響</span>
         <button v-if="cardNotes.length > 0" class="note-count" :title="notePreview" :aria-label="`${cardNotes.length} 則筆記，打開筆記分頁`" @click.stop="review.layout.leftTab.value = 'notes'; review.layout.listCollapsed.value = false">筆記 {{ cardNotes.length }}</button>
         <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="card.depthToggle.hint" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, false)">{{ card.depthToggle.label }}</button>
-        <button v-if="card.structure === 'panel'" class="close" title="關閉" aria-label="關閉完整結構" @click.stop="context.toggleStructure(card.id)">×</button>
+        <button v-if="card.structure === 'panel'" class="close" title="關閉" aria-label="關閉完整結構" @click.stop="context.toggleStructure(card.id)"><UiIcon name="close" :size="12" /></button>
       </div>
       <div class="title-row" :class="{ focused: selected === card.id }">
         <span class="title" :class="{ code: isRouteText(card.title) }" :title="card.titleHint ?? card.title">{{ card.title }}</span>
         <DetailsButton v-if="context.hasDetails(card.id, card.id)" @press="context.pressDetails(card.id, card.id)" />
         <button v-if="card.structure === 'closed' || card.structure === 'open'" class="structure-toggle" :title="card.structure === 'open' ? '收起右邊的完整結構' : '在右邊顯示這張表的所有欄位和 index'" @click.stop="context.toggleStructure(card.id)">
-          {{ card.structure === 'open' ? '收起' : '完整結構 →' }}
+          {{ card.structure === 'open' ? '收起' : '完整結構' }}<UiIcon v-if="card.structure !== 'open'" name="arrow-right" :size="12" />
         </button>
       </div>
       <div class="subline" :class="{ code: isRouteText(subline) }" :title="subline">{{ subline }}</div>

@@ -5,6 +5,7 @@ import { useReviewContext } from '../composables/useReviewState';
 import { isRouteText } from '../lib/code-text';
 import type { CatalogEntry } from '../lib/entry-catalog';
 import PathGroupItem from './PathGroupItem.vue';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ entry: CatalogEntry }>();
 const state = useReviewContext();
@@ -22,7 +23,7 @@ const summary = computed(() => {
 <template>
   <li class="entry" :class="{ open, test: entry.isTest }">
     <button class="head" :aria-expanded="open" @click="state.toggleEntry(entry.key)">
-      <span class="fold" aria-hidden="true">{{ open ? '▾' : '▸' }}</span>
+      <span class="fold" aria-hidden="true"><UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="12" /></span>
       <span class="text">
         <span class="title" :class="{ code: isRouteText(entry.label) }">{{ entry.label }}</span>
         <span class="summary">{{ summary }}</span>

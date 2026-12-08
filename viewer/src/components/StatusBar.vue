@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, watch } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import { readAgentView } from '../composables/useServeBridge';
 import { resolveCard } from '../lib/card-keys';
@@ -25,14 +25,20 @@ function describeSelection(targetId: string): string {
 
 const place = computed(() => view.value.unit ?? (view.value.mode === 'architecture' ? '系統架構' : '還沒選頁面'));
 const picked = computed(() => {
-  const [first, ...rest] = view.value.selected;
+  const [first] = view.value.selected;
+  const total = view.value.selectedTotal;
 
   if (first === undefined) {
     return '沒有選卡片';
   }
 
-  return rest.length > 0 ? `選了 ${describeSelection(first)} 等 ${view.value.selected.length} 個` : `選了 ${describeSelection(first)}`;
+  if (total > view.value.selected.length) {
+    return `選了 ${describeSelection(first)} 等 ${total} 個，只送前 ${view.value.selected.length} 個`;
+  }
+
+  return total > 1 ? `選了 ${describeSelection(first)} 等 ${total} 個` : `選了 ${describeSelection(first)}`;
 });
+const canvasCardIds = computed(() => new Set(state.canvas.value?.cards.map((card) => card.id) ?? []));
 
 function locateView(): void {
   const [first] = view.value.selected;
@@ -46,10 +52,25 @@ function locateView(): void {
   state.locateCanvasCard(cardId);
 }
 
+function findNoteCard(noteId: string): string | undefined {
+  const placed = [...state.notePlacement.value.byCard.entries()].find(([, notes]) => notes.some((note) => note.id === noteId))?.[0];
+  const onCanvas = [placed, placed && `${ARCHITECTURE_CLASS_PREFIX}${placed}`].find((cardId) => cardId !== undefined && canvasCardIds.value.has(cardId));
+
+  return onCanvas ?? undefined;
+}
+
 function openNotes(): void {
+  const cardId = latestNote.value && findNoteCard(latestNote.value.id);
+
   state.layout.leftTab.value = 'notes';
   state.layout.listCollapsed.value = false;
+
+  if (cardId !== undefined) {
+    state.locateCanvasCard(cardId);
+  }
 }
+
+watch(() => state.layout.listCollapsed.value, () => void nextTick(locateView));
 </script>
 
 <template>

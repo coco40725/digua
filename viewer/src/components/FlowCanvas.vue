@@ -13,6 +13,7 @@ import type { Region } from '../lib/regions';
 import CardNode from './CardNode.vue';
 import RegionNode from './RegionNode.vue';
 import RoutedEdge from './RoutedEdge.vue';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; viewKey?: string; startAtChange?: boolean; traceStarts?: [string, TraceDirection][] }>();
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string]; region: [region: Region]; toggle: [cardId: string]; structure: [cardId: string]; cardDepth: [key: string, open: boolean]; hover: [cardId: string | undefined]; zoom: [zoom: number | undefined]; pane: [] }>();
@@ -266,7 +267,7 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
       <button aria-label="放大" title="放大" @click="void applyZoomStep(zoomIn)">＋</button>
       <button aria-label="縮小" title="縮小" @click="void applyZoomStep(zoomOut)">－</button>
       <button class="percent" title="回到 100%" aria-label="目前縮放比例，按一下回到 100%" @click="void applyDefaultZoom()">{{ Math.round(viewport.zoom * 100) }}%</button>
-      <button aria-label="整張圖放進畫面" title="整張圖放進畫面" @click="void placeWholeCanvas()">⤢</button>
+      <button aria-label="整張圖放進畫面" title="整張圖放進畫面" @click="void placeWholeCanvas()"><UiIcon name="fit" /></button>
     </div>
   </div>
 </template>
