@@ -301,13 +301,13 @@
 
 ## 9.30 EF Core 的讀寫換成等價的 SQL，交給同一套表名解析
 
-**決定**　C# extractor 把 EF Core 的存取寫成 `db_access`：讀 `DbContext` 上的 `DbSet<T>` 屬性或呼叫 `Set<T>()` 是 `SELECT * FROM 表`；對 `DbSet<T>` 或 `DbContext` 呼叫 `Add`、`AddRange`、`Attach` 是 `INSERT`，`Update` 是 `UPDATE`，`Remove`、`RemoveRange` 是 `DELETE`；查詢上的 `ExecuteUpdate(Async)`、`ExecuteDelete(Async)` 是 `UPDATE`、`DELETE`。表名依序取 `ToTable("x")`（看 receiver 是哪個 `EntityTypeBuilder<T>`；有第二個參數 schema 時寫成 `schema.x`）、entity 上的 `[Table("x")]`（有 `Schema = "schema"` 時一樣寫成 `schema.x`）、`DbContext` 上 `DbSet` 屬性的名字，最後才是 class 名；設定常寫在另一個專案，所以先掃過所有 Compilation。連線的線索寫成 `ef-core:<DbContext 名>`。
+**決定**　C# extractor 把 EF Core 的存取寫成 `db_access`：讀 `DbContext` 上的 `DbSet<T>` 屬性或呼叫 `Set<T>()` 是 `SELECT * FROM 表`；對 `DbSet<T>` 或 `DbContext` 呼叫 `Add`、`AddRange`、`Attach` 是 `INSERT`，`Update` 是 `UPDATE`，`Remove`、`RemoveRange` 是 `DELETE`；查詢上的 `ExecuteUpdate(Async)`、`ExecuteDelete(Async)` 是 `UPDATE`、`DELETE`。表名依序取 `ToTable("x")`（看 receiver 是哪個 `EntityTypeBuilder<T>`；有第二個參數 schema 時寫成 `schema.x`）、entity 上的 `[Table("x")]`（有 `Schema = "schema"` 時一樣寫成 `schema.x`）、`DbContext` 上 `DbSet` 屬性的名字，最後才是 class 名；設定常寫在另一個專案，所以先掃過所有 Compilation。連線的線索寫成 `ef-core:<DbContext 名>`。每筆存取另外記 `via`：經過的 `DbSet` 屬性 id（例如 `cs:Shop:P:Shop.Store.ShopDbContext.Orders`）。直接讀 `DbSet` 屬性時就是那個屬性；`Set<T>()`、`db.Add(x)`、查詢上的 `ExecuteDelete` 從實體型別反查宣告它的 `DbSet`，同一個實體出現在兩個 `DbContext` 時不猜、不記。系統地圖照第 8 章「圖上的線」，有 `via` 的存取畫成「方法 ─讀／寫→ `DbContext` 的那個 `DbSet` ─對應→ 資料表」，沒有的（手寫 SQL）照舊直接接到表；改動碰到哪些表、哪些欄位照舊算在寫查詢的方法上。
 
 **為什麼**　驗證的 HotChocolate 後端全部用 EF Core，原本報告上一張表都沒有。換成 SQL 字串，Rust 那邊的表名解析、讀寫分類、影響圖都不用改。
 
 **代價**　先查出來、改了屬性、再 `SaveChanges` 的寫入要追蹤實體狀態，靜態分析看不出來，只會被算成讀取（11.21）。命名慣例（例如 snake_case）、`HasDefaultSchema` 這類全域設定不會套用。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/extension/system_map_builder.rs` 的 `add_table_uses`、`push_db_set_uses`、`member_placement.rs` 的 `MEMBER_PREFIXES`
 
 ## 9.31 沒寫路由範本的 Controller action 用慣例路由
 

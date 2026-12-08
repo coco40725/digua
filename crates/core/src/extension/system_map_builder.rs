@@ -1,11 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::extension::{
-    MemberPlacement, ProjectLookup, SystemClass, SystemEntrypoint, SystemLink, SystemMap,
-    SystemModule, SystemProject, SystemUse, SystemUseKind,
+    MemberPlacement, ProjectLookup, SystemClass, SystemGraph, SystemLink, SystemMap, SystemModule,
+    SystemProject, SystemUse, SystemUseKind,
 };
 use crate::link::LinkedRequests;
-use crate::schema::{Edge, EdgeKind, EntrypointKind, ExternalCall, Snapshot, Symbol};
+use crate::schema::{EdgeKind, ExternalCall, Snapshot, Symbol};
 use crate::sql::{SqlOperation, parse_table_accesses};
 
 const CLASS_TARGET_PREFIX: &str = "class:";
@@ -25,20 +25,13 @@ struct ClassDraft {
     member_summaries: BTreeMap<String, String>,
 }
 
-struct SystemGraph<'snapshot> {
-    projects: Vec<ProjectLookup>,
-    symbols_by_id: BTreeMap<&'snapshot str, &'snapshot Symbol>,
-    edges: Vec<&'snapshot Edge>,
-    placements: BTreeMap<String, MemberPlacement>,
-}
-
 pub fn build_system_map(
     head: &Snapshot,
     linked_requests: &LinkedRequests,
     external_calls: &[ExternalCall],
     traced_symbols: &BTreeSet<String>,
 ) -> SystemMap {
-    let graph = build_system_graph(head, linked_requests);
+    let graph = SystemGraph::new(head, linked_requests);
     let mut drafts = create_class_drafts(&graph);
 
     remove_untraced_member_docs(&mut drafts, &graph, traced_symbols);
@@ -48,49 +41,9 @@ pub fn build_system_map(
 
     SystemMap {
         links: count_links(&drafts, &graph.projects),
-        entrypoints: collect_entrypoints(&graph),
+        entrypoints: graph.collect_entrypoints(),
         projects: build_projects(drafts, &graph.projects),
     }
-}
-
-fn build_system_graph<'snapshot>(
-    head: &'snapshot Snapshot,
-    linked_requests: &'snapshot LinkedRequests,
-) -> SystemGraph<'snapshot> {
-    let projects: Vec<ProjectLookup> = head.projects.iter().map(ProjectLookup::new).collect();
-    let symbols_by_id: BTreeMap<&str, &Symbol> = head
-        .symbols
-        .iter()
-        .map(|symbol| (symbol.id.as_str(), symbol))
-        .collect();
-    let edges: Vec<&Edge> = head.edges.iter().chain(&linked_requests.edges).collect();
-    let endpoint_ids = edges
-        .iter()
-        .flat_map(|edge| [edge.from.as_str(), edge.to.as_str()]);
-    let placements = symbols_by_id
-        .keys()
-        .copied()
-        .chain(endpoint_ids)
-        .filter(|id| !is_page_route(symbols_by_id.get(id).copied()))
-        .filter_map(|id| {
-            let placement = MemberPlacement::locate(id, symbols_by_id.get(id).copied(), &projects)?;
-
-            Some((id.to_owned(), placement))
-        })
-        .collect();
-
-    SystemGraph {
-        projects,
-        symbols_by_id,
-        edges,
-        placements,
-    }
-}
-
-fn is_page_route(symbol: Option<&Symbol>) -> bool {
-    symbol
-        .and_then(|symbol| symbol.entrypoint.as_ref())
-        .is_some_and(|entrypoint| entrypoint.kind == EntrypointKind::Page)
 }
 
 fn create_class_drafts(graph: &SystemGraph) -> BTreeMap<String, ClassDraft> {
@@ -204,18 +157,56 @@ fn add_table_uses(drafts: &mut BTreeMap<String, ClassDraft>, head: &Snapshot, gr
             continue;
         };
 
+        let db_set = access
+            .via
+            .as_ref()
+            .and_then(|db_set_id| graph.placements.get(db_set_id));
+
         for table_access in parse_table_accesses(&access.sql) {
-            push_use(
-                drafts,
-                placement,
-                SystemUse {
-                    target: format!("{TABLE_TARGET_PREFIX}{}", table_access.table),
-                    kind: classify_table_use(table_access.operation),
-                    member: Some(placement.member.clone()),
-                    target_member: None,
-                },
-            );
+            let kind = classify_table_use(table_access.operation);
+            let table_target = format!("{TABLE_TARGET_PREFIX}{}", table_access.table);
+
+            match db_set {
+                Some(db_set) => push_db_set_uses(drafts, placement, db_set, kind, table_target),
+                None => push_use(
+                    drafts,
+                    placement,
+                    create_member_use(placement, kind, table_target),
+                ),
+            }
         }
+    }
+}
+
+fn push_db_set_uses(
+    drafts: &mut BTreeMap<String, ClassDraft>,
+    placement: &MemberPlacement,
+    db_set: &MemberPlacement,
+    kind: SystemUseKind,
+    table_target: String,
+) {
+    let db_set_target = format!("{CLASS_TARGET_PREFIX}{}", db_set.class_key);
+    let mut db_set_use = create_member_use(placement, kind, db_set_target);
+
+    db_set_use.target_member = Some(db_set.member.clone());
+    push_use(drafts, placement, db_set_use);
+    push_use(
+        drafts,
+        db_set,
+        create_member_use(db_set, SystemUseKind::Maps, table_target),
+    );
+}
+
+fn create_member_use(
+    placement: &MemberPlacement,
+    kind: SystemUseKind,
+    target: String,
+) -> SystemUse {
+    SystemUse {
+        target,
+        kind,
+        member: Some(placement.member.clone()),
+        target_member: None,
     }
 }
 
@@ -237,15 +228,12 @@ fn add_external_uses(
             continue;
         };
 
+        let external_target = format!("{EXTERNAL_TARGET_PREFIX}{}", call.service);
+
         push_use(
             drafts,
             placement,
-            SystemUse {
-                target: format!("{EXTERNAL_TARGET_PREFIX}{}", call.service),
-                kind: SystemUseKind::Calls,
-                member: Some(placement.member.clone()),
-                target_member: None,
-            },
+            create_member_use(placement, SystemUseKind::Calls, external_target),
         );
     }
 }
@@ -257,61 +245,6 @@ fn push_use(
 ) {
     if let Some(draft) = drafts.get_mut(&placement.class_key) {
         draft.uses.insert(system_use);
-    }
-}
-
-fn collect_entrypoints(graph: &SystemGraph) -> Vec<SystemEntrypoint> {
-    let mut entrypoints: Vec<SystemEntrypoint> = graph
-        .symbols_by_id
-        .values()
-        .filter_map(|symbol| {
-            let entrypoint = symbol.entrypoint.as_ref()?;
-            let placement = find_entrypoint_placement(symbol, entrypoint.kind, graph)?;
-
-            Some(SystemEntrypoint {
-                id: format!(
-                    "{}:{}",
-                    describe_entrypoint_kind(entrypoint.kind),
-                    entrypoint.route
-                ),
-                kind: entrypoint.kind,
-                label: entrypoint.route.clone(),
-                class: placement.class_key.clone(),
-                member: placement.member.clone(),
-            })
-        })
-        .collect();
-
-    entrypoints.sort_by(|left, right| left.id.cmp(&right.id));
-    entrypoints.dedup_by(|left, right| left.id == right.id);
-
-    entrypoints
-}
-
-fn find_entrypoint_placement<'graph>(
-    symbol: &Symbol,
-    kind: EntrypointKind,
-    graph: &'graph SystemGraph,
-) -> Option<&'graph MemberPlacement> {
-    if kind != EntrypointKind::Page {
-        return graph.placements.get(&symbol.id);
-    }
-
-    graph
-        .edges
-        .iter()
-        .filter(|edge| edge.from == symbol.id && edge.kind == EdgeKind::Renders)
-        .find_map(|edge| graph.placements.get(&edge.to))
-}
-
-fn describe_entrypoint_kind(kind: EntrypointKind) -> &'static str {
-    match kind {
-        EntrypointKind::Http => "http",
-        EntrypointKind::Graphql => "graphql",
-        EntrypointKind::Grpc => "grpc",
-        EntrypointKind::Job => "job",
-        EntrypointKind::Main => "main",
-        EntrypointKind::Page => "page",
     }
 }
 

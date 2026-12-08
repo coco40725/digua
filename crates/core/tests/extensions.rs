@@ -1,6 +1,9 @@
 mod support;
 
-use digua_core::extension::{ReportInputs, SystemUse, SystemUseKind, compose_report_extensions};
+use digua_core::extension::{
+    ReportExtensions, ReportInputs, SystemClass, SystemUse, SystemUseKind,
+    compose_report_extensions,
+};
 use digua_core::schema::{
     EdgeKind, EntrypointKind, ExternalCall, ExternalCallKind, OutboundRequest, ProjectEntry,
     ProjectStatus, RequestTarget, Snapshot, SourceLocation, Symbol, SymbolDoc, SymbolKind,
@@ -425,4 +428,65 @@ fn database_kinds_only_in_the_base_are_not_reported() {
     let extensions = compose_report_extensions(&base, &head, build_inputs());
 
     assert_eq!(extensions.database_kinds, Vec::<String>::new());
+}
+
+const ORDERS_DB_SET: &str = "cs:Shop.Api:P:Shop.Api.Data.ShopDbContext.Orders";
+
+fn find_system_class(extensions: &ReportExtensions, class_key: &str) -> Option<SystemClass> {
+    extensions
+        .system_map
+        .as_ref()?
+        .projects
+        .iter()
+        .flat_map(|project| &project.modules)
+        .flat_map(|module| &module.classes)
+        .find(|class| class.key == class_key)
+        .cloned()
+}
+
+#[test]
+fn ef_core_access_goes_through_the_db_set_and_the_db_set_maps_to_the_table() {
+    let mut snapshot = build_shop_snapshot();
+
+    snapshot.db_access[0].via = Some(ORDERS_DB_SET.to_owned());
+
+    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
+    let repository = find_system_class(&extensions, "cs:Shop.Api.Orders.OrderRepository").unwrap();
+    let db_context = find_system_class(&extensions, "cs:Shop.Api.Data.ShopDbContext").unwrap();
+
+    assert_eq!(
+        repository.uses,
+        [SystemUse {
+            target: "class:cs:Shop.Api.Data.ShopDbContext".to_owned(),
+            kind: SystemUseKind::Writes,
+            member: Some("SaveAsync".to_owned()),
+            target_member: Some("Orders".to_owned()),
+        }]
+    );
+    assert_eq!(
+        db_context.uses,
+        [SystemUse {
+            target: "table:shop.orders".to_owned(),
+            kind: SystemUseKind::Maps,
+            member: Some("Orders".to_owned()),
+            target_member: None,
+        }]
+    );
+}
+
+#[test]
+fn hand_written_sql_reaches_the_table_directly() {
+    let snapshot = build_shop_snapshot();
+    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
+    let repository = find_system_class(&extensions, "cs:Shop.Api.Orders.OrderRepository").unwrap();
+
+    assert_eq!(
+        repository.uses,
+        [SystemUse {
+            target: "table:shop.orders".to_owned(),
+            kind: SystemUseKind::Writes,
+            member: Some("SaveAsync".to_owned()),
+            target_member: None,
+        }]
+    );
 }

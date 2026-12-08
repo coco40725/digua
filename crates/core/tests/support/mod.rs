@@ -82,6 +82,7 @@ pub fn build_db_access(from: &str, sql: &str) -> DbAccess {
         sql: sql.to_owned(),
         connection_hint: None,
         evidence: None,
+        via: None,
     }
 }
 

@@ -35,7 +35,7 @@ public static class EfCoreAccessCollector
 
         if (EfCoreModel.FindDbSetEntity(property.Type) is { } entity)
         {
-            AddAccess(ownerId, SelectStatement, entity, property.ContainingType, memberAccess, context);
+            AddAccess(ownerId, SelectStatement, entity, property.ContainingType, memberAccess, context, SymbolIds.CreateId(property));
         }
     }
 
@@ -85,7 +85,7 @@ public static class EfCoreAccessCollector
         return queryInterface?.TypeArguments[0] as INamedTypeSymbol;
     }
 
-    private static void AddAccess(string ownerId, string statement, INamedTypeSymbol? entity, INamedTypeSymbol? contextType, SyntaxNode node, SourceContext context)
+    private static void AddAccess(string ownerId, string statement, INamedTypeSymbol? entity, INamedTypeSymbol? contextType, SyntaxNode node, SourceContext context, string? dbSetId = null)
     {
         if (entity is null)
         {
@@ -95,7 +95,8 @@ public static class EfCoreAccessCollector
         var tableName = context.EfCoreModel.GetTableName(entity);
         var evidence = new EvidenceEntry(context.RelativePath, context.LocateLine(node));
         var connectionHint = contextType is null ? "ef-core" : $"ef-core:{contextType.Name}";
+        var sql = string.Format(System.Globalization.CultureInfo.InvariantCulture, statement, tableName);
 
-        context.Buffer.AddDbAccess(new DbAccessEntry(ownerId, string.Format(System.Globalization.CultureInfo.InvariantCulture, statement, tableName), connectionHint, evidence));
+        context.Buffer.AddDbAccess(new DbAccessEntry(ownerId, sql, connectionHint, evidence, dbSetId ?? context.EfCoreModel.FindDbSetId(entity)));
     }
 }

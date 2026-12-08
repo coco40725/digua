@@ -10,6 +10,7 @@ public sealed class EfCoreModel
     private const string DbSetTypeName = "DbSet";
 
     private readonly Dictionary<string, string> tableNamesByEntity = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string?> dbSetIdsByEntity = new(StringComparer.Ordinal);
 
     public static EfCoreModel Collect(IEnumerable<Compilation> compilations)
     {
@@ -48,6 +49,8 @@ public sealed class EfCoreModel
         return tableNamesByEntity.TryGetValue(key, out var tableName) ? tableName : FindTableAttribute(entity) ?? entity.Name;
     }
 
+    public string? FindDbSetId(INamedTypeSymbol entity) => dbSetIdsByEntity.GetValueOrDefault(entity.OriginalDefinition.ToDisplayString());
+
     private void CollectCompilation(Compilation compilation)
     {
         foreach (var tree in compilation.SyntaxTrees)
@@ -74,10 +77,22 @@ public sealed class EfCoreModel
             return;
         }
 
-        if (FindDbSetEntity(symbol.Type) is { } entity && FindTableAttribute(entity) is null)
+        if (FindDbSetEntity(symbol.Type) is not { } entity)
+        {
+            return;
+        }
+
+        AddDbSetId(entity.OriginalDefinition.ToDisplayString(), SymbolIds.CreateId(symbol));
+
+        if (FindTableAttribute(entity) is null)
         {
             tableNamesByEntity.TryAdd(entity.OriginalDefinition.ToDisplayString(), symbol.Name);
         }
+    }
+
+    private void AddDbSetId(string entityKey, string dbSetId)
+    {
+        dbSetIdsByEntity[entityKey] = dbSetIdsByEntity.TryGetValue(entityKey, out var known) && known != dbSetId ? null : dbSetId;
     }
 
     private void AddToTableCall(InvocationExpressionSyntax invocation, SemanticModel model)

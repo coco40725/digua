@@ -3,7 +3,7 @@ use crate::schema::Symbol;
 
 const CSHARP_PREFIX: &str = "cs:";
 const TYPESCRIPT_PREFIX: &str = "ts:";
-const METHOD_PREFIX: &str = "M:";
+const MEMBER_PREFIXES: [&str; 2] = ["M:", "P:"];
 const CLASS_KEY_PREFIX: &str = "cs:";
 const GLOBAL_NAMESPACE: &str = "(global)";
 const PROJECT_ROOT_FOLDER: &str = ".";
@@ -48,7 +48,9 @@ fn locate_csharp_member(
     project_index: usize,
 ) -> Option<MemberPlacement> {
     let (_, documentation_id) = id.strip_prefix(CSHARP_PREFIX)?.split_once(':')?;
-    let member_path = documentation_id.strip_prefix(METHOD_PREFIX)?;
+    let member_path = MEMBER_PREFIXES
+        .iter()
+        .find_map(|prefix| documentation_id.strip_prefix(prefix))?;
     let signature = member_path.split('(').next().unwrap_or(member_path);
     let (type_path, member_segment) = signature.rsplit_once('.')?;
     let (module, type_segment) = type_path

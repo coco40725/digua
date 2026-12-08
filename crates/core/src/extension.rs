@@ -6,6 +6,7 @@ mod report_extensions;
 mod report_inputs;
 mod system_class;
 mod system_entrypoint;
+mod system_graph;
 mod system_link;
 mod system_map;
 mod system_map_builder;
@@ -36,6 +37,7 @@ use crate::sql::parse_column_usages;
 use diff_slicer::slice_symbol_diffs;
 use member_placement::MemberPlacement;
 use project_lookup::ProjectLookup;
+use system_graph::SystemGraph;
 use system_map_builder::build_system_map;
 
 #[must_use]

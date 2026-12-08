@@ -38,4 +38,25 @@ public sealed class EfCoreTests(ExtractedSnapshot snapshot)
     {
         Assert.Empty(snapshot.ListSql("OrderStore.KeepInMemory"));
     }
+
+    [Fact]
+    public void QueryingADbSet_GoesThroughThatDbSetProperty()
+    {
+        Assert.Equal(["cs:Shop:P:Shop.Store.ShopDbContext.Orders"], snapshot.ListDbSets("OrderStore.ListOrders"));
+    }
+
+    [Fact]
+    public void WritingThroughTheContextOrSet_GoesThroughTheDbSetOfThatEntity()
+    {
+        Assert.Equal(["cs:Shop:P:Shop.Store.ShopDbContext.Customers"], snapshot.ListDbSets("OrderStore.AddCustomerAsync"));
+        Assert.Equal(["cs:Shop:P:Shop.Store.ShopDbContext.Coupons"], snapshot.ListDbSets("OrderStore.IssueCoupon"));
+        Assert.Equal(["cs:Shop:P:Shop.Store.ShopDbContext.Orders"], snapshot.ListDbSets("OrderStore.RemoveOrder"));
+        Assert.Equal(["cs:Shop:P:Shop.Store.ShopDbContext.AuditEntries"], snapshot.ListDbSets("OrderStore.PurgeAuditAsync"));
+    }
+
+    [Fact]
+    public void HandWrittenSql_GoesThroughNoDbSet()
+    {
+        Assert.Equal(["(none)"], snapshot.ListDbSets("OrderDbAccess.FindOrderAsync"));
+    }
 }

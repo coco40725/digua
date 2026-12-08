@@ -150,7 +150,7 @@ export interface ExternalCall {
 
 export interface SystemUse {
   target: string;
-  kind: 'reads' | 'writes' | 'calls' | 'requests';
+  kind: 'reads' | 'writes' | 'maps' | 'calls' | 'requests';
   member?: string;
   target_member?: string;
 }
@@ -180,7 +180,7 @@ export interface SystemProject {
 export interface SystemLink {
   from: string;
   to: string;
-  kind: 'requests' | 'reads' | 'writes' | 'calls';
+  kind: 'requests' | 'reads' | 'writes' | 'maps' | 'calls';
   count: number;
 }
 
