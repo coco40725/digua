@@ -60,15 +60,15 @@ SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還
 
 ### 11.16 執行時才算得出的網址和 GraphQL 欄位追不到
 
-推算不執行程式（9.25）：`reduce`、迴圈、陣列的 `join` 組出來的網址或查詢，以及從 API 回來的資料（例如下載使用者上傳的圖片），都記成 `dynamic` 斷點，那個請求接不上後端。驗證時一個前端剩 3 處，都屬於這一類。
+推算不執行程式（9.25）：`reduce`、迴圈、`map`／`filter` 算出來的陣列再 `join` 組出來的網址或查詢，以及從 API 回來的資料（例如下載使用者上傳的圖片），都記成 `dynamic` 斷點，那個請求接不上後端。驗證時一個前端剩 3 處，都屬於這一類。
 
 **落點**　`extractors/typescript/src/static-values.ts` 的 `renderValueTexts`
 
 ### 11.17 靠名字認的第三方呼叫，換個名字就認不到
 
-`import http from 'axios'`、自訂名字的 gql tag、自己包的 route 元件（例如 `<PrivateRoute path>`）都不會被當成請求或頁面，圖上少一段，報告看不出來（9.22）。沒有 tag 的 GraphQL 字串要整份解析得過才認得，查詢內容用 `${...}` 動態組出來的就會漏掉。
+`import http from 'axios'`、自訂名字的 gql tag、自己包的 route 元件（例如 `<PrivateRoute path>`）都不會被當成請求或頁面，圖上少一段，報告看不出來（9.22）。沒有 tag 的 GraphQL 字串，純字串要整份解析得過才認得；有 `${...}` 的 template 只看開頭是不是 `query`／`mutation`／`subscription` 加名字或括號、大括號有沒有成對，所以剛好長這樣的一般文字會被當成 GraphQL 文件，解析不過時記成一個 `dynamic` 斷點。引數值算不出來時補 `null` 才解析得過的文件，選取的欄位照樣列，但引數值不會出現在報告裡。
 
-**落點**　`extractors/typescript/src/http-requests.ts`、`graphql-tags.ts`、`route-collector.ts` 的 `ROUTE_TAG_NAME`
+**落點**　`extractors/typescript/src/http-requests.ts`、`graphql-tags.ts` 的 `isUntaggedOperation`、`route-collector.ts` 的 `ROUTE_TAG_NAME`
 
 ### 11.18 掛載點只看圖上的邊
 

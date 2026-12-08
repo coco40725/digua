@@ -104,7 +104,7 @@ test('an axios instance stored in a class field keeps its baseURL', () => {
 });
 
 test('the rest of a destructured local object keeps the remaining options', () => {
-  assert.deepEqual(describeRequests(':patchProfile'), ['PATCH /api/profile/*']);
+  assert.deepEqual(describeRequests(':patchProfile'), ['PATCH /api/profile/1']);
 });
 
 test('a field name picked from a config object by an unknown key yields every candidate', () => {

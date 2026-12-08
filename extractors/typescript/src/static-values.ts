@@ -13,7 +13,9 @@ const MAX_VALUE_DEPTH = 8;
 const MAX_CANDIDATES = 32;
 const MARKER = '\u0000';
 const THIS_MARKER_OWNER = 't';
-const MARKER_PATTERN = /\u0000(\d+|t)(?:\.([^\u0000]+))?\u0000/g;
+const JOIN_MARKER = '\u0001';
+const MARKER_PATTERN = /\u0000(\d+|t)(?:\.([^\u0000\u0001]+))?(?:\u0001([^\u0000]*))?\u0000/g;
+const DEFAULT_JOIN_SEPARATOR = ',';
 const FALLBACK_OPERATORS = new Set([ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken]);
 const ASSIGNMENT_OPERATORS = new Set([ts.SyntaxKind.EqualsToken, ts.SyntaxKind.PlusEqualsToken]);
 
@@ -28,7 +30,7 @@ export function renderValueText(node: ts.Node, scope: ValueScope): string {
 export function renderValueTexts(node: ts.Node, scope: ValueScope, depth = 0): string[] {
   const current = unwrapNode(node);
 
-  if (ts.isStringLiteral(current) || ts.isNoSubstitutionTemplateLiteral(current)) {
+  if (ts.isStringLiteral(current) || ts.isNoSubstitutionTemplateLiteral(current) || ts.isNumericLiteral(current)) {
     return [current.text];
   }
 
@@ -132,8 +134,10 @@ export function substituteMarkers(template: string, call: ts.CallExpression, sco
   let lastIndex = 0;
 
   for (const match of template.matchAll(MARKER_PATTERN)) {
+    const owner = match[1] ?? '';
+
     parts.push([template.slice(lastIndex, match.index)]);
-    parts.push(renderMarker(match[1] ?? '', match[2], call, scope, missingText));
+    parts.push(match[3] === undefined ? renderMarker(owner, match[2], call, scope, missingText) : renderForwardedJoin(owner, match[2], match[3], call, scope, missingText));
     lastIndex = (match.index ?? 0) + match[0].length;
   }
 
@@ -150,7 +154,9 @@ function renderMarker(owner: string, propertyName: string | undefined, call: ts.
   const argument = call.arguments[Number(owner)];
 
   if (argument === undefined) {
-    return [missingText];
+    const defaultValue = findDefaultArgument(call, Number(owner), scope.checker);
+
+    return defaultValue === undefined || propertyName !== undefined ? [missingText] : renderValueTexts(defaultValue, scope);
   }
 
   if (propertyName === undefined) {
@@ -166,6 +172,29 @@ function renderMarker(owner: string, propertyName: string | undefined, call: ts.
   const marker = findParameterMarker(argument, scope, propertyName);
 
   return [marker ?? missingText];
+}
+
+function findDefaultArgument(call: ts.CallExpression, index: number, checker: ts.TypeChecker): ts.Expression | undefined {
+  return findCalledFunction(call, checker)?.parameters[index]?.initializer;
+}
+
+function renderForwardedJoin(owner: string, propertyName: string | undefined, separator: string, call: ts.CallExpression, scope: ValueScope, missingText: string): string[] {
+  const argument = owner === THIS_MARKER_OWNER ? undefined : call.arguments[Number(owner)];
+  const arrayNode = argument === undefined || propertyName === undefined ? argument : findObjectPropertyValue(argument, propertyName, scope);
+
+  if (arrayNode === undefined) {
+    return [missingText];
+  }
+
+  const joined = renderJoinedTexts(arrayNode, separator, scope, 0);
+
+  if (joined !== undefined) {
+    return joined;
+  }
+
+  const marker = findParameterMarker(arrayNode, scope);
+
+  return marker === undefined ? [missingText] : [appendJoinSeparator(marker, separator)];
 }
 
 function renderReceiverMember(call: ts.CallExpression, memberName: string, scope: ValueScope, missingText: string): string[] {
@@ -254,6 +283,10 @@ function renderConditionalTexts(conditional: ts.ConditionalExpression, scope: Va
 }
 
 function renderCallTexts(call: ts.CallExpression, scope: ValueScope, depth: number): string[] {
+  if (isJoinCall(call)) {
+    return renderJoinCallTexts(call, scope, depth);
+  }
+
   const calledFunction = findCalledFunction(call, scope.checker);
   const returnedExpressions = calledFunction === undefined ? [] : listReturnedExpressions(calledFunction);
 
@@ -264,6 +297,63 @@ function renderCallTexts(call: ts.CallExpression, scope: ValueScope, depth: numb
   const calleeScope = createValueScope(scope.checker, bindArguments(calledFunction, call, scope));
 
   return unique(returnedExpressions.flatMap((returned) => renderValueTexts(returned, calleeScope, depth + 1)));
+}
+
+function isJoinCall(call: ts.CallExpression): call is ts.CallExpression & { expression: ts.PropertyAccessExpression } {
+  return ts.isPropertyAccessExpression(call.expression) && call.expression.name.text === 'join' && call.arguments.length <= 1;
+}
+
+function renderJoinCallTexts(call: ts.CallExpression & { expression: ts.PropertyAccessExpression }, scope: ValueScope, depth: number): string[] {
+  const separatorArgument = call.arguments[0];
+  const separator = separatorArgument === undefined ? DEFAULT_JOIN_SEPARATOR : renderValueTexts(separatorArgument, scope, depth)[0] ?? DEFAULT_JOIN_SEPARATOR;
+  const receiver = call.expression.expression;
+  const joined = renderJoinedTexts(receiver, separator, scope, depth);
+
+  if (joined !== undefined) {
+    return joined;
+  }
+
+  const marker = findReferenceMarker(unwrapNode(receiver), scope);
+
+  return marker === undefined ? [WILDCARD_SEGMENT] : [appendJoinSeparator(marker, separator)];
+}
+
+function renderJoinedTexts(arrayNode: ts.Node, separator: string, scope: ValueScope, depth: number): string[] | undefined {
+  const elements = listArrayElements(arrayNode, scope, depth);
+
+  if (elements === undefined) {
+    return undefined;
+  }
+
+  const parts = elements.flatMap((element, index) => (index === 0 ? [renderValueTexts(element, scope, depth + 1)] : [[separator], renderValueTexts(element, scope, depth + 1)]));
+
+  return combineParts(parts);
+}
+
+function listArrayElements(arrayNode: ts.Node, scope: ValueScope, depth: number): ts.Node[] | undefined {
+  const arrayLiteral = depth < MAX_VALUE_DEPTH ? resolveLiteral(arrayNode, scope, ts.isArrayLiteralExpression) : undefined;
+
+  if (arrayLiteral === undefined) {
+    return undefined;
+  }
+
+  const elements: ts.Node[] = [];
+
+  for (const element of arrayLiteral.elements) {
+    const spreadElements = ts.isSpreadElement(element) ? listArrayElements(element.expression, scope, depth + 1) : [element];
+
+    if (spreadElements === undefined) {
+      return undefined;
+    }
+
+    elements.push(...spreadElements);
+  }
+
+  return elements;
+}
+
+function appendJoinSeparator(marker: string, separator: string): string {
+  return `${marker.slice(0, -MARKER.length)}${JOIN_MARKER}${separator}${MARKER}`;
 }
 
 function findCalledFunction(call: ts.CallExpression, checker: ts.TypeChecker): ts.SignatureDeclaration | undefined {

@@ -49,7 +49,25 @@ function isUntaggedOperation(node: ts.Node): node is ts.TemplateLiteral | ts.Str
 
   const text = readGraphqlText(node);
 
-  return OPERATION_START_PATTERN.test(text) && parseGraphqlDocument(text) !== undefined;
+  if (!OPERATION_START_PATTERN.test(text)) {
+    return false;
+  }
+
+  return ts.isTemplateExpression(node) ? hasBalancedBraces(text) : parseGraphqlDocument(text) !== undefined;
+}
+
+function hasBalancedBraces(text: string): boolean {
+  let openCount = 0;
+
+  for (const character of text) {
+    openCount += character === '{' ? 1 : character === '}' ? -1 : 0;
+
+    if (openCount < 0) {
+      return false;
+    }
+  }
+
+  return openCount === 0 && text.includes('{');
 }
 
 function isGraphqlTag(expression: ts.Expression): boolean {

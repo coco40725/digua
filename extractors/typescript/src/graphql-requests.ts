@@ -6,6 +6,7 @@ import { hasParameterMarker, renderValueTexts, replaceParameterMarkers, WILDCARD
 
 const INTROSPECTION_PREFIX = '__';
 const MAX_SELECTION_DEPTH = 12;
+const UNKNOWN_ARGUMENT_VALUE_PATTERN = /:(\s*)\*/g;
 
 interface OperationTarget {
   operation: 'query' | 'mutation' | 'subscription';
@@ -53,7 +54,9 @@ export function hasForwardedText(texts: readonly string[]): boolean {
 function parseLenientDocument(text: string): DocumentNode | undefined {
   const withoutMarkers = replaceParameterMarkers(text, '');
 
-  return parseGraphqlDocument(withoutMarkers) ?? parseGraphqlDocument(withoutMarkers.replaceAll(WILDCARD_SEGMENT, ''));
+  const withNullArguments = withoutMarkers.replace(UNKNOWN_ARGUMENT_VALUE_PATTERN, ':$1null');
+
+  return parseGraphqlDocument(withoutMarkers) ?? parseGraphqlDocument(withoutMarkers.replaceAll(WILDCARD_SEGMENT, '')) ?? parseGraphqlDocument(withNullArguments.replaceAll(WILDCARD_SEGMENT, ''));
 }
 
 function listOperationTargets(document: DocumentNode): OperationTarget[] {
