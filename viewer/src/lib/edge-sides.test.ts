@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_WIDTH, type CardModel, type EdgeModel } from './card-model';
 import { resolveEdgeSides } from './edge-sides';
 
-const placeCard = (id: string, left: number, top: number) => ({ id, x: left, y: top }) as CardModel;
+const placeCard = (id: string, left: number, top: number) => ({ id, x: left, y: top, width: CARD_WIDTH }) as CardModel;
 const edge = { id: 'a>b', source: 'a', target: 'b', sourceHandle: 'out', targetHandle: 'in' } as EdgeModel;
 const sidesFor = (target: CardModel) => resolveEdgeSides(edge, new Map([['a', placeCard('a', 0, 0)], ['b', target]]));
 

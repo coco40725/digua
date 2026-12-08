@@ -1,5 +1,5 @@
 import { formatHandle, measureCardHeight, type CanvasModel, type CardModel, type CardRow, type EdgeModel, type RowTone } from './card-model';
-import { COLUMN_STEP, placeColumn } from './column-stack';
+import { placeColumns } from './column-stack';
 import type { ImpactReport, SchemaSourceKind, SchemaTable } from './report-model';
 import { isWriteOperation } from './table-impacts';
 
@@ -152,11 +152,8 @@ export function buildSchemaCanvas(report: ImpactReport, focusTable?: string): Ca
   const allTables = report.schema ?? [];
   const tables = focusTable === undefined ? allTables : allTables.filter((table) => findNeighborNames(allTables, focusTable).has(table.name));
   const uses = collectColumnUses(report);
-  const placements = groupColumns(tables).map((column, depth) => placeColumn(
-    column.map((table) => buildTableCard(table, uses.get(table.name), focusTable === undefined ? !uses.has(table.name) : table.name !== focusTable)),
-    'database',
-    { x: depth * COLUMN_STEP, y: 0 },
-  ));
+  const columns = groupColumns(tables).map((column) => column.map((table) => buildTableCard(table, uses.get(table.name), focusTable === undefined ? !uses.has(table.name) : table.name !== focusTable)));
+  const placements = placeColumns(columns, 'database');
 
   return { cards: placements.flatMap((placement) => placement.cards), edges: buildForeignKeyEdges(tables), regions: [] };
 }

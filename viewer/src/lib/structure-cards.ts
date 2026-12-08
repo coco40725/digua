@@ -1,4 +1,5 @@
-import { CARD_WIDTH, type CanvasModel, type CardModel, type EdgeModel } from './card-model';
+import type { CanvasModel, CardModel, EdgeModel } from './card-model';
+import { readCardWidth } from './card-width';
 import type { ImpactReport } from './report-model';
 import { buildTableCard, collectColumnUses } from './schema-canvas';
 
@@ -25,7 +26,7 @@ export function addStructureCards(canvas: CanvasModel, report: ImpactReport, ope
   const cards = canvas.cards.map((card) => markStructure(card, report, opened));
   const database = canvas.regions.find((box) => box.region === 'database');
   const uses = collectColumnUses(report);
-  const left = (database ? database.x + database.width : Math.max(0, ...cards.map((card) => card.x + CARD_WIDTH))) + STRUCTURE_GAP;
+  const left = (database ? database.x + database.width : Math.max(0, ...cards.map((card) => card.x + readCardWidth(card)))) + STRUCTURE_GAP;
   const sources = cards.filter((card) => card.structure === 'open').sort((first, second) => first.y - second.y);
   const structures: CardModel[] = [];
   let nextTop = Number.NEGATIVE_INFINITY;

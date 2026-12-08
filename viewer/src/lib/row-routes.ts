@@ -1,4 +1,5 @@
-import { CARD_WIDTH, measureRowCenter, type CardModel, type EdgeModel } from './card-model';
+import { measureRowCenter, type CardModel, type EdgeModel } from './card-model';
+import { readCardWidth } from './card-width';
 
 type Point = { x: number; y: number };
 
@@ -50,7 +51,7 @@ export function buildDirectRoute(edge: EdgeModel, cardsById: ReadonlyMap<string,
     return undefined;
   }
 
-  const start = { x: source.x + CARD_WIDTH, y: source.y + source.height / 2 };
+  const start = { x: source.x + readCardWidth(source), y: source.y + source.height / 2 };
   const end = { x: target.x, y: findPortY(target, edge.targetHandle) };
   const middle = (start.x + end.x) / 2;
 
@@ -63,11 +64,11 @@ export function buildBusRoute(edge: EdgeModel, cardsById: ReadonlyMap<string, Ca
   const source = cardsById.get(edge.source);
   const target = cardsById.get(edge.target);
 
-  if (source === undefined || target === undefined || source.x + CARD_WIDTH > target.x) {
+  if (source === undefined || target === undefined || source.x + readCardWidth(source) > target.x) {
     return buildDirectRoute(edge, cardsById);
   }
 
-  const start = { x: source.x + CARD_WIDTH, y: source.y + source.height / 2 };
+  const start = { x: source.x + readCardWidth(source), y: source.y + source.height / 2 };
   const end = { x: target.x, y: findPortY(target, edge.targetHandle) };
   const busX = busSide === 'target' ? end.x - BUS_GAP : start.x + BUS_GAP;
 

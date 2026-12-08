@@ -1,4 +1,5 @@
 import type { CardModel, RegionBox } from './card-model';
+import { readCardWidth } from './card-width';
 import type { ElkNodeJson } from './elk-graph';
 import type { Arrangement } from './elk-variants';
 import type { LayoutGroup } from './layout-groups';
@@ -37,7 +38,7 @@ export function readElkLayout(root: ElkNodeJson, groups: readonly LayoutGroup[],
 
     return { region: group.region, key: group.id, label: group.label, hint: group.hint, level: group.level, toggleKey: group.toggleKey, caption: group.caption, depthKey: group.depthKey, anchorId: group.anchorId, x: node?.x ?? 0, y: node?.y ?? 0, width: node?.width ?? 0, height: node?.height ?? 0, empty: group.children.length === 0 };
   });
-  const placed = cards.map((card) => ({ ...card, x: nodesById.get(card.id)?.x ?? 0, y: nodesById.get(card.id)?.y ?? 0 }));
+  const placed = cards.map((card) => ({ ...card, x: nodesById.get(card.id)?.x ?? 0, y: nodesById.get(card.id)?.y ?? 0, width: nodesById.get(card.id)?.width ?? readCardWidth(card) }));
 
   return { cards: placed, regions, routes: readRoutes(root) };
 }

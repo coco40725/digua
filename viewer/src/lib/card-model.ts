@@ -48,6 +48,7 @@ export interface CardModel {
   structure?: 'closed' | 'open' | 'panel';
   x: number;
   y: number;
+  width?: number;
   height: number;
 }
 

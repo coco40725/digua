@@ -1,4 +1,5 @@
-import { CARD_WIDTH, measureRowCenter, type CardModel, type EdgeModel } from './card-model';
+import { measureRowCenter, type CardModel, type EdgeModel } from './card-model';
+import { readCardWidth } from './card-width';
 import type { LayoutGroup } from './layout-groups';
 import { TABLE_LAYOUT_EDGE_ID } from './table-edges';
 
@@ -73,7 +74,7 @@ function buildRowPorts(card: CardModel): ElkPortJson[] {
 function buildCardNode(card: CardModel): ElkNodeJson {
   const ports = buildRowPorts(card);
 
-  return { id: card.id, width: CARD_WIDTH, height: card.height, ports, layoutOptions: ports.length > 0 ? { 'elk.portConstraints': 'FIXED_POS' } : {} };
+  return { id: card.id, width: readCardWidth(card), height: card.height, ports, layoutOptions: ports.length > 0 ? { 'elk.portConstraints': 'FIXED_POS' } : {} };
 }
 
 function buildGroupNode(group: LayoutGroup, cardsById: ReadonlyMap<string, CardModel>): ElkNodeJson {

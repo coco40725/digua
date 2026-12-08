@@ -3,7 +3,7 @@ import { Handle, Position } from '@vue-flow/core';
 import { computed } from 'vue';
 import { useCanvasContext } from '../composables/useCanvasContext';
 import { ICON_LABELS, resolveCardIcon, resolveRowIcon } from '../lib/card-icons';
-import { CARD_WIDTH } from '../lib/card-model';
+import { readCardWidth } from '../lib/card-width';
 import { isRouteText } from '../lib/code-text';
 import DetailsButton from './DetailsButton.vue';
 import KindIcon from './KindIcon.vue';
@@ -23,7 +23,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
     v-if="card"
     class="card"
     :class="[card.region, card.kind, card.changeTone ? `change-${card.changeTone}` : '', { panel: card.structure === 'panel', changed: card.changed, dimmed: card.dimmed, dashed: card.dashed, selected: selected === card.id || holdsSelection, 'trace-start': isTraceStart, hovered: context.hoveredId.value === card.id, flash: context.flashedId.value === card.id, 'on-trace': !isTraceStart && context.litIds.value.has(card.id), 'off-trace': context.tracedIds.value.size > 0 && !context.litIds.value.has(card.id) }]"
-    :style="{ width: `${CARD_WIDTH}px`, height: `${card.height}px` }"
+    :style="{ width: `${readCardWidth(card)}px`, height: `${card.height}px` }"
   >
     <Handle id="in" type="target" :position="Position.Left" :connectable="false" class="card-handle" />
     <header @click="context.pressCard(card.id)">

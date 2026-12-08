@@ -167,12 +167,10 @@ header + .footer {
 }
 
 .title {
-  min-width: 0;
-  overflow: hidden;
+  flex-shrink: 0;
   color: var(--ink);
   font-size: var(--card-title);
   font-weight: 600;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -191,11 +189,9 @@ header + .footer {
 
 .subline {
   height: 20px;
-  overflow: hidden;
   color: var(--muted);
   font-size: var(--card-note);
   line-height: 20px;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -284,31 +280,22 @@ ul {
 }
 
 .label {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
   margin-right: auto;
-  overflow: hidden;
   font-size: var(--card-text);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .signature {
-  flex: 1 1 0;
-  min-width: 24px;
+  flex: 1 0 auto;
   margin-left: -4px;
-  overflow: hidden;
   color: var(--faint);
   font-size: 12px;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .note {
   flex-shrink: 0;
-  max-width: 45%;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
   font-size: var(--card-note);
@@ -435,10 +422,8 @@ ul {
 }
 
 .footer li {
-  overflow: hidden;
   font-size: var(--card-note);
   line-height: 22px;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

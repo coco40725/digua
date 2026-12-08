@@ -2,7 +2,8 @@
 import { MarkerType, VueFlow, useVueFlow, type Edge, type Node } from '@vue-flow/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { provideCanvasContext } from '../composables/useCanvasContext';
-import { CARD_WIDTH, type CanvasModel, type CardModel } from '../lib/card-model';
+import type { CanvasModel, CardModel } from '../lib/card-model';
+import { readCardWidth } from '../lib/card-width';
 import { resolveEdgeSides } from '../lib/edge-sides';
 import { describeEdgeClass, findEdgeColor } from '../lib/edge-style';
 import { mergeCardEdges } from '../lib/edge-merge';
@@ -126,7 +127,7 @@ async function placeCanvasInView(zoom: number | undefined): Promise<void> {
 
 function isPaneFitting(zoom: number): boolean {
   const cards = props.canvas?.cards ?? [];
-  const width = Math.max(...cards.map((card) => card.x + CARD_WIDTH)) - Math.min(...cards.map((card) => card.x));
+  const width = Math.max(...cards.map((card) => card.x + readCardWidth(card))) - Math.min(...cards.map((card) => card.x));
   const height = Math.max(...cards.map((card) => card.y + card.height)) - Math.min(...cards.map((card) => card.y));
 
   return width * zoom <= dimensions.value.width && height * zoom <= dimensions.value.height;
@@ -176,7 +177,7 @@ async function focusCard(cardId: string | undefined): Promise<void> {
   const card = props.canvas?.cards.find((candidate) => candidate.id === cardId);
 
   if (card) {
-    await setCenter(card.x + CARD_WIDTH / 2, card.y + Math.min(card.height, 320) / 2, { zoom: Math.max(getViewport().zoom, 0.9), duration: 300 });
+    await setCenter(card.x + readCardWidth(card) / 2, card.y + Math.min(card.height, 320) / 2, { zoom: Math.max(getViewport().zoom, 0.9), duration: 300 });
   }
 }
 

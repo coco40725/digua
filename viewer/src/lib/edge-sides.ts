@@ -1,4 +1,5 @@
-import { CARD_WIDTH, type CardModel, type EdgeModel } from './card-model';
+import type { CardModel, EdgeModel } from './card-model';
+import { readCardWidth } from './card-width';
 
 export interface EdgeSides {
   sourceHandle: string;
@@ -15,7 +16,7 @@ export function resolveEdgeSides(edge: EdgeModel, cardsById: ReadonlyMap<string,
     return { sourceHandle: edge.sourceHandle, targetHandle: edge.targetHandle };
   }
 
-  if (target.x >= source.x + CARD_WIDTH) {
+  if (target.x >= source.x + readCardWidth(source)) {
     return { sourceHandle: 'out', targetHandle: 'in' };
   }
 
