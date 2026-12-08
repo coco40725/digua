@@ -272,8 +272,8 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 **落點**　`viewer/src/composables/useElkLayout.ts`、`viewer/src/lib/architecture-canvas.ts` 的 `isLayoutEdge`、`architecture-folders.ts` 的 `listHiddenClasses`、`elk-graph.ts` 的 `ROOT_OPTIONS`
 
-### 11.35 深度只看單位裡勾著的路徑，換排只看開頁時的寬度
+### 11.35 深度只看單位裡勾著的路徑
 
-卡片在第幾層、「底下還有幾個」只看這個單位勾著的路徑：同一個檔案在別的頁面比較淺，這裡還是照這個單位算。取消勾選某條路徑後，卡片的深度可能變深，原本攤開的卡片會跟著收起。換排的欄數用開頁當下的視窗寬度算，之後拖動視窗或收起左邊清單不會重算。
+卡片在第幾層、「底下還有幾個」只看這個單位勾著的路徑：同一個檔案在別的頁面比較淺，這裡還是照這個單位算。勾選或取消某條路徑後，卡片的深度可能變深，原本攤開的卡片會跟著收起。外殼自動展開（沒改動、只有一個子卡片）時，一頁直接用到的模組很多的話，第 1 層就有十幾張卡。
 
-**落點**　`viewer/src/lib/review-depth.ts` 的 `measureDepths`、`viewer/src/composables/useCanvasModel.ts` 的 `columnBudget`、`viewer/src/lib/impact-layout.ts` 的 `findColumnLimit`
+**落點**　`viewer/src/lib/review-depth.ts` 的 `measureDepths`、`collectVisible`
