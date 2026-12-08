@@ -1,6 +1,6 @@
 # digua
 
-digua 讀一個 MR 的改動，往上追到會呼叫它的 API、排程入口和前端頁面，往下找出它會碰到的資料庫表，整理成一份給人看的報告，貼在 MR 上。
+digua 讀一個 MR 的改動，往上追到會呼叫它的 API、排程入口和前端頁面，往下找出它會碰到的資料庫表，在本機畫成互動的影響圖。審 MR 時可以讓 AI agent 用 digua 的指令查「這裡被誰呼叫、會寫到哪張表」，一邊看圖一邊問。
 
 看 diff 只看得到改了哪幾行。改了 `OrderRepository.SaveAsync` 之後，哪些 API 會走到它、中間經過哪些 class、最後寫了哪張表，要自己一路 grep 回去。digua 把這段 grep 交給編譯器做，報告的開頭長這樣（示意）：
 
@@ -50,7 +50,6 @@ TypeScript／React：
 - 開頭一張總覽表；每個改動的入口依種類分組，路徑收在可展開的區塊裡
 - `report.html`：互動式的分層影響圖。預設只畫改動、受影響的入口和寫入的表，中間的呼叫鏈點了才展開；也可以找節點、追路徑、看每個節點的詳細資料
 - 前端送出的請求有幾個對不上後端入口，逐一列出
-- 貼到 GitLab MR 或 GitHub PR，同一個 MR 只維護一則 comment，重跑時原地更新
 
 在一個有 7 個專案的內部 C# 後端上，拿歷史 MR 人工核對過，數字和發現的問題記在 `docs/arc42/10-quality-requirements.md`。TypeScript 的部分目前只在 `fixtures/` 的小專案上測過，還沒拿真實的前端 repo 核對。
 
@@ -67,24 +66,9 @@ TypeScript／React：
 - 跑 TypeScript extractor：Node 20 以上
 - 從原始碼 build：Rust 1.100.1（`rust-toolchain.toml` 會自動指定版本）、.NET SDK 10.0.100 以上、Node 22.18 以上（測試直接跑 `.ts` 檔）
 
-## 在 CI 上用
+## 下載
 
-推一個 `v*` tag，GitHub Actions 會編出 `digua-linux-x64.tar.gz` 放到 release。裡面有靜態連結的 `digua` 執行檔（不需要任何 runtime）和 `extractor/` 資料夾，C# 的 `digua-extractor-csharp.dll` 和 TypeScript 的 `digua-extractor-typescript.cjs` 都在裡面。範本兩個 extractor 都會傳，repo 裡沒有那種語言的專案時，那個 extractor 回傳空的結果。把這個檔放到 CI 下載得到的地方，再照平台加 job。
-
-### GitLab
-
-把 `ci-templates/gitlab/digua.yml` 的內容加進 `.gitlab-ci.yml`，再到專案的 CI/CD 變數設定：
-
-| 變數 | 內容 |
-|---|---|
-| `DIGUA_DOWNLOAD_URL` | `digua-linux-x64.tar.gz` 的下載網址 |
-| `DIGUA_GITLAB_TOKEN` | 有 `api` 權限的 project access token，用來貼 comment；`CI_JOB_TOKEN` 沒有這個權限 |
-
-job 只在 MR pipeline 跑，失敗也不會擋 merge（`allow_failure: true`），報告同時留在 job 的 artifact。
-
-### GitHub
-
-把 `ci-templates/github/digua.yml` 放到 `.github/workflows/`，再到 repo 的 Actions variables 設定 `DIGUA_DOWNLOAD_URL`。貼 comment 用的是 workflow 自帶的 `GITHUB_TOKEN`，不用另外設。
+推一個 `v*` tag，GitHub Actions 會編出 `digua-linux-x64.tar.gz` 放到 release。裡面有靜態連結的 `digua` 執行檔（不需要任何 runtime）和 `extractor/` 資料夾，C# 的 `digua-extractor-csharp.dll` 和 TypeScript 的 `digua-extractor-typescript.cjs` 都在裡面。
 
 ## 在本機用
 
@@ -108,11 +92,9 @@ npm ci --prefix extractors/typescript && npm run build --prefix extractors/types
 
 跑完 `impact/` 底下有三個檔：
 
-- `summary.md`：給人看的摘要，`publish` 貼到 MR 的就是它
+- `summary.md`：文字摘要，給 agent 或人快速看這次影響了什麼
 - `report.html`：互動式的影響圖，用瀏覽器直接打開，不用連網。左邊是改到的檔案樹，點檔案或改動，右邊由上到下畫出受影響的頁面、API、改動和會寫入的表。虛線代表中間還有程式，點了才展開；`/` 找節點、`R` 點兩個節點追出中間的路徑、`+`／`-`／方向鍵縮放平移、`?` 打開說明
 - `impact.json`：同樣的內容加上完整的 symbol id 和影響圖，給程式讀
-
-要貼到 MR，再跑 `digua publish --forge gitlab --report impact/`。它讀 GitLab CI 內建的 `CI_API_V4_URL`、`CI_PROJECT_ID`、`CI_MERGE_REQUEST_IID`，加上 `DIGUA_GITLAB_TOKEN`；GitHub 則讀 `GITHUB_REPOSITORY`、`GITHUB_TOKEN`，PR 編號從 `GITHUB_REF` 或 `DIGUA_PR_NUMBER` 取得。
 
 C# extractor 會對每個專案跑一次 `dotnet build`（只跑到產生編譯參數，不實際編譯），等於執行那個 repo 的 MSBuild 設定。只對你信任的 repo 跑。TypeScript extractor 只讀檔，不執行 repo 的程式碼。
 

@@ -8,14 +8,15 @@ web
 
 ## Users
 
-- **MR reviewer**：從 GitLab MR 或 GitHub PR 上的 digua comment 點開 `report.html`，想在兩分鐘內知道這個 MR 會影響哪些頁面和 API、要測哪幾頁、會不會寫到哪張表。
+- **MR reviewer**：收到 MR 後在本機請 AI agent 用 digua 分析，一邊看影響圖一邊問 agent（「這裡為什麼這樣設計」「這支 API 會寫到哪張表」），想很快知道會影響哪些頁面和 API、要測哪幾頁、會不會寫到哪張表。
+- **幫忙的 AI agent**：在終端機用 digua 的指令查資料回答使用者，必要時把結論寫成筆記釘在畫面上。
 - **MR 作者**：送出 MR 前自己檢查改動影響多大，願意花時間往下追呼叫鏈，看清楚中間經過哪些方法。
 
-兩種人用同一份報告：第一眼給 reviewer 答案，往下鑽給作者細節。
+人用畫面看、用終端機問；agent 用指令查、用筆記把結論放回畫面。
 
 ## Product Purpose
 
-digua 讀一個 MR 的改動，往上追到會呼叫它的 API、排程入口和前端頁面，往下找出它會碰到的資料庫表，整理成給人看的報告貼在 MR 上。看 diff 只看得到改了哪幾行；digua 把「這一行改了之後，誰會走到它、最後寫了哪張表」這段 grep 交給編譯器做。
+digua 讀一個 MR 的改動，往上追到會呼叫它的 API、排程入口和前端頁面，往下找出它會碰到的資料庫表，在本機畫成互動的影響圖，並提供給 agent 查詢的指令。看 diff 只看得到改了哪幾行；digua 把「這一行改了之後，誰會走到它、最後寫了哪張表」這段 grep 交給編譯器做。
 
 成功的樣子：reviewer 不用自己 grep，就知道要測哪幾頁、該擔心哪幾張表。
 
@@ -27,9 +28,9 @@ digua 讀一個 MR 的改動，往上追到會呼叫它的 API、排程入口和
 
 ## Operating Context
 
-- `digua analyze` 在 CI 的 MR pipeline 跑，產出 `summary.md`、`report.html`、`impact.json`。
-- `summary.md` 貼成 MR comment，裡面附 `report.html` 的連結（CI artifact）；同一個 MR 只維護一則 comment。
-- `report.html` 是一個自帶資料的檔案，用瀏覽器直接打開，不用連網、不用安裝。
+- `digua analyze` 在本機跑，通常由 agent 代跑，產出 `summary.md`、`report.html`、`impact.json` 和兩份快照。不接 CI。
+- `digua serve` 在本機開 viewer：畫面顯示 agent 寫的筆記，並把使用者目前的選取交給 agent（實作中，見 `docs/plans/2026-12-08-agent-cli.md`）。
+- `report.html` 仍可單獨用瀏覽器打開，不用連網、不用安裝，但看不到筆記。
 - 一個 MR 從幾個到幾十個改動都有；一個改動可能影響 0 到幾十個入口、寫入 0 到十幾張表；呼叫鏈從 1 層到 15 層以上。
 
 ## Capabilities and Constraints

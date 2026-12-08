@@ -12,12 +12,12 @@
 | 章 | 內容 | 什麼時候看 |
 |---|---|---|
 | [1. 簡介與目標](01-introduction-and-goals.md) | 要回答的四個問題、品質目標、名字由來 | 第一次接觸這個專案；取捨不知道該偏哪邊 |
-| [2. 約束條件](02-constraints.md) | .NET SDK 版本、Linux CI、執行檔不依賴 runtime、不擋 merge | 選技術，或想知道「為什麼不能用 X」 |
-| [3. 系統範圍與脈絡](03-system-scope-and-context.md) | digua、CI、被分析的 repo、extractor、GitLab／GitHub 之間怎麼串 | 加或改對外介面 |
+| [2. 約束條件](02-constraints.md) | .NET SDK 版本、只編 Linux、執行檔不依賴 runtime | 選技術，或想知道「為什麼不能用 X」 |
+| [3. 系統範圍與脈絡](03-system-scope-and-context.md) | digua、使用者、agent、viewer、被分析的 repo、extractor 之間怎麼串 | 加或改對外介面 |
 | [4. 解決方案策略](04-solution-strategy.md) | 快照 → 比對 → 往上追 → 報告；extractor 依語言分兩種 | 要做跟現有作法不同的設計之前 |
 | [5. 建構區塊視圖](05-building-block-view.md) | 各個 crate 與 extractor 放什麼、模組分層 | 新增模組或型別，不確定放哪 |
-| [6. 執行時期視圖](06-runtime-view.md) | `analyze` 和 `publish` 怎麼跑 | 改分析或發布的流程 |
-| [7. 部署視圖](07-deployment-view.md) | release 打包、CI template | 改發布方式或 CI template |
+| [6. 執行時期視圖](06-runtime-view.md) | `analyze` 怎麼跑，查詢、筆記、畫面伺服器的流程 | 改分析或查詢的流程 |
+| [7. 部署視圖](07-deployment-view.md) | release 打包 | 改發布方式 |
 | [8. 跨切面概念](08-crosscutting-concepts.md) | schema、斷點與涵蓋範圍、不下結論、執行 repo 程式碼的風險、圖上的線怎麼畫 | 動到輸出格式、錯誤處理、報告用語、畫布上的線 |
 | [9. 架構決策](09-architecture-decisions.md) | 每條四段：決定、為什麼、代價、落點 | 想推翻或繞過一條既有決策之前 |
 | [10. 品質需求](10-quality-requirements.md) | PoC 驗收標準與量到的數字 | 想知道「多準才算夠」、目前做到多準 |

@@ -51,11 +51,6 @@ DB 的部分在 PoC 之後補上，驗證結果在最後一節。
 
 整個 repo 有 24 處 SQL 還原不出來（`dynamic-sql`），主要是 `StringBuilder` 和多次賦值（11.8）。
 
-## publish（2026-12-06）
-
-用假的 GitLab Notes API 驗證：第一次新增一則 comment，第二次原地更新同一則、不影響其他 comment，token 錯誤時回報 401 並以 exit code 1 結束。還沒有在真的 GitLab 或 GitHub 上跑過。
-
-
 ## 前後端接線（2026-12-07）
 
 用兩組公司內部的 repo 驗證，程式碼和分析結果都只留在本機的暫存目錄，沒有 commit 進 digua。

@@ -154,7 +154,7 @@
 
 **落點**　`crates/core/src/sql.rs` 的 `parse_table_accesses`、`rewrite_list_parameters`、`collect_keyword_accesses`
 
-## 9.16 publish 用 curl 打 API
+## 9.16 publish 用 curl 打 API（已隨 CI 整合拿掉，見 9.54）
 
 **決定**　`digua publish` 用 `curl` 打 GitLab Notes API 和 GitHub Issue comments API，不在 Rust 裡加 HTTP 套件。token 寫進暫存的 header 檔，用 `--header @檔案` 交給 curl。
 
@@ -664,3 +664,13 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **代價**　兩頁操作方式不同：MR 頁點卡片畫線，系統架構頁點卡片開焦點圖。
 
 **落點**　`viewer/src/components/FlowCanvas.vue` 的 `placeView`、`savedViews`、`components/MainCanvas.vue` 的 `startsByMode`、`viewKey`、`composables/useArchitectureFocus.ts` 的 `applyTraceStarts`、`frontend-features.ts` 的 `splitFrontendProject`、`listMapProjects`
+
+## 9.54 主要用途改成本機 CLI 搭配 agent，拿掉 CI 整合
+
+**決定**　digua 不再接 CI：拿掉 `digua publish`、貼 GitLab／GitHub comment 的程式（`forge`、core 的 `comment`）和 `ci-templates/`。使用情境改成：使用者收到 MR，在本機請 AI agent 用 digua 分析；使用者看 viewer，在終端機問 agent 問題，agent 用 digua 的查詢指令回答，必要時把結論寫成筆記放進畫面。viewer 保留，是主要的畫面。對話留在終端機的 agent，viewer 不做對話面板。
+
+**為什麼**　實際用起來，審 MR 時身邊就有 agent，比讀一份貼在 MR 上的固定報告更常用；固定報告回答不了「這裡為什麼這樣」這種臨時的問題。在 viewer 裡做對話面板等於在 digua 裡再接一次模型、處理金鑰、跑工具迴圈，做出比終端機裡的 agent 更弱的東西。
+
+**代價**　沒有自動出現在 MR 上的報告，要有人在本機跑；不會用 agent 的人只剩 `report.html`。
+
+**落點**　`crates/cli/src/main.rs`、`docs/plans/2026-12-08-agent-cli.md`
