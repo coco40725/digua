@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/coco40725/digua/schemas/notes.schema.json",
+  "title": "digua notes",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "target", "text", "author", "created_at"],
+    "properties": {
+      "id": { "type": "string", "minLength": 1 },
+      "target": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "symbol": { "type": "string", "minLength": 1 },
+          "card": { "type": "string", "minLength": 1 },
+          "table": { "type": "string", "minLength": 1 },
+          "route": { "type": "string", "minLength": 1 }
+        }
+      },
+      "text": { "type": "string" },
+      "author": { "type": "string", "minLength": 1 },
+      "created_at": { "type": "string", "format": "date-time" }
+    }
+  }
+}

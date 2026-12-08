@@ -1,14 +1,20 @@
 //! 給 agent 和人查詢的問題：找 symbol、影響範圍、誰讀寫一張表、symbol 的上下游、頁面或 API 的路線。
 
+mod note;
+mod note_target;
 mod route_answer;
 mod symbol_description;
 mod symbol_match;
 mod table_user;
+mod view_context;
 
+pub use note::Note;
+pub use note_target::NoteTarget;
 pub use route_answer::RouteAnswer;
 pub use symbol_description::SymbolDescription;
 pub use symbol_match::SymbolMatch;
 pub use table_user::TableUser;
+pub use view_context::ViewContext;
 
 use std::collections::BTreeSet;
 
