@@ -30,7 +30,11 @@ fn push_value(lines: &mut Vec<String>, answer: &Value, depth: usize) {
                 push_entry(lines, entry, depth);
             }
         }
-        scalar => lines.push(format!("{}{}", INDENT.repeat(depth), render_scalar(scalar))),
+        scalar => lines.push(format!(
+            "{}{}",
+            INDENT.repeat(depth),
+            render_scalar(scalar, depth)
+        )),
     }
 }
 
@@ -44,14 +48,17 @@ fn push_field(lines: &mut Vec<String>, key: &str, field: &Value, depth: usize) {
         return;
     }
 
-    lines.push(format!("{prefix}{key}: {}", render_scalar(field)));
+    lines.push(format!(
+        "{prefix}{key}: {}",
+        render_scalar(field, depth + 1)
+    ));
 }
 
 fn push_entry(lines: &mut Vec<String>, entry: &Value, depth: usize) {
     let prefix = INDENT.repeat(depth);
 
     if !is_nested(entry) {
-        lines.push(format!("{prefix}- {}", render_scalar(entry)));
+        lines.push(format!("{prefix}- {}", render_scalar(entry, depth + 1)));
 
         return;
     }
@@ -68,10 +75,26 @@ fn is_nested(answer: &Value) -> bool {
     }
 }
 
-fn render_scalar(answer: &Value) -> String {
+fn render_scalar(answer: &Value, continuation_depth: usize) -> String {
     match answer {
-        Value::String(text) => text.clone(),
+        Value::String(text) => {
+            text.replace('\n', &format!("\n{}", INDENT.repeat(continuation_depth)))
+        }
         Value::Null | Value::Array(_) | Value::Object(_) => "（無）".to_owned(),
         other => other.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::render_plain_text;
+
+    #[test]
+    fn multi_line_text_stays_under_its_field() {
+        let answer = json!([{ "text": "第一行\n第二行" }]);
+
+        assert_eq!(render_plain_text(&answer), "-\n  text: 第一行\n    第二行");
     }
 }
