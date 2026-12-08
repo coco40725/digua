@@ -109,7 +109,7 @@ fn run_analyze(arguments: &AnalyzeArguments) -> Result<PathBuf, String> {
         report.traced_symbols(),
     )?;
 
-    report::write_report(&report, &arguments.out)
+    report::write_report(&report, (&base_snapshot, &head_snapshot), &arguments.out)
 }
 
 fn compose_extensions(

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use digua_core::impact::ImpactReport;
+use digua_core::schema::Snapshot;
 use digua_core::summary::render_summary;
 use flate2::Compression;
 use flate2::write::GzEncoder;
@@ -15,7 +16,11 @@ const GZIP_DATA_ELEMENT_START: &str =
     r#"<script id="digua-data" type="application/octet-stream" data-encoding="gzip+base64">"#;
 const DATA_ELEMENT_END: &str = "</script>";
 
-pub fn write_report(report: &ImpactReport, output_directory: &Path) -> Result<PathBuf, String> {
+pub fn write_report(
+    report: &ImpactReport,
+    (base_snapshot, head_snapshot): (&Snapshot, &Snapshot),
+    output_directory: &Path,
+) -> Result<PathBuf, String> {
     let impact_json = serde_json::to_string(report)
         .map_err(|error| format!("impact report could not be serialized: {error}"))?;
     let report_html = render_html(&impact_json)?;
@@ -29,8 +34,18 @@ pub fn write_report(report: &ImpactReport, output_directory: &Path) -> Result<Pa
         .map_err(|error| format!("report.html could not be written: {error}"))?;
     std::fs::write(&summary_path, render_summary(report))
         .map_err(|error| format!("summary.md could not be written: {error}"))?;
+    write_json(&output_directory.join("base-snapshot.json"), base_snapshot)?;
+    write_json(&output_directory.join("head-snapshot.json"), head_snapshot)?;
 
     Ok(summary_path)
+}
+
+fn write_json(path: &Path, snapshot: &Snapshot) -> Result<(), String> {
+    let text = serde_json::to_string(snapshot)
+        .map_err(|error| format!("{} could not be serialized: {error}", path.display()))?;
+
+    std::fs::write(path, text)
+        .map_err(|error| format!("{} could not be written: {error}", path.display()))
 }
 
 fn render_html(impact_json: &str) -> Result<String, String> {

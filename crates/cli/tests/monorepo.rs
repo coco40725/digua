@@ -246,3 +246,28 @@ fn list_missing_extensions(report_directory: &Path) -> Result<Vec<String>, Strin
 
     Ok(missing)
 }
+
+fn read_report_file(report_directory: &Path, file_name: &str) -> Result<serde_json::Value, String> {
+    let text = std::fs::read_to_string(report_directory.join(file_name))
+        .map_err(|error| format!("{file_name}: {error}"))?;
+
+    serde_json::from_str(&text).map_err(|error| format!("{file_name}: {error}"))
+}
+
+#[test]
+#[ignore = "needs both extractors built; run with --ignored and DIGUA_E2E_CSHARP_EXTRACTOR, DIGUA_E2E_TYPESCRIPT_EXTRACTOR"]
+fn analyze_keeps_both_snapshots_for_later_questions() {
+    let workspace = tempfile::tempdir().unwrap();
+    let report_directory = analyze_changed_repository(workspace.path()).unwrap();
+    let impact = read_report_file(&report_directory, "impact.json").unwrap();
+    let head: digua_core::schema::Snapshot =
+        serde_json::from_value(read_report_file(&report_directory, "head-snapshot.json").unwrap())
+            .unwrap();
+    let base: digua_core::schema::Snapshot =
+        serde_json::from_value(read_report_file(&report_directory, "base-snapshot.json").unwrap())
+            .unwrap();
+
+    assert_eq!(Some(head.revision.as_str()), impact["head"].as_str());
+    assert_eq!(Some(base.revision.as_str()), impact["base"].as_str());
+    assert_ne!(head.symbols.len(), 0);
+}
