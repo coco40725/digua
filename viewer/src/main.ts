@@ -7,6 +7,8 @@ import './styles/theme.css';
 
 const PLACEHOLDER = '__DIGUA_DATA__';
 
+const SERVE_PLACEHOLDER = '__DIGUA_SERVE__';
+
 const LOCAL_REPORT_URL = '/demo/local-report.json';
 
 async function readDevReportText(localReports: Record<string, unknown>): Promise<string> {
@@ -23,9 +25,27 @@ async function readDevReportText(localReports: Record<string, unknown>): Promise
   return JSON.stringify({ ...(mockFields as object), ...(reportFields as object) });
 }
 
+async function readServedReportText(): Promise<string> {
+  const response = await fetch('/api/report', { cache: 'no-store' });
+
+  if (!response.ok) {
+    throw new Error(`digua serve 讀不到報告：${await response.text()}`);
+  }
+
+  return response.text();
+}
+
+function isServed(): boolean {
+  return document.getElementById('digua-data')?.textContent?.trim() === SERVE_PLACEHOLDER;
+}
+
 async function readReportText(): Promise<string> {
   const element = document.getElementById('digua-data');
   const embedded = element?.textContent ?? '';
+
+  if (isServed()) {
+    return readServedReportText();
+  }
 
   if (import.meta.env.DEV && embedded.trim() === PLACEHOLDER) {
     return readDevReportText(import.meta.glob('../demo/local-report.json', { query: '?url', import: 'default' }));
@@ -40,4 +60,4 @@ if (role === 'drawer') {
   document.title = 'digua 補充';
 }
 
-void readReportText().then((text) => createApp(App, { report: parseReport(text), role }).mount('#app'));
+void readReportText().then((text) => createApp(App, { report: parseReport(text), role, served: isServed() }).mount('#app'));

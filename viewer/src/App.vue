@@ -8,11 +8,14 @@ import SideDrawer from './components/SideDrawer.vue';
 import SplitDivider from './components/SplitDivider.vue';
 import TopBar from './components/TopBar.vue';
 import { useReviewState } from './composables/useReviewState';
+import { useServeBridge } from './composables/useServeBridge';
 import { useWindowSync, type WindowRole } from './composables/useWindowSync';
 import type { ImpactReport } from './lib/report-model';
 
-const props = defineProps<{ report: ImpactReport; role: WindowRole }>();
+const props = defineProps<{ report: ImpactReport; role: WindowRole; served?: boolean }>();
 const state = useReviewState(props.report);
+
+useServeBridge(state, props.served === true && props.role === 'main');
 const windows = useWindowSync(state, props.role);
 const helpOpen = ref(false);
 </script>
