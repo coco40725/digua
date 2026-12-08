@@ -1,6 +1,7 @@
 import { computed, watch, type ComputedRef, type Ref } from 'vue';
 import { buildArchitectureOverlay, buildArchitectureStructure, type ArchitectureRequest } from '../lib/architecture-canvas';
 import type { CanvasModel, CardModel } from '../lib/card-model';
+import { compactColumns } from '../lib/column-compaction';
 import type { LaidOutCanvas } from '../lib/elk-result';
 import { listPackedVariants, listReviewVariants, type Arrangement } from '../lib/elk-variants';
 import type { LayoutStructure } from '../lib/layout-groups';
@@ -96,8 +97,9 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
     }
 
     const current = reviewStructure.value;
-    const regions = current && normalizeRegionSpans(layout.regions, layout.arrangement);
+    const compacted = current && compactColumns(layout, current.groups);
+    const regions = compacted && normalizeRegionSpans(compacted.regions, layout.arrangement);
 
-    return current && regions && addStructureCards({ cards: layout.cards, edges: resolveEdgeRoutes(current, layout), regions }, sources.report, sources.openedTables.value);
+    return current && compacted && regions && addStructureCards({ cards: compacted.cards, edges: resolveEdgeRoutes(current, compacted), regions }, sources.report, sources.openedTables.value);
   });
 }
