@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
+import CanvasLegend from './CanvasLegend.vue';
 import FlowCanvas from './FlowCanvas.vue';
 
 defineProps<{ title: string; selectedId?: string; detailsFor: (targetId: string, cardId: string) => boolean }>();
@@ -31,7 +32,9 @@ const fitKey = computed(() => [...state.traceStarts.value.keys()][0] ?? '');
       @row="(rowId, cardId) => emit('row', rowId, cardId)"
       @details="(targetId, cardId) => emit('details', targetId, cardId)"
       @toggle="(cardId) => state.toggleCard(cardId)"
-    />
+    >
+      <CanvasLegend />
+    </FlowCanvas>
   </section>
 </template>
 
