@@ -66,7 +66,7 @@ describe('applyDepth', () => {
     expect([...view.cards.keys()].sort()).toEqual(['List', 'Page', 'Query', 'Service', 'Shared', 'Table', 'route']);
     expect(view.resolve('Cell')).toEqual(['List']);
     expect(view.resolve('Repository')).toEqual(['Service']);
-    expect(view.cards.get('List')?.depthToggle).toMatchObject({ open: true, label: '▸ 底下還有 4 個檔案（1 個有改動）', changed: true });
+    expect(view.cards.get('List')?.depthToggle).toMatchObject({ open: true, label: '底下還有 4 個檔案（1 個有改動）', changed: true });
   });
 
   it('前端收起來不會把後端藏起來，後端另外照自己的深度', () => {

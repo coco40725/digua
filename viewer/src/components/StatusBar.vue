@@ -5,6 +5,7 @@ import { readAgentView } from '../composables/useServeBridge';
 import { resolveCard } from '../lib/card-keys';
 
 const ARCHITECTURE_CLASS_PREFIX = 'class:';
+const PANEL_SETTLE_MS = 200;
 
 const state = useReviewContext();
 const nodesById = computed(() => new Map(state.report.graph.nodes.map((node) => [node.id, node])));
@@ -70,7 +71,7 @@ function openNotes(): void {
   }
 }
 
-watch(() => state.layout.listCollapsed.value, () => void nextTick(locateView));
+watch(() => state.layout.listCollapsed.value, () => void nextTick(() => window.setTimeout(locateView, PANEL_SETTLE_MS)));
 </script>
 
 <template>

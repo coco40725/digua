@@ -17,7 +17,7 @@ export function buildFolderCard(project: SystemProject, folder: FolderNode): Car
   return {
     id: folder.key, kind: 'module', title: folder.label, titleHint: folder.path, tag: project.region === 'frontend' ? '資料夾' : '命名空間',
     detail: describeFolderCount(project, folder.fileCount), region: project.region, members: [], footer: [], changed: false, dimmed: false,
-    dashed: false, expandable: true, expanded: false, moreLabel: '展開 ▸', x: 0, y: 0, height: measureCardHeight(1),
+    dashed: false, expandable: true, expanded: false, moreLabel: '展開', x: 0, y: 0, height: measureCardHeight(1),
   };
 }
 
@@ -25,7 +25,7 @@ export function buildRestCard(project: SystemProject, folder: FolderNode, count:
   return {
     id: formatRestKey(folder.key), kind: 'module', title: `其他 ${describeFolderCount(project, count)}`, titleHint: folder.path || project.name,
     tag: project.region === 'frontend' ? '資料夾' : '命名空間', detail: '點了才攤開', region: project.region, members: [], footer: [], changed: false,
-    dimmed: false, dashed: false, expandable: true, expanded: false, moreLabel: '展開 ▸', x: 0, y: 0, height: measureCardHeight(1),
+    dimmed: false, dashed: false, expandable: true, expanded: false, moreLabel: '展開', x: 0, y: 0, height: measureCardHeight(1),
   };
 }
 

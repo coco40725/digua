@@ -491,3 +491,7 @@ ul {
 .members li :deep(.details-button) {
   margin-left: 0;
 }
+
+.more .ui-icon {
+  margin: 0 4px;
+}

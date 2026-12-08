@@ -186,7 +186,7 @@ function describeHidden(region: DepthRegion, hiddenCards: readonly CardModel[]):
   const changedNote = changedCount > 0 ? `（${changedCount} 個有改動）` : '';
 
   return {
-    label: `▸ 底下還有 ${hiddenCards.length} 個${HIDDEN_NOUNS[region]}${changedNote}`,
+    label: `底下還有 ${hiddenCards.length} 個${HIDDEN_NOUNS[region]}${changedNote}`,
     hint: hiddenCards.map((card) => card.title).join('、'),
     changed: changedCount > 0,
   };

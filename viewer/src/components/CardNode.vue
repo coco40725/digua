@@ -74,7 +74,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
       :title="`展開一層：${card.depthToggle.hint}`"
       @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, true)"
     >
-      {{ card.depthToggle.label }}
+      <UiIcon name="chevron-right" :size="12" />{{ card.depthToggle.label }}
     </button>
     <ul v-if="card.footer.length > 0" class="footer">
       <li v-for="line in card.footer" :key="line" :title="line">{{ line }}</li>
