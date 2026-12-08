@@ -268,3 +268,43 @@ pub struct TouchedPath {
 - 前端打到後端的線接到卡片本身，不接到被打的那一列，一份查詢打到同一張卡的多個巢狀欄位時只畫一條。
 - 排版後頂層區塊拉成一樣高，跨區的線走在等高欄位之間。
 - 任務 11 只拿掉系統架構頁的 MR 標示和「這次有改到」篩選；入口清單沿用系統地圖往下走的路徑，沒有改成用 `page_routes` 列「頁面打哪些 API」。
+
+## 進度與交接（2026-12-08）
+
+分支 `feat/page-api-routes`。`main` 停在 `75e0b4d`；之後的 `333c389`、`b0e86f4`、`2bf4b25`、`491b706` 和這份交接只在分支上，還沒合進 `main`。
+
+### 這輪做完的
+
+- **GraphQL 巢狀欄位照型別接**（`2b043bb`，arc42 9.28、11.15）：C# extractor 輸出 `graphql_fields`，core 從根欄位的回傳型別一層層走，只接走得到的 resolver；查不到型別才退回看欄位名。
+- **後端樹保留打外部服務的分支**（`3cdd7d1`，arc42 第 9 章頁面路線那節）：修剪時，`external_calls` 的呼叫者也算要留，打 Elasticsearch 的路徑不再被剪掉。
+- **MR 頁的線**（arc42 9.34）：
+  - 平常只畫卡片；點卡片或方法才畫線，可以複選，每個選取各自選下游、上游、全部、隱藏。
+  - 只畫一層，點下一張卡再多一層。線一律指到類別，同一對卡片合成一條；鏈上經過的方法那一列會亮。下游藍、上游紫。
+  - 選取清單在左邊「畫布」tab，點卡片時左邊自動打開並切過去。
+  - 展開出來的卡片和它的父卡片圈在同一個框，框的標題列是唯一的「收起」。
+- **點擊時固定位置**：展開、收起、點卡片、點方法都會把被點的卡留在螢幕原處，焦點圖重新排版也一樣。
+- **系統架構頁效能**（`b0e86f4`，arc42 11.34）：凍住頁面的是 viewer 自己逐列掃描所有節點、逐張卡線性搜尋，不是 ELK。改成索引查表後，845 張卡展開一次從約 21 秒降到約 3 秒。
+- **系統架構頁的焦點圖**（`2bf4b25`、`491b706`，arc42 9.34）：
+  - 在地圖上選東西時，地圖不動，右邊滑出焦點圖窗格；× 或 Esc 關掉。
+  - 焦點圖只畫選取的東西和直接相連的類別、資料表、外部服務，由左到右分層，線匯到目標旁的主幹。
+
+### 還沒做的（建議順序）
+
+1. **TypeScript extractor 的兩個斷點**（原因查清楚了，程式還沒動）：
+   - 型別解不出來：`program-factory.ts` 開了 `noLib`，`Pick<...>`、`Partial<...>` 這類內建型別都是 `any`，透過它們呼叫介面方法就斷了。可以只補一份內嵌的工具型別宣告（`Pick`、`Partial`、`Readonly`、`Omit`、`Record`…），用虛擬檔案加進 Program，不需要讀被分析 repo 的 `node_modules`，不違反 9.22。
+   - GraphQL 文件讀不出來：用函式組出來的文件（傳物件字面值給 builder、builder 裡再用解構參數和 `fragments.join('\n')`）會變成 `*`。`static-values.ts` 要補兩件：物件字面值參數裡的值要在呼叫端的範圍先算好；陣列的 `.join(sep)` 要能算。
+2. **ES 的 index 名稱**：驗證的 repo 的別名是「設定檔的別名」加上 index 定義類別的後綴，執行時才組出來，靜態讀不到。還沒決定要不要做、怎麼做（例如讓使用者給一份對照，或認 index 定義類別的常數）。
+3. **系統架構焦點圖的後續**：用到同一張表的類別很多時，左邊那一欄會很長；地圖展開到上千張卡還是慢，目前沒有上限保護。
+4. **實作、覆寫的線跟呼叫長得一樣**：改成不同樣式並加進圖例。線改成點了才畫之後，這件的急迫性降低了。
+5. **歷史紀錄裡的公司名稱**：已經 push 的 `2b043bb`、`3cdd7d1` 等 commit 訊息，以及前幾版的 arc42，含有驗證 repo 的查詢名和類別名。目前的文件已經改成不點名的寫法；要不要改寫歷史（會需要 force push）還沒決定。
+
+### 換電腦接著做
+
+- 取分支：`git fetch && git checkout feat/page-api-routes`。
+- 建置：
+  - Rust：`cargo build --release`（cargo 在 `~/.cargo/bin`，不在 PATH 時要自己加）。
+  - C# extractor：`dotnet build -c Release extractors/csharp/src/Digua.Extractor.CSharp`。
+  - TypeScript extractor：在 `extractors/typescript` 跑 `npm ci && npm run build`。
+  - viewer：在 `viewer` 跑 `npm ci`；改完要跑 `npm run build`，才會更新 `crates/cli/assets/report-template.html`。
+- 用真的 MR 看畫面：`digua analyze --repo <repo> --base <base> --head <head> --csharp-extractor extractors/csharp/src/Digua.Extractor.CSharp/bin/Release/net8.0/digua-extractor-csharp.dll --typescript-extractor extractors/typescript/dist/digua-extractor-typescript.cjs --out <dir>`，把 `<dir>/impact.json` 複製成 `viewer/demo/local-report.json`（已列在 `.gitignore`），再在 `viewer` 跑 `npx vite --port 5199`。一個大 repo 分析約 6 到 10 分鐘。
+- 送出前照 `CLAUDE.md` 跑一輪檢查；viewer 另外跑 `npx vitest run`、`npx vue-tsc -b`、`npx eslint .`、`npm run lint:deps`。這台機器沒裝 `cargo deny`。
