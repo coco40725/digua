@@ -4,6 +4,7 @@ import { useReviewContext } from '../composables/useReviewState';
 import type { Selection } from '../composables/useCanvasNavigation';
 import { findMemberSymbol } from '../lib/card-keys';
 import type { Region } from '../lib/regions';
+import { selectCanvasTab } from '../lib/canvas-tabs';
 import { describeTraceStart } from '../lib/edge-trace';
 import CanvasLegend from './CanvasLegend.vue';
 import FlowCanvas from './FlowCanvas.vue';
@@ -45,6 +46,17 @@ function openCanvasTab(): void {
 }
 
 const showFocus = computed(() => isArchitecture.value && state.traceStarts.value.size > 0);
+const isTabbed = computed(() => state.layout.focusLayout.value === 'tabs');
+const showTabs = computed(() => isTabbed.value && showFocus.value);
+const isMapHidden = computed(() => showTabs.value && state.layout.canvasTab.value === 'focus');
+const isFocusHidden = computed(() => isTabbed.value && state.layout.canvasTab.value === 'map');
+
+watch(
+  () => state.traceStarts.value.size,
+  (count, previousCount) => {
+    state.layout.canvasTab.value = selectCanvasTab(state.layout.canvasTab.value, previousCount ?? 0, count);
+  },
+);
 const focusWidth = ref(Math.round(window.innerWidth * 0.42));
 const focusTitle = computed(() => {
   const names = [...state.traceStarts.value.keys()].map((targetId) => describeTraceStart(state.focusCanvas.value?.cards ?? state.canvas.value?.cards ?? [], targetId));
@@ -137,7 +149,15 @@ function selectRow(rowId: string): void {
 </script>
 
 <template>
-  <div class="canvas-split">
+  <div v-if="showTabs" class="canvas-tabs" role="tablist" aria-label="畫布">
+    <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="state.layout.canvasTab.value = 'map'">系統地圖</button>
+    <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="`焦點：${focusTitle}`" @click="state.layout.canvasTab.value = 'focus'">
+      <span class="tab-title">焦點：{{ focusTitle }}</span>
+      <span class="tab-count">{{ state.traceStarts.value.size }}</span>
+    </button>
+  </div>
+  <div class="canvas-split" :class="{ tabbed: isTabbed }">
+    <div class="map-side" :class="{ 'is-hidden': isMapHidden }" :aria-hidden="isMapHidden">
     <FlowCanvas
       flow-id="main"
       :canvas="state.canvas.value"
@@ -168,9 +188,10 @@ function selectRow(rowId: string): void {
       </p>
       <CanvasLegend />
     </FlowCanvas>
+    </div>
     <Transition name="focus-slide">
-      <div v-if="showFocus" class="focus-side" :style="{ width: `${focusWidth}px` }">
-        <SplitDivider v-model="focusWidth" measure="trailing" :min="360" :max="1600" label="調整焦點圖的寬度" />
+      <div v-if="showFocus" class="focus-side" :class="{ 'is-hidden': isFocusHidden }" :aria-hidden="isFocusHidden" :style="isTabbed ? undefined : { width: `${focusWidth}px` }">
+        <SplitDivider v-if="!isTabbed" v-model="focusWidth" measure="trailing" :min="360" :max="1600" label="調整焦點圖的寬度" />
         <FocusPane :title="focusTitle" :selected-id="selectedId" :details-for="(targetId, cardId) => describeDetails(targetId, cardId) !== undefined" @card="toggleFocus" @row="selectRow" @details="openDetails" />
       </div>
     </Transition>
@@ -179,10 +200,86 @@ function selectRow(rowId: string): void {
 
 <style scoped>
 .canvas-split {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex: 1;
   min-width: 0;
   min-height: 0;
+}
+
+.map-side {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tabbed .focus-side {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+}
+
+.is-hidden {
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.canvas-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-5) 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.canvas-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 420px;
+  height: 32px;
+  margin-bottom: -1px;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.canvas-tabs button:hover {
+  color: var(--text);
+}
+
+.canvas-tabs button.active {
+  border-color: var(--border);
+  border-bottom-color: var(--bg);
+  background: var(--bg);
+  color: var(--ink-strong);
+  font-weight: 600;
+}
+
+.tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-count {
+  flex-shrink: 0;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--border);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
 }
 
 .focus-side {
