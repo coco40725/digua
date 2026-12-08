@@ -132,7 +132,7 @@ li {
   border: 0;
   background: none;
   color: var(--accent);
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-code);
   font-size: var(--text-xs);
   text-align: left;
   overflow-wrap: anywhere;

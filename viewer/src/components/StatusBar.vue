@@ -21,7 +21,9 @@ function describeSelection(targetId: string): string {
 
   const bareId = targetId.startsWith(ARCHITECTURE_CLASS_PREFIX) ? targetId.slice(ARCHITECTURE_CLASS_PREFIX.length) : targetId;
 
-  return resolveCard(bareId, undefined).title;
+  const title = resolveCard(bareId, undefined).title;
+
+  return title === bareId ? (bareId.replace(/^(cs|ts):/, '').split(/[./]/).at(-1) ?? bareId) : title;
 }
 
 const place = computed(() => view.value.unit ?? (view.value.mode === 'architecture' ? '系統架構' : '還沒選頁面'));

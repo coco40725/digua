@@ -1,5 +1,6 @@
 import { measureRowCenter, type CardModel, type EdgeModel } from './card-model';
 import { readCardWidth } from './card-width';
+import { routeAcrossRows, routeAroundRow } from './lane-routes';
 
 type Point = { x: number; y: number };
 
@@ -51,34 +52,11 @@ function routeSideBySide(start: Point, end: Point): Point[] {
   return [start, { x: middle, y: start.y }, { x: middle, y: end.y }, end];
 }
 
-const LANE_GAP = 16;
-
-function routeAcrossRows(source: CardModel, target: CardModel, ends: { startY: number; endY: number }): Point[] | undefined {
-  const sourceLeft = source.x ?? 0;
-  const targetLeft = target.x ?? 0;
-  const sourceTop = source.y ?? 0;
-  const targetTop = target.y ?? 0;
-  const isBelow = targetTop >= sourceTop + source.height;
-  const isAbove = targetTop + target.height <= sourceTop;
-
-  if (!isBelow && !isAbove) {
-    return undefined;
-  }
-
-  const facesRight = targetLeft + readCardWidth(target) / 2 >= sourceLeft + readCardWidth(source) / 2;
-  const startX = facesRight ? sourceLeft + readCardWidth(source) : sourceLeft;
-  const endX = facesRight ? targetLeft : targetLeft + readCardWidth(target);
-  const jogX = startX + (facesRight ? LANE_GAP : -LANE_GAP);
-  const entryX = endX + (facesRight ? -LANE_GAP : LANE_GAP);
-  const laneY = isBelow ? targetTop - LANE_GAP : targetTop + target.height + LANE_GAP;
-
-  return [
-    { x: startX, y: ends.startY }, { x: jogX, y: ends.startY }, { x: jogX, y: laneY },
-    { x: entryX, y: laneY }, { x: entryX, y: ends.endY }, { x: endX, y: ends.endY },
-  ];
+function listObstacles(cardsById: ReadonlyMap<string, CardModel>, source: CardModel, target: CardModel): CardModel[] {
+  return [...cardsById.values()].filter((card) => card.id !== source.id && card.id !== target.id);
 }
 
-function routeWithinRow(source: CardModel, target: CardModel, ends: { startY: number; endY: number }): Point[] {
+function routeStraight(source: CardModel, target: CardModel, ends: { startY: number; endY: number }): Point[] {
   const sourceRight = (source.x ?? 0) + readCardWidth(source);
   const targetRight = (target.x ?? 0) + readCardWidth(target);
 
@@ -105,7 +83,9 @@ export function buildDirectRoute(edge: EdgeModel, cardsById: ReadonlyMap<string,
 
   const ends = { startY: (source.y ?? 0) + source.height / 2, endY: findPortY(target, edge.targetHandle) };
 
-  return routeAcrossRows(source, target, ends) ?? routeWithinRow(source, target, ends);
+  const obstacles = listObstacles(cardsById, source, target);
+
+  return routeAcrossRows(source, target, ends, obstacles) ?? routeAroundRow({ source, target }, ends, obstacles, routeStraight(source, target, ends));
 }
 
 const BUS_GAP = 36;
@@ -114,15 +94,23 @@ export function buildBusRoute(edge: EdgeModel, cardsById: ReadonlyMap<string, Ca
   const source = cardsById.get(edge.source);
   const target = cardsById.get(edge.target);
 
-  if (source === undefined || target === undefined || source.x + readCardWidth(source) > target.x) {
-    return buildDirectRoute(edge, cardsById);
+  if (source === undefined || target === undefined) {
+    return undefined;
   }
 
-  const start = { x: source.x + readCardWidth(source), y: source.y + source.height / 2 };
-  const end = { x: target.x, y: findPortY(target, edge.targetHandle) };
+  const ends = { startY: source.y + source.height / 2, endY: findPortY(target, edge.targetHandle) };
+  const obstacles = listObstacles(cardsById, source, target);
+  const rowRoute = routeAcrossRows(source, target, ends, obstacles);
+
+  if (rowRoute !== undefined || source.x + readCardWidth(source) > target.x) {
+    return rowRoute ?? buildDirectRoute(edge, cardsById);
+  }
+
+  const start = { x: source.x + readCardWidth(source), y: ends.startY };
+  const end = { x: target.x, y: ends.endY };
   const busX = busSide === 'target' ? end.x - BUS_GAP : start.x + BUS_GAP;
 
-  return [start, { x: busX, y: start.y }, { x: busX, y: end.y }, end];
+  return routeAroundRow({ source, target }, ends, obstacles, [start, { x: busX, y: start.y }, { x: busX, y: end.y }, end]);
 }
 
 export function resolveRowRoute(edge: EdgeModel, routes: ReadonlyMap<string, Point[]>, cardsById: ReadonlyMap<string, CardModel>): Point[] | undefined {
