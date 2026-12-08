@@ -1,6 +1,6 @@
 import ELK from 'elkjs/lib/elk-api.js';
 import workerSource from 'elkjs/lib/elk-worker.min.js?raw';
-import { ref, watch, type ComputedRef, type Ref } from 'vue';
+import { shallowRef, watch, type ComputedRef, type Ref } from 'vue';
 import type { ElkNodeJson } from '../lib/elk-graph';
 import { readElkLayout, type LaidOutCanvas } from '../lib/elk-result';
 import { selectClosestVariant, type ElkVariant, type LaidOutVariant } from '../lib/elk-variants';
@@ -27,7 +27,7 @@ function readVariant(variant: LaidOutVariant, structure: LayoutStructure): LaidO
 
 export function useElkLayout(structure: ComputedRef<LayoutStructure | undefined>, pending: Ref<boolean>, plan: LayoutPlan): Ref<LaidOutCanvas | undefined> {
   const elk = new ELK({ workerFactory: createWorker });
-  const laidOut = ref<LaidOutCanvas>();
+  const laidOut = shallowRef<LaidOutCanvas>();
   const cache = new Map<string, LaidOutVariant>();
   const placeVariant = (variant: ElkVariant) => elk.layout(variant.graph as never).then((root) => ({ arrangement: variant.arrangement, root: root as unknown as ElkNodeJson }));
   let generation = 0;

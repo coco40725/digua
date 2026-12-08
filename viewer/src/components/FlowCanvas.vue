@@ -76,8 +76,12 @@ const litIds = computed((): ReadonlySet<string> => {
   return new Set([...tracedEdges.value.flatMap((edge) => [edge.source, edge.target]), ...rowIds, ...tracedIds.value]);
 });
 
+const regionsById = computed(() => new Map((props.canvas?.regions ?? []).map((box) => [`region:${box.key ?? box.region}`, box])));
+
 provideCanvasContext({
   canvas: computed(() => props.canvas),
+  cardsById,
+  regionsById,
   selectedId: computed(() => props.selectedId),
   hoveredId: computed(() => props.hoveredId),
   clickableRegions: new Set(props.clickableRegions ?? []),

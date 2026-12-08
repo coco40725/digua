@@ -1,9 +1,11 @@
 import { inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue';
-import type { CanvasModel } from '../lib/card-model';
+import type { CanvasModel, CardModel, RegionBox } from '../lib/card-model';
 import type { Region } from '../lib/regions';
 
 export interface CanvasContext {
   canvas: ComputedRef<CanvasModel | undefined>;
+  cardsById: ComputedRef<ReadonlyMap<string, CardModel>>;
+  regionsById: ComputedRef<ReadonlyMap<string, RegionBox>>;
   selectedId: ComputedRef<string | undefined>;
   hoveredId: ComputedRef<string | undefined>;
   clickableRegions: ReadonlySet<Region>;

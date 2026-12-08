@@ -10,7 +10,7 @@ import KindIcon from './KindIcon.vue';
 
 const props = defineProps<{ cardId: string }>();
 const context = useCanvasContext();
-const card = computed(() => context.canvas.value?.cards.find((candidate) => candidate.id === props.cardId));
+const card = computed(() => context.cardsById.value.get(props.cardId));
 const selected = computed(() => context.selectedId.value);
 const holdsSelection = computed(() => card.value?.members.some((row) => row.id === selected.value) ?? false);
 const isTraceStart = computed(() => card.value !== undefined && (context.tracedIds.value.has(card.value.id) || card.value.members.some((row) => context.tracedIds.value.has(row.id))));

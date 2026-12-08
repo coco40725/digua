@@ -270,7 +270,9 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 快起來的原因是 ELK 只排兩端都展開的線、沒改到的檔案收成「其他」（9.34）。把每個資料夾的「其他」也全部攤開（2765 張卡、6900 條線），在 Node 裡量 ELK 要約 13 秒，所以「全部展開」不攤開檔案。資料夾改用 rectpacking 打包之後（9.34），圖的長寬比接近畫面，但系統架構的線不再由 ELK 排，勾路徑或點類別時畫出的折線可能從別的卡片上面經過。
 
-**落點**　`viewer/src/composables/useElkLayout.ts`、`viewer/src/lib/elk-variants.ts` 的 `listPackedVariants`、`architecture-folders.ts` 的 `listHiddenClasses`、`row-routes.ts` 的 `buildDirectRoute`
+驗證的 repo（3961 個類別、18525 條使用關係）一個一個展開資料夾時，主執行緒原本會被凍住：845 張卡時展開一次要約 21 秒，點一張卡要約 5.6 秒，看起來像當機。CPU 分析的熱點是 viewer 自己的程式，不是 ELK（ELK 本來就在 Web Worker 裡）：每一列方法判斷有沒有「看細節」時，`findMemberSymbol` 都把整份報告的節點掃一遍；每張卡、每個區塊都用 `find` 在全部卡片裡找自己。改成先建索引、用 id 查表之後，845 張卡時展開一次約 3 秒、點一張卡約 1.2 秒。剩下的成本是 ELK 排版本身（一口氣展開 218 個類別的資料夾約 7.5 秒，但在背景跑，頁面不凍住）和 Vue Flow 建節點。卡片再多上去（例如上千張）還是會慢，目前沒有上限保護。
+
+**落點**　`viewer/src/composables/useElkLayout.ts`、`viewer/src/lib/elk-variants.ts` 的 `listPackedVariants`、`architecture-folders.ts` 的 `listHiddenClasses`、`row-routes.ts` 的 `buildDirectRoute`、`card-keys.ts` 的 `findMemberSymbol`、`FlowCanvas.vue` 的 `cardsById`、`regionsById`
 
 ### 11.35 深度只看單位裡勾著的路徑
 

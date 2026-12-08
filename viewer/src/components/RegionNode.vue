@@ -7,7 +7,7 @@ import KindIcon from './KindIcon.vue';
 
 const props = defineProps<{ nodeId: string }>();
 const context = useCanvasContext();
-const box = computed(() => context.canvas.value?.regions.find((region) => `region:${region.key ?? region.region}` === props.nodeId));
+const box = computed(() => context.regionsById.value.get(props.nodeId));
 const clickable = computed(() => box.value !== undefined && context.clickableRegions.has(box.value.region));
 const groupIcon = computed((): IconName => {
   if (box.value?.anchorId !== undefined) {

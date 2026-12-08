@@ -54,6 +54,30 @@ export function formatMemberName(symbolId: string, node: GraphNode | undefined):
   return member ?? symbolId.split(':').at(-1) ?? symbolId;
 }
 
+const memberIndexes = new WeakMap<readonly GraphNode[], Map<string, string>>();
+
+function mapMemberSymbols(nodes: readonly GraphNode[]): Map<string, string> {
+  const known = memberIndexes.get(nodes);
+
+  if (known !== undefined) {
+    return known;
+  }
+
+  const symbolsByMember = new Map<string, string>();
+
+  for (const node of nodes) {
+    const memberKey = `${resolveCard(node.id, node).key}#${formatMemberName(node.id, node)}`;
+
+    if (!symbolsByMember.has(memberKey)) {
+      symbolsByMember.set(memberKey, node.id);
+    }
+  }
+
+  memberIndexes.set(nodes, symbolsByMember);
+
+  return symbolsByMember;
+}
+
 export function findMemberSymbol(nodes: readonly GraphNode[], classKey: string, member: string): string | undefined {
-  return nodes.find((node) => resolveCard(node.id, node).key === classKey && formatMemberName(node.id, node) === member)?.id;
+  return mapMemberSymbols(nodes).get(`${classKey}#${member}`);
 }
