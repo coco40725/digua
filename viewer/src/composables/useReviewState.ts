@@ -1,6 +1,4 @@
 import { computed, inject, provide, ref, watch, type InjectionKey } from 'vue';
-import { collectAffectedCards } from '../lib/affected-cards';
-import { listDefaultFolders } from '../lib/folder-tree';
 import type { ImpactReport } from '../lib/report-model';
 import { mergeSignatureChanges } from '../lib/review-changes';
 import { buildReviewUnits } from '../lib/review-units';
@@ -23,10 +21,9 @@ function createReviewState(report: ImpactReport) {
   const unitSelection = useUnitSelection(units);
   const pathChoice = usePathChoice();
   const navigation = useCanvasNavigation();
-  const entryCatalog = useEntryCatalog(report, units);
+  const entryCatalog = useEntryCatalog(report);
   const enabledPaths = computed(() => unitSelection.selectedUnit.value?.paths.filter((path) => !pathChoice.disabledPathKeys.value.has(path.key)) ?? []);
   const schemaCanvas = computed(() => (navigation.schemaOpen.value ? buildSchemaCanvas(report, navigation.schemaFocus.value) : undefined));
-  navigation.applyModules(listDefaultFolders(report, collectAffectedCards(report, changes).reached));
 
   const layoutPending = ref(false);
   const canvas = useCanvasModel({ report, changes, layoutPending, ...navigation, ...unitSelection, enabledPaths, focusedPathKey: pathChoice.focusedPathKey, catalogPaths: entryCatalog.catalogPaths });
@@ -34,7 +31,7 @@ function createReviewState(report: ImpactReport) {
   function selectUnit(key: string | undefined): void {
     unitSelection.selectedKey.value = key;
     navigation.select(undefined);
-    pathChoice.selectAllPaths();
+    pathChoice.selectFirstPath([...units.page, ...units.api].find((unit) => unit.key === key)?.paths ?? []);
   }
 
   watch(unitSelection.unitKind, (kind) => selectUnit(units[kind].find((unit) => !unit.isTest)?.key ?? units[kind][0]?.key), { immediate: true });

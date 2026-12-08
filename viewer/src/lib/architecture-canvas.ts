@@ -1,19 +1,15 @@
-import type { AffectedCards } from './affected-cards';
-import { mapChangedMembers, type ArchitectureCardContext } from './architecture-cards';
+import type { ArchitectureCardContext } from './architecture-cards';
 import { buildArchitectureEdges } from './architecture-edges';
 import type { CardModel, EdgeModel } from './card-model';
 import { buildProjectGroup, type FolderRequest, type GroupDraft } from './architecture-folders';
 import type { LayoutGroup } from './layout-groups';
 import { REGION_LABELS, type Region } from './regions';
 import type { ImpactReport } from './report-model';
-import type { ReviewChange } from './review-changes';
 import type { ImpactPath } from './review-units';
 import { buildExternalCards, buildDatabaseCard } from './system-cards';
 
 export interface ArchitectureRequest {
   report: ImpactReport;
-  changes: readonly ReviewChange[];
-  affected: AffectedCards;
   expandedModules: ReadonlySet<string>;
   expandedCards: ReadonlySet<string>;
 }
@@ -51,10 +47,10 @@ function buildLeafGroup(id: string, region: Region, label: string, cards: readon
 }
 
 export function buildArchitectureStructure(request: ArchitectureRequest): ArchitectureStructure {
-  const context: ArchitectureCardContext = { affected: request.affected, changedMembers: mapChangedMembers(request.report, request.changes), expandedCards: request.expandedCards };
-  const folders: FolderRequest = { affected: request.affected, expandedModules: request.expandedModules, context, anchors: new Map() };
+  const context: ArchitectureCardContext = { expandedCards: request.expandedCards };
+  const folders: FolderRequest = { expandedModules: request.expandedModules, context, anchors: new Map() };
   const frontendServices = listFrontendServices(request.report);
-  const externals = buildExternalCards(request.report, request.affected);
+  const externals = buildExternalCards(request.report);
   const drafts = [
     buildRegionGroup('frontend', request, folders),
     buildLeafGroup('group:external-frontend', 'external', '外部服務（前端呼叫）', externals.filter((card) => frontendServices.has(card.id))),
@@ -70,5 +66,5 @@ export function buildArchitectureStructure(request: ArchitectureRequest): Archit
 export function buildArchitectureOverlay(structure: ArchitectureStructure, request: ArchitectureRequest, focus: string | undefined, paths: readonly ImpactPath[]): EdgeModel[] {
   const rowIds = new Set(structure.cards.flatMap((card) => card.members.map((row) => row.id)));
 
-  return buildArchitectureEdges({ report: request.report, anchors: structure.anchors, focus, frontendServices: structure.frontendServices, affectedClasses: request.affected.reached, paths, rowIds });
+  return buildArchitectureEdges({ report: request.report, anchors: structure.anchors, focus, frontendServices: structure.frontendServices, paths, rowIds });
 }

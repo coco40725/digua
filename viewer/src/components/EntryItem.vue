@@ -13,14 +13,14 @@ const open = computed(() => state.openEntryKeys.value.has(props.entry.key));
 const drawnCount = computed(() => props.entry.paths.filter((path) => toggles.isEnabled(path.key)).length);
 const summary = computed(() => {
   const count = props.entry.paths.length + props.entry.hiddenCount;
-  const tags = [props.entry.touched ? '有改到' : '', props.entry.isTest ? '測試路由' : ''].filter(Boolean);
+  const tags = props.entry.isTest ? ['測試路由'] : [];
 
   return [...tags, `${count} 條路徑`].join(' · ');
 });
 </script>
 
 <template>
-  <li class="entry" :class="{ open, untouched: !entry.touched, test: entry.isTest }">
+  <li class="entry" :class="{ open, test: entry.isTest }">
     <button class="head" :aria-expanded="open" @click="state.toggleEntry(entry.key)">
       <span class="fold" aria-hidden="true">{{ open ? '▾' : '▸' }}</span>
       <span class="text">

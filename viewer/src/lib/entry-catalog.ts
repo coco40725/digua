@@ -1,17 +1,14 @@
 import { formatHopKey, mapSystemClasses, walkEntrypoint } from './entry-walk';
-import { groupEntriesByEnd, groupPaths, type PathEnd, type PathGroup } from './path-groups';
+import { groupEntriesByEnd, type PathEnd, type PathGroup } from './path-groups';
 import type { ImpactReport, SystemEntrypoint } from './report-model';
-import type { ImpactPath, ReviewUnit, ReviewUnits } from './review-units';
+import type { ImpactPath } from './review-units';
 import { isTestLocation } from './test-locations';
-
-export type CatalogFilter = 'touched' | 'untouched' | 'all';
 
 export interface CatalogEntry {
   key: string;
   kind: string;
   label: string;
   section: string;
-  touched: boolean;
   isTest: boolean;
   paths: ImpactPath[];
   hiddenCount: number;
@@ -70,52 +67,27 @@ function groupWalkedPaths(entry: SystemEntrypoint, paths: readonly ImpactPath[],
   return [...groups.values()].map((group) => ({ ...group, clusters: groupEntriesByEnd(group.key, group.entries, (path) => readWalkedEnd(path, context.classPaths)) }));
 }
 
-function buildTouchedEntry(unit: ReviewUnit, report: ImpactReport): CatalogEntry {
-  const kind = unit.entryKind ?? unit.kind;
-
-  return {
-    key: unit.key, kind, label: unit.title, section: SECTION_LABELS[kind] ?? 'API', touched: true, isTest: unit.isTest,
-    paths: unit.paths, hiddenCount: 0, groups: groupPaths(unit, report),
-  };
-}
-
-function buildUntouchedEntry(entry: SystemEntrypoint, report: ImpactReport, context: WalkedContext): CatalogEntry {
+function buildCatalogEntry(entry: SystemEntrypoint, report: ImpactReport, context: WalkedContext): CatalogEntry {
   const walked = report.system_map ? walkEntrypoint(report.system_map, entry) : { paths: [], total: 0 };
   const classPath = mapSystemClasses(report.system_map).get(entry.class)?.path;
 
   return {
-    key: `${entry.kind}:${entry.label}`, kind: entry.kind, label: entry.label, section: SECTION_LABELS[entry.kind] ?? 'API', touched: false,
+    key: `${entry.kind}:${entry.label}`, kind: entry.kind, label: entry.label, section: SECTION_LABELS[entry.kind] ?? 'API',
     isTest: entry.kind === 'page' && isTestLocation(classPath), paths: walked.paths, hiddenCount: walked.total - walked.paths.length,
     groups: groupWalkedPaths(entry, walked.paths, context),
   };
 }
 
 function compareEntries(left: CatalogEntry, right: CatalogEntry): number {
-  return Number(left.isTest) - Number(right.isTest) || Number(right.touched) - Number(left.touched) || left.label.localeCompare(right.label);
+  return Number(left.isTest) - Number(right.isTest) || left.label.localeCompare(right.label);
 }
 
-export function buildEntryCatalog(report: ImpactReport, units: ReviewUnits): CatalogEntry[] {
-  const unitsByKey = new Map([...units.page, ...units.api].map((unit) => [unit.key, unit]));
+export function buildEntryCatalog(report: ImpactReport): CatalogEntry[] {
   const declared = report.system_map?.entrypoints ?? [];
   const entryLabels = new Map(declared.map((entry) => [`class:${entry.class}#${entry.member}`, entry.label]));
   const classPaths = new Map([...mapSystemClasses(report.system_map)].map(([key, cls]) => [key, cls.path]));
-  const listed = declared.map((entry) => {
-    const unit = unitsByKey.get(`${entry.kind}:${entry.label}`);
 
-    return unit === undefined ? buildUntouchedEntry(entry, report, { entryLabels, classPaths }) : buildTouchedEntry(unit, report);
-  });
-  const listedKeys = new Set(listed.map((entry) => entry.key));
-  const extra = [...unitsByKey.values()].filter((unit) => !listedKeys.has(unit.key)).map((unit) => buildTouchedEntry(unit, report));
-
-  return [...listed, ...extra].sort(compareEntries);
-}
-
-export function filterCatalog(entries: readonly CatalogEntry[], filter: CatalogFilter): CatalogEntry[] {
-  return entries.filter((entry) => filter === 'all' || entry.touched === (filter === 'touched'));
-}
-
-export function countCatalog(entries: readonly CatalogEntry[]): Record<CatalogFilter, number> {
-  return { touched: filterCatalog(entries, 'touched').length, untouched: filterCatalog(entries, 'untouched').length, all: entries.length };
+  return declared.map((entry) => buildCatalogEntry(entry, report, { entryLabels, classPaths })).sort(compareEntries);
 }
 
 export function groupCatalogSections(entries: readonly CatalogEntry[]): CatalogSection[] {

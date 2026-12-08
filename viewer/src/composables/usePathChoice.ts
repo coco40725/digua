@@ -31,10 +31,10 @@ export function usePathChoice() {
     disabledPathKeys.value = next;
   }
 
-  function selectAllPaths(): void {
-    disabledPathKeys.value = new Set();
+  function selectFirstPath(paths: readonly ImpactPath[]): void {
+    disabledPathKeys.value = new Set(paths.slice(1).map((path) => path.key));
     focusedPathKey.value = undefined;
   }
 
-  return { disabledPathKeys, focusedPathKey, togglePath, focusPath, selectAllPaths, removeAllPaths, applyPaths };
+  return { disabledPathKeys, focusedPathKey, togglePath, focusPath, selectFirstPath, removeAllPaths, applyPaths };
 }

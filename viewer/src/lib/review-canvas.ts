@@ -1,12 +1,12 @@
-import { formatHandle, type CanvasModel, type CardModel, type EdgeModel, type RegionBox } from './card-model';
-import { placeCards } from './impact-layout';
+import { formatHandle, type CardModel, type EdgeModel, type RegionBox } from './card-model';
+import type { LayoutGroup } from './layout-groups';
+import { REGION_LABELS, REGION_ORDER } from './regions';
 import type { GraphNode, ImpactReport } from './report-model';
 import type { ReviewChange, ReviewChangeKind } from './review-changes';
 import { buildCard, groupCards, type CardContext, type CardDraft } from './review-cards';
-import { applyDepth, DEFAULT_REGION_DEPTHS, isDepthRegion, type DepthView, type RegionDepths } from './review-depth';
+import { applyDepth, DEFAULT_REGION_DEPTHS, isDepthRegion, type CardEdge, type DepthRegion, type DepthView, type RegionDepths } from './review-depth';
 import { collectLinks, type Link } from './review-links';
 import type { ReviewUnit } from './review-units';
-import { addStructureCards } from './structure-cards';
 
 export interface ReviewCanvasRequest {
   report: ImpactReport;
@@ -15,26 +15,21 @@ export interface ReviewCanvasRequest {
   enabledPathKeys: ReadonlySet<string>;
   focusedPathKey?: string;
   expandedCards: ReadonlySet<string>;
-  openedTables?: readonly string[];
-  columnBudget?: number;
   regionDepths?: RegionDepths;
   depthOverrides?: ReadonlyMap<string, boolean>;
 }
 
-type ShownCardFinder = (symbolId: string, pathKey: string) => string;
-
-interface LayoutInput {
-  view: DepthView;
-  links: ReadonlyMap<string, Link>;
-  stackedKeys: readonly string[];
-  findCard: (symbolId: string) => string;
-  findShownCard: ShownCardFinder;
+export interface ReviewStructure {
+  groups: LayoutGroup[];
+  cards: CardModel[];
+  edges: EdgeModel[];
+  deepest: Record<DepthRegion, number>;
 }
 
 interface EdgeInput {
-  links: ReadonlyMap<string, Link>;
   drafts: ReadonlyMap<string, CardDraft>;
-  findShownCard: ShownCardFinder;
+  findCard: (symbolId: string) => string;
+  view: DepthView;
   focusedIds: ReadonlySet<string> | undefined;
 }
 
@@ -50,97 +45,95 @@ function collectFocusedIds(links: ReadonlyMap<string, Link>, focusedPathKey: str
   return new Set([...links.values()].filter((link) => link.pathKeys.has(focusedPathKey)).flatMap((link) => [link.source, link.target]));
 }
 
-function mapChain(symbolIds: readonly string[], findCard: (symbolId: string) => string): string[] {
-  return symbolIds.map(findCard).filter((key, index, keys) => index === 0 || keys[index - 1] !== key);
+function mapCardKeys(drafts: ReadonlyMap<string, CardDraft>): Map<string, string> {
+  return new Map([...drafts.values()].flatMap((draft) => [draft.identity.key, ...draft.memberIds].map((symbolId) => [symbolId, draft.identity.key] as const)));
 }
 
-function listOutsideChains(input: LayoutInput): string[][] {
-  const isOutside = (cardKey: string) => {
-    const card = input.view.cards.get(cardKey);
+function listCardEdges(links: ReadonlyMap<string, Link>, findCard: (symbolId: string) => string): CardEdge[] {
+  const cardEdges = [...links.values()].map((link): CardEdge => [findCard(link.source), findCard(link.target)]);
 
-    return card !== undefined && !isDepthRegion(card.region) && !input.stackedKeys.includes(cardKey);
-  };
-
-  return [...input.links.values()]
-    .filter((link) => isOutside(input.findCard(link.target)))
-    .flatMap((link) => [...link.pathKeys].map((pathKey) => [input.findShownCard(link.source, pathKey), input.findCard(link.target)]));
+  return [...new Map(cardEdges.filter(([source, target]) => source !== target).map((edge) => [edge.join('>'), edge])).values()];
 }
 
-function buildEdge(link: Link, pathKey: string, input: EdgeInput): EdgeModel | undefined {
-  const source = input.findShownCard(link.source, pathKey);
-  const target = input.findShownCard(link.target, pathKey);
-  const formatRowHandle = (side: 'in' | 'out', symbolId: string, cardKey: string) => formatHandle(side, input.drafts.get(cardKey)?.memberIds.includes(symbolId) ? symbolId : undefined);
+function isInternalHiddenLink(source: string, target: string, input: EdgeInput): boolean {
+  return input.view.isHidden(source) && input.view.isHidden(target) && input.drafts.get(source)?.region === input.drafts.get(target)?.region;
+}
+
+function buildLinkEdges(link: Link, input: EdgeInput): EdgeModel[] {
+  const source = input.findCard(link.source);
+  const target = input.findCard(link.target);
   const focused = input.focusedIds !== undefined && input.focusedIds.has(link.source) && input.focusedIds.has(link.target);
+  const formatRowHandle = (side: 'in' | 'out', symbolId: string, cardKey: string) => formatHandle(side, input.drafts.get(cardKey)?.memberIds.includes(symbolId) ? symbolId : undefined);
 
-  return source === target ? undefined : {
-    id: `${link.source}>${link.target}@${source}>${target}`,
-    source,
-    target,
-    sourceHandle: formatRowHandle('out', link.source, source),
-    targetHandle: link.kind === 'external' ? 'in-top' : formatRowHandle('in', link.target, target),
+  if (isInternalHiddenLink(source, target, input)) {
+    return [];
+  }
+
+  return input.view.resolve(source).flatMap((shownSource) => input.view.resolve(target).filter((shownTarget) => shownTarget !== shownSource).map((shownTarget) => ({
+    id: `${link.source}>${link.target}@${shownSource}>${shownTarget}`,
+    source: shownSource,
+    target: shownTarget,
+    sourceHandle: formatRowHandle('out', link.source, shownSource),
+    targetHandle: link.kind === 'requests' ? formatHandle('in', undefined) : formatRowHandle('in', link.target, shownTarget),
     kind: link.kind,
     focused,
     dimmed: input.focusedIds !== undefined && !focused,
     indirect: link.indirect,
-  };
+  })));
 }
 
-function buildEdges(input: EdgeInput): EdgeModel[] {
+function buildEdges(links: ReadonlyMap<string, Link>, input: EdgeInput): EdgeModel[] {
   const edgesByEnds = new Map<string, EdgeModel>();
 
-  for (const link of input.links.values()) {
-    for (const edge of [...link.pathKeys].flatMap((pathKey) => buildEdge(link, pathKey, input) ?? [])) {
-      const ends = [edge.source, edge.target, edge.sourceHandle, edge.targetHandle, edge.kind].join('|');
+  for (const edge of [...links.values()].flatMap((link) => buildLinkEdges(link, input))) {
+    const ends = [edge.source, edge.target, edge.sourceHandle, edge.targetHandle, edge.kind].join('|');
+    const known = edgesByEnds.get(ends);
 
-      edgesByEnds.set(ends, edgesByEnds.get(ends)?.focused ? (edgesByEnds.get(ends) ?? edge) : edge);
-    }
+    edgesByEnds.set(ends, known?.focused ? known : edge);
   }
 
   return [...edgesByEnds.values()];
 }
 
-function markRegionDepths(regions: readonly RegionBox[], depths: RegionDepths, view: DepthView): RegionBox[] {
-  return regions.map((box) => (isDepthRegion(box.region) && box.key === undefined && view.deepest[box.region] > 0 ? { ...box, depth: depths[box.region], deepestDepth: view.deepest[box.region] } : box));
+function buildRegionGroups(cards: readonly CardModel[]): LayoutGroup[] {
+  return REGION_ORDER.map((region) => ({
+    id: `group:${region}`,
+    region,
+    label: REGION_LABELS[region],
+    level: 0,
+    children: cards.filter((card) => card.region === region).map((card) => card.id),
+  }));
 }
 
-function placeReviewCards(request: ReviewCanvasRequest, input: LayoutInput): { cards: CardModel[]; regions: RegionBox[] } {
-  const { view, links } = input;
-  const layout = placeCards({
-    chains: [...view.shownChains, ...listOutsideChains(input)],
-    classify: (key) => view.cards.get(key)?.region ?? 'backend',
-    measureHeight: (key) => view.cards.get(key)?.height ?? 0,
-    stackedKeys: input.stackedKeys,
-    showStacked: request.report.external_calls !== undefined,
-    columnBudget: request.columnBudget,
-    findAnchor: (key) => {
-      const anchor = [...links.values()].find((link) => link.target === key);
+export function normalizeRegionHeights(regions: readonly RegionBox[]): RegionBox[] {
+  const topLevel = regions.filter((box) => !box.level && !box.empty);
+  const top = Math.min(...topLevel.map((box) => box.y));
+  const bottom = Math.max(...topLevel.map((box) => box.y + box.height));
 
-      return anchor && view.resolve(input.findCard(anchor.source));
-    },
-  });
-  const cards = [...view.cards.values()].map((card) => ({ ...card, ...(layout.positions.get(card.id) ?? { x: 0, y: 0 }) }));
-
-  return { cards, regions: markRegionDepths(layout.regions, request.regionDepths ?? DEFAULT_REGION_DEPTHS, view) };
+  return regions.map((box) => (topLevel.includes(box) ? { ...box, y: top, height: bottom - top } : box));
 }
 
-export function buildReviewCanvas(request: ReviewCanvasRequest): CanvasModel {
+export function markRegionDepths(regions: readonly RegionBox[], depths: RegionDepths | undefined, deepest: Record<DepthRegion, number>): RegionBox[] {
+  const shownDepths = depths ?? DEFAULT_REGION_DEPTHS;
+
+  return regions.map((box) => (isDepthRegion(box.region) && !box.level && deepest[box.region] > 0 ? { ...box, depth: shownDepths[box.region], deepestDepth: deepest[box.region] } : box));
+}
+
+export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStructure {
   const nodes = new Map<string, GraphNode>(request.report.graph.nodes.map((node) => [node.id, node]));
   const paths = request.unit.paths.filter((path) => request.enabledPathKeys.has(path.key));
   const links = collectLinks({ report: request.report, changes: request.changes, unit: request.unit, paths });
   const symbolIds = [...paths.flatMap((path) => path.symbolIds), ...[...links.values()].flatMap((link) => [link.source, link.target])];
   const drafts = groupCards(symbolIds, nodes);
-  const findCard = (symbolId: string) => [...drafts.values()].find((draft) => draft.identity.key === symbolId || draft.memberIds.includes(symbolId))?.identity.key ?? symbolId;
+  const cardKeys = mapCardKeys(drafts);
+  const findCard = (symbolId: string) => cardKeys.get(symbolId) ?? symbolId;
   const context: CardContext = { ...request, nodes, changeKinds: mapChangeKinds(request.changes), shownSymbols: new Set(symbolIds), focusedIds: collectFocusedIds(links, request.focusedPathKey) };
   const builtCards = new Map<string, CardModel>([...drafts.values()].map((draft) => [draft.identity.key, buildCard(draft, context)]));
-  const stackedKeys = [...builtCards.values()].filter((card) => card.kind === 'external').map((card) => card.id);
   const view = applyDepth({
-    cards: builtCards, pathChains: paths.map((path) => mapChain(path.symbolIds, findCard)), depths: request.regionDepths ?? DEFAULT_REGION_DEPTHS,
+    cards: builtCards, cardEdges: listCardEdges(links, findCard), depths: request.regionDepths ?? DEFAULT_REGION_DEPTHS,
     overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key,
   });
-  const pathIndexes = new Map(paths.map((path, index) => [path.key, index]));
-  const findShownCard: ShownCardFinder = (symbolId, pathKey) => view.resolveInChain(pathIndexes.get(pathKey) ?? -1, findCard(symbolId));
-  const { cards, regions } = placeReviewCards(request, { view, links, stackedKeys, findCard, findShownCard });
-  const edges = buildEdges({ links, drafts, findShownCard, focusedIds: context.focusedIds });
+  const cards = [...view.cards.values()];
 
-  return addStructureCards({ cards, edges, regions }, request.report, request.openedTables ?? []);
+  return { groups: buildRegionGroups(cards), cards, edges: buildEdges(links, { drafts, findCard, view, focusedIds: context.focusedIds }), deepest: view.deepest };
 }

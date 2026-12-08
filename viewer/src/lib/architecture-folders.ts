@@ -1,4 +1,3 @@
-import type { AffectedCards } from './affected-cards';
 import { buildClassCard, buildFolderCard, buildRestCard, describeFolderCount, type ArchitectureCardContext } from './architecture-cards';
 import type { CardModel } from './card-model';
 import { buildFolderTree, formatRestKey, listFolderClasses, type FolderNode } from './folder-tree';
@@ -6,7 +5,6 @@ import type { LayoutGroup } from './layout-groups';
 import type { SystemClass, SystemProject } from './report-model';
 
 export interface FolderRequest {
-  affected: AffectedCards;
   expandedModules: ReadonlySet<string>;
   context: ArchitectureCardContext;
   anchors: Map<string, string>;
@@ -24,17 +22,8 @@ interface FolderScope {
 
 const MIN_HIDDEN_FILES = 2;
 
-function describeGroupCaption(project: SystemProject, classes: readonly SystemClass[], affected: AffectedCards): string {
-  const changed = classes.filter((cls) => affected.changed.has(cls.key)).length;
-  const count = describeFolderCount(project, classes.length);
-
-  return changed > 0 ? `${count} · ${changed} 個有改動` : count;
-}
-
 function listHiddenClasses(folder: FolderNode, request: FolderRequest): SystemClass[] {
-  const quiet = folder.classes.filter((cls) => !request.affected.reached.has(cls.key));
-
-  return quiet.length >= MIN_HIDDEN_FILES && !request.expandedModules.has(formatRestKey(folder.key)) ? quiet : [];
+  return folder.classes.length >= MIN_HIDDEN_FILES && !request.expandedModules.has(formatRestKey(folder.key)) ? folder.classes : [];
 }
 
 function buildClassCards(folder: FolderNode, scope: FolderScope): CardModel[] {
@@ -52,7 +41,7 @@ function buildClassCards(folder: FolderNode, scope: FolderScope): CardModel[] {
 function buildCollapsedFolder(folder: FolderNode, scope: FolderScope): CardModel {
   listFolderClasses(folder).forEach((cls) => scope.request.anchors.set(cls.key, folder.key));
 
-  return buildFolderCard(scope.project, folder, scope.request.context);
+  return buildFolderCard(scope.project, folder);
 }
 
 function buildFolderGroup(folder: FolderNode, scope: FolderScope, level: number): GroupDraft {
@@ -63,7 +52,7 @@ function buildFolderGroup(folder: FolderNode, scope: FolderScope, level: number)
   const isProject = level === 1;
   const group: LayoutGroup = {
     id: `group:${folder.key}`, region: scope.project.region, label: folder.label, hint: isProject ? scope.project.path : folder.path,
-    caption: describeGroupCaption(scope.project, listFolderClasses(folder), scope.request.affected), level, toggleKey: isProject ? undefined : folder.key, children,
+    caption: describeFolderCount(scope.project, listFolderClasses(folder).length), level, toggleKey: isProject ? undefined : folder.key, children,
   };
 
   return { group, cards };

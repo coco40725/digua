@@ -1,19 +1,17 @@
 import { computed, type ComputedRef, type Ref } from 'vue';
-import { collectAffectedCards } from '../lib/affected-cards';
 import { buildArchitectureOverlay, buildArchitectureStructure, type ArchitectureRequest } from '../lib/architecture-canvas';
-import type { CanvasModel } from '../lib/card-model';
+import type { CanvasModel, CardModel } from '../lib/card-model';
+import type { LaidOutCanvas } from '../lib/elk-result';
+import type { LayoutStructure } from '../lib/layout-groups';
 import type { ImpactReport } from '../lib/report-model';
+import { normalizeRegionHeights, buildReviewStructure, markRegionDepths, type ReviewStructure } from '../lib/review-canvas';
 import type { RegionDepths } from '../lib/review-depth';
-import { buildReviewCanvas } from '../lib/review-canvas';
 import { resolveRowRoute } from '../lib/row-routes';
 import type { ReviewChange } from '../lib/review-changes';
 import type { ImpactPath, ReviewUnit } from '../lib/review-units';
+import { addStructureCards } from '../lib/structure-cards';
 import type { ReportMode } from './useCanvasNavigation';
 import { useElkLayout } from './useElkLayout';
-
-const MIN_COLUMNS = 3;
-const SIDE_SPACE = 360;
-const COLUMN_SPACE = 340;
 
 export interface CanvasSources {
   report: ImpactReport;
@@ -33,36 +31,49 @@ export interface CanvasSources {
   layoutPending: Ref<boolean>;
 }
 
+function resolveEdgeRoutes(structure: LayoutStructure, layout: LaidOutCanvas): CanvasModel['edges'] {
+  const cardsById = new Map<string, CardModel>(layout.cards.map((card) => [card.id, card]));
+
+  return structure.edges
+    .filter((edge) => cardsById.has(edge.source) && cardsById.has(edge.target))
+    .map((edge) => ({ ...edge, route: resolveRowRoute(edge, layout.routes, cardsById) }));
+}
+
 export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel | undefined> {
-  const affected = collectAffectedCards(sources.report, sources.changes);
-  const columnBudget = Math.max(MIN_COLUMNS, Math.floor((window.innerWidth - SIDE_SPACE) / COLUMN_SPACE));
   const architectureRequest = computed((): ArchitectureRequest => ({
-    report: sources.report, changes: sources.changes, affected, expandedModules: sources.expandedModules.value, expandedCards: sources.expandedCards.value,
+    report: sources.report, expandedModules: sources.expandedModules.value, expandedCards: sources.expandedCards.value,
   }));
-  const structure = computed(() => (sources.mode.value === 'architecture' ? buildArchitectureStructure(architectureRequest.value) : undefined));
+  const reviewStructure = computed((): ReviewStructure | undefined => {
+    const unit = sources.selectedUnit.value;
+
+    return unit && buildReviewStructure({
+      report: sources.report, changes: sources.changes, unit, enabledPathKeys: new Set(sources.enabledPaths.value.map((path) => path.key)),
+      focusedPathKey: sources.focusedPathKey.value, expandedCards: sources.expandedCards.value,
+      regionDepths: sources.regionDepths.value, depthOverrides: sources.depthOverrides.value,
+    });
+  });
+  const architectureStructure = computed(() => (sources.mode.value === 'architecture' ? buildArchitectureStructure(architectureRequest.value) : undefined));
+  const structure = computed((): LayoutStructure | undefined => (sources.mode.value === 'architecture' ? architectureStructure.value : reviewStructure.value));
   const laidOut = useElkLayout(structure, sources.layoutPending);
   const architecturePaths = computed(() => sources.catalogPaths.value.filter((path) => sources.architecturePathKeys.value.has(path.key)));
 
   return computed(() => {
-    if (sources.mode.value === 'architecture') {
-      const layout = laidOut.value;
-      const current = structure.value;
-      const cardsById = new Map((layout?.cards ?? []).map((card) => [card.id, card]));
+    const layout = laidOut.value;
 
-      return layout && current && {
-        cards: layout.cards,
-        regions: layout.regions,
-        edges: buildArchitectureOverlay(current, architectureRequest.value, sources.architectureFocus.value, architecturePaths.value)
-          .filter((edge) => cardsById.has(edge.source) && cardsById.has(edge.target)).map((edge) => ({ ...edge, route: resolveRowRoute(edge, layout.routes, cardsById) })),
-      };
+    if (layout === undefined) {
+      return undefined;
     }
 
-    const unit = sources.selectedUnit.value;
+    if (sources.mode.value === 'architecture') {
+      const current = architectureStructure.value;
+      const overlay = current && buildArchitectureOverlay(current, architectureRequest.value, sources.architectureFocus.value, architecturePaths.value);
 
-    return unit && buildReviewCanvas({
-      report: sources.report, changes: sources.changes, unit, enabledPathKeys: new Set(sources.enabledPaths.value.map((path) => path.key)),
-      focusedPathKey: sources.focusedPathKey.value, expandedCards: sources.expandedCards.value, openedTables: sources.openedTables.value, columnBudget,
-      regionDepths: sources.regionDepths.value, depthOverrides: sources.depthOverrides.value,
-    });
+      return current && overlay && { cards: layout.cards, regions: layout.regions, edges: resolveEdgeRoutes({ ...current, edges: overlay }, layout) };
+    }
+
+    const current = reviewStructure.value;
+    const regions = current && markRegionDepths(normalizeRegionHeights(layout.regions), sources.regionDepths.value, current.deepest);
+
+    return current && regions && addStructureCards({ cards: layout.cards, edges: resolveEdgeRoutes(current, layout), regions }, sources.report, sources.openedTables.value);
   });
 }

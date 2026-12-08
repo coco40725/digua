@@ -1,3 +1,4 @@
+import type { CardModel, EdgeModel } from './card-model';
 import type { Region } from './regions';
 
 export interface LayoutGroup {
@@ -9,4 +10,10 @@ export interface LayoutGroup {
   toggleKey?: string;
   caption?: string;
   children: (LayoutGroup | string)[];
+}
+
+export interface LayoutStructure {
+  groups: LayoutGroup[];
+  cards: CardModel[];
+  edges: EdgeModel[];
 }

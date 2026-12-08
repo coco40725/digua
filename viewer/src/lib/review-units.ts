@@ -1,4 +1,4 @@
-import type { EntrypointPath, GraphNode, ImpactReport, TableImpact } from './report-model';
+import type { BackendTree, GraphEdge, GraphNode, ImpactReport, TableImpact, TouchedPath, TouchedPathKind } from './report-model';
 import type { ReviewChange } from './review-changes';
 import { formatSymbolName } from './symbol-names';
 import { isWrittenTable, mergeTables } from './table-impacts';
@@ -20,6 +20,9 @@ export interface ImpactPath {
   names: string[];
   label: string;
   hops?: PathHop[];
+  routeKind?: TouchedPathKind;
+  edges?: GraphEdge[];
+  changeKeys?: string[];
 }
 
 export interface ReviewUnit {
@@ -35,65 +38,116 @@ export interface ReviewUnit {
 
 export type ReviewUnits = Record<UnitKind, ReviewUnit[]>;
 
-interface ReachedPath {
-  change: ReviewChange;
-  entrypoint: EntrypointPath;
+interface UnitContext {
+  nodes: ReadonlyMap<string, GraphNode>;
+  treesByEntry: ReadonlyMap<string, BackendTree>;
+  reviewKeys: ReadonlyMap<string, string>;
 }
 
-function describePath(reached: ReachedPath, nodes: ReadonlyMap<string, GraphNode>): string {
-  const changed = reached.change.name;
-  const entryIndex = reached.entrypoint.path.findIndex((symbolId, index) => index > 0 && nodes.get(symbolId)?.layer === 'backend-entry');
-  const entryName = reached.entrypoint.names[entryIndex];
+export const SCREEN_PATH_LABEL = '沒接到已知 API 的前端改動';
+const TABLE_PREFIX = 'table:';
 
-  return entryIndex > 0 && entryName !== undefined && entryName !== changed ? `${entryName} → ${changed}` : changed;
+function deduplicateEdges(edges: readonly GraphEdge[]): GraphEdge[] {
+  return [...new Map(edges.map((edge) => [`${edge.from}>${edge.to}>${edge.kind}`, edge])).values()];
 }
 
-function buildPaths(reachedPaths: readonly ReachedPath[], nodes: ReadonlyMap<string, GraphNode>): ImpactPath[] {
-  const seen = new Set<string>();
-  const paths: ImpactPath[] = [];
+function mergeTouchedPaths(touchedPaths: readonly TouchedPath[]): TouchedPath[] {
+  const merged = new Map<string, TouchedPath>();
 
-  for (const reached of reachedPaths) {
-    const names = reached.entrypoint.path.map((symbolId, index) => formatSymbolName(symbolId, reached.entrypoint.names[index] ?? symbolId));
-    const signature = `${reached.entrypoint.route}|${names.join('→')}`;
+  for (const touched of touchedPaths) {
+    const key = `${touched.kind}|${touched.page_id ?? ''}|${touched.route}`;
+    const known = merged.get(key);
 
-    if (seen.has(signature)) {
-      continue;
-    }
-
-    seen.add(signature);
-    paths.push({ key: `${reached.change.key}|${signature}`, changeKey: reached.change.key, symbolIds: reached.entrypoint.path, names, label: describePath(reached, nodes) });
+    merged.set(key, known === undefined ? touched : {
+      ...known,
+      entry_ids: [...new Set([...(known.entry_ids ?? []), ...(touched.entry_ids ?? [])])],
+      change_ids: [...new Set([...known.change_ids, ...touched.change_ids])],
+      frontend_edges: deduplicateEdges([...known.frontend_edges, ...touched.frontend_edges]),
+      backend_edges: deduplicateEdges([...(known.backend_edges ?? []), ...(touched.backend_edges ?? [])]),
+    });
   }
 
-  return paths;
+  return [...merged.values()];
 }
 
-function buildEntryUnit(key: string, reachedPaths: readonly ReachedPath[], nodes: ReadonlyMap<string, GraphNode>): ReviewUnit {
-  const entrypoint = reachedPaths[0]?.entrypoint;
-  const kind: UnitKind = entrypoint?.kind === 'page' ? 'page' : 'api';
-  const changes = [...new Map(reachedPaths.map((reached) => [reached.change.key, reached.change])).values()];
-  const pageLocation = nodes.get(entrypoint?.path[0] ?? '')?.location?.path;
+function listPathEdges(touched: TouchedPath, context: UnitContext): GraphEdge[] {
+  const treeEdges = (touched.entry_ids ?? []).flatMap((entryId) => context.treesByEntry.get(entryId)?.edges ?? []);
+
+  return deduplicateEdges([...touched.frontend_edges, ...treeEdges, ...(touched.backend_edges ?? [])]);
+}
+
+function listPathTables(touched: TouchedPath, edges: readonly GraphEdge[], context: UnitContext): TableImpact[] {
+  const treeTables = (touched.entry_ids ?? []).flatMap((entryId) => context.treesByEntry.get(entryId)?.tables ?? []);
+  const edgeTables = edges
+    .filter((edge) => edge.to.startsWith(TABLE_PREFIX))
+    .map((edge) => ({ table: edge.to.slice(TABLE_PREFIX.length), operations: [edge.kind === 'writes' ? 'UPDATE' : 'SELECT'] }));
+  const knownTables = new Set(treeTables.map((table) => table.table));
+
+  return mergeTables([...treeTables, ...edgeTables.filter((table) => !knownTables.has(table.table))]);
+}
+
+function describeRoutePath(touched: TouchedPath): string {
+  return touched.kind === 'screen' ? SCREEN_PATH_LABEL : touched.route;
+}
+
+function buildRoutePath(unitKey: string, touched: TouchedPath, context: UnitContext): ImpactPath {
+  const edges = listPathEdges(touched, context);
+  const nodeIds = [...new Set([...edges.flatMap((edge) => [edge.from, edge.to]), ...touched.change_ids, ...(touched.entry_ids ?? [])])];
+  const symbolIds = nodeIds.filter((nodeId) => !nodeId.startsWith(TABLE_PREFIX));
+  const changeKeys = [...new Set(touched.change_ids.map((changeId) => context.reviewKeys.get(changeId) ?? changeId))];
 
   return {
-    key,
-    kind,
-    title: entrypoint?.route ?? key,
-    entryKind: entrypoint?.kind,
-    isTest: kind === 'page' && isTestLocation(pageLocation),
-    changeKeys: changes.map((change) => change.key),
-    tables: mergeTables(changes.flatMap((change) => change.tables)),
-    paths: buildPaths(reachedPaths, nodes),
+    key: `${unitKey}|${touched.kind}|${touched.route}`,
+    changeKey: changeKeys[0] ?? '',
+    changeKeys,
+    symbolIds,
+    names: symbolIds.map((symbolId) => formatSymbolName(symbolId, context.nodes.get(symbolId)?.name ?? symbolId)),
+    label: describeRoutePath(touched),
+    routeKind: touched.kind,
+    edges,
   };
 }
 
-function groupEntrypointPaths(changes: readonly ReviewChange[]): Map<string, ReachedPath[]> {
-  const groups = new Map<string, ReachedPath[]>();
+function comparePaths(left: ImpactPath, right: ImpactPath): number {
+  const measureRank = (path: ImpactPath) => (path.routeKind === 'screen' ? 1 : 0);
 
-  for (const change of changes) {
-    for (const entrypoint of change.entrypoints) {
-      const key = `${entrypoint.kind}:${entrypoint.route}`;
+  return measureRank(left) - measureRank(right) || (right.changeKeys?.length ?? 0) - (left.changeKeys?.length ?? 0) || left.label.localeCompare(right.label);
+}
 
-      groups.set(key, [...(groups.get(key) ?? []), { change, entrypoint }]);
-    }
+function buildUnit(unitKey: string, touchedPaths: readonly TouchedPath[], context: UnitContext): ReviewUnit {
+  const first = touchedPaths[0];
+  const isPage = first?.page_id !== undefined;
+  const entryNode = context.nodes.get(isPage ? (first?.page_id ?? '') : (first?.entry_ids?.[0] ?? ''));
+  const paths = touchedPaths.map((touched) => buildRoutePath(unitKey, touched, context)).sort(comparePaths);
+  const tables = touchedPaths.flatMap((touched) => listPathTables(touched, listPathEdges(touched, context), context));
+
+  return {
+    key: unitKey,
+    kind: isPage ? 'page' : 'api',
+    title: isPage ? (entryNode?.entrypoint?.route ?? first?.route ?? unitKey) : (first?.route ?? unitKey),
+    entryKind: entryNode?.entrypoint?.kind ?? (isPage ? 'page' : undefined),
+    isTest: isPage && isTestLocation(entryNode?.location?.path),
+    changeKeys: [...new Set(paths.flatMap((path) => path.changeKeys ?? []))],
+    tables: mergeTables(tables),
+    paths,
+  };
+}
+
+function describeUnitKey(touched: TouchedPath, nodes: ReadonlyMap<string, GraphNode>): string {
+  if (touched.page_id !== undefined) {
+    return `page:${nodes.get(touched.page_id)?.entrypoint?.route ?? touched.page_id}`;
+  }
+
+  return `${nodes.get(touched.entry_ids?.[0] ?? '')?.entrypoint?.kind ?? 'entry'}:${touched.route}`;
+}
+
+function groupTouchedPaths(touchedPaths: readonly TouchedPath[], nodes: ReadonlyMap<string, GraphNode>): Map<string, TouchedPath[]> {
+  const groups = new Map<string, TouchedPath[]>();
+
+  for (const touched of touchedPaths) {
+    const key = describeUnitKey(touched, nodes);
+
+    groups.set(key, [...(groups.get(key) ?? []), touched]);
   }
 
   return groups;
@@ -110,11 +164,17 @@ function compareUnits(left: ReviewUnit, right: ReviewUnit): number {
 
 export function buildReviewUnits(report: ImpactReport, changes: readonly ReviewChange[]): ReviewUnits {
   const nodes = new Map(report.graph.nodes.map((node) => [node.id, node]));
-  const entryUnits = [...groupEntrypointPaths(changes).entries()].map(([key, reached]) => buildEntryUnit(key, reached, nodes));
+  const context: UnitContext = {
+    nodes,
+    treesByEntry: new Map((report.backend_trees ?? []).map((tree) => [tree.entry_id, tree])),
+    reviewKeys: new Map(changes.flatMap((change) => change.symbolIds.map((symbolId) => [symbolId, change.key] as const))),
+  };
+  const groups = groupTouchedPaths(mergeTouchedPaths(report.touched_paths ?? []), nodes);
+  const units = [...groups.entries()].map(([unitKey, touchedPaths]) => buildUnit(unitKey, touchedPaths, context));
 
   return {
-    page: entryUnits.filter((unit) => unit.kind === 'page').sort(compareUnits),
-    api: entryUnits.filter((unit) => unit.kind === 'api').sort(compareUnits),
+    page: units.filter((unit) => unit.kind === 'page').sort(compareUnits),
+    api: units.filter((unit) => unit.kind === 'api').sort(compareUnits),
   };
 }
 

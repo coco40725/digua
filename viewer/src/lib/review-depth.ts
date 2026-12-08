@@ -3,12 +3,13 @@ import type { Region } from './regions';
 
 export type DepthRegion = 'frontend' | 'backend';
 export type RegionDepths = Readonly<Record<DepthRegion, number>>;
+export type CardEdge = readonly [string, string];
 
 export const DEFAULT_REGION_DEPTHS: RegionDepths = { frontend: 1, backend: 1 };
 
 export interface DepthRequest {
   cards: ReadonlyMap<string, CardModel>;
-  pathChains: readonly (readonly string[])[];
+  cardEdges: readonly CardEdge[];
   depths: RegionDepths;
   overrides: ReadonlyMap<string, boolean>;
   unitKey: string;
@@ -16,22 +17,18 @@ export interface DepthRequest {
 
 export interface DepthView {
   cards: Map<string, CardModel>;
-  resolve: (key: string) => string;
-  resolveInChain: (chainIndex: number, key: string) => string;
-  shownChains: string[][];
+  resolve: (key: string) => string[];
+  isHidden: (key: string) => boolean;
   deepest: Record<DepthRegion, number>;
 }
 
-interface DepthWalk {
-  shown: Set<string>;
-  holders: Map<string, string>;
-  chainHolders: Map<string, string>[];
+interface RegionLinks {
+  childrenByCard: Map<string, Set<string>>;
+  parentsByCard: Map<string, Set<string>>;
 }
 
-interface DepthLevels {
-  depths: ReadonlyMap<string, number>;
-  childrenByCard: ReadonlyMap<string, ReadonlySet<string>>;
-  passThroughs: ReadonlySet<string>;
+interface DepthLevels extends RegionLinks {
+  depths: Map<string, number>;
 }
 
 const HIDDEN_NOUNS: Record<DepthRegion, string> = { frontend: '檔案', backend: '類別' };
@@ -50,101 +47,120 @@ function readRegion(cards: ReadonlyMap<string, CardModel>, key: string): DepthRe
   return isDepthRegion(region) ? region : undefined;
 }
 
-export function measureDepths(cards: ReadonlyMap<string, CardModel>, pathChains: readonly (readonly string[])[]): Map<string, number> {
-  const depths = new Map<string, number>();
+function isCounted(cards: ReadonlyMap<string, CardModel>, key: string): boolean {
+  return readRegion(cards, key) !== undefined && cards.get(key)?.kind !== 'page';
+}
 
-  for (const chain of pathChains) {
-    let region: DepthRegion | undefined;
-    let level = 0;
+function addLink(target: Map<string, Set<string>>, key: string, linked: string): void {
+  target.set(key, new Set([...(target.get(key) ?? []), linked]));
+}
 
-    for (const key of chain) {
-      const keyRegion = readRegion(cards, key);
+function mapRegionLinks(cards: ReadonlyMap<string, CardModel>, cardEdges: readonly CardEdge[]): RegionLinks {
+  const links: RegionLinks = { childrenByCard: new Map(), parentsByCard: new Map() };
 
-      level = keyRegion === region ? level : 0;
-      region = keyRegion;
+  for (const [parent, child] of cardEdges) {
+    const region = readRegion(cards, child);
 
-      if (keyRegion !== undefined && cards.get(key)?.kind !== 'page') {
-        depths.set(key, Math.min(depths.get(key) ?? level, level));
-        level += 1;
-      }
+    if (parent !== child && isCounted(cards, child) && region === readRegion(cards, parent)) {
+      addLink(links.childrenByCard, parent, child);
+      addLink(links.parentsByCard, child, parent);
     }
   }
 
+  return links;
+}
+
+function listRoots(cards: ReadonlyMap<string, CardModel>, links: RegionLinks): string[] {
+  const hasCountedParent = (key: string) => [...(links.parentsByCard.get(key) ?? [])].some((parent) => isCounted(cards, parent));
+
+  return [...cards.keys()].filter((key) => isCounted(cards, key) && !hasCountedParent(key));
+}
+
+function walkDepths(starts: readonly string[], links: RegionLinks, depths: Map<string, number>): void {
+  const queue = [...starts];
+
+  starts.forEach((start) => depths.set(start, 0));
+
+  while (queue.length > 0) {
+    const current = queue.shift() ?? '';
+    const unvisited = [...(links.childrenByCard.get(current) ?? [])].filter((child) => !depths.has(child));
+
+    unvisited.forEach((child) => depths.set(child, (depths.get(current) ?? 0) + 1));
+    queue.push(...unvisited);
+  }
+}
+
+export function measureDepths(cards: ReadonlyMap<string, CardModel>, cardEdges: readonly CardEdge[]): Map<string, number> {
+  const links = mapRegionLinks(cards, cardEdges);
+  const depths = new Map<string, number>();
+
+  walkDepths(listRoots(cards, links), links, depths);
+  walkDepths([...cards.keys()].filter((key) => isCounted(cards, key) && !depths.has(key)), links, depths);
+
   return depths;
-}
-
-function mapChildren(cards: ReadonlyMap<string, CardModel>, pathChains: readonly (readonly string[])[], depths: ReadonlyMap<string, number>): Map<string, Set<string>> {
-  const childrenByCard = new Map<string, Set<string>>();
-
-  pathChains.forEach((chain) => chain.slice(1).forEach((key, index) => {
-    const parent = chain[index] ?? key;
-    const region = readRegion(cards, key);
-
-    if (parent !== key && depths.has(parent) && region !== undefined && readRegion(cards, parent) === region) {
-      childrenByCard.set(parent, new Set([...(childrenByCard.get(parent) ?? []), key]));
-    }
-  }));
-
-  return childrenByCard;
-}
-
-function measureLevels(request: DepthRequest): DepthLevels {
-  const depths = measureDepths(request.cards, request.pathChains);
-  const childrenByCard = mapChildren(request.cards, request.pathChains, depths);
-  const isPassThrough = (key: string) => childrenByCard.get(key)?.size === 1 && request.cards.get(key)?.changed === false;
-
-  return { depths, childrenByCard, passThroughs: new Set([...childrenByCard.keys()].filter(isPassThrough)) };
 }
 
 function isOpen(key: string, request: DepthRequest, levels: DepthLevels): boolean {
   const region = readRegion(request.cards, key);
   const depth = levels.depths.get(key);
+  const children = levels.childrenByCard.get(key);
 
   if (region === undefined || depth === undefined) {
     return true;
   }
 
-  return request.overrides.get(formatDepthKey(region, request.unitKey, key)) ?? (depth < request.depths[region] || levels.passThroughs.has(key));
+  const isPassThrough = children?.size === 1 && request.cards.get(key)?.changed === false;
+
+  return request.overrides.get(formatDepthKey(region, request.unitKey, key)) ?? (depth < request.depths[region] || isPassThrough);
 }
 
-function selectShallowHolder(walk: DepthWalk, key: string, holder: string, depths: ReadonlyMap<string, number>): void {
-  const current = walk.holders.get(key);
+function collectVisible(request: DepthRequest, levels: DepthLevels): Set<string> {
+  const visible = new Set([...request.cards.keys()].filter((key) => !isCounted(request.cards, key) || levels.depths.get(key) === 0));
+  const queue = [...visible];
 
-  if (current === undefined || (depths.get(holder) ?? 0) < (depths.get(current) ?? 0)) {
-    walk.holders.set(key, holder);
+  while (queue.length > 0) {
+    const current = queue.shift() ?? '';
+    const children = isOpen(current, request, levels) ? [...(levels.childrenByCard.get(current) ?? [])] : [];
+    const unvisited = children.filter((child) => !visible.has(child));
+
+    unvisited.forEach((child) => visible.add(child));
+    queue.push(...unvisited);
   }
+
+  return visible;
 }
 
-function walkChain(chain: readonly string[], request: DepthRequest, levels: DepthLevels, walk: DepthWalk): void {
-  const chainHolders = new Map<string, string>();
-  let region: DepthRegion | undefined;
-  let holder: string | undefined;
+function collectHiddenBelow(holder: string, visible: ReadonlySet<string>, levels: DepthLevels): Set<string> {
+  const queue = [...(levels.childrenByCard.get(holder) ?? [])].filter((child) => !visible.has(child));
+  const reached = new Set(queue);
 
-  walk.chainHolders.push(chainHolders);
+  while (queue.length > 0) {
+    const current = queue.shift() ?? '';
+    const unvisited = [...(levels.childrenByCard.get(current) ?? [])].filter((child) => !visible.has(child) && !reached.has(child));
 
-  chain.forEach((key) => {
-    const keyRegion = readRegion(request.cards, key);
+    unvisited.forEach((child) => reached.add(child));
+    queue.push(...unvisited);
+  }
 
-    holder = keyRegion === region ? holder : undefined;
-    region = keyRegion;
+  return reached;
+}
 
-    if (holder === undefined) {
-      walk.shown.add(key);
-      holder = keyRegion !== undefined && !isOpen(key, request, levels) ? key : undefined;
-    } else {
-      chainHolders.set(key, holder);
-      selectShallowHolder(walk, key, holder, levels.depths);
-    }
-  });
+function mapHolders(collapsed: readonly string[], visible: ReadonlySet<string>, levels: DepthLevels): Map<string, Set<string>> {
+  const holders = new Map<string, Set<string>>();
+
+  for (const holder of collapsed) {
+    collectHiddenBelow(holder, visible, levels).forEach((hidden) => addLink(holders, hidden, holder));
+  }
+
+  return holders;
 }
 
 function describeHidden(region: DepthRegion, hiddenCards: readonly CardModel[]): Pick<DepthToggle, 'label' | 'hint' | 'changed'> {
   const changedCount = hiddenCards.filter((card) => card.changed).length;
-  const noun = HIDDEN_NOUNS[region];
   const changedNote = changedCount > 0 ? `（${changedCount} 個有改動）` : '';
 
   return {
-    label: `▸ 底下還有 ${hiddenCards.length} 個${noun}${changedNote}`,
+    label: `▸ 底下還有 ${hiddenCards.length} 個${HIDDEN_NOUNS[region]}${changedNote}`,
     hint: hiddenCards.map((card) => card.title).join('、'),
     changed: changedCount > 0,
   };
@@ -175,18 +191,14 @@ function measureDeepest(depths: ReadonlyMap<string, number>, cards: ReadonlyMap<
   return deepest;
 }
 
-function removeRepeats(keys: readonly string[]): string[] {
-  return keys.filter((key, index) => index === 0 || keys[index - 1] !== key);
-}
-
-function groupByHolder(aliases: ReadonlyMap<string, string>, cards: ReadonlyMap<string, CardModel>): Map<string, CardModel[]> {
+function groupHiddenCards(holders: ReadonlyMap<string, ReadonlySet<string>>, cards: ReadonlyMap<string, CardModel>): Map<string, CardModel[]> {
   const hiddenByHolder = new Map<string, CardModel[]>();
 
-  aliases.forEach((holder, key) => {
-    const hiddenCard = cards.get(key);
+  holders.forEach((holderKeys, hidden) => {
+    const hiddenCard = cards.get(hidden);
 
     if (hiddenCard !== undefined) {
-      hiddenByHolder.set(holder, [...(hiddenByHolder.get(holder) ?? []), hiddenCard]);
+      holderKeys.forEach((holder) => hiddenByHolder.set(holder, [...(hiddenByHolder.get(holder) ?? []), hiddenCard]));
     }
   });
 
@@ -194,27 +206,23 @@ function groupByHolder(aliases: ReadonlyMap<string, string>, cards: ReadonlyMap<
 }
 
 export function applyDepth(request: DepthRequest): DepthView {
-  const levels = measureLevels(request);
-  const walk: DepthWalk = { shown: new Set(), holders: new Map(), chainHolders: [] };
-
-  request.pathChains.forEach((chain) => walkChain(chain, request, levels, walk));
-
-  const aliases = new Map([...walk.holders].filter(([key]) => !walk.shown.has(key)));
-  const hiddenByHolder = groupByHolder(aliases, request.cards);
-  const kept = [...request.cards.values()].filter((card) => !aliases.has(card.id)).map((card) => {
+  const links = mapRegionLinks(request.cards, request.cardEdges);
+  const levels: DepthLevels = { ...links, depths: measureDepths(request.cards, request.cardEdges) };
+  const visible = collectVisible(request, levels);
+  const collapsed = [...visible].filter((key) => !isOpen(key, request, levels));
+  const holders = mapHolders(collapsed, visible, levels);
+  const hiddenByHolder = groupHiddenCards(holders, request.cards);
+  const kept = [...request.cards.values()].filter((card) => visible.has(card.id)).map((card) => {
     const hiddenCards = hiddenByHolder.get(card.id) ?? [];
     const togglable = hiddenCards.length > 0 || levels.childrenByCard.has(card.id);
 
     return togglable && levels.depths.has(card.id) ? addDepthToggle(card, request, hiddenCards, isOpen(card.id, request, levels)) : card;
   });
 
-  const resolveInChain = (chainIndex: number, key: string) => walk.chainHolders[chainIndex]?.get(key) ?? key;
-
   return {
     cards: new Map(kept.map((card) => [card.id, card])),
-    resolve: (key) => aliases.get(key) ?? key,
-    resolveInChain,
-    shownChains: request.pathChains.map((chain, chainIndex) => removeRepeats(chain.map((key) => resolveInChain(chainIndex, key)))),
+    resolve: (key) => (visible.has(key) ? [key] : [...(holders.get(key) ?? [])]),
+    isHidden: (key) => !visible.has(key),
     deepest: measureDeepest(levels.depths, request.cards),
   };
 }

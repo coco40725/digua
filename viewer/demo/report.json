@@ -1,6 +1,6 @@
 {
-  "base": "a544c416022459d0489549024e1817322dbfa1b3",
-  "head": "47d3ef0923e279f95b3217e5ac95be0f5f7e343b",
+  "base": "dc2ca99fe7b0f4f4d740000dcba0874e97a92dfd",
+  "head": "77eae2e2390aa4bf80739e61d1dfb74d4a5b6e72",
   "projects": [
     {
       "path": "backend/Shop.Api/Shop.Api.csproj",
@@ -1126,6 +1126,28 @@
   "graph": {
     "nodes": [
       {
+        "id": "cs:Shop.Api:M:Dapper.SqlMapper.ExecuteAsync(System.Data.IDbConnection,System.String,System.Object)",
+        "name": "SqlMapper.ExecuteAsync",
+        "layer": "backend",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Dapper/SqlMapper.cs",
+          "start_line": 7,
+          "end_line": 7
+        }
+      },
+      {
+        "id": "cs:Shop.Api:M:Dapper.SqlMapper.QueryAsync``1(System.Data.IDbConnection,System.String,System.Object)",
+        "name": "SqlMapper.QueryAsync",
+        "layer": "backend",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Dapper/SqlMapper.cs",
+          "start_line": 9,
+          "end_line": 9
+        }
+      },
+      {
         "id": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
         "name": "CheckoutController.Place",
         "layer": "backend-entry",
@@ -1149,6 +1171,17 @@
           "path": "backend/Shop.Api/Checkout/CheckoutService.cs",
           "start_line": 12,
           "end_line": 17
+        }
+      },
+      {
+        "id": "cs:Shop.Api:M:Shop.Api.Checkout.PaymentRepository.InsertAsync(System.Int32,System.Decimal)",
+        "name": "PaymentRepository.InsertAsync",
+        "layer": "backend",
+        "kind": "method",
+        "location": {
+          "path": "backend/Shop.Api/Checkout/PaymentRepository.cs",
+          "start_line": 13,
+          "end_line": 14
         }
       },
       {
@@ -1286,6 +1319,11 @@
       {
         "id": "table:shop.orders",
         "name": "shop.orders",
+        "layer": "table"
+      },
+      {
+        "id": "table:shop.payments",
+        "name": "shop.payments",
         "layer": "table"
       },
       {
@@ -1463,6 +1501,26 @@
         "kind": "calls"
       },
       {
+        "from": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)",
+        "to": "cs:Shop.Api:M:Shop.Api.Checkout.PaymentRepository.InsertAsync(System.Int32,System.Decimal)",
+        "kind": "calls"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Checkout.PaymentRepository.InsertAsync(System.Int32,System.Decimal)",
+        "to": "cs:Shop.Api:M:Dapper.SqlMapper.ExecuteAsync(System.Data.IDbConnection,System.String,System.Object)",
+        "kind": "calls"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Checkout.PaymentRepository.InsertAsync(System.Int32,System.Decimal)",
+        "to": "table:shop.payments",
+        "kind": "writes"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+        "to": "cs:Shop.Api:M:Dapper.SqlMapper.ExecuteAsync(System.Data.IDbConnection,System.String,System.Object)",
+        "kind": "calls"
+      },
+      {
         "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
         "to": "table:shop.order_audit",
         "kind": "writes"
@@ -1474,6 +1532,11 @@
       },
       {
         "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+        "to": "cs:Shop.Api:M:Dapper.SqlMapper.QueryAsync``1(System.Data.IDbConnection,System.String,System.Object)",
+        "kind": "calls"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
         "to": "table:shop.customers",
         "kind": "reads"
       },
@@ -1481,6 +1544,16 @@
         "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
         "to": "table:shop.orders",
         "kind": "reads"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+        "to": "cs:Shop.Api:M:Dapper.SqlMapper.QueryAsync``1(System.Data.IDbConnection,System.String,System.Object)",
+        "kind": "calls"
+      },
+      {
+        "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+        "to": "cs:Shop.Api:M:Dapper.SqlMapper.ExecuteAsync(System.Data.IDbConnection,System.String,System.Object)",
+        "kind": "calls"
       },
       {
         "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
@@ -1595,7 +1668,1405 @@
     ],
     "truncated": false
   },
+  "page_routes": [
+    {
+      "page_id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+      "route": "/*",
+      "api_paths": [
+        {
+          "request_id": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+          "route": "Mutation.updateOrder",
+          "entry_ids": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)"
+          ],
+          "frontend_edges": [
+            {
+              "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "to": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+              "kind": "calls"
+            },
+            {
+              "from": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+              "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+              "kind": "requests"
+            },
+            {
+              "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+              "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+              "kind": "calls"
+            },
+            {
+              "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+              "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "kind": "renders"
+            }
+          ]
+        },
+        {
+          "request_id": "ts:frontend/src/api/orderApi.ts:saveOrder",
+          "route": "PUT /orders/{id}",
+          "entry_ids": [
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)"
+          ],
+          "frontend_edges": [
+            {
+              "from": "ts:frontend/src/api/orderApi.ts:saveOrder",
+              "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+              "kind": "requests"
+            },
+            {
+              "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "to": "ts:frontend/src/api/orderApi.ts:saveOrder",
+              "kind": "calls"
+            },
+            {
+              "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+              "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "kind": "renders"
+            }
+          ]
+        },
+        {
+          "request_id": "ts:frontend/src/orders/queries.ts:ORDER",
+          "route": "Query.order",
+          "entry_ids": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)"
+          ],
+          "frontend_edges": [
+            {
+              "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "to": "ts:frontend/src/orders/useOrder.ts:useOrder",
+              "kind": "calls"
+            },
+            {
+              "from": "ts:frontend/src/orders/queries.ts:ORDER",
+              "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+              "kind": "requests"
+            },
+            {
+              "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
+              "to": "ts:frontend/src/orders/queries.ts:ORDER",
+              "kind": "calls"
+            },
+            {
+              "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+              "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "kind": "renders"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "page_id": "ts:frontend/src/App.tsx:route:/checkout",
+      "route": "/checkout",
+      "api_paths": [
+        {
+          "request_id": "ts:frontend/src/api/orderApi.ts:placeOrder",
+          "route": "POST /checkout",
+          "entry_ids": [
+            "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)"
+          ],
+          "frontend_edges": [
+            {
+              "from": "ts:frontend/src/App.tsx:route:/checkout",
+              "to": "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/api/orderApi.ts:placeOrder",
+              "to": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
+              "kind": "requests"
+            },
+            {
+              "from": "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+              "to": "ts:frontend/src/api/orderApi.ts:placeOrder",
+              "kind": "calls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "page_id": "ts:frontend/src/App.tsx:route:/customers/:id",
+      "route": "/customers/:id",
+      "api_paths": [
+        {
+          "request_id": "ts:frontend/src/customers/CustomerPage.tsx:CUSTOMER",
+          "route": "Query.customer",
+          "entry_ids": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(customer)"
+          ],
+          "frontend_edges": [
+            {
+              "from": "ts:frontend/src/App.tsx:route:/customers/:id",
+              "to": "ts:frontend/src/customers/CustomerPage.tsx:CustomerPage",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/customers/CustomerPage.tsx:CUSTOMER",
+              "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(customer)",
+              "kind": "requests"
+            },
+            {
+              "from": "ts:frontend/src/customers/CustomerPage.tsx:CustomerPage",
+              "to": "ts:frontend/src/customers/CustomerPage.tsx:CUSTOMER",
+              "kind": "calls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "page_id": "ts:frontend/src/App.tsx:route:/orders",
+      "route": "/orders",
+      "api_paths": [
+        {
+          "request_id": "ts:frontend/src/orders/queries.ts:ORDERS",
+          "route": "Query.orders",
+          "entry_ids": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(orders)"
+          ],
+          "frontend_edges": [
+            {
+              "from": "ts:frontend/src/App.tsx:route:/orders",
+              "to": "ts:frontend/src/orders/OrdersPage.tsx:OrdersPage",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderList.tsx:OrderList",
+              "to": "ts:frontend/src/orders/useOrders.ts:useOrders",
+              "kind": "calls"
+            },
+            {
+              "from": "ts:frontend/src/orders/OrdersPage.tsx:OrdersPage",
+              "to": "ts:frontend/src/orders/OrderList.tsx:OrderList",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/orders/queries.ts:ORDERS",
+              "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(orders)",
+              "kind": "requests"
+            },
+            {
+              "from": "ts:frontend/src/orders/useOrders.ts:useOrders",
+              "to": "ts:frontend/src/orders/queries.ts:ORDERS",
+              "kind": "calls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "page_id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+      "route": "/orders/:id/edit",
+      "api_paths": [
+        {
+          "request_id": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+          "route": "Mutation.updateOrder",
+          "entry_ids": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)"
+          ],
+          "frontend_edges": [
+            {
+              "from": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+              "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "to": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+              "kind": "calls"
+            },
+            {
+              "from": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+              "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+              "kind": "requests"
+            },
+            {
+              "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+              "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+              "kind": "calls"
+            }
+          ]
+        },
+        {
+          "request_id": "ts:frontend/src/api/orderApi.ts:saveOrder",
+          "route": "PUT /orders/{id}",
+          "entry_ids": [
+            "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)"
+          ],
+          "frontend_edges": [
+            {
+              "from": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+              "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/api/orderApi.ts:saveOrder",
+              "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+              "kind": "requests"
+            },
+            {
+              "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "to": "ts:frontend/src/api/orderApi.ts:saveOrder",
+              "kind": "calls"
+            }
+          ]
+        },
+        {
+          "request_id": "ts:frontend/src/orders/queries.ts:ORDER",
+          "route": "Query.order",
+          "entry_ids": [
+            "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)"
+          ],
+          "frontend_edges": [
+            {
+              "from": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+              "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+              "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "kind": "renders"
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+              "to": "ts:frontend/src/orders/useOrder.ts:useOrder",
+              "kind": "calls"
+            },
+            {
+              "from": "ts:frontend/src/orders/queries.ts:ORDER",
+              "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+              "kind": "requests"
+            },
+            {
+              "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
+              "to": "ts:frontend/src/orders/queries.ts:ORDER",
+              "kind": "calls"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "backend_trees": [
+    {
+      "entry_id": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
+      "edges": [
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Checkout.PaymentRepository.InsertAsync(System.Int32,System.Decimal)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Checkout.PaymentRepository.InsertAsync(System.Int32,System.Decimal)",
+          "to": "table:shop.payments",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.order_items",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.orders",
+          "kind": "writes"
+        }
+      ],
+      "tables": [
+        {
+          "table": "shop.order_items",
+          "operations": [
+            "INSERT",
+            "DELETE"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.orders",
+          "operations": [
+            "UPDATE"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.payments",
+          "operations": [
+            "INSERT"
+          ],
+          "heuristic": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "entry_id": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+      "edges": [
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+          "to": "table:shop.order_audit",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.order_items",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.orders",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+          "kind": "calls"
+        }
+      ],
+      "tables": [
+        {
+          "table": "shop.order_audit",
+          "operations": [
+            "INSERT"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.order_items",
+          "operations": [
+            "INSERT",
+            "DELETE"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.orders",
+          "operations": [
+            "UPDATE"
+          ],
+          "heuristic": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "entry_id": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+      "edges": [
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+          "to": "table:shop.order_audit",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.order_items",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.orders",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "kind": "calls"
+        }
+      ],
+      "tables": [
+        {
+          "table": "shop.order_audit",
+          "operations": [
+            "INSERT"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.order_items",
+          "operations": [
+            "INSERT",
+            "DELETE"
+          ],
+          "heuristic": false
+        },
+        {
+          "table": "shop.orders",
+          "operations": [
+            "UPDATE"
+          ],
+          "heuristic": false
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "entry_id": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+      "edges": [
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32,System.Boolean)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+          "kind": "calls"
+        }
+      ],
+      "tables": [],
+      "truncated": false
+    }
+  ],
+  "touched_paths": [
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/App.tsx:route:/checkout",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)"
+      ],
+      "route": "POST /checkout",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/App.tsx:route:/checkout",
+          "to": "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/api/orderApi.ts:placeOrder",
+          "to": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+          "to": "ts:frontend/src/api/orderApi.ts:placeOrder",
+          "kind": "calls"
+        }
+      ],
+      "from_base": false
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)"
+      ],
+      "route": "Mutation.updateOrder",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+        "ts:frontend/src/orders/OrderForm.tsx:OrderForm"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+          "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+          "kind": "calls"
+        }
+      ],
+      "from_base": false
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)"
+      ],
+      "route": "Mutation.updateOrder",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+          "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+          "kind": "calls"
+        }
+      ],
+      "backend_edges": [
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Dapper.SqlMapper.QueryAsync``1(System.Data.IDbConnection,System.String,System.Object)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.customers",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.orders",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Dapper.SqlMapper.ExecuteAsync(System.Data.IDbConnection,System.String,System.Object)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:StackExchange.Redis.IDatabase.KeyDeleteAsync(StackExchange.Redis.RedisKey)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.order_items",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.orders",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "kind": "calls"
+        }
+      ],
+      "from_base": true
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)"
+      ],
+      "route": "PUT /orders/{id}",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+        "ts:frontend/src/orders/OrderForm.tsx:OrderForm"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/api/orderApi.ts:saveOrder",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/api/orderApi.ts:saveOrder",
+          "kind": "calls"
+        }
+      ],
+      "from_base": false
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)"
+      ],
+      "route": "PUT /orders/{id}",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/api/orderApi.ts:saveOrder",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/api/orderApi.ts:saveOrder",
+          "kind": "calls"
+        }
+      ],
+      "backend_edges": [
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Dapper.SqlMapper.QueryAsync``1(System.Data.IDbConnection,System.String,System.Object)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.customers",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.orders",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Dapper.SqlMapper.ExecuteAsync(System.Data.IDbConnection,System.String,System.Object)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:StackExchange.Redis.IDatabase.KeyDeleteAsync(StackExchange.Redis.RedisKey)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.order_items",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.orders",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "calls"
+        }
+      ],
+      "from_base": true
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)"
+      ],
+      "route": "Query.order",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+        "ts:frontend/src/orders/OrderForm.tsx:OrderForm"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/orders/useOrder.ts:useOrder",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/orders/queries.ts:ORDER",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
+          "to": "ts:frontend/src/orders/queries.ts:ORDER",
+          "kind": "calls"
+        }
+      ],
+      "from_base": false
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)"
+      ],
+      "route": "Query.order",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/orders/useOrder.ts:useOrder",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/orders/queries.ts:ORDER",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
+          "to": "ts:frontend/src/orders/queries.ts:ORDER",
+          "kind": "calls"
+        }
+      ],
+      "backend_edges": [
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Dapper.SqlMapper.QueryAsync``1(System.Data.IDbConnection,System.String,System.Object)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.customers",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.orders",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+          "kind": "calls"
+        }
+      ],
+      "from_base": true
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)"
+      ],
+      "route": "Mutation.updateOrder",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+        "ts:frontend/src/orders/OrderForm.tsx:OrderForm"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+          "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        }
+      ],
+      "from_base": false
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)"
+      ],
+      "route": "Mutation.updateOrder",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+          "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        }
+      ],
+      "backend_edges": [
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Dapper.SqlMapper.QueryAsync``1(System.Data.IDbConnection,System.String,System.Object)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.customers",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.orders",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Dapper.SqlMapper.ExecuteAsync(System.Data.IDbConnection,System.String,System.Object)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:StackExchange.Redis.IDatabase.KeyDeleteAsync(StackExchange.Redis.RedisKey)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.order_items",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.orders",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "kind": "calls"
+        }
+      ],
+      "from_base": true
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)"
+      ],
+      "route": "PUT /orders/{id}",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+        "ts:frontend/src/orders/OrderForm.tsx:OrderForm"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/api/orderApi.ts:saveOrder",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/api/orderApi.ts:saveOrder",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        }
+      ],
+      "from_base": false
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)"
+      ],
+      "route": "PUT /orders/{id}",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/api/orderApi.ts:saveOrder",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/api/orderApi.ts:saveOrder",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        }
+      ],
+      "backend_edges": [
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Dapper.SqlMapper.QueryAsync``1(System.Data.IDbConnection,System.String,System.Object)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.customers",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.orders",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:Dapper.SqlMapper.ExecuteAsync(System.Data.IDbConnection,System.String,System.Object)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "cs:Shop.Api:M:StackExchange.Redis.IDatabase.KeyDeleteAsync(StackExchange.Redis.RedisKey)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.order_items",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "to": "table:shop.orders",
+          "kind": "writes"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+          "kind": "calls"
+        }
+      ],
+      "from_base": true
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)"
+      ],
+      "route": "Query.order",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32,System.Boolean)",
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+        "ts:frontend/src/orders/OrderForm.tsx:OrderForm"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/orders/useOrder.ts:useOrder",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/orders/queries.ts:ORDER",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
+          "to": "ts:frontend/src/orders/queries.ts:ORDER",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        }
+      ],
+      "from_base": false
+    },
+    {
+      "kind": "api",
+      "page_id": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+      "entry_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)"
+      ],
+      "route": "Query.order",
+      "change_ids": [
+        "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)"
+      ],
+      "frontend_edges": [
+        {
+          "from": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "to": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "kind": "renders"
+        },
+        {
+          "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+          "to": "ts:frontend/src/orders/useOrder.ts:useOrder",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/orders/queries.ts:ORDER",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+          "kind": "requests"
+        },
+        {
+          "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
+          "to": "ts:frontend/src/orders/queries.ts:ORDER",
+          "kind": "calls"
+        },
+        {
+          "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+          "to": "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+          "kind": "renders"
+        }
+      ],
+      "backend_edges": [
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "kind": "implements"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Dapper.SqlMapper.QueryAsync``1(System.Data.IDbConnection,System.String,System.Object)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.customers",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)",
+          "to": "table:shop.orders",
+          "kind": "reads"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.LoadAsync(System.Int32)",
+          "kind": "calls"
+        },
+        {
+          "from": "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(order)",
+          "to": "cs:Shop.Api:M:Shop.Api.Orders.OrderService.FindAsync(System.Int32)",
+          "kind": "calls"
+        }
+      ],
+      "from_base": true
+    }
+  ],
   "docs": {
+    "cs:Shop.Api:M:Dapper.SqlMapper.ExecuteAsync(System.Data.IDbConnection,System.String,System.Object)": {
+      "signature": "public static Task<int> ExecuteAsync(this IDbConnection connection, string sql, object? param = null)",
+      "params": [
+        {
+          "name": "connection",
+          "type": "IDbConnection"
+        },
+        {
+          "name": "sql",
+          "type": "string"
+        },
+        {
+          "name": "param",
+          "type": "object?"
+        }
+      ],
+      "returns": {
+        "type": "Task<int>"
+      }
+    },
+    "cs:Shop.Api:M:Dapper.SqlMapper.QueryAsync``1(System.Data.IDbConnection,System.String,System.Object)": {
+      "signature": "public static Task<IEnumerable<T>> QueryAsync<T>(this IDbConnection connection, string sql, object? param = null)",
+      "params": [
+        {
+          "name": "connection",
+          "type": "IDbConnection"
+        },
+        {
+          "name": "sql",
+          "type": "string"
+        },
+        {
+          "name": "param",
+          "type": "object?"
+        }
+      ],
+      "returns": {
+        "type": "Task<IEnumerable<T>>"
+      }
+    },
     "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)": {
       "summary": "POST /checkout：下單並付款。",
       "signature": "public Task Place(Order order)",
@@ -1624,6 +3095,26 @@
       "returns": {
         "type": "Task",
         "description": "非同步完成"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Checkout.PaymentRepository.InsertAsync(System.Int32,System.Decimal)": {
+      "summary": "記一筆付款。",
+      "signature": "public Task<int> InsertAsync(int orderId, decimal amount)",
+      "params": [
+        {
+          "name": "orderId",
+          "type": "int",
+          "description": "訂單編號"
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "description": "付款金額"
+        }
+      ],
+      "returns": {
+        "type": "Task<int>",
+        "description": "寫入的筆數"
       }
     },
     "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)": {
@@ -2743,7 +4234,11 @@
                 "members": [
                   "ExecuteAsync",
                   "QueryAsync"
-                ]
+                ],
+                "member_signatures": {
+                  "ExecuteAsync": "public static Task<int> ExecuteAsync(this IDbConnection connection, string sql, object? param = null)",
+                  "QueryAsync": "public static Task<IEnumerable<T>> QueryAsync<T>(this IDbConnection connection, string sql, object? param = null)"
+                }
               }
             ]
           },
@@ -3063,7 +4558,13 @@
                     "kind": "writes",
                     "member": "InsertAsync"
                   }
-                ]
+                ],
+                "member_signatures": {
+                  "InsertAsync": "public Task<int> InsertAsync(int orderId, decimal amount)"
+                },
+                "member_summaries": {
+                  "InsertAsync": "記一筆付款。"
+                }
               }
             ]
           },

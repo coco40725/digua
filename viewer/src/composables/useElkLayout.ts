@@ -1,9 +1,9 @@
 import ELK from 'elkjs/lib/elk-api.js';
 import workerSource from 'elkjs/lib/elk-worker.min.js?raw';
 import { ref, watch, type ComputedRef, type Ref } from 'vue';
-import type { ArchitectureStructure } from '../lib/architecture-canvas';
 import { buildElkGraph, type ElkNodeJson } from '../lib/elk-graph';
 import { readElkLayout, type LaidOutCanvas } from '../lib/elk-result';
+import type { LayoutStructure } from '../lib/layout-groups';
 
 const CACHE_SIZE = 12;
 
@@ -15,7 +15,7 @@ function removeStaleLayouts(cache: Map<string, ElkNodeJson>): void {
   [...cache.keys()].slice(0, Math.max(0, cache.size - CACHE_SIZE)).forEach((stale) => cache.delete(stale));
 }
 
-export function useElkLayout(structure: ComputedRef<ArchitectureStructure | undefined>, pending: Ref<boolean>): Ref<LaidOutCanvas | undefined> {
+export function useElkLayout(structure: ComputedRef<LayoutStructure | undefined>, pending: Ref<boolean>): Ref<LaidOutCanvas | undefined> {
   const elk = new ELK({ workerFactory: createWorker });
   const laidOut = ref<LaidOutCanvas>();
   const cache = new Map<string, ElkNodeJson>();

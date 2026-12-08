@@ -73,20 +73,6 @@ span.sample {
   font-size: 12px;
 }
 
-.card-changed,
-.card-plain {
-  border-color: var(--card-edge) !important;
-}
-
-.card-changed {
-  box-shadow: inset 0 3px 0 var(--change);
-}
-
-.card-dimmed {
-  background: var(--surface) !important;
-  border-color: var(--border) !important;
-}
-
 svg.sample line {
   stroke: var(--line);
   stroke-width: 1.5;

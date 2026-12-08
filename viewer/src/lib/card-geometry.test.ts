@@ -3,14 +3,13 @@ import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
 import mockText from '../../demo/mock-extensions.json?raw';
 import { sourceFiles } from '../test/sourceFiles';
-import { collectAffectedCards } from './affected-cards';
 import { buildArchitectureOverlay, buildArchitectureStructure } from './architecture-canvas';
 import { CARD_BORDER, CARD_DIVIDER, CARD_HEADER, CARD_PADDING, FOOTER_LINE, ROW_HEIGHT, measureCardHeight, measureRowCenter } from './card-model';
 import { buildElkGraph, type ElkNodeJson } from './elk-graph';
 import { readElkLayout } from './elk-result';
 import { formatSignature } from './member-text';
 import { parseReport } from './parse-report';
-import { mergeSignatureChanges } from './review-changes';
+import { formatRestKey } from './folder-tree';
 import { resolveRowRoute } from './row-routes';
 
 const cardCss = `\n${sourceFiles().find((file) => file.path === 'src/components/card-node.css')?.text ?? ''}`;
@@ -52,9 +51,9 @@ describe('卡片的尺寸常數跟 CSS 一致', () => {
 describe('方法列的線', () => {
   it('每一條方法列的線，起點和終點都在那一列的正中間，而且不會折出一個往回勾的小鉤子', async () => {
     const report = parseReport(JSON.stringify({ ...JSON.parse(demoText), ...JSON.parse(mockText) }));
-    const changes = mergeSignatureChanges(report);
-    const expandedModules = new Set((report.system_map?.projects ?? []).flatMap((project) => project.modules.map((module) => `module:${project.name}/${module.name}`)));
-    const request = { report, changes, affected: collectAffectedCards(report, changes), expandedModules, expandedCards: new Set<string>() };
+    const moduleKeys = (report.system_map?.projects ?? []).flatMap((project) => project.modules.map((module) => `module:${project.name}/${module.name}`));
+    const expandedModules = new Set([...moduleKeys, ...moduleKeys.map(formatRestKey)]);
+    const request = { report, expandedModules, expandedCards: new Set<string>() };
     const structure = buildArchitectureStructure(request);
     const laid = await new ELK().layout(buildElkGraph(structure.groups, structure.cards, structure.edges) as never);
     const layout = readElkLayout(laid as unknown as ElkNodeJson, structure.groups, structure.cards);

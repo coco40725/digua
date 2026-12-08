@@ -1,35 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
-import { countCatalog, filterCatalog, groupCatalogSections, type CatalogFilter } from '../lib/entry-catalog';
+import { groupCatalogSections } from '../lib/entry-catalog';
 import EntryItem from './EntryItem.vue';
 
 const state = useReviewContext();
-const filters: { filter: CatalogFilter; label: string }[] = [{ filter: 'touched', label: '這次有改到' }, { filter: 'untouched', label: '沒改到' }, { filter: 'all', label: '全部' }];
-const counts = countCatalog(state.catalog);
-const sections = computed(() => groupCatalogSections(filterCatalog(state.catalog, state.catalogFilter.value)));
+const sections = groupCatalogSections(state.catalog);
 const drawnCount = computed(() => state.architecturePathKeys.value.size);
 </script>
 
 <template>
   <div class="entry-catalog">
-    <div class="filter" role="tablist" aria-label="篩選入口">
-      <button
-        v-for="option in filters"
-        :key="option.filter"
-        role="tab"
-        :aria-selected="state.catalogFilter.value === option.filter"
-        :class="{ active: state.catalogFilter.value === option.filter }"
-        @click="state.catalogFilter.value = option.filter"
-      >
-        {{ option.label }}<b>{{ counts[option.filter] }}</b>
-      </button>
-    </div>
     <p class="tip">
       <span>勾選路徑，就會畫在架構圖上</span>
       <button v-if="drawnCount > 0" @click="state.architecturePathKeys.value = new Set()">清掉 {{ drawnCount }} 條</button>
     </p>
-    <p v-if="sections.length === 0" class="empty">{{ state.catalogFilter.value === 'touched' ? '這次的改動沒有走到任何入口' : '沒有這一類的入口' }}</p>
+    <p v-if="sections.length === 0" class="empty">這個 repo 沒有認得的入口</p>
     <section v-for="section in sections" :key="section.label">
       <h3>{{ section.label }}<span>{{ section.entries.length }}</span></h3>
       <ul>

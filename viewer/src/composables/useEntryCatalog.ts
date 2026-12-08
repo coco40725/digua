@@ -1,11 +1,9 @@
 import { computed, ref } from 'vue';
-import { buildEntryCatalog, type CatalogFilter } from '../lib/entry-catalog';
+import { buildEntryCatalog } from '../lib/entry-catalog';
 import type { ImpactReport } from '../lib/report-model';
-import type { ReviewUnits } from '../lib/review-units';
 
-export function useEntryCatalog(report: ImpactReport, units: ReviewUnits) {
-  const catalog = buildEntryCatalog(report, units);
-  const catalogFilter = ref<CatalogFilter>('touched');
+export function useEntryCatalog(report: ImpactReport) {
+  const catalog = buildEntryCatalog(report);
   const openEntryKeys = ref(new Set<string>());
   const catalogPaths = computed(() => catalog.flatMap((entry) => entry.paths));
 
@@ -19,5 +17,5 @@ export function useEntryCatalog(report: ImpactReport, units: ReviewUnits) {
     openEntryKeys.value = next;
   }
 
-  return { catalog, catalogFilter, openEntryKeys, catalogPaths, toggleEntry };
+  return { catalog, openEntryKeys, catalogPaths, toggleEntry };
 }

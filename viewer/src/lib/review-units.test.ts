@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
 import mockText from '../../demo/mock-extensions.json?raw';
 import { groupPaths } from './path-groups';
-import { buildReviewCanvas } from './review-canvas';
+import { buildReviewStructure } from './review-canvas';
+import { addStructureCards } from './structure-cards';
 import { buildSchemaCanvas } from './schema-canvas';
 import { parseReport } from './parse-report';
 import { mergeSignatureChanges } from './review-changes';
@@ -46,95 +47,112 @@ describe('buildReviewUnits', () => {
   });
 });
 
-describe('groupPaths', () => {
-  it('頁面的路徑依送出的請求分成資料夾，只在前端的另外一組', () => {
-    const editPage = units.page[0];
-    const labels = editPage ? groupPaths(editPage, report).map((group) => group.label) : [];
+describe('路徑：一支 API 一條', () => {
+  const editPage = units.page.find((unit) => unit.title === '/orders/:id/edit');
 
-    expect(labels).toContain('PUT /orders/{id}');
-    expect(labels).toContain('Query.order');
-    expect(labels).toContain('只在前端');
-    expect(new Set(labels).size).toBe(labels.length);
+  it('頁面的路徑是它打的 API，名稱取根欄位或 HTTP 路由', () => {
+    const labels = editPage?.paths.map((path) => path.label) ?? [];
+
+    expect(labels).toEqual(expect.arrayContaining(['PUT /orders/{id}', 'Query.order', 'Mutation.updateOrder']));
+    expect(editPage?.paths.every((path) => path.routeKind === 'api')).toBe(true);
+  });
+
+  it('API 路徑從頁面一路走到後端和資料表', () => {
+    const put = editPage?.paths.find((path) => path.label === 'PUT /orders/{id}');
+    const edgeKinds = new Set(put?.edges?.map((edge) => edge.kind));
+
+    expect(edgeKinds).toEqual(expect.objectContaining(new Set(['renders', 'requests', 'calls', 'writes'])));
+    expect(put?.symbolIds.some((symbolId) => symbolId.startsWith('ts:'))).toBe(true);
+    expect(put?.symbolIds.some((symbolId) => symbolId.startsWith('cs:'))).toBe(true);
+  });
+
+  it('清單依路徑種類分組，每條路徑自己一列', () => {
+    const groups = editPage ? groupPaths(editPage) : [];
+
+    expect(groups.map((group) => group.label)).toEqual(['API']);
+    expect(groups[0]?.clusters.every((cluster) => cluster.entries.length === 1)).toBe(true);
   });
 });
 
-describe('buildReviewCanvas', () => {
+describe('buildReviewStructure', () => {
   const unit = units.page[0];
   const enabledPathKeys = new Set(unit?.paths.map((path) => path.key));
+  const buildAll = (regionDepths = { frontend: 99, backend: 99 }) => unit && buildReviewStructure({ report, changes, unit, enabledPathKeys, expandedCards: new Set(), regionDepths });
 
-  it('方法依類別收成卡片，改動的方法那一列帶改動種類', () => {
-    const canvas = unit && buildReviewCanvas({ report, changes, unit, enabledPathKeys, expandedCards: new Set(), regionDepths: { frontend: 99, backend: 99 } });
-    const repository = canvas?.cards.find((card) => card.title === 'OrderRepository');
+  it('方法依類別收成卡片，改動的方法那一列帶改動種類，卡片依區放進群組', () => {
+    const structure = buildAll();
+    const repository = structure?.cards.find((card) => card.title === 'OrderRepository');
+    const backendGroup = structure?.groups.find((group) => group.region === 'backend');
 
-    expect(new Set(canvas?.cards.map((card) => card.region))).toEqual(new Set(['frontend', 'backend', 'database', 'external']));
     expect(repository?.members.find((row) => row.label === 'LoadAsync')?.note).toBe('修改');
-    expect(canvas?.edges.some((edge) => edge.kind === 'writes')).toBe(true);
+    expect(backendGroup?.children).toContain(repository?.id);
+    expect(structure?.edges.some((edge) => edge.kind === 'writes')).toBe(true);
   });
 
-  it('只勾只在前端的路徑、收到最淺時，收起的檔案不會讓後端區多出空的一欄', () => {
-    const isFrontendOnly = (symbolIds: readonly string[]) => symbolIds.length >= 3 && symbolIds.every((symbolId) => symbolId.startsWith('ts:'));
-    const owner = units.page.find((candidate) => candidate.paths.some((path) => isFrontendOnly(path.symbolIds)));
-    const frontendPaths = owner?.paths.filter((path) => isFrontendOnly(path.symbolIds)) ?? [];
-    const canvas = owner && buildReviewCanvas({
-      report, changes, unit: owner, enabledPathKeys: new Set(frontendPaths.map((path) => path.key)), expandedCards: new Set(), regionDepths: { frontend: 0, backend: 0 },
-    });
+  it('收到最淺時，每條線兩端都是畫出來的卡片，也不會自己連自己', () => {
+    const structure = buildAll({ frontend: 0, backend: 0 });
+    const cardIds = new Set(structure?.cards.map((card) => card.id));
 
-    expect(frontendPaths.length).toBeGreaterThan(0);
-    expect(canvas?.regions.find((box) => box.region === 'backend')?.empty).toBe(true);
+    expect(structure?.edges.length).toBeGreaterThan(0);
+    expect(structure?.edges.every((edge) => cardIds.has(edge.source) && cardIds.has(edge.target) && edge.source !== edge.target)).toBe(true);
+  });
+
+  it('後端收起來時，寫入資料表的線改從收起的那張卡出發', () => {
+    const structure = buildAll({ frontend: 99, backend: 0 });
+    const regionOf = (cardId: string) => structure?.cards.find((card) => card.id === cardId)?.region;
+    const writeSources = structure?.edges.filter((edge) => edge.kind === 'writes').map((edge) => edge.source) ?? [];
+
+    expect(writeSources.length).toBeGreaterThan(0);
+    expect(writeSources.every((source) => regionOf(source) === 'backend')).toBe(true);
+  });
+
+  it('前端打到後端的線接到卡片本身，同一對卡片只畫一條', () => {
+    const structure = buildAll();
+    const requests = structure?.edges.filter((edge) => edge.kind === 'requests') ?? [];
+    const ends = requests.map((edge) => `${edge.source}|${edge.sourceHandle}>${edge.target}`);
+
+    expect(requests.length).toBeGreaterThan(0);
+    expect(requests.every((edge) => edge.targetHandle === 'in')).toBe(true);
+    expect(new Set(ends).size).toBe(ends.length);
   });
 
   it('滑過一條路徑時，不在這條路徑上的列變淡', () => {
     const focused = unit?.paths[0];
-    const canvas = unit && focused && buildReviewCanvas({ report, changes, unit, enabledPathKeys, focusedPathKey: focused.key, expandedCards: new Set() });
-    const lit = canvas?.cards.flatMap((card) => card.members).filter((row) => !row.dimmed && !row.id.startsWith('col:')).map((row) => row.id) ?? [];
+    const structure = unit && focused && buildReviewStructure({ report, changes, unit, enabledPathKeys, focusedPathKey: focused.key, expandedCards: new Set(), regionDepths: { frontend: 99, backend: 99 } });
+    const lit = structure?.cards.flatMap((card) => card.members).filter((row) => !row.dimmed && !row.id.startsWith('col:')).map((row) => row.id) ?? [];
 
     expect(lit.length).toBeGreaterThan(0);
     expect(lit.every((id) => focused?.symbolIds.includes(id))).toBe(true);
   });
 });
 
-describe('假資料：外部服務、資料表結構、系統架構', () => {
+describe('假資料：外部服務、資料表結構', () => {
   const withMock = parseReport(JSON.stringify({ ...report, ...JSON.parse(mockText) }));
   const mockChanges = mergeSignatureChanges(withMock);
   const mockUnits = buildReviewUnits(withMock, mockChanges);
+  const mockUnit = mockUnits.page[0];
+  const buildMock = () => mockUnit && buildReviewStructure({ report: withMock, changes: mockChanges, unit: mockUnit, enabledPathKeys: new Set(mockUnit.paths.map((path) => path.key)), expandedCards: new Set(), regionDepths: { frontend: 99, backend: 99 } });
 
-  it('外部服務在後端正下方，卡片對齊呼叫它的類別，推測的用虛線', () => {
-    const unit = mockUnits.page[0];
-    const canvas = unit && buildReviewCanvas({ report: withMock, changes: mockChanges, unit, enabledPathKeys: new Set(unit.paths.map((path) => path.key)), expandedCards: new Set() });
-    const backend = canvas?.regions.find((box) => box.region === 'backend');
-    const external = canvas?.regions.find((box) => box.key === 'external-backend');
-    const xOf = (id: string) => canvas?.cards.find((card) => card.id === id)?.x;
+  it('外部服務放進外部服務群組，推測的用虛線', () => {
+    const structure = buildMock();
+    const externalGroup = structure?.groups.find((group) => group.region === 'external');
+    const archive = structure?.cards.find((card) => card.id === 'external:GCS shop-audit-archive');
 
-    expect(external?.x).toBe(backend?.x);
-    expect(external?.y).toBeGreaterThan((backend?.y ?? 0) + (backend?.height ?? 0));
-    expect(xOf('external:notification-service')).toBe(xOf('cs:Shop.Api.Orders.OrderService'));
-    expect(canvas?.cards.find((card) => card.id === 'external:GCS shop-audit-archive')?.dashed).toBe(true);
-  });
-
-  it('前端直接呼叫的外部服務放在前端下方，跟後端呼叫的分開', () => {
-    const unit = mockUnits.page[0];
-    const canvas = unit && buildReviewCanvas({ report: withMock, changes: mockChanges, unit, enabledPathKeys: new Set(unit.paths.map((path) => path.key)), expandedCards: new Set() });
-    const frontend = canvas?.regions.find((box) => box.region === 'frontend');
-    const frontendExternal = canvas?.regions.find((box) => box.key === 'external-frontend');
-    const sentry = canvas?.cards.find((card) => card.id === 'external:Sentry');
-
-    expect(frontendExternal?.x).toBe(frontend?.x);
-    expect(sentry?.y).toBeGreaterThan(frontendExternal?.y ?? 0);
-    expect(sentry?.x).toBeLessThan((frontend?.x ?? 0) + (frontend?.width ?? 0));
+    expect(externalGroup?.children).toContain('external:notification-service');
+    expect(archive?.dashed).toBe(true);
   });
 
   it('完整結構展開在資料庫右邊，對齊原本那張表，打開兩張不重疊', () => {
-    const unit = mockUnits.page[0];
-    const canvas = unit && buildReviewCanvas({
-      report: withMock, changes: mockChanges, unit, enabledPathKeys: new Set(unit.paths.map((path) => path.key)), expandedCards: new Set(),
-      openedTables: ['shop.order_audit', 'shop.order_items'],
-    });
-    const database = canvas?.regions.find((box) => box.region === 'database');
-    const cardOf = (id: string) => canvas?.cards.find((card) => card.id === id);
+    const structure = buildMock();
+    const regionLeft: Record<string, number> = { frontend: 0, backend: 400, database: 800, external: 1200 };
+    const cards = (structure?.cards ?? []).map((card, index) => ({ ...card, x: (regionLeft[card.region] ?? 0) + 24, y: index * 120 }));
+    const regions = (structure?.groups ?? []).map((group) => ({ region: group.region, x: regionLeft[group.region] ?? 0, y: 0, width: 380, height: 2000, empty: false }));
+    const canvas = addStructureCards({ cards, edges: [], regions }, withMock, ['shop.order_audit', 'shop.order_items']);
+    const cardOf = (id: string) => canvas.cards.find((card) => card.id === id);
     const audit = cardOf('structure:shop.order_audit');
     const orderItems = cardOf('structure:shop.order_items');
 
-    expect(audit?.x).toBeGreaterThan((database?.x ?? 0) + (database?.width ?? 0));
+    expect(audit?.x).toBeGreaterThan(800 + 380);
     expect(audit?.y).toBe(cardOf('table:shop.order_audit')?.y);
     expect(audit?.members.map((row) => row.label)).toContain('recorded_at');
     expect(orderItems?.y).toBeGreaterThanOrEqual((audit?.y ?? 0) + (audit?.height ?? 0));

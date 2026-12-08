@@ -135,9 +135,3 @@ function listNestedKeys(folder: FolderNode): string[] {
 export function listFolderKeys(report: ImpactReport): string[] {
   return (report.system_map?.projects ?? []).flatMap((project) => listNestedKeys(buildFolderTree(project)));
 }
-
-export function listDefaultFolders(report: ImpactReport, affectedKeys: ReadonlySet<string>): string[] {
-  const chains = mapFolderChains(report);
-
-  return [...new Set([...affectedKeys].flatMap((key) => chains.get(key) ?? []))];
-}

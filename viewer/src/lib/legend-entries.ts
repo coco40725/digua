@@ -1,5 +1,5 @@
 export type LegendMark =
-  | 'card-changed' | 'card-plain' | 'card-dimmed' | 'badge-added' | 'badge-modified' | 'badge-removed'
+  | 'badge-added' | 'badge-modified' | 'badge-removed'
   | 'line-calls' | 'line-writes' | 'line-reads';
 
 export interface LegendGroup {
@@ -14,10 +14,7 @@ const REVIEW_GROUPS: LegendGroup[] = [
   LINE_GROUP,
 ];
 
-const ARCHITECTURE_GROUPS: LegendGroup[] = [
-  { title: '卡片', entries: [{ mark: 'card-changed', label: '有改動' }, { mark: 'card-plain', label: '間接影響（會呼叫到改動）' }, { mark: 'card-dimmed', label: '沒影響' }] },
-  LINE_GROUP,
-];
+const ARCHITECTURE_GROUPS: LegendGroup[] = [LINE_GROUP];
 
 export function listLegendGroups(mode: 'review' | 'architecture'): LegendGroup[] {
   return mode === 'architecture' ? ARCHITECTURE_GROUPS : REVIEW_GROUPS;

@@ -51,6 +51,39 @@ export interface ChangeTrace {
   tables: TableImpact[];
 }
 
+export interface ApiPath {
+  request_id: string;
+  route: string;
+  entry_ids: string[];
+  frontend_edges: GraphEdge[];
+}
+
+export interface PageRoute {
+  page_id: string;
+  route: string;
+  api_paths: ApiPath[];
+}
+
+export interface BackendTree {
+  entry_id: string;
+  edges: GraphEdge[];
+  tables: TableImpact[];
+  truncated: boolean;
+}
+
+export type TouchedPathKind = 'api' | 'screen' | 'entry';
+
+export interface TouchedPath {
+  kind: TouchedPathKind;
+  page_id?: string;
+  entry_ids?: string[];
+  route: string;
+  change_ids: string[];
+  frontend_edges: GraphEdge[];
+  backend_edges?: GraphEdge[];
+  from_base: boolean;
+}
+
 export interface ImpactReport extends ReportExtensions {
   base: string;
   head: string;
@@ -62,6 +95,9 @@ export interface ImpactReport extends ReportExtensions {
   request_target_count: number;
   unmatched_request_targets: string[];
   graph: { nodes: GraphNode[]; edges: GraphEdge[]; truncated: boolean };
+  page_routes?: PageRoute[];
+  backend_trees?: BackendTree[];
+  touched_paths?: TouchedPath[];
 }
 
 export type SchemaSourceKind = 'dump' | 'migration' | 'ef-core';

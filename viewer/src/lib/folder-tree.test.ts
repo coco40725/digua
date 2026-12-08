@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFolderTree, listDefaultFolders, listFolderKeys, mapFolderChains, type FolderNode } from './folder-tree';
+import { buildFolderTree, listFolderKeys, mapFolderChains, type FolderNode } from './folder-tree';
 import type { ImpactReport, SystemClass, SystemProject } from './report-model';
 
 const makeClass = (path: string): SystemClass => ({ key: `ts:${path}`, name: path.split('/').at(-1) ?? path, path, members: [] });
@@ -71,17 +71,6 @@ describe('資料夾的展開', () => {
     ]);
     expect(chains.get('ts:web/main.ts')).toEqual([]);
     expect(chains.get('cs:Shop.Api.Orders.Rules.PriceRule')).toEqual(['module:Shop.Api/Shop.Api.Orders', 'module:Shop.Api/Shop.Api.Orders.Rules']);
-  });
-
-  it('預設只展開有改動或間接影響的檔案所在的路線', () => {
-    const affected = new Set(['ts:web/src/eform/productionRecord/pages/RecordPage.tsx', 'cs:Shop.Api.Orders.OrderService']);
-
-    expect(listDefaultFolders(report, affected).sort()).toEqual([
-      'module:Shop.Api/Shop.Api.Orders',
-      'module:web/src',
-      'module:web/src/eform/productionRecord',
-      'module:web/src/eform/productionRecord/pages',
-    ]);
   });
 
   it('列得出全部的資料夾（不含專案本身）', () => {

@@ -8,7 +8,7 @@ import PathGroupItem from './PathGroupItem.vue';
 const state = useReviewContext();
 const toggles = usePathToggles();
 const unit = computed(() => state.selectedUnit.value);
-const groups = computed(() => (unit.value ? groupPaths(unit.value, state.report) : []));
+const groups = computed(() => (unit.value ? groupPaths(unit.value) : []));
 const enabledCount = computed(() => unit.value?.paths.filter((path) => toggles.isEnabled(path.key)).length ?? 0);
 </script>
 

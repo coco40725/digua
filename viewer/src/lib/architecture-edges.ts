@@ -9,7 +9,6 @@ export interface ArchitectureEdgeRequest {
   anchors: ReadonlyMap<string, string>;
   focus: string | undefined;
   frontendServices: ReadonlySet<string>;
-  affectedClasses?: ReadonlySet<string>;
   paths: readonly ImpactPath[];
   rowIds?: ReadonlySet<string>;
 }

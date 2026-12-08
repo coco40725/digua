@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
 import mockText from '../../demo/mock-extensions.json?raw';
-import { buildEntryCatalog, countCatalog, filterCatalog, groupCatalogSections } from './entry-catalog';
+import { buildEntryCatalog, groupCatalogSections } from './entry-catalog';
 import { walkEntrypoint } from './entry-walk';
 import { parseReport } from './parse-report';
 import type { SystemEntrypoint, SystemMap } from './report-model';
-import { mergeSignatureChanges } from './review-changes';
-import { buildReviewUnits } from './review-units';
 
 const report = parseReport(JSON.stringify({ ...JSON.parse(demoText), ...JSON.parse(mockText) }));
-const changes = mergeSignatureChanges(report);
-const units = buildReviewUnits(report, changes);
 const systemMap = report.system_map as SystemMap;
 const findEntry = (label: string) => systemMap.entrypoints?.find((entry) => entry.label === label) as SystemEntrypoint;
 
@@ -57,23 +53,20 @@ describe('walkEntrypoint', () => {
 });
 
 describe('buildEntryCatalog', () => {
-  const catalog = buildEntryCatalog(report, units);
+  const catalog = buildEntryCatalog(report);
 
-  it('列出整個專案的入口，分成有改到、沒改到', () => {
-    const touched = filterCatalog(catalog, 'touched').map((entry) => entry.label);
-    const untouched = filterCatalog(catalog, 'untouched').map((entry) => entry.label);
+  it('列出整個專案的入口，跟這次 MR 改了什麼無關', () => {
+    const labels = catalog.map((entry) => entry.label);
 
-    expect(touched).toEqual(expect.arrayContaining(['/orders/:id/edit', '/checkout', '/*', 'PUT /orders/{id}', 'POST /checkout', 'Query.order', 'Mutation.updateOrder']));
-    expect(untouched.sort()).toEqual(['/customers/:id', '/orders', 'Query.customer', 'Query.orders', 'ReconcileJob.RunAsync']);
-    expect(countCatalog(catalog)).toEqual({ touched: touched.length, untouched: 5, all: catalog.length });
+    expect(labels).toEqual(expect.arrayContaining(['/orders/:id/edit', '/orders', '/customers/:id', 'PUT /orders/{id}', 'Query.orders', 'ReconcileJob.RunAsync']));
+    expect(labels).toHaveLength(systemMap.entrypoints?.length ?? 0);
   });
 
-  it('有改到的入口用報告上的路徑；沒改到的用 uses 走出來的', () => {
-    const edit = catalog.find((entry) => entry.label === '/orders/:id/edit');
+  it('每個入口的路徑都是沿著 uses 往下走出來的', () => {
     const job = catalog.find((entry) => entry.label === 'ReconcileJob.RunAsync');
 
-    expect(edit?.paths).toEqual(units.page.find((unit) => unit.title === '/orders/:id/edit')?.paths);
     expect(job?.paths.map((path) => path.names.at(-1)).sort()).toEqual(['payment-gateway', 'shop.orders', 'shop.payments']);
+    expect(catalog.every((entry) => entry.paths.every((path) => path.hops !== undefined))).toBe(true);
   });
 
   it('依種類分成頁面、API、GraphQL、排程', () => {

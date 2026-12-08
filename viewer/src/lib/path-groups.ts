@@ -1,5 +1,5 @@
 import type { ChangeTone } from './card-model';
-import type { GraphNode, ImpactReport } from './report-model';
+import type { TouchedPathKind } from './report-model';
 import type { ImpactPath, ReviewUnit } from './review-units';
 
 export interface PathEntry {
@@ -35,19 +35,8 @@ export interface PathGroup {
 }
 
 const TONE_ORDER: ChangeTone[] = ['added', 'modified', 'removed'];
-const CHANGE_TONES: Record<string, ChangeTone> = { added: 'added', body: 'modified', removed: 'removed' };
 
-const FRONTEND_ONLY = '只在前端';
-
-function describeGroup(unit: ReviewUnit, path: ImpactPath, nodes: ReadonlyMap<string, GraphNode>): string {
-  if (unit.kind === 'api') {
-    return path.names.at(-1)?.split('.')[0] ?? path.label;
-  }
-
-  const entry = path.symbolIds.find((symbolId, index) => index > 0 && nodes.get(symbolId)?.layer === 'backend-entry');
-
-  return entry === undefined ? FRONTEND_ONLY : (nodes.get(entry)?.entrypoint?.route ?? entry);
-}
+const ROUTE_GROUP_LABELS: Record<TouchedPathKind, string> = { api: 'API', screen: '畫面', entry: '入口' };
 
 function countTones(ends: readonly PathEnd[]): ToneCount[] {
   const symbols = new Map(ends.flatMap((end) => (end.tone ? [[end.symbol, end.tone] as const] : [])));
@@ -72,28 +61,18 @@ export function groupEntriesByEnd(groupKey: string, entries: readonly PathEntry[
   }));
 }
 
-function readChangeEnd(path: ImpactPath, nodes: ReadonlyMap<string, GraphNode>): PathEnd {
-  const symbol = path.symbolIds.at(-1) ?? path.changeKey;
-  const node = nodes.get(symbol);
-
-  return { file: node?.location?.path ?? path.changeKey, symbol, tone: node?.change && CHANGE_TONES[node.change] };
-}
-
-function describeEntry(path: ImpactPath): string {
-  return path.names.at(-1) ?? path.label;
-}
-
-export function groupPaths(unit: ReviewUnit, report: ImpactReport): PathGroup[] {
-  const nodes = new Map<string, GraphNode>(report.graph.nodes.map((node) => [node.id, node]));
+export function groupPaths(unit: ReviewUnit): PathGroup[] {
   const groups = new Map<string, PathGroup>();
 
   unit.paths.forEach((path, index) => {
-    const label = describeGroup(unit, path, nodes);
+    const label = ROUTE_GROUP_LABELS[path.routeKind ?? 'api'];
     const group = groups.get(label) ?? { key: `${unit.key}|${label}`, label, entries: [], clusters: [] };
+    const entry = { path, number: index + 1, label: `${path.label} · ${path.changeKeys?.length ?? 0} 個改動` };
 
-    group.entries.push({ path, number: index + 1, label: describeEntry(path) });
+    group.entries.push(entry);
+    group.clusters.push({ key: path.key, label: entry.label, path: '', entries: [entry], tones: [] });
     groups.set(label, group);
   });
 
-  return [...groups.values()].map((group) => ({ ...group, clusters: groupEntriesByEnd(group.key, group.entries, (path) => readChangeEnd(path, nodes)) }));
+  return [...groups.values()];
 }

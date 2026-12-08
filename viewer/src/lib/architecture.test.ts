@@ -2,23 +2,21 @@ import ELK from 'elkjs/lib/elk.bundled.js';
 import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
 import mockText from '../../demo/mock-extensions.json?raw';
-import { collectAffectedCards } from './affected-cards';
 import { buildArchitectureOverlay, buildArchitectureStructure, type ArchitectureRequest } from './architecture-canvas';
 import { CARD_WIDTH, measureRowCenter } from './card-model';
 import { buildElkGraph, type ElkNodeJson } from './elk-graph';
 import { readElkLayout } from './elk-result';
 import { formatRestKey, listFolderKeys } from './folder-tree';
 import { parseReport } from './parse-report';
-import { mergeSignatureChanges } from './review-changes';
-import { buildReviewUnits } from './review-units';
+import { buildEntryCatalog } from './entry-catalog';
 import { resolveRowRoute } from './row-routes';
 
 const report = parseReport(JSON.stringify({ ...JSON.parse(demoText), ...JSON.parse(mockText) }));
-const changes = mergeSignatureChanges(report);
-const units = buildReviewUnits(report, changes);
+const catalogPaths = buildEntryCatalog(report).flatMap((entry) => entry.paths);
 const folderKeys = [...listFolderKeys(report), ...(report.system_map?.projects ?? []).map((project) => `project:${project.name}`)];
 const allModules = [...folderKeys, ...folderKeys.map(formatRestKey)];
-const requestFor = (expandedModules: string[]): ArchitectureRequest => ({ report, changes, affected: collectAffectedCards(report, changes), expandedModules: new Set(expandedModules), expandedCards: new Set() });
+const openWithRest = (moduleKeys: string[]) => [...moduleKeys, ...moduleKeys.filter((key) => key.startsWith('module:')).map(formatRestKey)];
+const requestFor = (expandedModules: string[]): ArchitectureRequest => ({ report, expandedModules: new Set(openWithRest(expandedModules)), expandedCards: new Set() });
 
 type Point = { x: number; y: number };
 
@@ -41,7 +39,7 @@ describe('系統架構的結構與線', () => {
   });
 
   it('勾了路徑，線沿著路徑接到目前打開的層級；兩端都是展開的卡片時，線在排版用的線裡（才有 ELK 路線）', () => {
-    const path = units.page[0]?.paths.find((candidate) => candidate.names.includes('OrderController.Update'));
+    const path = catalogPaths.find((candidate) => candidate.hops?.some((hop) => hop.target === 'class:cs:Shop.Api.Orders.OrderController') && candidate.hops.some((hop) => hop.target === 'class:cs:Shop.Api.Orders.OrderService'));
     const request = requestFor(['module:Shop.Api/Shop.Api.Orders']);
     const structure = buildArchitectureStructure(request);
     const overlay = buildArchitectureOverlay(structure, request, undefined, path ? [path] : []);

@@ -52,7 +52,6 @@
   color: var(--accent);
 }
 
-.untouched .title,
 .test .title {
   color: var(--text);
 }

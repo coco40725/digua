@@ -1,4 +1,3 @@
-import type { AffectedCards } from './affected-cards';
 import { measureCardHeight, type CardModel, type CardRow, type RowTone } from './card-model';
 import type { ExternalCall, ImpactReport } from './report-model';
 import { isWriteOperation } from './table-impacts';
@@ -35,7 +34,7 @@ export function buildDatabaseCard(report: ImpactReport): CardModel {
   };
 }
 
-export function buildExternalCards(report: ImpactReport, affected: AffectedCards): CardModel[] {
+export function buildExternalCards(report: ImpactReport): CardModel[] {
   const services = new Map<string, ExternalCall[]>();
 
   for (const call of report.external_calls ?? []) {
@@ -44,7 +43,7 @@ export function buildExternalCards(report: ImpactReport, affected: AffectedCards
 
   return [...services.entries()].map(([service, calls]) => ({
     id: `external:${service}`, kind: 'external', title: service, tag: EXTERNAL_TAGS[calls[0]?.kind ?? 'http'], detail: calls[0]?.target ?? '',
-    region: 'external', members: [], footer: [], changed: false, dimmed: !calls.some((call) => affected.reachedSymbols.has(call.from)),
+    region: 'external', members: [], footer: [], changed: false, dimmed: false,
     dashed: calls.every((call) => call.heuristic), expandable: false, expanded: false, x: 0, y: 0, height: measureCardHeight(0),
   }));
 }

@@ -17,7 +17,7 @@ describe('buildFileTree', () => {
     expect(findFolder(tree, 'frontend')?.folders.map((folder) => folder.name)).toEqual(['src']);
     expect(findFolder(tree, 'src')?.folders.map((folder) => folder.name)).toEqual(['api', 'checkout', 'customers', 'orders', 'test']);
     expect(findFolder(tree, 'src')?.files.map((file) => file.name)).toEqual(['App.tsx']);
-    expect(findFolder(tree, 'Shop.Api')?.folders.map((folder) => folder.name)).toEqual(['Checkout', 'Customers', 'Orders']);
+    expect(findFolder(tree, 'Shop.Api')?.folders.map((folder) => folder.name)).toEqual(['Checkout', 'Customers', 'Dapper', 'Orders']);
   });
 
   it('檔案標出新增、修改、刪除，資料夾數底下有幾個改動的檔案', () => {

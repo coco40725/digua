@@ -1,21 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
-import { collectAffectedCards } from '../lib/affected-cards';
 import { describeArchitecture } from '../lib/canvas-captions';
-import { listDefaultFolders, listFolderKeys } from '../lib/folder-tree';
+import { listFolderKeys } from '../lib/folder-tree';
 import { describeUnitCaption } from '../lib/unit-summary';
 
 const state = useReviewContext();
-const affected = collectAffectedCards(state.report, state.changes);
 const folderKeys = listFolderKeys(state.report);
 const fileCount = state.fileClasses.size;
-const presetKeys = listDefaultFolders(state.report, affected.reached);
 const isAllOpen = computed(() => folderKeys.every((key) => state.expandedModules.value.has(key)));
-const isPreset = computed(() => state.expandedModules.value.size === presetKeys.length && presetKeys.every((key) => state.expandedModules.value.has(key)));
 const caption = computed(() => {
   if (state.mode.value === 'architecture') {
-    return describeArchitecture(state.report, affected);
+    return describeArchitecture(state.report);
   }
 
   return state.selectedUnit.value ? describeUnitCaption(state.selectedUnit.value) : '';
@@ -25,16 +21,16 @@ const caption = computed(() => {
 <template>
   <div class="canvas-header">
     <p class="caption">{{ caption }}</p>
+    <span v-if="state.layoutPending.value && state.mode.value === 'review'" class="pending" role="status">排版中…</span>
     <div v-if="state.mode.value === 'architecture'" class="expand-all">
       <span v-if="state.layoutPending.value" class="pending" role="status">排版中…</span>
       <button
         :disabled="isAllOpen"
-        :title="`展開全部 ${folderKeys.length} 個資料夾；沒改到的檔案還是收在「其他 N 個檔案」，點了才攤開（一次攤開 ${fileCount} 個檔案要排十幾秒）`"
+        :title="`展開全部 ${folderKeys.length} 個資料夾；檔案還是收在「其他 N 個檔案」，點了才攤開（一次攤開 ${fileCount} 個檔案要排十幾秒）`"
         @click="state.applyModules([...state.expandedModules.value, ...folderKeys])"
       >
         全部展開
       </button>
-      <button :disabled="isPreset" title="只展開這次有改動或間接影響的資料夾" @click="state.applyModules(presetKeys)">回到預設</button>
       <button :disabled="state.expandedModules.value.size === 0" @click="state.applyModules([])">全部收起</button>
     </div>
   </div>
