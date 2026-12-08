@@ -128,6 +128,13 @@ fn collect_table_edges(
     statements: &[String],
     kept_ids: &BTreeSet<&str>,
 ) -> Vec<GraphEdge> {
+    build_table_edges(id, statements)
+        .into_iter()
+        .filter(|edge| kept_ids.contains(edge.to.as_str()))
+        .collect()
+}
+
+pub(crate) fn build_table_edges(id: &str, statements: &[String]) -> Vec<GraphEdge> {
     statements
         .iter()
         .flat_map(|sql| parse_table_accesses(sql))
@@ -140,7 +147,6 @@ fn collect_table_edges(
                 GraphEdgeKind::Writes
             },
         })
-        .filter(|edge| kept_ids.contains(edge.to.as_str()))
         .collect()
 }
 

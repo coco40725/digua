@@ -1,11 +1,50 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use crate::impact::impact_graph::{convert_edge_kind, is_frontend_id};
+use crate::impact::collect_change_tables;
+use crate::impact::impact_graph::{build_table_edges, convert_edge_kind, is_frontend_id};
 use crate::impact::traced_graph::TracedGraph;
-use crate::impact::{ApiPath, GraphEdge, PageRoute};
+use crate::impact::{ApiPath, BackendTree, GraphEdge, PageRoute};
 use crate::schema::{Edge, EdgeKind, EntrypointKind};
 
 type EdgesBySource<'graph> = BTreeMap<&'graph str, Vec<&'graph Edge>>;
+
+const MAX_TREE_SYMBOLS: usize = 400;
+
+struct BackendWalk {
+    visited: BTreeSet<String>,
+    queue: VecDeque<String>,
+    tree_edges: Vec<GraphEdge>,
+    truncated: bool,
+}
+
+impl BackendWalk {
+    fn new(entry_id: &str) -> Self {
+        Self {
+            visited: BTreeSet::from([entry_id.to_owned()]),
+            queue: VecDeque::from([entry_id.to_owned()]),
+            tree_edges: Vec::new(),
+            truncated: false,
+        }
+    }
+
+    fn add_step(&mut self, edge: &Edge) {
+        let is_new = !self.visited.contains(&edge.to);
+        let is_over_limit = is_new && self.visited.len() >= MAX_TREE_SYMBOLS;
+
+        self.truncated = self.truncated || is_over_limit;
+
+        if is_over_limit {
+            return;
+        }
+
+        self.tree_edges.push(convert_graph_edge(edge));
+
+        if is_new {
+            self.visited.insert(edge.to.clone());
+            self.queue.push_back(edge.to.clone());
+        }
+    }
+}
 
 #[must_use]
 pub fn trace_page_routes(graph: &TracedGraph) -> Vec<PageRoute> {
@@ -135,11 +174,7 @@ fn build_api_path(
     let mut frontend_edges: Vec<GraphEdge> = page_edges
         .iter()
         .filter(|edge| is_on_api_path(edge, &on_path, &entry_id))
-        .map(|edge| GraphEdge {
-            from: edge.from.clone(),
-            to: edge.to.clone(),
-            kind: convert_edge_kind(edge.kind),
-        })
+        .map(|edge| convert_graph_edge(edge))
         .collect();
     let route = graph
         .entrypoints_by_id
@@ -197,4 +232,76 @@ fn is_on_api_path(edge: &Edge, on_path: &BTreeSet<String>, entry_id: &str) -> bo
     }
 
     from_on_path && on_path.contains(&edge.to)
+}
+
+fn convert_graph_edge(edge: &Edge) -> GraphEdge {
+    GraphEdge {
+        from: edge.from.clone(),
+        to: edge.to.clone(),
+        kind: convert_edge_kind(edge.kind),
+    }
+}
+
+#[must_use]
+pub fn trace_backend_trees(graph: &TracedGraph) -> Vec<BackendTree> {
+    let edges_by_source = group_edges_by_source(&graph.edges);
+
+    graph
+        .entrypoints_by_id
+        .iter()
+        .filter(|(_, entrypoint)| entrypoint.kind != EntrypointKind::Page)
+        .map(|(entry_id, _)| trace_backend_tree(entry_id, graph, &edges_by_source))
+        .collect()
+}
+
+fn trace_backend_tree(
+    entry_id: &str,
+    graph: &TracedGraph,
+    edges_by_source: &EdgesBySource<'_>,
+) -> BackendTree {
+    let walk = walk_backend(entry_id, edges_by_source);
+    let table_edges = walk.visited.iter().flat_map(|id| {
+        graph
+            .sql_by_symbol
+            .get(id)
+            .map_or_else(Vec::new, |statements| build_table_edges(id, statements))
+    });
+    let mut edges: Vec<GraphEdge> = walk.tree_edges.iter().cloned().chain(table_edges).collect();
+
+    edges.sort();
+    edges.dedup();
+
+    BackendTree {
+        entry_id: entry_id.to_owned(),
+        edges,
+        tables: collect_change_tables(&walk.visited, graph),
+        truncated: walk.truncated,
+    }
+}
+
+fn walk_backend(entry_id: &str, edges_by_source: &EdgesBySource<'_>) -> BackendWalk {
+    let mut walk = BackendWalk::new(entry_id);
+
+    while let Some(current) = walk.queue.pop_front() {
+        let step_edges = list_backend_steps(&current, edges_by_source);
+
+        for edge in &step_edges {
+            walk.add_step(edge);
+        }
+    }
+
+    walk
+}
+
+fn list_backend_steps<'graph>(
+    current: &str,
+    edges_by_source: &EdgesBySource<'graph>,
+) -> Vec<&'graph Edge> {
+    edges_by_source
+        .get(current)
+        .map_or(&[][..], Vec::as_slice)
+        .iter()
+        .copied()
+        .filter(|edge| edge.kind != EdgeKind::Requests && !is_frontend_id(&edge.to))
+        .collect()
 }
