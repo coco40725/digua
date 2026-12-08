@@ -56,6 +56,7 @@ pub fn compose_report_extensions(
     ReportExtensions {
         docs: collect_docs(base, head, &inputs.traced_symbols),
         schema: inputs.schema_tables,
+        database_kinds: collect_database_kinds(head),
         column_access: collect_column_accesses(head),
         diffs: slice_symbol_diffs(base, head, &inputs.repository_diff),
         external_calls,
@@ -85,6 +86,12 @@ fn collect_docs(
         .filter(|symbol| traced_symbols.contains(&symbol.id))
         .filter_map(|symbol| Some((symbol.id.clone(), symbol.doc.clone()?)))
         .collect()
+}
+
+fn collect_database_kinds(head: &Snapshot) -> Vec<String> {
+    let database_kinds: BTreeSet<&String> = head.database_kinds.iter().collect();
+
+    database_kinds.into_iter().cloned().collect()
 }
 
 fn collect_column_accesses(head: &Snapshot) -> Vec<ColumnAccess> {

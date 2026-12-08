@@ -23,6 +23,7 @@ pub fn build_snapshot(symbols: Vec<Symbol>, edges: Vec<Edge>) -> Snapshot {
         external_calls: Vec::new(),
         schema_tables: Vec::new(),
         graphql_fields: Vec::new(),
+        database_kinds: Vec::new(),
     }
 }
 

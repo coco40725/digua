@@ -90,6 +90,19 @@
       "items": {
         "$ref": "#/$defs/graphql_field"
       }
+    },
+    "database_kinds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "mysql",
+          "postgresql",
+          "sql-server",
+          "sqlite",
+          "oracle"
+        ]
+      }
     }
   },
   "$defs": {

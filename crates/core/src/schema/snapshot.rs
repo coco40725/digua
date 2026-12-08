@@ -25,4 +25,6 @@ pub struct Snapshot {
     pub schema_tables: Vec<SchemaTable>,
     #[serde(default)]
     pub graphql_fields: Vec<GraphqlField>,
+    #[serde(default)]
+    pub database_kinds: Vec<String>,
 }

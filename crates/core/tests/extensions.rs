@@ -402,3 +402,27 @@ fn removed_symbol_below_an_earlier_change_uses_old_line_numbers() {
         )
     );
 }
+
+#[test]
+fn database_kinds_of_the_head_are_listed_once_each() {
+    let base = build_shop_snapshot();
+    let mut head = build_shop_snapshot();
+
+    head.database_kinds = ["sql-server", "mysql", "mysql"].map(str::to_owned).into();
+
+    let extensions = compose_report_extensions(&base, &head, build_inputs());
+
+    assert_eq!(extensions.database_kinds, ["mysql", "sql-server"]);
+}
+
+#[test]
+fn database_kinds_only_in_the_base_are_not_reported() {
+    let mut base = build_shop_snapshot();
+    let head = build_shop_snapshot();
+
+    base.database_kinds = vec!["mysql".to_owned()];
+
+    let extensions = compose_report_extensions(&base, &head, build_inputs());
+
+    assert_eq!(extensions.database_kinds, Vec::<String>::new());
+}

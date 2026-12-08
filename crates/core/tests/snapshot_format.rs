@@ -83,7 +83,8 @@ const SNAPSHOT_JSON: &str = r#"{
   ],
   "graphql_fields": [
     { "owner": "Query", "name": "users", "returns": "User" }
-  ]
+  ],
+  "database_kinds": ["mysql"]
 }"#;
 
 #[test]

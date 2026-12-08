@@ -183,10 +183,14 @@ fn merged_snapshot_keeps_both_extractors_content() {
     frontend.extractor.id = "typescript-compiler".to_owned();
     frontend.outbound_requests = vec![build_http_request("GET", "/reports")];
 
-    let backend = build_backend(Vec::new());
+    let mut backend = build_backend(Vec::new());
+
+    backend.database_kinds = vec!["mysql".to_owned()];
+
     let merged = merge_snapshots("abc", vec![backend, frontend]);
 
     assert_eq!(merged.revision, "abc");
+    assert_eq!(merged.database_kinds, ["mysql"]);
     assert_eq!(merged.extractor.id, "test+typescript-compiler");
     assert_eq!(merged.symbols.len(), 7);
     assert_eq!(merged.outbound_requests.len(), 1);

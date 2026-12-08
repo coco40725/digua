@@ -213,9 +213,12 @@ export interface SymbolDoc {
   returns?: { type: string; description: string };
 }
 
+export type DatabaseKind = 'mysql' | 'postgresql' | 'sql-server' | 'sqlite' | 'oracle';
+
 export interface ReportExtensions {
   docs?: Record<string, SymbolDoc>;
   schema?: SchemaTable[];
+  database_kinds?: DatabaseKind[];
   column_access?: ColumnAccess[];
   external_calls?: ExternalCall[];
   diffs?: Record<string, string>;

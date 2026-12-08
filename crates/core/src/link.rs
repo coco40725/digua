@@ -53,6 +53,7 @@ pub fn merge_snapshots(revision: &str, snapshots: Vec<Snapshot>) -> Snapshot {
         external_calls: Vec::new(),
         schema_tables: Vec::new(),
         graphql_fields: Vec::new(),
+        database_kinds: Vec::new(),
     };
 
     for snapshot in snapshots {
@@ -139,6 +140,7 @@ fn extend_snapshot(merged: &mut Snapshot, snapshot: Snapshot) {
     merged.external_calls.extend(snapshot.external_calls);
     merged.schema_tables.extend(snapshot.schema_tables);
     merged.graphql_fields.extend(snapshot.graphql_fields);
+    merged.database_kinds.extend(snapshot.database_kinds);
 }
 
 fn build_entrypoint_index(snapshot: &Snapshot) -> EntrypointIndex {
