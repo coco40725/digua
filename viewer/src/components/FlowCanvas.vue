@@ -5,6 +5,7 @@ import { provideCanvasContext } from '../composables/useCanvasContext';
 import { CARD_WIDTH, type CanvasModel } from '../lib/card-model';
 import { resolveEdgeSides } from '../lib/edge-sides';
 import { describeEdgeClass, findEdgeColor } from '../lib/edge-style';
+import { computeAnchoredViewport, createAnchor, findPlacement, type ScreenAnchor } from '../lib/viewport-anchor';
 import type { Region } from '../lib/regions';
 import CardNode from './CardNode.vue';
 import RegionNode from './RegionNode.vue';
@@ -19,6 +20,23 @@ const EDGE_GAP = 24;
 const CARD_GAP = 240;
 const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
 const hoveredCardId = computed(() => props.hoveredId ?? props.litId);
+const ANCHOR_WINDOW = 3000;
+const FLASH_DURATION = 1600;
+const anchor = ref<ScreenAnchor>();
+const flashedId = ref<string>();
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
+
+function markAnchor(targetId: string): void {
+  const placement = findPlacement(props.canvas, targetId);
+
+  anchor.value = placement && createAnchor(targetId, placement, getViewport(), Date.now() + ANCHOR_WINDOW);
+  flashedId.value = undefined;
+  clearTimeout(flashTimer);
+  void nextTick(() => {
+    flashedId.value = targetId;
+    flashTimer = setTimeout(() => (flashedId.value = undefined), FLASH_DURATION);
+  });
+}
 
 provideCanvasContext({
   canvas: computed(() => props.canvas),
@@ -34,6 +52,8 @@ provideCanvasContext({
   toggleStructure: (cardId) => emit('structure', cardId),
   applyRegionDepth: (region, depth) => emit('regionDepth', region, depth),
   applyCardDepth: (key, open) => emit('cardDepth', key, open),
+  markAnchor,
+  flashedId,
 });
 
 const nodes = computed<Node[]>(() => [
@@ -156,6 +176,20 @@ watch([() => props.revealCardId, () => props.revealTick, cardsById], ([cardId, t
   }
 });
 watch(() => props.fitKey, () => void placeCanvasInView(props.zoom));
+
+async function applyAnchor(canvas: CanvasModel | undefined): Promise<void> {
+  const current = anchor.value;
+  const placement = current && Date.now() < current.expiresAt ? findPlacement(canvas, current.targetId) : undefined;
+
+  if (current === undefined || placement === undefined) {
+    return;
+  }
+
+  await nextTick();
+  await setViewport(computeAnchoredViewport(current, placement, getViewport().zoom));
+}
+
+watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
 </script>
 
 <template>

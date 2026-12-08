@@ -22,12 +22,12 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
 </script>
 
 <template>
-  <div v-if="box" class="region" :class="[box.region, `level-${Math.min(box.level ?? 0, 2)}`, { nested: (box.level ?? 0) > 2 }]" :style="{ width: `${box.width}px`, height: `${box.height}px` }">
+  <div v-if="box" class="region" :class="[box.region, `level-${Math.min(box.level ?? 0, 2)}`, { nested: (box.level ?? 0) > 2, flash: context.flashedId.value === `region:${box.key ?? box.region}` }]" :style="{ width: `${box.width}px`, height: `${box.height}px` }">
     <div v-if="box.level" class="group-heading">
       <KindIcon :name="groupIcon" :size="15" class="group-icon" />
       <h3 class="heading" :title="box.hint ?? box.label">{{ box.label }}</h3>
       <span v-if="box.caption" class="caption">{{ box.caption }}</span>
-      <button v-if="box.toggleKey" type="button" class="collapse nodrag nopan" title="收起成一張卡片" @click="context.toggleCard(box.toggleKey)">
+      <button v-if="box.toggleKey" type="button" class="collapse nodrag nopan" title="收起成一張卡片" @click="context.markAnchor(box.toggleKey); context.toggleCard(box.toggleKey)">
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
         收起
       </button>
@@ -39,8 +39,8 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
       <h3 class="heading">{{ box.label ?? REGION_LABELS[box.region] }}</h3>
       <div v-if="box.depth !== undefined" class="depth nodrag nopan" :title="depthHint">
         <span>展開到第 {{ shownDepth }} 層</span>
-        <button type="button" aria-label="少展開一層" :disabled="shownDepth <= 0" @click="context.applyRegionDepth(box.region, shownDepth - 1)">−</button>
-        <button type="button" aria-label="多展開一層" :disabled="shownDepth >= (box.deepestDepth ?? 0)" @click="context.applyRegionDepth(box.region, shownDepth + 1)">＋</button>
+        <button type="button" aria-label="少展開一層" :disabled="shownDepth <= 0" @click="context.markAnchor(`region:${box.key ?? box.region}`); context.applyRegionDepth(box.region, shownDepth - 1)">−</button>
+        <button type="button" aria-label="多展開一層" :disabled="shownDepth >= (box.deepestDepth ?? 0)" @click="context.markAnchor(`region:${box.key ?? box.region}`); context.applyRegionDepth(box.region, shownDepth + 1)">＋</button>
       </div>
     </div>
     <p v-if="box.empty" class="empty">{{ emptyNotes[box.region] }}</p>
@@ -99,6 +99,20 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
 
 .depth button:not(:disabled):hover {
   background: var(--card-hover);
+}
+
+.region.flash {
+  animation: region-flash 1.6s ease-out;
+}
+
+@keyframes region-flash {
+  0%, 30% {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  100% {
+    box-shadow: inset 0 0 0 0 transparent;
+  }
 }
 
 .clickable {

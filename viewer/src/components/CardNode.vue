@@ -21,7 +21,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
   <div
     v-if="card"
     class="card"
-    :class="[card.region, card.kind, card.changeTone ? `change-${card.changeTone}` : '', { panel: card.structure === 'panel', changed: card.changed, dimmed: card.dimmed, dashed: card.dashed, selected: selected === card.id || holdsSelection, hovered: context.hoveredId.value === card.id }]"
+    :class="[card.region, card.kind, card.changeTone ? `change-${card.changeTone}` : '', { panel: card.structure === 'panel', changed: card.changed, dimmed: card.dimmed, dashed: card.dashed, selected: selected === card.id || holdsSelection, hovered: context.hoveredId.value === card.id, flash: context.flashedId.value === card.id }]"
     :style="{ width: `${CARD_WIDTH}px`, height: `${card.height}px` }"
   >
     <Handle id="in" type="target" :position="Position.Left" :connectable="false" class="card-handle" />
@@ -29,7 +29,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
       <div class="kind-bar">
         <span class="kind"><KindIcon :name="resolveCardIcon(card.kind, card.region)" :size="13" />{{ card.tag }}</span>
         <span v-if="card.indirect" class="indirect-tag" :title="card.tagHint">間接影響</span>
-        <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="card.depthToggle.hint" @click.stop="context.applyCardDepth(card.depthToggle.key, false)">{{ card.depthToggle.label }}</button>
+        <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="card.depthToggle.hint" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, false)">{{ card.depthToggle.label }}</button>
         <button v-if="card.structure === 'panel'" class="close" title="關閉" aria-label="關閉完整結構" @click.stop="context.toggleStructure(card.id)">×</button>
       </div>
       <div class="title-row" :class="{ focused: selected === card.id }">
@@ -58,13 +58,13 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
         <Handle :id="`out:${row.id}`" type="source" :position="Position.Right" :connectable="false" />
       </li>
     </ul>
-    <button v-if="card.moreLabel" class="more" :class="{ 'only-row': card.members.length === 0 }" @click.stop="context.toggleCard(card.id)">{{ card.moreLabel }}</button>
+    <button v-if="card.moreLabel" class="more" :class="{ 'only-row': card.members.length === 0 }" @click.stop="context.markAnchor(card.id); context.toggleCard(card.id)">{{ card.moreLabel }}</button>
     <button
       v-if="card.depthToggle?.open"
       class="more depth-open"
       :class="{ 'has-changes': card.depthToggle.changed }"
       :title="`展開一層：${card.depthToggle.hint}`"
-      @click.stop="context.applyCardDepth(card.depthToggle.key, true)"
+      @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, true)"
     >
       {{ card.depthToggle.label }}
     </button>

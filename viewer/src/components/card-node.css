@@ -120,10 +120,11 @@ header + .footer {
 .depth-back {
   flex-shrink: 0;
   margin-left: auto;
-  padding: 0 6px;
-  border: 1px solid var(--border-strong);
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--accent-soft);
+  font-weight: 600;
   color: var(--accent);
   font-size: 12px;
   line-height: 18px;
@@ -362,11 +363,43 @@ ul {
 }
 
 .depth-open {
-  border-top: 1px dashed var(--card-divider);
+  width: calc(100% - 16px);
+  height: 28px;
+  margin: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.depth-open:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--accent-soft));
 }
 
 .depth-open.has-changes {
+  border-color: color-mix(in srgb, var(--change) 50%, transparent);
+  background: color-mix(in srgb, var(--change) 14%, transparent);
   color: var(--change);
+}
+
+.depth-open.has-changes:hover {
+  border-color: var(--change);
+  background: color-mix(in srgb, var(--change) 24%, transparent);
+}
+
+.card.flash {
+  animation: card-flash 1.6s ease-out;
+}
+
+@keyframes card-flash {
+  0%, 30% {
+    box-shadow: 0 0 0 3px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
 }
 
 .footer {

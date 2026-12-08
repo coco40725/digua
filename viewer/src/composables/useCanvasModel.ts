@@ -1,8 +1,8 @@
-import { computed, type ComputedRef, type Ref } from 'vue';
+import { computed, watch, type ComputedRef, type Ref } from 'vue';
 import { buildArchitectureOverlay, buildArchitectureStructure, type ArchitectureRequest } from '../lib/architecture-canvas';
 import type { CanvasModel, CardModel } from '../lib/card-model';
 import type { LaidOutCanvas } from '../lib/elk-result';
-import { listPackedVariants, listReviewVariants } from '../lib/elk-variants';
+import { listPackedVariants, listReviewVariants, type Arrangement } from '../lib/elk-variants';
 import type { LayoutStructure } from '../lib/layout-groups';
 import type { ImpactReport } from '../lib/report-model';
 import { buildReviewStructure, markRegionDepths, normalizeRegionSpans, type ReviewStructure } from '../lib/review-canvas';
@@ -11,6 +11,7 @@ import { resolveRowRoute } from '../lib/row-routes';
 import type { ReviewChange } from '../lib/review-changes';
 import type { ImpactPath, ReviewUnit } from '../lib/review-units';
 import { addStructureCards } from '../lib/structure-cards';
+import { filterStickyVariants } from '../lib/viewport-anchor';
 import type { ReportMode } from './useCanvasNavigation';
 import { useElkLayout } from './useElkLayout';
 
@@ -63,9 +64,18 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
   const architectureStructure = computed(() => (sources.mode.value === 'architecture' ? buildArchitectureStructure(architectureRequest.value) : undefined));
   const structure = computed((): LayoutStructure | undefined => (sources.mode.value === 'architecture' ? architectureStructure.value : reviewStructure.value));
   const aspectRatio = measureCanvasRatio();
-  const laidOut = useElkLayout(structure, sources.layoutPending, {
-    aspectRatio,
-    listVariants: (current) => (sources.mode.value === 'architecture' ? listPackedVariants(current, aspectRatio) : listReviewVariants(current, aspectRatio)),
+  const arrangementByUnit = new Map<string, Arrangement>();
+  const listVariants = (current: LayoutStructure) => (sources.mode.value === 'architecture'
+    ? listPackedVariants(current, aspectRatio)
+    : filterStickyVariants(listReviewVariants(current, aspectRatio), arrangementByUnit.get(sources.selectedUnit.value?.key ?? '')));
+  const laidOut = useElkLayout(structure, sources.layoutPending, { aspectRatio, listVariants });
+
+  watch(laidOut, (layout) => {
+    const unitKey = sources.selectedUnit.value?.key;
+
+    if (sources.mode.value === 'review' && unitKey !== undefined && layout?.arrangement !== undefined && !arrangementByUnit.has(unitKey)) {
+      arrangementByUnit.set(unitKey, layout.arrangement);
+    }
   });
   const architecturePaths = computed(() => sources.catalogPaths.value.filter((path) => sources.architecturePathKeys.value.has(path.key)));
 

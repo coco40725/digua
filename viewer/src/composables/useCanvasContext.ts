@@ -1,4 +1,4 @@
-import { inject, provide, type ComputedRef, type InjectionKey } from 'vue';
+import { inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue';
 import type { CanvasModel } from '../lib/card-model';
 import type { Region } from '../lib/regions';
 
@@ -16,6 +16,8 @@ export interface CanvasContext {
   toggleStructure: (cardId: string) => void;
   applyRegionDepth: (region: Region, depth: number) => void;
   applyCardDepth: (key: string, open: boolean) => void;
+  markAnchor: (targetId: string) => void;
+  flashedId: Ref<string | undefined>;
 }
 
 const CANVAS_CONTEXT: InjectionKey<CanvasContext> = Symbol('canvas-context');
