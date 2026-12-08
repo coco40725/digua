@@ -1,14 +1,16 @@
 //! 給 agent 和人查詢的問題：找 symbol、影響範圍、誰讀寫一張表、symbol 的上下游、頁面或 API 的路線。
 
+mod symbol_description;
 mod symbol_match;
 mod table_user;
 
+pub use symbol_description::SymbolDescription;
 pub use symbol_match::SymbolMatch;
 pub use table_user::TableUser;
 
 use std::collections::BTreeSet;
 
-use crate::impact::{TracedGraph, trace_symbol_reach};
+use crate::impact::{TracedGraph, list_symbol_tables, trace_symbol_reach};
 use crate::sql::{SqlOperation, parse_table_accesses};
 
 const MAX_MATCHES: usize = 20;
@@ -97,4 +99,30 @@ fn is_touching_table(sql: &str, table: &str) -> bool {
     parse_table_accesses(sql)
         .iter()
         .any(|access| access.table.eq_ignore_ascii_case(table))
+}
+
+#[must_use]
+pub fn describe_symbol(graph: &TracedGraph, id: &str) -> Option<SymbolDescription> {
+    let symbol = graph.symbols_by_id.get(id)?;
+
+    Some(SymbolDescription {
+        symbol: SymbolMatch::from(symbol),
+        doc: symbol.doc.clone(),
+        callers: collect_neighbours(graph, graph.callers.list_callers(id)),
+        callees: collect_neighbours(graph, graph.callees.list_callees(id)),
+        tables: list_symbol_tables(id, graph),
+    })
+}
+
+fn collect_neighbours(graph: &TracedGraph, neighbour_ids: &[String]) -> Vec<SymbolMatch> {
+    let mut neighbours: Vec<SymbolMatch> = neighbour_ids
+        .iter()
+        .filter_map(|neighbour_id| graph.symbols_by_id.get(neighbour_id))
+        .map(SymbolMatch::from)
+        .collect();
+
+    neighbours.sort_by(|left, right| left.name.cmp(&right.name));
+    neighbours.dedup();
+
+    neighbours
 }

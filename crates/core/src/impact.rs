@@ -381,6 +381,13 @@ fn collect_table_paths(reached: &BTreeSet<String>, graph: &TracedGraph) -> BTree
     on_path
 }
 
+#[must_use]
+pub fn list_symbol_tables(id: &str, graph: &TracedGraph) -> Vec<TableImpact> {
+    let own = BTreeSet::from([id.to_owned()]);
+
+    collect_change_tables(&own, graph)
+}
+
 fn collect_change_tables(reached: &BTreeSet<String>, graph: &TracedGraph) -> Vec<TableImpact> {
     let impacts: Vec<TableImpact> = reached
         .iter()
