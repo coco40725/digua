@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardModel, CardRow, EdgeModel } from './card-model';
-import { collectTracedEdges, locateTraceStart, type TraceDirection } from './edge-trace';
+import { collectTracedEdges, describeTraceStart, locateTraceStart, type TraceDirection } from './edge-trace';
 
 const row = (id: string): CardRow => ({ id, label: id, note: '', tone: 'plain', dimmed: false });
 
@@ -25,9 +25,9 @@ const edges = [
 ];
 
 const traceIds = (focusIds: string[], direction: TraceDirection) => {
-  const starts = focusIds.flatMap((focusId) => locateTraceStart(cards, focusId) ?? []);
+  const starts = focusIds.flatMap((focusId) => locateTraceStart(cards, focusId) ?? []).map((point) => ({ point, direction }));
 
-  return [...collectTracedEdges(edges, starts, direction).keys()].sort();
+  return [...collectTracedEdges(edges, starts).keys()].sort();
 };
 
 describe('點卡片或方法時，只畫它往上或往下的一層', () => {
@@ -48,12 +48,25 @@ describe('點卡片或方法時，只畫它往上或往下的一層', () => {
   });
 
   it('再點下一張卡，就多展開那一層；全部時分得出上游和下游', () => {
-    const starts = ['api.save', 'repo.write'].flatMap((focusId) => locateTraceStart(cards, focusId) ?? []);
-    const flows = collectTracedEdges(edges, starts, 'both');
+    const starts = ['api.save', 'repo.write'].flatMap((focusId) => locateTraceStart(cards, focusId) ?? []).map((point) => ({ point, direction: 'both' as const }));
+    const flows = collectTracedEdges(edges, starts);
 
     expect([...flows.keys()].sort()).toEqual(['api.save>repo.write', 'page>api', 'repo.write>table'].sort());
     expect(flows.get('repo.write>table')).toBe('down');
-    expect(collectTracedEdges(edges, [{ cardId: 'api' }], 'both').get('page>api')).toBe('up');
+    expect(collectTracedEdges(edges, [{ point: { cardId: 'api' }, direction: 'both' }]).get('page>api')).toBe('up');
+  });
+
+  it('每個選取各自決定方向：一張看下游、另一張看上游', () => {
+    const flows = collectTracedEdges(edges, [{ point: { cardId: 'page' }, direction: 'down' }, { point: { cardId: 'table' }, direction: 'up' }]);
+
+    expect([...flows.keys()].sort()).toEqual(['page>api', 'repo.read>table', 'repo.write>table'].sort());
+    expect(flows.get('page>api')).toBe('down');
+    expect(flows.get('repo.write>table')).toBe('up');
+  });
+
+  it('選取清單上的名字：卡片用標題，方法用「方法 · 卡片」', () => {
+    expect(describeTraceStart(cards, 'repo')).toBe('repo');
+    expect(describeTraceStart(cards, 'repo.read')).toBe('repo.read · repo');
   });
 
   it('找不到的卡片不追', () => {

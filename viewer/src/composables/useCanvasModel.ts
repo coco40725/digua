@@ -11,6 +11,7 @@ import { resolveRowRoute } from '../lib/row-routes';
 import type { ReviewChange } from '../lib/review-changes';
 import type { ImpactPath, ReviewUnit } from '../lib/review-units';
 import { addStructureCards } from '../lib/structure-cards';
+import type { TraceDirection } from '../lib/edge-trace';
 import { filterStickyVariants } from '../lib/viewport-anchor';
 import type { ReportMode } from './useCanvasNavigation';
 import { useElkLayout } from './useElkLayout';
@@ -26,7 +27,7 @@ export interface CanvasSources {
   regionDepths: Ref<RegionDepths>;
   depthOverrides: Ref<Map<string, boolean>>;
   expandedModules: Ref<Set<string>>;
-  traceStarts: Ref<Set<string>>;
+  traceStarts: Ref<Map<string, TraceDirection>>;
   architecturePathKeys: Ref<Set<string>>;
   openedTables: Ref<string[]>;
   layoutPending: Ref<boolean>;

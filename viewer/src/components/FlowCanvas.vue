@@ -13,7 +13,7 @@ import CardNode from './CardNode.vue';
 import RegionNode from './RegionNode.vue';
 import RoutedEdge from './RoutedEdge.vue';
 
-const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; startAtChange?: boolean; traceStarts?: string[]; traceDirection?: TraceDirection }>();
+const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; startAtChange?: boolean; traceStarts?: [string, TraceDirection][] }>();
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string]; region: [region: Region]; toggle: [cardId: string]; structure: [cardId: string]; regionDepth: [region: Region, depth: number]; cardDepth: [key: string, open: boolean]; hover: [cardId: string | undefined]; zoom: [zoom: number | undefined]; pane: [] }>();
 const { fitView, getViewport, setCenter, setViewport, zoomIn, zoomOut, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, viewport, dimensions } = useVueFlow(props.flowId);
 const DEFAULT_ZOOM = 1;
@@ -23,7 +23,7 @@ const CARD_GAP = 240;
 const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
 const ANCHOR_WINDOW = 3000;
 const FLASH_DURATION = 1600;
-const tracedIds = computed(() => new Set(props.traceStarts ?? []));
+const tracedIds = computed(() => new Set((props.traceStarts ?? []).map(([targetId]) => targetId)));
 const anchor = ref<ScreenAnchor>();
 const flashedId = ref<string>();
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
@@ -49,9 +49,13 @@ const nodes = computed<Node[]>(() => [
 
 const tracedFlows = computed(() => {
   const cards = props.canvas?.cards ?? [];
-  const starts = [...tracedIds.value].flatMap((targetId) => locateTraceStart(cards, targetId) ?? []);
+  const starts = (props.traceStarts ?? []).flatMap(([targetId, direction]) => {
+    const point = locateTraceStart(cards, targetId);
 
-  return collectTracedEdges(props.canvas?.edges ?? [], starts, props.traceDirection ?? 'both');
+    return point === undefined ? [] : [{ point, direction }];
+  });
+
+  return collectTracedEdges(props.canvas?.edges ?? [], starts);
 });
 const tracedEdges = computed(() => (props.canvas?.edges ?? []).flatMap((edge) => {
   const trace = tracedFlows.value.get(edge.id);

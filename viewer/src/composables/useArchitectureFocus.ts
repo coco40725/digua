@@ -10,28 +10,42 @@ export interface CardFocus {
 export function useArchitectureFocus() {
   const architectureFocus = ref<string>();
   const cardFocus = ref<CardFocus>();
-  const traceStarts = ref(new Set<string>());
-  const traceDirection = ref<TraceDirection>('both');
+  const traceStarts = ref(new Map<string, TraceDirection>());
 
-  function focusCanvasCard(cardId: string): void {
-    architectureFocus.value = cardId;
-    traceStarts.value = new Set([cardId]);
+  function locateCanvasCard(cardId: string): void {
     cardFocus.value = { cardId, tick: (cardFocus.value?.tick ?? 0) + 1 };
   }
 
+  function focusCanvasCard(cardId: string): void {
+    architectureFocus.value = cardId;
+    traceStarts.value = new Map([[cardId, 'both']]);
+    locateCanvasCard(cardId);
+  }
+
   function toggleTraceStart(targetId: string): void {
-    const next = new Set(traceStarts.value);
+    const next = new Map(traceStarts.value);
 
     if (!next.delete(targetId)) {
-      next.add(targetId);
+      next.set(targetId, 'both');
     }
 
     traceStarts.value = next;
     architectureFocus.value = next.has(targetId) ? targetId : undefined;
   }
 
+  function applyTraceDirection(targetId: string, direction: TraceDirection): void {
+    traceStarts.value = new Map(traceStarts.value).set(targetId, direction);
+  }
+
+  function removeTraceStart(targetId: string): void {
+    const next = new Map(traceStarts.value);
+
+    next.delete(targetId);
+    traceStarts.value = next;
+  }
+
   function removeTraceStarts(): void {
-    traceStarts.value = new Set();
+    traceStarts.value = new Map();
     architectureFocus.value = undefined;
   }
   const architecturePathKeys = ref(new Set<string>());
@@ -53,5 +67,5 @@ export function useArchitectureFocus() {
     architecturePathKeys.value = next;
   }
 
-  return { architectureFocus, cardFocus, focusCanvasCard, traceStarts, traceDirection, toggleTraceStart, removeTraceStarts, architecturePathKeys, toggleArchitecturePath, applyArchitecturePaths };
+  return { architectureFocus, cardFocus, focusCanvasCard, locateCanvasCard, traceStarts, toggleTraceStart, applyTraceDirection, removeTraceStart, removeTraceStarts, architecturePathKeys, toggleArchitecturePath, applyArchitecturePaths };
 }

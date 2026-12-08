@@ -19,6 +19,11 @@ interface TracePoint {
   rowId?: string;
 }
 
+export interface TraceStart {
+  point: TracePoint;
+  direction: TraceDirection;
+}
+
 type EdgeSide = 'source' | 'target';
 
 function readRowId(handle: string): string | undefined {
@@ -43,18 +48,24 @@ export function locateTraceStart(cards: readonly CardModel[], focusId: string): 
   return card && { cardId: card.id, rowId: card.id === focusId ? undefined : focusId };
 }
 
-export function collectTracedEdges(edges: readonly EdgeModel[], starts: readonly TracePoint[], direction: TraceDirection): Map<string, TraceFlow> {
+export function describeTraceStart(cards: readonly CardModel[], focusId: string): string {
+  const card = cards.find((candidate) => candidate.id === focusId || candidate.members.some((row) => row.id === focusId));
+  const row = card?.members.find((candidate) => candidate.id === focusId);
+
+  if (card === undefined) {
+    return focusId;
+  }
+
+  return row === undefined ? card.title : `${row.label} · ${card.title}`;
+}
+
+export function collectTracedEdges(edges: readonly EdgeModel[], starts: readonly TraceStart[]): Map<string, TraceFlow> {
   const flowsById = new Map<string, TraceFlow>();
-  const isLeavingStart = (edge: EdgeModel) => starts.some((start) => isTouching(edge, start, 'source'));
-  const isEnteringStart = (edge: EdgeModel) => starts.some((start) => isTouching(edge, start, 'target'));
+  const upStarts = starts.filter((start) => start.direction !== 'down');
+  const downStarts = starts.filter((start) => start.direction !== 'up');
 
-  if (direction !== 'down') {
-    edges.filter(isEnteringStart).forEach((edge) => flowsById.set(edge.id, 'up'));
-  }
-
-  if (direction !== 'up') {
-    edges.filter(isLeavingStart).forEach((edge) => flowsById.set(edge.id, 'down'));
-  }
+  edges.filter((edge) => upStarts.some((start) => isTouching(edge, start.point, 'target'))).forEach((edge) => flowsById.set(edge.id, 'up'));
+  edges.filter((edge) => downStarts.some((start) => isTouching(edge, start.point, 'source'))).forEach((edge) => flowsById.set(edge.id, 'down'));
 
   return flowsById;
 }
