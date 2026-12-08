@@ -13,6 +13,7 @@ const context = useCanvasContext();
 const card = computed(() => context.canvas.value?.cards.find((candidate) => candidate.id === props.cardId));
 const selected = computed(() => context.selectedId.value);
 const holdsSelection = computed(() => card.value?.members.some((row) => row.id === selected.value) ?? false);
+const isTraceStart = computed(() => card.value !== undefined && (context.tracedIds.value.has(card.value.id) || card.value.members.some((row) => context.tracedIds.value.has(row.id))));
 const subline = computed(() => card.value?.location ?? (card.value?.detail === card.value?.title ? '' : card.value?.detail) ?? '');
 const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value ? resolveRowIcon(card.value.kind, card.value.region, icon) : 'method');
 </script>
@@ -21,13 +22,14 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
   <div
     v-if="card"
     class="card"
-    :class="[card.region, card.kind, card.changeTone ? `change-${card.changeTone}` : '', { panel: card.structure === 'panel', changed: card.changed, dimmed: card.dimmed, dashed: card.dashed, selected: selected === card.id || holdsSelection || context.tracedIds.value.has(card.id), hovered: context.hoveredId.value === card.id, flash: context.flashedId.value === card.id }]"
+    :class="[card.region, card.kind, card.changeTone ? `change-${card.changeTone}` : '', { panel: card.structure === 'panel', changed: card.changed, dimmed: card.dimmed, dashed: card.dashed, selected: selected === card.id || holdsSelection, 'trace-start': isTraceStart, hovered: context.hoveredId.value === card.id, flash: context.flashedId.value === card.id, 'on-trace': !isTraceStart && context.litIds.value.has(card.id), 'off-trace': context.tracedIds.value.size > 0 && !context.litIds.value.has(card.id) }]"
     :style="{ width: `${CARD_WIDTH}px`, height: `${card.height}px` }"
   >
     <Handle id="in" type="target" :position="Position.Left" :connectable="false" class="card-handle" />
     <header @click="context.pressCard(card.id)">
       <div class="kind-bar">
         <span class="kind"><KindIcon :name="resolveCardIcon(card.kind, card.region)" :size="13" />{{ card.tag }}</span>
+        <span v-if="isTraceStart" class="start-tag">起點</span>
         <span v-if="card.indirect" class="indirect-tag" :title="card.tagHint">間接影響</span>
         <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="card.depthToggle.hint" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, false)">{{ card.depthToggle.label }}</button>
         <button v-if="card.structure === 'panel'" class="close" title="關閉" aria-label="關閉完整結構" @click.stop="context.toggleStructure(card.id)">×</button>
@@ -45,7 +47,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
       <li
         v-for="row in card.members"
         :key="row.id"
-        :class="[row.tone, { dimmed: row.dimmed, indent: row.indent, selected: selected === row.id || context.tracedIds.value.has(row.id) }]"
+        :class="[row.tone, { dimmed: row.dimmed, indent: row.indent, selected: selected === row.id, 'trace-start': context.tracedIds.value.has(row.id), 'on-trace': !context.tracedIds.value.has(row.id) && context.litIds.value.has(row.id) }]"
         :title="row.hint"
         @click="context.pressRow(row.id, card.id)"
       >

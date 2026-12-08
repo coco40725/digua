@@ -44,7 +44,7 @@ function resolveEdgeRoutes(structure: LayoutStructure, layout: LaidOutCanvas): C
 
   return structure.edges
     .filter((edge) => cardsById.has(edge.source) && cardsById.has(edge.target))
-    .map((edge) => ({ ...edge, route: resolveRowRoute(edge, layout.routes, cardsById) }));
+    .map((edge) => ({ ...edge, route: resolveRowRoute(edge, layout.routes, cardsById), cardRoute: layout.routes.get(edge.id) ?? layout.routes.get(edge.routeKey ?? edge.id) }));
 }
 
 export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel | undefined> {

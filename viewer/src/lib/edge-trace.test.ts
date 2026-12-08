@@ -26,7 +26,7 @@ const edges = [
 const traceIds = (focusId: string, direction: 'down' | 'up' | 'both') => {
   const start = locateTraceStart(cards, focusId);
 
-  return start === undefined ? [] : [...collectTracedEdges(edges, [start], direction)].sort();
+  return start === undefined ? [] : [...collectTracedEdges(edges, [start], direction).keys()].sort();
 };
 
 describe('點卡片或方法時，照方向追出要畫的線', () => {
@@ -46,15 +46,23 @@ describe('點卡片或方法時，照方向追出要畫的線', () => {
   it('複選時把每個起點追到的線合起來', () => {
     const starts = ['api.save', 'api.load'].flatMap((id) => locateTraceStart(cards, id) ?? []);
 
-    expect([...collectTracedEdges(edges, starts, 'down')].sort()).toEqual(['api.load>repo.read', 'api.save>repo.write', 'repo.read>table', 'repo.write>table'].sort());
+    expect([...collectTracedEdges(edges, starts, 'down').keys()].sort()).toEqual(['api.load>repo.read', 'api.save>repo.write', 'repo.read>table', 'repo.write>table'].sort());
   });
 
   it('追到收起來的資料夾卡就停，不從它再往外擴散；起點是資料夾卡時照樣從它出發', () => {
     const folderEdges = [edge('api', 'out', 'module:Forms', 'in'), edge('module:Forms', 'out', 'repo', 'in'), edge('repo', 'out', 'table', 'in')];
-    const traced = (focusId: string) => [...collectTracedEdges(folderEdges, [{ cardId: focusId }], 'down')].sort();
+    const traced = (focusId: string) => [...collectTracedEdges(folderEdges, [{ cardId: focusId }], 'down').keys()].sort();
 
     expect(traced('api')).toEqual(['api>module:Forms']);
     expect(traced('module:Forms')).toEqual(['module:Forms>repo', 'repo>table'].sort());
+  });
+
+  it('全部時，走到起點的線標成上游、從起點出去的線標成下游', () => {
+    const start = locateTraceStart(cards, 'api');
+    const flows = start === undefined ? new Map() : collectTracedEdges(edges, [start], 'both');
+
+    expect(flows.get('page>api')).toBe('up');
+    expect(flows.get('api.save>repo.write')).toBe('down');
   });
 
   it('找不到的卡片不追', () => {

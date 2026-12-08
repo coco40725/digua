@@ -2,14 +2,16 @@ import type { CardModel, EdgeModel } from './card-model';
 
 export type TraceDirection = 'down' | 'up' | 'both';
 
+export type TraceFlow = NonNullable<EdgeModel['trace']>;
+
 export const TRACE_DIRECTIONS: readonly TraceDirection[] = ['down', 'up', 'both'];
 
-export const TRACE_LABELS: Record<TraceDirection, string> = { down: '往下', up: '往上', both: '全部' };
+export const TRACE_LABELS: Record<TraceDirection, string> = { down: '下游', up: '上游', both: '全部' };
 
 export const TRACE_HINTS: Record<TraceDirection, string> = {
-  down: '從這張卡出發，會跑到哪些地方',
-  up: '哪些地方會走到這張卡',
-  both: '經過這張卡的整條鏈',
+  down: '下游：從選的卡片或方法出去，會跑到哪些地方（藍色）',
+  up: '上游：哪些地方會走到選的卡片或方法（紫色）',
+  both: '上游加下游，經過選取的整條鏈',
 };
 
 interface TracePoint {
@@ -77,9 +79,12 @@ export function locateTraceStart(cards: readonly CardModel[], focusId: string): 
   return card && { cardId: card.id, rowId: card.id === focusId ? undefined : focusId };
 }
 
-export function collectTracedEdges(edges: readonly EdgeModel[], starts: readonly TracePoint[], direction: TraceDirection): Set<string> {
+export function collectTracedEdges(edges: readonly EdgeModel[], starts: readonly TracePoint[], direction: TraceDirection): Map<string, TraceFlow> {
   const downIds = direction === 'up' ? [] : starts.flatMap((start) => [...collectOneWay(edges, start, 'source')]);
   const upIds = direction === 'down' ? [] : starts.flatMap((start) => [...collectOneWay(edges, start, 'target')]);
+  const flowsById = new Map<string, TraceFlow>(upIds.map((id) => [id, 'up']));
 
-  return new Set([...downIds, ...upIds]);
+  downIds.forEach((id) => flowsById.set(id, 'down'));
+
+  return flowsById;
 }

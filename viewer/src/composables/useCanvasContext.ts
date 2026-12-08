@@ -19,6 +19,7 @@ export interface CanvasContext {
   markAnchor: (targetId: string) => void;
   flashedId: Ref<string | undefined>;
   tracedIds: ComputedRef<ReadonlySet<string>>;
+  litIds: ComputedRef<ReadonlySet<string>>;
 }
 
 const CANVAS_CONTEXT: InjectionKey<CanvasContext> = Symbol('canvas-context');

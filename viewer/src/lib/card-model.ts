@@ -65,8 +65,10 @@ export interface EdgeModel {
   shape?: 'curve' | 'step';
   affected?: boolean;
   onDemand?: boolean;
+  trace?: 'up' | 'down';
   routeKey?: string;
   route?: { x: number; y: number }[];
+  cardRoute?: { x: number; y: number }[];
 }
 
 export interface RegionBox {

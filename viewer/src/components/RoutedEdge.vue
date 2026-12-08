@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { BaseEdge } from '@vue-flow/core';
 import { computed } from 'vue';
-import { useCanvasContext } from '../composables/useCanvasContext';
+import type { EdgeModel } from '../lib/card-model';
 import { formatRoutePath } from '../lib/route-path';
 
-const props = defineProps<{ id: string; markerEnd?: string }>();
-const context = useCanvasContext();
-const path = computed(() => formatRoutePath(context.canvas.value?.edges.find((edge) => edge.id === props.id)?.route ?? []));
+const props = defineProps<{ id: string; markerEnd?: string; route?: EdgeModel['route'] }>();
+const path = computed(() => formatRoutePath(props.route ?? []));
 </script>
 
 <template>

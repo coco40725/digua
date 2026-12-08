@@ -5,6 +5,7 @@ import { provideCanvasContext } from '../composables/useCanvasContext';
 import { CARD_WIDTH, type CanvasModel, type CardModel } from '../lib/card-model';
 import { resolveEdgeSides } from '../lib/edge-sides';
 import { describeEdgeClass, findEdgeColor } from '../lib/edge-style';
+import { mergeCardEdges } from '../lib/edge-merge';
 import { collectTracedEdges, locateTraceStart, type TraceDirection } from '../lib/edge-trace';
 import { computeAnchoredViewport, createAnchor, findPlacement, type ScreenAnchor } from '../lib/viewport-anchor';
 import type { Region } from '../lib/regions';
@@ -20,7 +21,6 @@ const FIT_MIN_ZOOM = 0.85;
 const EDGE_GAP = 24;
 const CARD_GAP = 240;
 const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
-const hoveredCardId = computed(() => props.hoveredId);
 const ANCHOR_WINDOW = 3000;
 const FLASH_DURATION = 1600;
 const tracedIds = computed(() => new Set(props.traceStarts ?? []));
@@ -40,6 +40,38 @@ function markAnchor(targetId: string): void {
   });
 }
 
+
+const nodes = computed<Node[]>(() => [
+  ...(props.canvas?.regions ?? []).map((box) => ({ id: `region:${box.key ?? box.region}`, type: 'region', position: { x: box.x, y: box.y }, zIndex: -3 + (box.level ?? 0), ...fixed })),
+  ...(props.canvas?.cards ?? []).map((card) => ({ id: card.id, type: 'card', position: { x: card.x, y: card.y }, ...fixed })),
+]);
+
+
+const tracedFlows = computed(() => {
+  const cards = props.canvas?.cards ?? [];
+  const starts = [...tracedIds.value].flatMap((targetId) => locateTraceStart(cards, targetId) ?? []);
+
+  return collectTracedEdges(props.canvas?.edges ?? [], starts, props.traceDirection ?? 'both');
+});
+const tracedEdges = computed(() => (props.canvas?.edges ?? []).flatMap((edge) => {
+  const trace = tracedFlows.value.get(edge.id);
+
+  return trace === undefined ? [] : [{ ...edge, focused: true, trace }];
+}));
+const shownEdges = computed(() => [
+  ...mergeCardEdges(tracedEdges.value, cardsById.value),
+  ...(props.canvas?.edges ?? []).filter((edge) => !tracedFlows.value.has(edge.id) && edge.affected === true),
+]);
+
+const cardsById = computed(() => new Map((props.canvas?.cards ?? []).map((card) => [card.id, card])));
+
+const litIds = computed((): ReadonlySet<string> => {
+  const handles = tracedEdges.value.flatMap((edge) => [edge.sourceHandle, edge.targetHandle]);
+  const rowIds = handles.filter((handle) => handle.includes(':')).map((handle) => handle.slice(handle.indexOf(':') + 1));
+
+  return new Set([...tracedEdges.value.flatMap((edge) => [edge.source, edge.target]), ...rowIds, ...tracedIds.value]);
+});
+
 provideCanvasContext({
   canvas: computed(() => props.canvas),
   selectedId: computed(() => props.selectedId),
@@ -57,40 +89,15 @@ provideCanvasContext({
   markAnchor,
   flashedId,
   tracedIds,
+  litIds,
 });
 
-const nodes = computed<Node[]>(() => [
-  ...(props.canvas?.regions ?? []).map((box) => ({ id: `region:${box.key ?? box.region}`, type: 'region', position: { x: box.x, y: box.y }, zIndex: -3 + (box.level ?? 0), ...fixed })),
-  ...(props.canvas?.cards ?? []).map((card) => ({ id: card.id, type: 'card', position: { x: card.x, y: card.y }, ...fixed })),
-]);
-
-
-const tracedEdgeIds = computed(() => {
-  const cards = props.canvas?.cards ?? [];
-  const starts = [...tracedIds.value].flatMap((targetId) => locateTraceStart(cards, targetId) ?? []);
-
-  return collectTracedEdges(props.canvas?.edges ?? [], starts, props.traceDirection ?? 'both');
-});
-const shownEdges = computed(() => (props.canvas?.edges ?? []).filter((edge) => tracedEdgeIds.value.has(edge.id) || edge.affected === true));
-
-const cardsById = computed(() => new Map((props.canvas?.cards ?? []).map((card) => [card.id, card])));
-
-const edges = computed<Edge[]>(() => shownEdges.value.map((shown) => ({ ...shown, focused: shown.focused || tracedEdgeIds.value.has(shown.id) })).map((edge) => ({
-  id: edge.id, source: edge.source, target: edge.target, ...resolveEdgeSides(edge, cardsById.value),
-  type: edge.route ? 'routed' : 'smoothstep', pathOptions: { borderRadius: 12, offset: 32 }, animated: tracedEdgeIds.value.has(edge.id),
-  class: [describeEdgeClass(edge), isHoverMuted(edge.source, edge.target) ? 'is-muted' : '', isHoverLit(edge.source, edge.target) ? 'is-lit' : ''].join(' '), label: edge.label,
+const edges = computed<Edge[]>(() => shownEdges.value.map((edge) => ({
+  id: edge.id, source: edge.source, target: edge.target, ...resolveEdgeSides(edge, cardsById.value), 'data': { route: edge.route },
+  type: edge.route ? 'routed' : 'smoothstep', pathOptions: { borderRadius: 12, offset: 32 }, animated: edge.focused,
+  class: describeEdgeClass(edge), label: edge.label,
   markerEnd: edge.kind === 'foreign-key' ? undefined : { type: MarkerType.ArrowClosed, color: findEdgeColor(edge), width: 14, height: 14 },
 })));
-
-const hoverHasEdges = computed(() => shownEdges.value.some((edge) => edge.source === hoveredCardId.value || edge.target === hoveredCardId.value));
-
-function isHoverMuted(source: string, target: string): boolean {
-  return hoverHasEdges.value && source !== hoveredCardId.value && target !== hoveredCardId.value;
-}
-
-function isHoverLit(source: string, target: string): boolean {
-  return hoveredCardId.value !== undefined && !isHoverMuted(source, target);
-}
 
 async function placeCanvasInView(zoom: number | undefined): Promise<void> {
   await nextTick();
@@ -220,7 +227,7 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
         <RegionNode :node-id="id" />
       </template>
       <template #edge-routed="edgeProps">
-        <RoutedEdge :id="edgeProps.id" :marker-end="edgeProps.markerEnd" />
+        <RoutedEdge :id="edgeProps.id" :marker-end="edgeProps.markerEnd" :route="edgeProps.data?.route" />
       </template>
     </VueFlow>
     <slot />
@@ -299,8 +306,12 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
   stroke-width: 2.5;
 }
 
-:deep(.is-focused:not(.edge-writes, .edge-reads) .vue-flow__edge-path) {
+:deep(.is-focused:not(.edge-writes) .vue-flow__edge-path) {
   stroke: var(--accent);
+}
+
+:deep(.is-focused.trace-up:not(.edge-writes) .vue-flow__edge-path) {
+  stroke: var(--upstream);
 }
 
 :deep(.vue-flow__edge.animated .vue-flow__edge-path) {
@@ -322,14 +333,6 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
 
 :deep(.is-dimmed) {
   opacity: 0.22;
-}
-
-:deep(.vue-flow__edge.is-muted) {
-  opacity: 0.12;
-}
-
-:deep(.is-lit .vue-flow__edge-path) {
-  stroke-width: 2.25;
 }
 
 :deep(.vue-flow__edge-textbg) {
