@@ -77,6 +77,7 @@ pub const VERBS: &[&str] = &[
     "split",
     "stack",
     "start",
+    "stretch",
     "strip",
     "to",
     "toggle",

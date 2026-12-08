@@ -86,19 +86,53 @@ function buildEdges(links: ReadonlyMap<string, Link>, input: EdgeInput): EdgeMod
   return [...edgesByEnds.values()];
 }
 
-export function normalizeRegionSpans(regions: readonly RegionBox[], arrangement: Arrangement | undefined): RegionBox[] {
-  const topLevel = regions.filter((box) => !box.level && !box.empty);
-  const top = Math.min(...topLevel.map((box) => box.y));
-  const bottom = Math.max(...topLevel.map((box) => box.y + box.height));
-  const left = Math.min(...topLevel.map((box) => box.x));
-  const right = Math.max(...topLevel.map((box) => box.x + box.width));
-  const expandBox = (box: RegionBox): RegionBox => (arrangement === 'down' ? { ...box, x: left, width: right - left } : { ...box, y: top, height: bottom - top });
+type SpanAxis = { position: 'x' | 'y'; size: 'width' | 'height' };
 
+const HORIZONTAL: SpanAxis = { position: 'x', size: 'width' };
+const VERTICAL: SpanAxis = { position: 'y', size: 'height' };
+
+function measureSpan(boxes: readonly RegionBox[], axis: SpanAxis): { start: number; end: number } {
+  return { start: Math.min(...boxes.map((box) => box[axis.position])), end: Math.max(...boxes.map((box) => box[axis.position] + box[axis.size])) };
+}
+
+function groupLanes(boxes: readonly RegionBox[], along: SpanAxis): RegionBox[][] {
+  const lanes: RegionBox[][] = [];
+  let laneEnd = Number.NEGATIVE_INFINITY;
+
+  for (const box of [...boxes].sort((left, right) => left[along.position] - right[along.position])) {
+    const lane = lanes.at(-1);
+    const isSharing = lane !== undefined && box[along.position] < laneEnd;
+
+    if (isSharing) {
+      lane.push(box);
+    } else {
+      lanes.push([box]);
+    }
+
+    laneEnd = isSharing ? Math.max(laneEnd, box[along.position] + box[along.size]) : box[along.position] + box[along.size];
+  }
+
+  return lanes;
+}
+
+function stretchLane(lane: readonly RegionBox[], along: SpanAxis, across: SpanAxis, whole: { start: number; end: number }): Map<RegionBox, RegionBox> {
+  const target = lane.length === 1 ? across : along;
+  const span = lane.length === 1 ? whole : measureSpan(lane, along);
+
+  return new Map(lane.map((box) => [box, { ...box, [target.position]: span.start, [target.size]: span.end - span.start }]));
+}
+
+export function normalizeRegionSpans(regions: readonly RegionBox[], arrangement: Arrangement | undefined): RegionBox[] {
   if (arrangement !== 'right' && arrangement !== 'down') {
     return [...regions];
   }
 
-  return regions.map((box) => (topLevel.includes(box) ? expandBox(box) : box));
+  const [along, across] = arrangement === 'down' ? [VERTICAL, HORIZONTAL] : [HORIZONTAL, VERTICAL];
+  const topLevel = regions.filter((box) => !box.level && !box.empty);
+  const whole = measureSpan(topLevel, across);
+  const spanned = new Map(groupLanes(topLevel, along).flatMap((lane) => [...stretchLane(lane, along, across, whole)]));
+
+  return regions.map((box) => spanned.get(box) ?? box);
 }
 
 export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStructure {
