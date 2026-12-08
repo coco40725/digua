@@ -5,7 +5,7 @@ import { provideCanvasContext } from '../composables/useCanvasContext';
 import type { CanvasModel, CardModel } from '../lib/card-model';
 import { readCardWidth } from '../lib/card-width';
 import { resolveEdgeSides } from '../lib/edge-sides';
-import { describeEdgeClass, findEdgeColor } from '../lib/edge-style';
+import { describeEdgeClass, describeEdgeStyle, findEdgeColor } from '../lib/edge-style';
 import { mergeCardEdges } from '../lib/edge-merge';
 import { collectTracedEdges, locateTraceStart, type TraceDirection } from '../lib/edge-trace';
 import { computeAnchoredViewport, createAnchor, findPlacement, type ScreenAnchor } from '../lib/viewport-anchor';
@@ -110,7 +110,7 @@ provideCanvasContext({
 const edges = computed<Edge[]>(() => shownEdges.value.map((edge) => ({
   id: edge.id, source: edge.source, target: edge.target, ...resolveEdgeSides(edge, cardsById.value), 'data': { route: edge.route },
   type: edge.route ? 'routed' : 'smoothstep', pathOptions: { borderRadius: 12, offset: 32 }, animated: edge.focused,
-  class: describeEdgeClass(edge), label: edge.label,
+  class: describeEdgeClass(edge), style: { ...describeEdgeStyle(edge) }, label: edge.label,
   markerEnd: edge.kind === 'foreign-key' ? undefined : { type: MarkerType.ArrowClosed, color: findEdgeColor(edge), width: 14, height: 14 },
 })));
 
@@ -301,42 +301,13 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
   stroke-width: 1.5;
 }
 
-:deep(.edge-writes .vue-flow__edge-path) {
-  stroke: var(--write);
-}
-
-:deep(.edge-reads .vue-flow__edge-path) {
-  stroke-dasharray: 5 4;
-}
-
-:deep(.edge-foreign-key .vue-flow__edge-path),
-:deep(.edge-structure .vue-flow__edge-path) {
-  stroke: var(--database-line);
-  stroke-width: 1.25;
-  stroke-dasharray: 3 4;
-}
-
-:deep(.is-focused .vue-flow__edge-path),
-:deep(.is-affected .vue-flow__edge-path) {
-  stroke-width: 2.5;
-}
-
-:deep(.is-focused:not(.edge-writes) .vue-flow__edge-path) {
-  stroke: var(--accent);
-}
-
-:deep(.is-focused.trace-up:not(.edge-writes) .vue-flow__edge-path) {
-  stroke: var(--upstream);
-}
-
 :deep(.vue-flow__edge.animated .vue-flow__edge-path) {
-  stroke-dasharray: 6 5;
-  animation: edge-flow 0.9s linear infinite;
+  animation: edge-flow 32s linear infinite;
 }
 
 @keyframes edge-flow {
   to {
-    stroke-dashoffset: -11;
+    stroke-dashoffset: -360;
   }
 }
 

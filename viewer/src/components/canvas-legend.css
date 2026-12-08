@@ -73,43 +73,6 @@ span.sample {
   font-size: 12px;
 }
 
-svg.sample line {
-  stroke: var(--line);
-  stroke-width: 1.5;
-}
-
-svg.sample path {
-  fill: var(--line);
-}
-
-svg.line-writes line {
-  stroke: var(--write);
-}
-
-svg.line-writes path {
-  fill: var(--write);
-}
-
-svg.line-reads line {
-  stroke-dasharray: 5 4;
-}
-
-svg.line-downstream line {
-  stroke: var(--accent);
-}
-
-svg.line-downstream path {
-  fill: var(--accent);
-}
-
-svg.line-upstream line {
-  stroke: var(--upstream);
-}
-
-svg.line-upstream path {
-  fill: var(--upstream);
-}
-
 .hint {
   flex-basis: 100%;
   margin: 0;
