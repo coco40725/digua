@@ -87,7 +87,7 @@ export function buildDatabaseCards(report: ImpactReport): CardModel[] {
     rowsByKind.set(kind, [...(rowsByKind.get(kind) ?? []), row]);
   }
 
-  const kinds = rowsByKind.size === 0 ? [UNKNOWN_KIND] : [...rowsByKind.keys()].sort((first, second) => measureKindRank(report, first) - measureKindRank(report, second));
+  const kinds = [...rowsByKind.keys()].sort((first, second) => measureKindRank(report, first) - measureKindRank(report, second));
 
   return kinds.map((kind) => buildDatabaseCard(kind, rowsByKind.get(kind) ?? []));
 }

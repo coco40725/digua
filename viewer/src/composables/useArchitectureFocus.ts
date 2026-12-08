@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import type { TraceDirection } from '../lib/edge-trace';
-import type { ImpactPath } from '../lib/review-units';
+import { useArchitecturePaths } from './useArchitecturePaths';
 
 export interface CardFocus {
   cardId: string;
@@ -48,24 +48,12 @@ export function useArchitectureFocus() {
     traceStarts.value = new Map();
     architectureFocus.value = undefined;
   }
-  const architecturePathKeys = ref(new Set<string>());
 
-  function toggleArchitecturePath(key: string): void {
-    const next = new Set(architecturePathKeys.value);
-
-    if (!next.delete(key)) {
-      next.add(key);
-    }
-
-    architecturePathKeys.value = next;
+  function applyTraceStarts(starts: ReadonlyMap<string, TraceDirection>): void {
+    traceStarts.value = new Map(starts);
+    architectureFocus.value = [...starts.keys()].at(-1);
   }
+  const architecturePaths = useArchitecturePaths();
 
-  function applyArchitecturePaths(paths: readonly ImpactPath[], enabled: boolean): void {
-    const next = new Set(architecturePathKeys.value);
-
-    paths.forEach((path) => (enabled ? next.add(path.key) : next.delete(path.key)));
-    architecturePathKeys.value = next;
-  }
-
-  return { architectureFocus, cardFocus, focusCanvasCard, locateCanvasCard, traceStarts, toggleTraceStart, applyTraceDirection, removeTraceStart, removeTraceStarts, architecturePathKeys, toggleArchitecturePath, applyArchitecturePaths };
+  return { architectureFocus, cardFocus, focusCanvasCard, locateCanvasCard, traceStarts, toggleTraceStart, applyTraceDirection, removeTraceStart, removeTraceStarts, applyTraceStarts, ...architecturePaths };
 }

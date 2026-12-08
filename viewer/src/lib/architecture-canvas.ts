@@ -1,6 +1,6 @@
 import type { ArchitectureCardContext } from './architecture-cards';
 import { buildArchitectureEdges } from './architecture-edges';
-import type { CardModel, ChangeTone, EdgeModel } from './card-model';
+import type { CardModel, EdgeModel } from './card-model';
 import { buildProjectGroup, type FolderRequest, type GroupDraft } from './architecture-folders';
 import type { LayoutGroup } from './layout-groups';
 import { REGION_LABELS, type Region } from './regions';
@@ -13,7 +13,6 @@ export interface ArchitectureRequest {
   report: ImpactReport;
   expandedModules: ReadonlySet<string>;
   expandedCards: ReadonlySet<string>;
-  changeTones?: ReadonlyMap<string, ChangeTone>;
 }
 
 export interface ArchitectureStructure {
@@ -49,7 +48,7 @@ function buildLeafGroup(id: string, region: Region, label: string, cards: readon
 }
 
 export function buildArchitectureStructure(request: ArchitectureRequest): ArchitectureStructure {
-  const context: ArchitectureCardContext = { expandedCards: request.expandedCards, changeTones: request.changeTones };
+  const context: ArchitectureCardContext = { expandedCards: request.expandedCards };
   const folders: FolderRequest = { expandedModules: request.expandedModules, context, anchors: new Map() };
   const frontendServices = listFrontendServices(request.report);
   const externals = buildExternalCards(request.report);

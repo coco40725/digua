@@ -18,7 +18,7 @@ export interface FocusSources {
 
 export function useFocusCanvas(sources: FocusSources): { focusCanvas: ComputedRef<CanvasModel | undefined>; focusPending: Ref<boolean> } {
   const focusPending = ref(false);
-  const structure = computed(() => (sources.traceStarts.value.size > 0
+  const structure = computed(() => (sources.mode.value === 'architecture' && sources.traceStarts.value.size > 0
     ? buildFocusStructure({ report: sources.report, starts: sources.traceStarts.value, expandedCards: sources.expandedCards.value })
     : undefined));
   const laidOut = useElkLayout(structure, focusPending, { aspectRatio: 1, listVariants: (current) => listFocusVariants(current) });

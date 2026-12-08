@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MarkerType, VueFlow, useVueFlow, type Edge, type Node } from '@vue-flow/core';
+import { MarkerType, VueFlow, useVueFlow, type Edge, type Node, type ViewportTransform } from '@vue-flow/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { provideCanvasContext } from '../composables/useCanvasContext';
 import type { CanvasModel, CardModel } from '../lib/card-model';
@@ -14,7 +14,7 @@ import CardNode from './CardNode.vue';
 import RegionNode from './RegionNode.vue';
 import RoutedEdge from './RoutedEdge.vue';
 
-const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; startAtChange?: boolean; traceStarts?: [string, TraceDirection][] }>();
+const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; viewKey?: string; startAtChange?: boolean; traceStarts?: [string, TraceDirection][] }>();
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string]; region: [region: Region]; toggle: [cardId: string]; structure: [cardId: string]; cardDepth: [key: string, open: boolean]; hover: [cardId: string | undefined]; zoom: [zoom: number | undefined]; pane: [] }>();
 const { fitView, getViewport, setCenter, setViewport, zoomIn, zoomOut, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, viewport, dimensions } = useVueFlow(props.flowId);
 const DEFAULT_ZOOM = 1;
@@ -187,11 +187,28 @@ const gestureStartZoom = ref(DEFAULT_ZOOM);
 onViewportChangeStart((change) => {
   gestureStartZoom.value = change.zoom;
 });
+const savedViews = new Map<string, ViewportTransform>();
+
 onViewportChangeEnd((change) => {
   if (Math.abs(change.zoom - gestureStartZoom.value) > 0.001) {
     saveZoom(change.zoom);
   }
+
+  if (props.viewKey !== undefined) {
+    savedViews.set(props.viewKey, change);
+  }
 });
+
+async function placeView(): Promise<void> {
+  const saved = props.viewKey === undefined ? undefined : savedViews.get(props.viewKey);
+
+  if (saved === undefined) {
+    await placeCanvasInView(props.zoom);
+  } else {
+    await nextTick();
+    await setViewport(saved);
+  }
+}
 
 onNodesInitialized(() => {
   if (fitPending.value) {
@@ -211,7 +228,7 @@ watch([() => props.revealCardId, () => props.revealTick, cardsById], ([cardId, t
     void focusCard(cardId);
   }
 });
-watch(() => props.fitKey, () => void placeCanvasInView(props.zoom));
+watch(() => props.fitKey, () => void placeView());
 
 async function applyAnchor(canvas: CanvasModel | undefined): Promise<void> {
   const current = anchor.value;
