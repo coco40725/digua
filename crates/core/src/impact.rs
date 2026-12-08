@@ -1,3 +1,4 @@
+mod api_path;
 mod callee_index;
 mod caller_index;
 mod change_trace;
@@ -8,9 +9,12 @@ mod graph_node;
 mod impact_graph;
 mod impact_report;
 mod node_layer;
+mod page_route;
+mod route_trace;
 mod table_impact;
 mod traced_graph;
 
+pub use api_path::ApiPath;
 pub use callee_index::CalleeIndex;
 pub use caller_index::CallerIndex;
 pub use change_trace::ChangeTrace;
@@ -21,9 +25,10 @@ pub use graph_node::GraphNode;
 pub use impact_graph::{ImpactGraph, TABLE_ID_PREFIX};
 pub use impact_report::ImpactReport;
 pub use node_layer::NodeLayer;
+pub use page_route::PageRoute;
+pub use route_trace::trace_page_routes;
 pub use table_impact::TableImpact;
-
-use traced_graph::TracedGraph;
+pub use traced_graph::TracedGraph;
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};

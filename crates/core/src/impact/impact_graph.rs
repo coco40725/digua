@@ -88,8 +88,12 @@ fn build_node(
     })
 }
 
+pub(crate) fn is_frontend_id(id: &str) -> bool {
+    id.starts_with(FRONTEND_ID_PREFIX)
+}
+
 fn classify_layer(symbol: &Symbol) -> NodeLayer {
-    let is_frontend = symbol.id.starts_with(FRONTEND_ID_PREFIX);
+    let is_frontend = is_frontend_id(&symbol.id);
 
     match (&symbol.entrypoint, symbol.kind) {
         (Some(entrypoint), _) if entrypoint.kind == EntrypointKind::Page => NodeLayer::Page,
@@ -140,7 +144,7 @@ fn collect_table_edges(
         .collect()
 }
 
-fn convert_edge_kind(kind: EdgeKind) -> GraphEdgeKind {
+pub(crate) fn convert_edge_kind(kind: EdgeKind) -> GraphEdgeKind {
     match kind {
         EdgeKind::Calls => GraphEdgeKind::Calls,
         EdgeKind::Implements => GraphEdgeKind::Implements,
