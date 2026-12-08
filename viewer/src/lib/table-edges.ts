@@ -28,7 +28,7 @@ function groupTableTitles(edges: readonly EdgeModel[], titleById: ReadonlyMap<st
 export function describeTableSummary(titles: readonly string[]): string {
   const shown = titles.slice(0, TABLE_SUMMARY_LIMIT).join('、');
 
-  return `碰到 ${titles.length} 張表：${shown}${titles.length > TABLE_SUMMARY_LIMIT ? '…' : ''}`;
+  return `碰到 ${titles.length} 張表：${shown}${titles.length > TABLE_SUMMARY_LIMIT ? ' 等' : ''}`;
 }
 
 function addTableSummary(card: CardModel, titles: readonly string[] | undefined): CardModel {

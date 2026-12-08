@@ -96,10 +96,17 @@ describe('formatSignature', () => {
   it('解構參數顯示 props 的名字，太長就截斷；拿不到名字就整段不顯示', () => {
     expect(formatSignature('Form({ id, total }: Props): JSX.Element')).toBe('({ id, total })');
     expect(formatSignature('export function RecordPage({ rosterGraceMs = GRACE, autosaveMs }?: { rosterGraceMs?: number; autosaveMs?: number; }): JSX.Element')).toBe('({ rosterGraceMs, autosaveMs })');
-    expect(formatSignature('function reportApiFailure({ path: rawPath, method, body, status }: ApiFailure): void')).toBe('({ path, method, body, … })');
+    expect(formatSignature('function reportApiFailure({ path: rawPath, method, body, status }: ApiFailure): void')).toBe('({ path, method, body 等 4 個 })');
     expect(formatSignature('createPhotoWrite({ formKind, cellChange }: CellWriting, base: CellWriteBase)')).toBe('({ formKind, cellChange }, base)');
     expect(formatSignature('export const STAFF_LIST = ([code, name]: [any, any]): Staff')).toBe('([code, name])');
     expect(formatSignature('function Shell({ ...rest }: Props): JSX.Element')).toBe('({ ...rest })');
     expect(formatSignature('function Shell({}: Props): JSX.Element')).toBeUndefined();
+  });
+
+  it('參數很多時留前面幾個、寫出總數，不用「…」', () => {
+    const signature = 'Task RunAsync(long instanceId, long groupId, string state, string reason, int expectedRowVersion, IRestore restoreGroupHandler, IVoid voidGroupHandler, IDelete deleteGroupHandler, string actor, HttpContext http, CancellationToken cancellationToken)';
+
+    expect(formatSignature(signature)).toBe('(instanceId, groupId, state, reason 等 11 個參數)');
+    expect(formatSignature(signature)).not.toContain('…');
   });
 });

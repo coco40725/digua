@@ -2,6 +2,7 @@ const OPENERS = '([{<';
 const CLOSERS = ')]}>';
 const MAX_PATTERN_NAMES = 3;
 const MAX_PATTERN_TEXT = 28;
+const MAX_SIGNATURE_TEXT = 40;
 const GRAPHQL_DOCUMENT = /^(query|mutation|subscription|fragment)\b/;
 
 export function extractFolder(path: string | undefined): string | undefined {
@@ -59,7 +60,7 @@ function formatPattern(pattern: string): string | undefined {
   const names = listPatternNames(pattern);
   const shown = names.filter((_, index) => index < MAX_PATTERN_NAMES && names.slice(0, index + 1).join(', ').length <= MAX_PATTERN_TEXT);
   const kept = shown.length > 0 ? shown : names.slice(0, 1);
-  const text = kept.length < names.length ? [...kept, '…'].join(', ') : kept.join(', ');
+  const text = kept.length < names.length ? `${kept.join(', ')} 等 ${names.length} 個` : kept.join(', ');
 
   if (names.length === 0) {
     return undefined;
@@ -110,5 +111,11 @@ export function formatSignature(signature: string | undefined): string | undefin
 
   const names = inside === '' ? [] : splitTopLevel(inside, ',').flatMap((param) => extractParamName(param) ?? []);
 
-  return names.length === 0 ? undefined : `(${names.join(', ')})`;
+  return names.length === 0 ? undefined : `(${describeParamNames(names)})`;
+}
+
+function describeParamNames(names: readonly string[]): string {
+  const kept = names.filter((_, index) => index === 0 || names.slice(0, index + 1).join(', ').length <= MAX_SIGNATURE_TEXT);
+
+  return kept.length < names.length ? `${kept.join(', ')} 等 ${names.length} 個參數` : kept.join(', ');
 }
