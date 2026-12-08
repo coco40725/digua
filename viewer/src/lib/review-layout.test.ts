@@ -4,7 +4,7 @@ import demoText from '../../demo/report.json?raw';
 import { buildElkGraph, type ElkNodeJson } from './elk-graph';
 import { readElkLayout } from './elk-result';
 import { parseReport } from './parse-report';
-import { normalizeRegionHeights, buildReviewStructure } from './review-canvas';
+import { buildReviewStructure, normalizeRegionSpans } from './review-canvas';
 import { mergeSignatureChanges } from './review-changes';
 import { buildReviewUnits } from './review-units';
 
@@ -51,13 +51,18 @@ describe('MR 頁的排版', () => {
     expect(escaping.map((edge) => edge.id)).toEqual([]);
   }, 30000);
 
-  it('頂層的區塊拉成一樣高，跨區的線走在等高的欄位之間', () => {
-    const regions = normalizeRegionHeights([
-      { region: 'frontend', x: 0, y: 40, width: 300, height: 200, empty: false },
-      { region: 'backend', x: 400, y: 0, width: 300, height: 900, empty: false },
-      { region: 'database', x: 800, y: 0, width: 120, height: 110, empty: true },
-    ]);
+  const boxes = [
+    { region: 'frontend' as const, x: 0, y: 40, width: 300, height: 200, empty: false },
+    { region: 'backend' as const, x: 400, y: 0, width: 500, height: 900, empty: false },
+    { region: 'database' as const, x: 800, y: 0, width: 120, height: 110, empty: true },
+  ];
 
-    expect(regions.map((box) => [box.y, box.height])).toEqual([[0, 900], [0, 900], [0, 110]]);
+  it('左到右排時，頂層的區塊拉成一樣高，跨區的線走在等高的欄位之間', () => {
+    expect(normalizeRegionSpans(boxes, 'right').map((box) => [box.y, box.height])).toEqual([[0, 900], [0, 900], [0, 110]]);
+  });
+
+  it('上到下排時改成拉成一樣寬，折排或打包時維持原樣', () => {
+    expect(normalizeRegionSpans(boxes, 'down').map((box) => [box.x, box.width])).toEqual([[0, 900], [0, 900], [800, 120]]);
+    expect(normalizeRegionSpans(boxes, 'wrap')).toEqual(boxes);
   });
 });

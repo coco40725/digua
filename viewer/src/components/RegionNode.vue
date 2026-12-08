@@ -55,6 +55,7 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
 
 .heading {
   margin: 12px 16px 0;
+  white-space: nowrap;
   padding: 0;
   border: 0;
   background: transparent;
@@ -118,6 +119,7 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
 
 .empty {
   margin: 12px 16px;
+  white-space: nowrap;
   color: var(--muted);
   font-size: var(--text-sm);
 }

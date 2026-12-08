@@ -1,11 +1,13 @@
 import type { CardModel, RegionBox } from './card-model';
 import type { ElkNodeJson } from './elk-graph';
+import type { Arrangement } from './elk-variants';
 import type { LayoutGroup } from './layout-groups';
 
 export interface LaidOutCanvas {
   cards: CardModel[];
   regions: RegionBox[];
   routes: Map<string, { x: number; y: number }[]>;
+  arrangement?: Arrangement;
 }
 
 function mapNodesById(node: ElkNodeJson, nodesById: Map<string, ElkNodeJson>): void {

@@ -5,7 +5,8 @@ import mockText from '../../demo/mock-extensions.json?raw';
 import { sourceFiles } from '../test/sourceFiles';
 import { buildArchitectureOverlay, buildArchitectureStructure } from './architecture-canvas';
 import { CARD_BORDER, CARD_DIVIDER, CARD_HEADER, CARD_PADDING, FOOTER_LINE, ROW_HEIGHT, measureCardHeight, measureRowCenter } from './card-model';
-import { buildElkGraph, type ElkNodeJson } from './elk-graph';
+import type { ElkNodeJson } from './elk-graph';
+import { listPackedVariants } from './elk-variants';
 import { readElkLayout } from './elk-result';
 import { formatSignature } from './member-text';
 import { parseReport } from './parse-report';
@@ -55,7 +56,7 @@ describe('方法列的線', () => {
     const expandedModules = new Set([...moduleKeys, ...moduleKeys.map(formatRestKey)]);
     const request = { report, expandedModules, expandedCards: new Set<string>() };
     const structure = buildArchitectureStructure(request);
-    const laid = await new ELK().layout(buildElkGraph(structure.groups, structure.cards, structure.edges) as never);
+    const laid = await new ELK().layout(listPackedVariants(structure, 1.8)[0]?.graph as never);
     const layout = readElkLayout(laid as unknown as ElkNodeJson, structure.groups, structure.cards);
     const cardsById = new Map(layout.cards.map((card) => [card.id, card]));
     const edges = buildArchitectureOverlay(structure, request, 'cs:Shop.Api.Orders.OrderService#UpdateAsync', []).filter((edge) => edge.sourceHandle.startsWith('out:') || edge.targetHandle.startsWith('in:'));

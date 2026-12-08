@@ -1,4 +1,5 @@
 import { formatHandle, type CardModel, type EdgeModel, type RegionBox } from './card-model';
+import type { Arrangement } from './elk-variants';
 import type { LayoutGroup } from './layout-groups';
 import { REGION_LABELS, REGION_ORDER } from './regions';
 import type { GraphNode, ImpactReport } from './report-model';
@@ -105,12 +106,19 @@ function buildRegionGroups(cards: readonly CardModel[]): LayoutGroup[] {
   }));
 }
 
-export function normalizeRegionHeights(regions: readonly RegionBox[]): RegionBox[] {
+export function normalizeRegionSpans(regions: readonly RegionBox[], arrangement: Arrangement | undefined): RegionBox[] {
   const topLevel = regions.filter((box) => !box.level && !box.empty);
   const top = Math.min(...topLevel.map((box) => box.y));
   const bottom = Math.max(...topLevel.map((box) => box.y + box.height));
+  const left = Math.min(...topLevel.map((box) => box.x));
+  const right = Math.max(...topLevel.map((box) => box.x + box.width));
+  const expandBox = (box: RegionBox): RegionBox => (arrangement === 'down' ? { ...box, x: left, width: right - left } : { ...box, y: top, height: bottom - top });
 
-  return regions.map((box) => (topLevel.includes(box) ? { ...box, y: top, height: bottom - top } : box));
+  if (arrangement !== 'right' && arrangement !== 'down') {
+    return [...regions];
+  }
+
+  return regions.map((box) => (topLevel.includes(box) ? expandBox(box) : box));
 }
 
 export function markRegionDepths(regions: readonly RegionBox[], depths: RegionDepths | undefined, deepest: Record<DepthRegion, number>): RegionBox[] {

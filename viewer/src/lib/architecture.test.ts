@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
 import mockText from '../../demo/mock-extensions.json?raw';
 import { buildArchitectureOverlay, buildArchitectureStructure, type ArchitectureRequest } from './architecture-canvas';
-import { CARD_WIDTH, measureRowCenter } from './card-model';
-import { buildElkGraph, type ElkNodeJson } from './elk-graph';
+import { measureRowCenter } from './card-model';
+import type { ElkNodeJson } from './elk-graph';
+import { listPackedVariants } from './elk-variants';
 import { readElkLayout } from './elk-result';
 import { formatRestKey, listFolderKeys } from './folder-tree';
 import { parseReport } from './parse-report';
@@ -17,16 +18,6 @@ const folderKeys = [...listFolderKeys(report), ...(report.system_map?.projects ?
 const allModules = [...folderKeys, ...folderKeys.map(formatRestKey)];
 const openWithRest = (moduleKeys: string[]) => [...moduleKeys, ...moduleKeys.filter((key) => key.startsWith('module:')).map(formatRestKey)];
 const requestFor = (expandedModules: string[]): ArchitectureRequest => ({ report, expandedModules: new Set(openWithRest(expandedModules)), expandedCards: new Set() });
-
-type Point = { x: number; y: number };
-
-function crossesBox(start: Point, end: Point, box: { x: number; y: number; width: number; height: number }): boolean {
-  const inset = 2;
-  const [left, right] = [Math.min(start.x, end.x), Math.max(start.x, end.x)];
-  const [top, bottom] = [Math.min(start.y, end.y), Math.max(start.y, end.y)];
-
-  return right > box.x + inset && left < box.x + box.width - inset && bottom > box.y + inset && top < box.y + box.height - inset;
-}
 
 describe('系統架構的結構與線', () => {
   it('全部收起時停在最上層的 namespace，卡片只寫最後一段；沒勾路徑、沒點東西時一條線都不畫', () => {
@@ -65,23 +56,6 @@ describe('系統架構的結構與線', () => {
     const structure = buildArchitectureStructure(request);
 
     expect(buildArchitectureOverlay(structure, request, 'module:Shop.Api/Shop.Api.Customers', []).map((edge) => edge.targetHandle)).toContain('in:table:shop.customers');
-  });
-
-  it('全部展開時，ELK 排出來的線不穿過任何不是起點或終點的卡片', async () => {
-    const structure = buildArchitectureStructure(requestFor(allModules));
-    const layoutGraph = await new ELK().layout(buildElkGraph(structure.groups, structure.cards, structure.edges) as never);
-    const layout = readElkLayout(layoutGraph as unknown as ElkNodeJson, structure.groups, structure.cards);
-    const crossings = structure.edges.flatMap((edge) => {
-      const route = layout.routes.get(edge.id) ?? [];
-      const others = layout.cards.filter((card) => card.id !== edge.source && card.id !== edge.target);
-
-      return route.slice(1).flatMap((point, index) => others
-        .filter((card) => crossesBox(route[index] ?? point, point, { x: card.x, y: card.y, width: CARD_WIDTH, height: card.height }))
-        .map((card) => `${edge.id} 穿過 ${card.id}`));
-    });
-
-    expect(layout.routes.size).toBe(structure.edges.length);
-    expect(crossings).toEqual([]);
   });
 
   it('點方法只畫這個方法的線，從方法那一列出發，接到對方展開的方法列；也畫出誰呼叫它', () => {
@@ -126,10 +100,10 @@ describe('系統架構的結構與線', () => {
     expect(bareOverlay.every((edge) => edge.sourceHandle === 'out' && !edge.targetHandle.includes('#'))).toBe(true);
   });
 
-  it('方法列的線借用同一對卡片的 ELK 路線，起點和終點移到方法那一列', async () => {
+  it('打包排版沒有 ELK 路線，方法列的線改用折線，起點和終點在那一列、只走水平和垂直', async () => {
     const request = requestFor(allModules);
     const structure = buildArchitectureStructure(request);
-    const layoutGraph = await new ELK().layout(buildElkGraph(structure.groups, structure.cards, structure.edges) as never);
+    const layoutGraph = await new ELK().layout(listPackedVariants(structure, 1.8)[0]?.graph as never);
     const layout = readElkLayout(layoutGraph as unknown as ElkNodeJson, structure.groups, structure.cards);
     const cardsById = new Map(layout.cards.map((card) => [card.id, card]));
     const edge = buildArchitectureOverlay(structure, request, 'cs:Shop.Api.Orders.OrderService#UpdateAsync', [])

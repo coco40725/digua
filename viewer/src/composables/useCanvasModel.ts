@@ -2,9 +2,10 @@ import { computed, type ComputedRef, type Ref } from 'vue';
 import { buildArchitectureOverlay, buildArchitectureStructure, type ArchitectureRequest } from '../lib/architecture-canvas';
 import type { CanvasModel, CardModel } from '../lib/card-model';
 import type { LaidOutCanvas } from '../lib/elk-result';
+import { listPackedVariants, listReviewVariants } from '../lib/elk-variants';
 import type { LayoutStructure } from '../lib/layout-groups';
 import type { ImpactReport } from '../lib/report-model';
-import { normalizeRegionHeights, buildReviewStructure, markRegionDepths, type ReviewStructure } from '../lib/review-canvas';
+import { buildReviewStructure, markRegionDepths, normalizeRegionSpans, type ReviewStructure } from '../lib/review-canvas';
 import type { RegionDepths } from '../lib/review-depth';
 import { resolveRowRoute } from '../lib/row-routes';
 import type { ReviewChange } from '../lib/review-changes';
@@ -31,6 +32,13 @@ export interface CanvasSources {
   layoutPending: Ref<boolean>;
 }
 
+const SIDE_SPACE = 360;
+const HEADER_SPACE = 140;
+
+function measureCanvasRatio(): number {
+  return Math.max(window.innerWidth - SIDE_SPACE, 1) / Math.max(window.innerHeight - HEADER_SPACE, 1);
+}
+
 function resolveEdgeRoutes(structure: LayoutStructure, layout: LaidOutCanvas): CanvasModel['edges'] {
   const cardsById = new Map<string, CardModel>(layout.cards.map((card) => [card.id, card]));
 
@@ -54,7 +62,11 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
   });
   const architectureStructure = computed(() => (sources.mode.value === 'architecture' ? buildArchitectureStructure(architectureRequest.value) : undefined));
   const structure = computed((): LayoutStructure | undefined => (sources.mode.value === 'architecture' ? architectureStructure.value : reviewStructure.value));
-  const laidOut = useElkLayout(structure, sources.layoutPending);
+  const aspectRatio = measureCanvasRatio();
+  const laidOut = useElkLayout(structure, sources.layoutPending, {
+    aspectRatio,
+    listVariants: (current) => (sources.mode.value === 'architecture' ? listPackedVariants(current, aspectRatio) : listReviewVariants(current, aspectRatio)),
+  });
   const architecturePaths = computed(() => sources.catalogPaths.value.filter((path) => sources.architecturePathKeys.value.has(path.key)));
 
   return computed(() => {
@@ -72,7 +84,7 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
     }
 
     const current = reviewStructure.value;
-    const regions = current && markRegionDepths(normalizeRegionHeights(layout.regions), sources.regionDepths.value, current.deepest);
+    const regions = current && markRegionDepths(normalizeRegionSpans(layout.regions, layout.arrangement), sources.regionDepths.value, current.deepest);
 
     return current && regions && addStructureCards({ cards: layout.cards, edges: resolveEdgeRoutes(current, layout), regions }, sources.report, sources.openedTables.value);
   });

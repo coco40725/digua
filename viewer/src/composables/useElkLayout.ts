@@ -1,47 +1,62 @@
 import ELK from 'elkjs/lib/elk-api.js';
 import workerSource from 'elkjs/lib/elk-worker.min.js?raw';
 import { ref, watch, type ComputedRef, type Ref } from 'vue';
-import { buildElkGraph, type ElkNodeJson } from '../lib/elk-graph';
+import type { ElkNodeJson } from '../lib/elk-graph';
 import { readElkLayout, type LaidOutCanvas } from '../lib/elk-result';
+import { selectClosestVariant, type ElkVariant, type LaidOutVariant } from '../lib/elk-variants';
 import type { LayoutStructure } from '../lib/layout-groups';
 
 const CACHE_SIZE = 12;
+
+export interface LayoutPlan {
+  aspectRatio: number;
+  listVariants: (structure: LayoutStructure) => ElkVariant[];
+}
 
 function createWorker(): Worker {
   return new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
 }
 
-function removeStaleLayouts(cache: Map<string, ElkNodeJson>): void {
+function removeStaleLayouts(cache: Map<string, LaidOutVariant>): void {
   [...cache.keys()].slice(0, Math.max(0, cache.size - CACHE_SIZE)).forEach((stale) => cache.delete(stale));
 }
 
-export function useElkLayout(structure: ComputedRef<LayoutStructure | undefined>, pending: Ref<boolean>): Ref<LaidOutCanvas | undefined> {
+function readVariant(variant: LaidOutVariant, structure: LayoutStructure): LaidOutCanvas {
+  return { ...readElkLayout(variant.root, structure.groups, structure.cards), arrangement: variant.arrangement };
+}
+
+export function useElkLayout(structure: ComputedRef<LayoutStructure | undefined>, pending: Ref<boolean>, plan: LayoutPlan): Ref<LaidOutCanvas | undefined> {
   const elk = new ELK({ workerFactory: createWorker });
   const laidOut = ref<LaidOutCanvas>();
-  const cache = new Map<string, ElkNodeJson>();
+  const cache = new Map<string, LaidOutVariant>();
+  const placeVariant = (variant: ElkVariant) => elk.layout(variant.graph as never).then((root) => ({ arrangement: variant.arrangement, root: root as unknown as ElkNodeJson }));
   let generation = 0;
 
   watch(structure, (current) => {
     generation += 1;
 
     const requested = generation;
-    const graph = current && buildElkGraph(current.groups, current.cards, current.edges);
-    const key = graph && JSON.stringify(graph);
+    const variants = current && plan.listVariants(current);
+    const key = variants && JSON.stringify(variants);
     const cached = key === undefined ? undefined : cache.get(key);
 
-    if (current === undefined || graph === undefined || key === undefined || cached !== undefined) {
-      laidOut.value = current && cached && readElkLayout(cached, current.groups, current.cards);
+    if (current === undefined || variants === undefined || key === undefined || cached !== undefined) {
+      laidOut.value = current && cached && readVariant(cached, current);
       pending.value = false;
       return;
     }
 
     pending.value = true;
-    void elk.layout(graph as never).then((layoutGraph) => {
-      cache.set(key, layoutGraph as unknown as ElkNodeJson);
-      removeStaleLayouts(cache);
+    void Promise.all(variants.map(placeVariant)).then((laidVariants) => {
+      const chosen = selectClosestVariant(laidVariants, plan.aspectRatio);
+
+      if (chosen !== undefined) {
+        cache.set(key, chosen);
+        removeStaleLayouts(cache);
+      }
 
       if (requested === generation) {
-        laidOut.value = readElkLayout(layoutGraph as unknown as ElkNodeJson, current.groups, current.cards);
+        laidOut.value = chosen && readVariant(chosen, current);
         pending.value = false;
       }
     });

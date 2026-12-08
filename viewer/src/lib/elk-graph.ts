@@ -52,6 +52,8 @@ const GROUP_PADDING: Record<number, string> = {
   2: '[top=56,left=32,bottom=32,right=32]',
 };
 
+const TOP_GROUP_SIZE: Record<string, string> = { 'elk.nodeSize.constraints': 'MINIMUM_SIZE', 'elk.nodeSize.minimum': '(260, 110)' };
+
 export function formatPortId(cardId: string, rowId: string): string {
   return `${cardId}|in:${rowId}`;
 }
@@ -83,7 +85,9 @@ function buildGroupNode(group: LayoutGroup, cardsById: ReadonlyMap<string, CardM
     return card ? [buildCardNode(card)] : [];
   });
 
-  return { id: group.id, layoutOptions: { 'elk.padding': GROUP_PADDING[Math.min(group.level, 2)] ?? '' }, children };
+  const sizeOptions = group.level === 0 ? TOP_GROUP_SIZE : {};
+
+  return { id: group.id, layoutOptions: { 'elk.padding': GROUP_PADDING[Math.min(group.level, 2)] ?? '', ...sizeOptions }, children };
 }
 
 function findEdgeTarget(edge: EdgeModel, portIds: ReadonlySet<string>): string {

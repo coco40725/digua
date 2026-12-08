@@ -268,9 +268,9 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 | 全部展開（348 個資料夾，檔案收在「其他」） | — | 約 1.5 秒（839 個節點） |
 | 勾一條路徑 | 約 30ms | 約 50ms |
 
-快起來的原因是 ELK 只排兩端都展開的線、沒改到的檔案收成「其他」（9.34）。把每個資料夾的「其他」也全部攤開（2765 張卡、6900 條線），在 Node 裡量 ELK 要約 13 秒，所以「全部展開」不攤開檔案。排出來的圖還是很大（預設約 2 萬 × 2 萬 px），巢狀群組讓 ELK 留了很多空白；要再縮得換排版方式，例如資料夾內改用 rectpacking、或分層各自排版再接線。
+快起來的原因是 ELK 只排兩端都展開的線、沒改到的檔案收成「其他」（9.34）。把每個資料夾的「其他」也全部攤開（2765 張卡、6900 條線），在 Node 裡量 ELK 要約 13 秒，所以「全部展開」不攤開檔案。資料夾改用 rectpacking 打包之後（9.34），圖的長寬比接近畫面，但系統架構的線不再由 ELK 排，勾路徑或點類別時畫出的折線可能從別的卡片上面經過。
 
-**落點**　`viewer/src/composables/useElkLayout.ts`、`viewer/src/lib/architecture-canvas.ts` 的 `isLayoutEdge`、`architecture-folders.ts` 的 `listHiddenClasses`、`elk-graph.ts` 的 `ROOT_OPTIONS`
+**落點**　`viewer/src/composables/useElkLayout.ts`、`viewer/src/lib/elk-variants.ts` 的 `listPackedVariants`、`architecture-folders.ts` 的 `listHiddenClasses`、`row-routes.ts` 的 `buildDirectRoute`
 
 ### 11.35 深度只看單位裡勾著的路徑
 
