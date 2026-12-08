@@ -1,6 +1,8 @@
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 mod git;
+mod plain_text;
+mod query_command;
 mod report;
 mod runner;
 mod schema_files;
@@ -15,6 +17,7 @@ use digua_core::impact::trace_impact;
 use digua_core::link::merge_snapshots;
 use digua_core::schema::Snapshot;
 use digua_core::sql::merge_schema_sources;
+use query_command::QueryCommand;
 use runner::ExtractorRuntime;
 
 /// digua：把一個 MR 的改動往上追到 API 入口。
@@ -29,6 +32,8 @@ struct CommandLine {
 enum DiguaCommand {
     /// 比對兩個版本，寫出 impact.json 與 summary.md。
     Analyze(AnalyzeArguments),
+    /// 從報告資料夾回答問題：symbol、impact、table、route。
+    Query(QueryCommand),
 }
 
 #[derive(Args)]
@@ -63,15 +68,16 @@ fn main() -> ExitCode {
     let command_line = CommandLine::parse();
     let outcome = match command_line.command {
         DiguaCommand::Analyze(arguments) => {
-            run_analyze(&arguments).map(|summary_path| summary_path.display().to_string())
+            run_analyze(&arguments).map(|summary_path| (summary_path.display().to_string(), 0))
         }
+        DiguaCommand::Query(query) => query.run(),
     };
 
     match outcome {
-        Ok(message) => {
+        Ok((message, exit_code)) => {
             println!("{message}");
 
-            ExitCode::SUCCESS
+            ExitCode::from(exit_code)
         }
         Err(message) => {
             eprintln!("digua: {message}");

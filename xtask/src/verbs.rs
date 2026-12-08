@@ -3,6 +3,7 @@ pub const VERBS: &[&str] = &[
     "add",
     "advance",
     "analyze",
+    "answer",
     "apply",
     "as",
     "build",

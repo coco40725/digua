@@ -15,7 +15,11 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
     },
     CrateLayers {
         source_root: "crates/cli/src/",
-        layers: &[&["git", "runner", "schema_files"], &["report"], &["main"]],
+        layers: &[
+            &["git", "runner", "schema_files", "plain_text"],
+            &["report", "query_command"],
+            &["main"],
+        ],
     },
     CrateLayers {
         source_root: "xtask/src/",
