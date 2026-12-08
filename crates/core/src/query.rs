@@ -113,6 +113,22 @@ fn find_table_user(
     })
 }
 
+fn resolve_table_name(graph: &TracedGraph, asked: &str) -> String {
+    let matching: BTreeSet<String> = graph
+        .sql_by_symbol
+        .values()
+        .flatten()
+        .flat_map(|sql| parse_table_accesses(sql))
+        .map(|access| access.table)
+        .filter(|found| is_same_table(found, asked))
+        .collect();
+
+    match matching.into_iter().collect::<Vec<String>>().as_slice() {
+        [only] => only.clone(),
+        _ => asked.to_owned(),
+    }
+}
+
 fn is_same_table(found: &str, asked: &str) -> bool {
     let unqualified = found.rsplit_once('.').map_or(found, |(_, name)| name);
 
@@ -191,7 +207,7 @@ fn find_api_answer(graph: &TracedGraph, route: &str) -> Option<RouteAnswer> {
 #[must_use]
 pub fn resolve_note_target(graph: &TracedGraph, target: &str) -> TargetLookup {
     if let Some(table) = target.strip_prefix(TABLE_PREFIX) {
-        return TargetLookup::Found(NoteTarget::Table(table.to_owned()));
+        return TargetLookup::Found(NoteTarget::Table(resolve_table_name(graph, table)));
     }
 
     if let Some(card) = target.strip_prefix(CARD_PREFIX) {

@@ -252,3 +252,24 @@ fn table_name_without_schema_matches_a_schema_qualified_table() {
     assert_eq!(bare, [ORDER_SAVE]);
     assert_eq!((qualified, other_schema), (1, 0));
 }
+
+#[test]
+fn table_note_uses_the_qualified_name_the_report_shows() {
+    let mut shop = build_shop();
+
+    shop.db_access = vec![build_db_access(
+        ORDER_SAVE,
+        "UPDATE shop.orders SET total = 1",
+    )];
+
+    let graph = TracedGraph::new(&shop);
+
+    assert_eq!(
+        resolve_note_target(&graph, "table:orders"),
+        TargetLookup::Found(NoteTarget::Table("shop.orders".to_owned()))
+    );
+    assert_eq!(
+        resolve_note_target(&graph, "table:payments"),
+        TargetLookup::Found(NoteTarget::Table("payments".to_owned()))
+    );
+}
