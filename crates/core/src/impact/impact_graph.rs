@@ -23,11 +23,13 @@ const FRONTEND_ID_PREFIX: &str = "ts:";
 
 impl ImpactGraph {
     #[must_use]
-    pub fn new(changes: &[ChangeTrace], base: &TracedGraph, head: &TracedGraph) -> Self {
-        let all_ids: BTreeSet<&str> = changes
-            .iter()
-            .flat_map(|change| change.nodes.iter().map(String::as_str))
-            .collect();
+    pub fn new(
+        changes: &[ChangeTrace],
+        touched_nodes: &BTreeSet<String>,
+        base: &TracedGraph,
+        head: &TracedGraph,
+    ) -> Self {
+        let all_ids = list_graph_ids(changes, touched_nodes);
         let changes_by_id: BTreeMap<&str, ChangeKind> = changes
             .iter()
             .map(|change| (change.id.as_str(), change.change))
@@ -52,6 +54,20 @@ impl ImpactGraph {
             truncated: all_ids.len() > kept_ids.len(),
         }
     }
+}
+
+fn list_graph_ids<'ids>(
+    changes: &'ids [ChangeTrace],
+    touched_nodes: &'ids BTreeSet<String>,
+) -> Vec<&'ids str> {
+    let touched_ids: BTreeSet<&str> = touched_nodes.iter().map(String::as_str).collect();
+    let change_ids: BTreeSet<&str> = changes
+        .iter()
+        .flat_map(|change| change.nodes.iter().map(String::as_str))
+        .collect();
+    let other_ids = change_ids.difference(&touched_ids).copied();
+
+    touched_ids.iter().copied().chain(other_ids).collect()
 }
 
 fn build_node(

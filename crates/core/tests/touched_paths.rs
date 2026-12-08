@@ -28,6 +28,8 @@ fn build_shop_snapshot(with_legacy_hook: bool) -> Snapshot {
         ),
         build_symbol("cs:OrderService.Load", "hash"),
         build_symbol("cs:OrderRepository.Load", "hash"),
+        build_symbol("cs:OrderMapper.Map", "hash"),
+        build_symbol("cs:Clock.Now", "hash"),
         build_typed_entrypoint("cs:Job.Cleanup", "Cleanup", EntrypointKind::Job),
         build_symbol("cs:Cleanup.Run", "hash"),
     ];
@@ -49,6 +51,8 @@ fn build_shop_snapshot(with_legacy_hook: bool) -> Snapshot {
             EdgeKind::Requests,
         ),
         build_edge("cs:Query.orders", "cs:OrderService.Load", EdgeKind::Calls),
+        build_edge("cs:Query.orders", "cs:OrderMapper.Map", EdgeKind::Calls),
+        build_edge("cs:OrderService.Load", "cs:Clock.Now", EdgeKind::Calls),
         build_edge(
             "cs:OrderService.Load",
             "cs:OrderRepository.Load",
@@ -69,10 +73,10 @@ fn build_shop_snapshot(with_legacy_hook: bool) -> Snapshot {
 
     let mut snapshot = build_snapshot(symbols, edges);
 
-    snapshot.db_access = vec![build_db_access(
-        "cs:OrderRepository.Load",
-        "SELECT * FROM orders",
-    )];
+    snapshot.db_access = vec![
+        build_db_access("cs:OrderRepository.Load", "SELECT * FROM orders"),
+        build_db_access("cs:OrderMapper.Map", "SELECT * FROM customers"),
+    ];
 
     snapshot
 }
@@ -201,14 +205,58 @@ fn backend_entry_no_page_calls_becomes_an_entry_path() {
 }
 
 #[test]
-fn report_carries_every_page_route_and_backend_tree() {
+fn report_carries_every_page_route_but_only_the_touched_backend_trees() {
     let report = trace_changes(&["cs:Cleanup.Run"]);
     let page_routes: Vec<&str> = report
         .page_routes
         .iter()
         .map(|page_route| page_route.route.as_str())
         .collect();
+    let tree_entries: Vec<&str> = report
+        .backend_trees
+        .iter()
+        .map(|tree| tree.entry_id.as_str())
+        .collect();
 
     assert_eq!(page_routes, ["/dashboard", "/orders"]);
-    assert_eq!(report.backend_trees.len(), 3);
+    assert_eq!(tree_entries, ["cs:Job.Cleanup"]);
+}
+
+#[test]
+fn graph_carries_every_node_of_a_touched_path_not_only_those_above_and_below_the_change() {
+    let report = trace_changes(&["cs:OrderService.Load"]);
+    let node_ids: Vec<&str> = report
+        .graph
+        .nodes
+        .iter()
+        .map(|node| node.id.as_str())
+        .collect();
+
+    assert!(node_ids.contains(&"cs:OrderMapper.Map"));
+    assert!(node_ids.contains(&"table:customers"));
+    assert!(!node_ids.contains(&"cs:Cleanup.Run"));
+}
+
+fn list_tree_targets(report: &ImpactReport) -> Vec<&str> {
+    report
+        .backend_trees
+        .iter()
+        .flat_map(|tree| &tree.edges)
+        .map(|edge| edge.to.as_str())
+        .collect()
+}
+
+#[test]
+fn backend_tree_in_the_report_drops_calls_that_reach_no_table_and_no_change() {
+    let report = trace_changes(&["cs:OrderService.Load"]);
+
+    assert!(!list_tree_targets(&report).contains(&"cs:Clock.Now"));
+}
+
+#[test]
+fn changed_method_that_reaches_no_table_stays_on_the_backend_tree() {
+    let report = trace_changes(&["cs:Clock.Now"]);
+
+    assert_eq!(report.touched_paths.len(), 2);
+    assert!(list_tree_targets(&report).contains(&"cs:Clock.Now"));
 }

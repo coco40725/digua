@@ -62,16 +62,18 @@ pub fn trace_impact(base: &Snapshot, head: &Snapshot) -> ImpactReport {
         .map(|trace| trace.id.clone())
         .collect();
     let tables = merge_table_impacts(changes.iter().flat_map(|trace| trace.tables.iter()));
-    let graph = ImpactGraph::new(&changes, &base_graph, &head_graph);
     let page_routes = trace_page_routes(&head_graph);
-    let backend_trees = trace_backend_trees(&head_graph);
+    let all_trees = trace_backend_trees(&head_graph);
     let touched_paths = touch_trace::collect_touched_paths(
         &changes,
         &base_graph,
         &head_graph,
         &page_routes,
-        &backend_trees,
+        &all_trees,
     );
+    let backend_trees = touch_trace::filter_touched_trees(all_trees, &touched_paths);
+    let touched_nodes = touch_trace::collect_touched_nodes(&touched_paths, &backend_trees);
+    let graph = ImpactGraph::new(&changes, &touched_nodes, &base_graph, &head_graph);
 
     ImpactReport {
         base: base.revision.clone(),

@@ -168,6 +168,58 @@ fn report_carries_diffs_source_url_and_system_map_for_the_viewer() {
     );
 }
 
+#[test]
+#[ignore = "needs both extractors built; run with --ignored and DIGUA_E2E_CSHARP_EXTRACTOR, DIGUA_E2E_TYPESCRIPT_EXTRACTOR"]
+fn backend_change_touches_the_api_path_of_every_page_calling_it() {
+    let workspace = tempfile::tempdir().unwrap();
+    let report_directory = analyze_changed_repository(workspace.path()).unwrap();
+    let touched_routes = list_touched_routes(&report_directory).unwrap();
+
+    assert!(
+        touched_routes.contains(&("/orders".to_owned(), "Query.orders".to_owned())),
+        "{touched_routes:?}"
+    );
+    assert!(
+        touched_routes.contains(&("/orders/:id/edit".to_owned(), "PUT /orders/{id}".to_owned())),
+        "{touched_routes:?}"
+    );
+}
+
+fn list_touched_routes(report_directory: &Path) -> Result<Vec<(String, String)>, String> {
+    let impact_text = std::fs::read_to_string(report_directory.join("impact.json"))
+        .map_err(|error| error.to_string())?;
+    let impact: serde_json::Value =
+        serde_json::from_str(&impact_text).map_err(|error| error.to_string())?;
+    let page_routes = impact["page_routes"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    let find_page_route = |page_id: &str| {
+        page_routes
+            .iter()
+            .find(|page_route| page_route["page_id"] == page_id)
+            .and_then(|page_route| page_route["route"].as_str())
+            .unwrap_or_default()
+            .to_owned()
+    };
+
+    Ok(impact["touched_paths"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .iter()
+        .map(|touched_path| {
+            let page_id = touched_path["page_id"].as_str().unwrap_or_default();
+            let api_route = touched_path["route"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned();
+
+            (find_page_route(page_id), api_route)
+        })
+        .collect())
+}
+
 fn list_missing_extensions(report_directory: &Path) -> Result<Vec<String>, String> {
     let impact_text = std::fs::read_to_string(report_directory.join("impact.json"))
         .map_err(|error| error.to_string())?;

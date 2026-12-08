@@ -7,8 +7,8 @@ use crate::impact::route_trace::{
 };
 use crate::impact::traced_graph::TracedGraph;
 use crate::impact::{
-    ApiPath, BackendTree, ChangeTrace, GraphEdge, PageRoute, TouchedPath, TouchedPathKind,
-    trace_backend_trees, trace_page_routes,
+    ApiPath, BackendTree, ChangeTrace, GraphEdge, PageRoute, TABLE_ID_PREFIX, TouchedPath,
+    TouchedPathKind, trace_backend_trees, trace_page_routes,
 };
 use crate::schema::{Edge, EdgeKind};
 
@@ -272,5 +272,101 @@ fn collect_tree_nodes(tree: &BackendTree) -> BTreeSet<&str> {
     tree.edges
         .iter()
         .flat_map(|edge| [edge.from.as_str(), edge.to.as_str()])
+        .collect()
+}
+
+#[must_use]
+pub fn filter_touched_trees(
+    backend_trees: Vec<BackendTree>,
+    touched_paths: &[TouchedPath],
+) -> Vec<BackendTree> {
+    let touched_entries: BTreeSet<&str> = touched_paths
+        .iter()
+        .filter(|touched_path| !touched_path.from_base)
+        .flat_map(|touched_path| &touched_path.entry_ids)
+        .map(String::as_str)
+        .collect();
+    let change_ids: BTreeSet<&str> = touched_paths
+        .iter()
+        .flat_map(|touched_path| &touched_path.change_ids)
+        .map(String::as_str)
+        .collect();
+
+    backend_trees
+        .into_iter()
+        .filter(|tree| touched_entries.contains(tree.entry_id.as_str()))
+        .map(|tree| filter_tree_edges(tree, &change_ids))
+        .collect()
+}
+
+fn filter_tree_edges(tree: BackendTree, change_ids: &BTreeSet<&str>) -> BackendTree {
+    let wanted_nodes = collect_wanted_nodes(&tree.edges, change_ids);
+    let edges = tree
+        .edges
+        .into_iter()
+        .filter(|edge| wanted_nodes.contains(&edge.to))
+        .collect();
+
+    BackendTree {
+        entry_id: tree.entry_id,
+        edges,
+        tables: tree.tables,
+        truncated: tree.truncated,
+    }
+}
+
+fn collect_wanted_nodes(edges: &[GraphEdge], change_ids: &BTreeSet<&str>) -> BTreeSet<String> {
+    let mut sources_by_target: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+
+    for edge in edges {
+        sources_by_target
+            .entry(edge.to.as_str())
+            .or_default()
+            .push(edge.from.as_str());
+    }
+
+    let mut wanted_nodes: BTreeSet<String> = sources_by_target
+        .keys()
+        .filter(|target| target.starts_with(TABLE_ID_PREFIX) || change_ids.contains(*target))
+        .map(|target| (*target).to_owned())
+        .collect();
+    let mut queue: Vec<String> = wanted_nodes.iter().cloned().collect();
+
+    while let Some(current) = queue.pop() {
+        let sources = sources_by_target
+            .get(current.as_str())
+            .map_or(&[][..], Vec::as_slice);
+        let unvisited: Vec<String> = sources
+            .iter()
+            .map(|source| (*source).to_owned())
+            .filter(|source| wanted_nodes.insert(source.clone()))
+            .collect();
+
+        queue.extend(unvisited);
+    }
+
+    wanted_nodes
+}
+
+#[must_use]
+pub fn collect_touched_nodes(
+    touched_paths: &[TouchedPath],
+    backend_trees: &[BackendTree],
+) -> BTreeSet<String> {
+    let path_edges = touched_paths.iter().flat_map(|touched_path| {
+        touched_path
+            .frontend_edges
+            .iter()
+            .chain(&touched_path.backend_edges)
+    });
+    let tree_edges = backend_trees.iter().flat_map(|tree| &tree.edges);
+    let entry_ids = touched_paths
+        .iter()
+        .flat_map(|touched_path| touched_path.entry_ids.iter().cloned());
+
+    path_edges
+        .chain(tree_edges)
+        .flat_map(|edge| [edge.from.clone(), edge.to.clone()])
+        .chain(entry_ids)
         .collect()
 }
