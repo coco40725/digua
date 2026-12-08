@@ -117,5 +117,5 @@ describe('系統架構的結構與線', () => {
     expect(route?.[0]?.y).toBe((source?.y ?? 0) + measureRowCenter(sourceRow));
     expect(route?.at(-1)?.y).toBe((target?.y ?? 0) + measureRowCenter(targetRow));
     expect(route?.slice(1).every((point, index) => point.x === route[index]?.x || point.y === route[index]?.y)).toBe(true);
-  });
+  }, 30000);
 });

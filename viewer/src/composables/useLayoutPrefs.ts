@@ -1,6 +1,6 @@
 import { ref, watch } from 'vue';
 
-export type LeftTab = 'paths' | 'files';
+export type LeftTab = 'paths' | 'files' | 'canvas';
 
 interface LayoutPrefs {
   listCollapsed: boolean;
@@ -26,7 +26,7 @@ function readPrefs(): LayoutPrefs {
 export function useLayoutPrefs() {
   const saved = readPrefs();
   const listCollapsed = ref(saved.listCollapsed);
-  const leftTab = ref<LeftTab>(saved.leftTab === 'files' ? 'files' : 'paths');
+  const leftTab = ref<LeftTab>(saved.leftTab === 'files' || saved.leftTab === 'canvas' ? saved.leftTab : 'paths');
   const legendOpen = ref(saved.legendOpen);
   const pathsOpen = ref(saved.pathsOpen);
   const detailWidth = ref(saved.detailWidth);

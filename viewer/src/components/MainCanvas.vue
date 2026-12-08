@@ -3,7 +3,6 @@ import { computed, watch } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import type { Selection } from '../composables/useCanvasNavigation';
 import { findMemberSymbol } from '../lib/card-keys';
-import { describeTraceStart, locateTraceStart, TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../lib/edge-trace';
 import type { Region } from '../lib/regions';
 import CanvasLegend from './CanvasLegend.vue';
 import FlowCanvas from './FlowCanvas.vue';
@@ -37,20 +36,17 @@ watch(state.lastOpenedTable, () => {
   state.cardFocus.value = undefined;
 });
 
-function describeStart(targetId: string): string {
-  return describeTraceStart(state.canvas.value?.cards ?? [], targetId);
-}
-
-function locateStart(targetId: string): void {
-  const point = locateTraceStart(state.canvas.value?.cards ?? [], targetId);
-
-  if (point !== undefined) {
-    state.locateCanvasCard(point.cardId);
-  }
+function openCanvasTab(): void {
+  state.layout.leftTab.value = 'canvas';
+  state.layout.listCollapsed.value = false;
 }
 
 function toggleFocus(targetId: string): void {
   state.toggleTraceStart(targetId);
+
+  if (state.traceStarts.value.has(targetId)) {
+    openCanvasTab();
+  }
 }
 
 function describeCardDetails(cardId: string): Selection | 'schema' | undefined {
@@ -150,98 +146,11 @@ function selectRow(rowId: string): void {
     <p v-if="!state.canvas.value || state.canvas.value.cards.length === 0" class="empty">
       {{ isReview ? '從左邊選一個項目，或在右邊勾選至少一條路徑' : '這份報告沒有這部分的資料' }}
     </p>
-    <div v-if="state.traceStarts.value.size > 0" class="trace-bar" aria-label="選取的卡片與方向">
-      <div v-for="[targetId, direction] in state.traceStarts.value" :key="targetId" class="trace-row" role="group" :aria-label="`${describeStart(targetId)} 的線`">
-        <button class="trace-name" :title="`移到 ${describeStart(targetId)}`" @click="locateStart(targetId)">{{ describeStart(targetId) }}</button>
-        <button
-          v-for="option in TRACE_DIRECTIONS"
-          :key="option"
-          :class="{ active: direction === option }"
-          :aria-pressed="direction === option"
-          :title="TRACE_HINTS[option]"
-          @click="state.applyTraceDirection(targetId, option)"
-        >
-          {{ TRACE_LABELS[option] }}
-        </button>
-        <button class="trace-remove" :aria-label="`取消選取 ${describeStart(targetId)}`" title="取消這個選取" @click="state.removeTraceStart(targetId)">×</button>
-      </div>
-      <button v-if="state.traceStarts.value.size > 1" class="trace-clear" title="取消所有選取（Esc）" @click="state.removeTraceStarts()">全部清除</button>
-    </div>
     <CanvasLegend />
   </FlowCanvas>
 </template>
 
 <style scoped>
-.trace-bar {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  max-height: 40%;
-  overflow-y: auto;
-  padding: 4px 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md, 8px);
-  background: var(--surface);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
-  transform: translateX(-50%);
-  font-size: 13px;
-}
-
-.trace-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.trace-bar button {
-  min-width: 48px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.trace-bar button:hover {
-  background: var(--accent-soft);
-}
-
-.trace-bar button.active {
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.trace-bar .trace-name {
-  overflow: hidden;
-  width: 240px;
-  margin-right: 4px;
-  color: var(--ink-strong);
-  font-weight: 600;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.trace-bar .trace-remove {
-  min-width: 28px;
-  padding: 0;
-  color: var(--muted);
-}
-
-.trace-bar .trace-clear {
-  align-self: flex-end;
-  color: var(--muted);
-}
-
 .empty {
   position: absolute;
   inset: 40% 0 auto;

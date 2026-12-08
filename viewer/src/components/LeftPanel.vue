@@ -2,17 +2,22 @@
 import { computed } from 'vue';
 import type { LeftTab } from '../composables/useLayoutPrefs';
 import { useReviewContext } from '../composables/useReviewState';
+import CanvasPanel from './CanvasPanel.vue';
 import EntryCatalog from './EntryCatalog.vue';
 import FileTree from './FileTree.vue';
 import UnitList from './UnitList.vue';
 
 const state = useReviewContext();
-const tabs: { tab: LeftTab; label: string }[] = [{ tab: 'paths', label: '路徑' }, { tab: 'files', label: '檔案' }];
+const tabs: { tab: LeftTab; label: string }[] = [{ tab: 'paths', label: '路徑' }, { tab: 'files', label: '檔案' }, { tab: 'canvas', label: '畫布' }];
 const headings = { page: '受影響的頁面', api: '受影響的 API' };
 const isArchitecture = computed(() => state.mode.value === 'architecture');
 const railLabel = computed(() => {
   if (state.layout.leftTab.value === 'files') {
     return '檔案';
+  }
+
+  if (state.layout.leftTab.value === 'canvas') {
+    return '畫布';
   }
 
   return isArchitecture.value ? '全部入口' : headings[state.unitKind.value];
@@ -41,6 +46,7 @@ const railLabel = computed(() => {
       </div>
     </header>
     <FileTree v-if="state.layout.leftTab.value === 'files'" />
+    <CanvasPanel v-else-if="state.layout.leftTab.value === 'canvas'" />
     <EntryCatalog v-else-if="isArchitecture" />
     <UnitList v-else />
   </aside>
