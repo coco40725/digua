@@ -43,6 +43,14 @@ function findPortY(card: CardModel, handle: string): number {
   return index < 0 ? card.y + card.height / 2 : card.y + measureRowCenter(index);
 }
 
+const DETOUR_GAP = 32;
+
+function routeSideBySide(start: Point, end: Point): Point[] {
+  const middle = (start.x + end.x) / 2;
+
+  return [start, { x: middle, y: start.y }, { x: middle, y: end.y }, end];
+}
+
 export function buildDirectRoute(edge: EdgeModel, cardsById: ReadonlyMap<string, CardModel>): Point[] | undefined {
   const source = cardsById.get(edge.source);
   const target = cardsById.get(edge.target);
@@ -51,11 +59,22 @@ export function buildDirectRoute(edge: EdgeModel, cardsById: ReadonlyMap<string,
     return undefined;
   }
 
-  const start = { x: source.x + readCardWidth(source), y: source.y + source.height / 2 };
-  const end = { x: target.x, y: findPortY(target, edge.targetHandle) };
-  const middle = (start.x + end.x) / 2;
+  const sourceRight = (source.x ?? 0) + readCardWidth(source);
+  const targetRight = (target.x ?? 0) + readCardWidth(target);
+  const startY = (source.y ?? 0) + source.height / 2;
+  const endY = findPortY(target, edge.targetHandle);
 
-  return [start, { x: middle, y: start.y }, { x: middle, y: end.y }, end];
+  if (sourceRight <= (target.x ?? 0)) {
+    return routeSideBySide({ x: sourceRight, y: startY }, { x: target.x ?? 0, y: endY });
+  }
+
+  if (targetRight <= (source.x ?? 0)) {
+    return routeSideBySide({ x: source.x ?? 0, y: startY }, { x: targetRight, y: endY });
+  }
+
+  const detourX = Math.max(sourceRight, targetRight) + DETOUR_GAP;
+
+  return [{ x: sourceRight, y: startY }, { x: detourX, y: startY }, { x: detourX, y: endY }, { x: targetRight, y: endY }];
 }
 
 const BUS_GAP = 36;
