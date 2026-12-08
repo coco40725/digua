@@ -49,6 +49,22 @@ export function locateTraceStart(cards: readonly CardModel[], focusId: string): 
   return card && { cardId: card.id, rowId: card.id === focusId ? undefined : focusId };
 }
 
+export interface TraceStartParts {
+  name: string;
+  owner?: string;
+}
+
+export function findTraceStartParts(cards: readonly CardModel[], focusId: string): TraceStartParts {
+  const card = cards.find((candidate) => candidate.id === focusId || candidate.members.some((row) => row.id === focusId));
+  const row = card?.members.find((candidate) => candidate.id === focusId);
+
+  if (card === undefined) {
+    return { name: focusId };
+  }
+
+  return row === undefined ? { name: card.title } : { name: row.label, owner: card.title };
+}
+
 export function describeTraceStart(cards: readonly CardModel[], focusId: string): string {
   const card = cards.find((candidate) => candidate.id === focusId || candidate.members.some((row) => row.id === focusId));
   const row = card?.members.find((candidate) => candidate.id === focusId);

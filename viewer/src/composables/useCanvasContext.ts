@@ -16,7 +16,6 @@ export interface CanvasContext {
   pressRegion: (region: Region) => void;
   toggleCard: (cardId: string) => void;
   toggleStructure: (cardId: string) => void;
-  applyRegionDepth: (region: Region, depth: number) => void;
   applyCardDepth: (key: string, open: boolean) => void;
   markAnchor: (targetId: string) => void;
   flashedId: Ref<string | undefined>;

@@ -30,22 +30,27 @@ const report = { system_map: { projects: [frontend, backend], links: [] } } as u
 const describeTree = (folder: FolderNode): string[] => folder.folders.flatMap((child) => [`${child.label}(${child.fileCount})`, ...describeTree(child).map((line) => `  ${line}`)]);
 
 describe('buildFolderTree', () => {
-  it('資料夾照目錄一層一層巢狀，只有一個子資料夾的層併成一行', () => {
+  it('資料夾照目錄一層一層巢狀，只有一個子資料夾的層併成一行；src 底下的資料夾直接放在專案第一層', () => {
     const root = buildFolderTree(frontend);
 
     expect(root.classes.map((cls) => cls.name)).toEqual(['main.ts']);
     expect(describeTree(root)).toEqual([
+      'api(1)',
       'e2e/support(1)',
-      'src(4)',
-      '  api(1)',
-      '  eform/productionRecord(3)',
-      '    hooks(1)',
-      '    pages(2)',
+      'eform/productionRecord(3)',
+      '  hooks(1)',
+      '  pages(2)',
     ]);
   });
 
+  it('src 根目錄自己有檔案時，留一張只裝那些檔案的 src', () => {
+    const withEntry: SystemProject = { ...frontend, name: 'web-entry', modules: [...frontend.modules, { name: 'src', classes: [makeClass('web/src/App.tsx')] }] };
+
+    expect(describeTree(buildFolderTree(withEntry)).filter((line) => !line.startsWith(' '))).toEqual(['api(1)', 'e2e/support(1)', 'eform/productionRecord(3)', 'src(1)']);
+  });
+
   it('名字只留最後一段，完整路徑另外記著', () => {
-    const merged = buildFolderTree(frontend).folders[1]?.folders[1];
+    const merged = buildFolderTree(frontend).folders[2];
 
     expect(merged?.label).toBe('eform/productionRecord');
     expect(merged?.path).toBe('src/eform/productionRecord');
@@ -67,13 +72,13 @@ describe('資料夾的展開', () => {
     const chains = mapFolderChains(report);
 
     expect(chains.get('ts:web/src/eform/productionRecord/pages/RecordPage.tsx')).toEqual([
-      'module:web/src', 'module:web/src/eform/productionRecord', 'module:web/src/eform/productionRecord/pages',
+      'module:web/src/eform/productionRecord', 'module:web/src/eform/productionRecord/pages',
     ]);
     expect(chains.get('ts:web/main.ts')).toEqual([]);
     expect(chains.get('cs:Shop.Api.Orders.Rules.PriceRule')).toEqual(['module:Shop.Api/Shop.Api.Orders', 'module:Shop.Api/Shop.Api.Orders.Rules']);
   });
 
   it('列得出全部的資料夾（不含專案本身）', () => {
-    expect(listFolderKeys(report)).toHaveLength(8);
+    expect(listFolderKeys(report)).toHaveLength(7);
   });
 });

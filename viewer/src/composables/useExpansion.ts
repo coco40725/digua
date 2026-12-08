@@ -1,7 +1,5 @@
 import { ref, type Ref } from 'vue';
 import { formatRestKey } from '../lib/folder-tree';
-import type { Region } from '../lib/regions';
-import { DEFAULT_REGION_DEPTHS, isDepthRegion, type RegionDepths } from '../lib/review-depth';
 
 function toggleKey(target: Ref<Set<string>>, key: string): void {
   const next = new Set(target.value);
@@ -18,17 +16,7 @@ export function useExpansion() {
   const expandedModules = ref(new Set<string>());
   const openedTables = ref<string[]>([]);
   const lastOpenedTable = ref<string>();
-  const regionDepths = ref<RegionDepths>(DEFAULT_REGION_DEPTHS);
   const depthOverrides = ref(new Map<string, boolean>());
-
-  function applyRegionDepth(region: Region, depth: number): void {
-    if (!isDepthRegion(region)) {
-      return;
-    }
-
-    regionDepths.value = { ...regionDepths.value, [region]: Math.max(0, depth) };
-    depthOverrides.value = new Map([...depthOverrides.value].filter(([key]) => !key.startsWith(`depth:${region}:`)));
-  }
 
   function applyCardDepth(key: string, open: boolean): void {
     depthOverrides.value = new Map([...depthOverrides.value, [key, open]]);
@@ -55,7 +43,7 @@ export function useExpansion() {
   }
 
   return {
-    applyModules, toggleModule, regionDepths, depthOverrides, applyRegionDepth, applyCardDepth,
+    applyModules, toggleModule, depthOverrides, applyCardDepth,
     expandedCards, expandedModules, openedTables, lastOpenedTable, toggleTable,
     toggleCard: (key: string) => toggleKey(expandedCards, key),
   };

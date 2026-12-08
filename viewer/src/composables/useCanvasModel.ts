@@ -5,8 +5,7 @@ import type { LaidOutCanvas } from '../lib/elk-result';
 import { listPackedVariants, listReviewVariants, type Arrangement } from '../lib/elk-variants';
 import type { LayoutStructure } from '../lib/layout-groups';
 import type { ImpactReport } from '../lib/report-model';
-import { buildReviewStructure, markRegionDepths, normalizeRegionSpans, type ReviewStructure } from '../lib/review-canvas';
-import type { RegionDepths } from '../lib/review-depth';
+import { buildReviewStructure, normalizeRegionSpans, type ReviewStructure } from '../lib/review-canvas';
 import { resolveRowRoute } from '../lib/row-routes';
 import type { ReviewChange } from '../lib/review-changes';
 import type { ImpactPath, ReviewUnit } from '../lib/review-units';
@@ -24,7 +23,6 @@ export interface CanvasSources {
   enabledPaths: ComputedRef<ImpactPath[]>;
   catalogPaths: ComputedRef<ImpactPath[]>;
   expandedCards: Ref<Set<string>>;
-  regionDepths: Ref<RegionDepths>;
   depthOverrides: Ref<Map<string, boolean>>;
   expandedModules: Ref<Set<string>>;
   traceStarts: Ref<Map<string, TraceDirection>>;
@@ -58,7 +56,7 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
     return unit && buildReviewStructure({
       report: sources.report, changes: sources.changes, unit, enabledPathKeys: new Set(sources.enabledPaths.value.map((path) => path.key)),
       expandedCards: sources.expandedCards.value,
-      regionDepths: sources.regionDepths.value, depthOverrides: sources.depthOverrides.value,
+      depthOverrides: sources.depthOverrides.value,
     });
   });
   const architectureStructure = computed(() => (sources.mode.value === 'architecture' ? buildArchitectureStructure(architectureRequest.value) : undefined));
@@ -98,7 +96,7 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
     }
 
     const current = reviewStructure.value;
-    const regions = current && markRegionDepths(normalizeRegionSpans(layout.regions, layout.arrangement), sources.regionDepths.value, current.deepest);
+    const regions = current && normalizeRegionSpans(layout.regions, layout.arrangement);
 
     return current && regions && addStructureCards({ cards: layout.cards, edges: resolveEdgeRoutes(current, layout), regions }, sources.report, sources.openedTables.value);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupEntriesByEnd, groupPaths, type PathEnd, type PathEntry } from './path-groups';
+import { groupEntriesByEnd, groupPaths, listShownEntries, SHOWN_PATH_LIMIT, type PathEnd, type PathEntry } from './path-groups';
 import type { TouchedPathKind } from './report-model';
 import type { ImpactPath, ReviewUnit } from './review-units';
 
@@ -14,11 +14,11 @@ const unit: ReviewUnit = {
 };
 
 describe('groupPaths', () => {
-  it('依路徑種類分成 API、畫面兩組，每條路徑自己一列，寫出碰到幾個改動', () => {
+  it('依路徑種類分成 API、畫面兩組，每條路徑自己一列，名稱不夾改動數', () => {
     const groups = groupPaths(unit);
 
     expect(groups.map((group) => group.label)).toEqual(['API', '畫面']);
-    expect(groups[0]?.clusters.map((cluster) => cluster.label)).toEqual(['Query.record · 3 個改動', 'Mutation.saveCells · 1 個改動']);
+    expect(groups[0]?.clusters.map((cluster) => cluster.label)).toEqual(['Query.record', 'Mutation.saveCells']);
     expect(groups.every((group) => group.clusters.every((cluster) => cluster.entries.length === 1))).toBe(true);
   });
 
@@ -43,5 +43,28 @@ describe('groupEntriesByEnd', () => {
 
     expect(clusters.map((cluster) => [cluster.label, cluster.entries.map((entry) => entry.number)])).toEqual([['FieldRow.tsx', [1, 3, 4]], ['useSubmit.ts', [2]]]);
     expect(clusters[0]?.tones).toEqual([{ tone: 'added', count: 1 }, { tone: 'modified', count: 1 }]);
+  });
+});
+
+describe('listShownEntries', () => {
+  const entries: PathEntry[] = Array.from({ length: SHOWN_PATH_LIMIT + 3 }, (_, index) => ({ path: makeRoutePath(`Query.field${index}`, 'api', 1), number: index + 1, label: `Query.field${index}` }));
+
+  it('先只顯示前幾條，其餘算出還有幾條', () => {
+    const listed = listShownEntries(entries, () => false, false);
+
+    expect(listed.shown).toHaveLength(SHOWN_PATH_LIMIT);
+    expect(listed.hiddenCount).toBe(3);
+  });
+
+  it('勾著的路徑排在後面也照樣顯示，不會被藏起來', () => {
+    const lastKey = entries.at(-1)?.path.key;
+    const listed = listShownEntries(entries, (key) => key === lastKey, false);
+
+    expect(listed.shown.map((entry) => entry.path.key)).toContain(lastKey);
+    expect(listed.hiddenCount).toBe(2);
+  });
+
+  it('展開之後全部顯示', () => {
+    expect(listShownEntries(entries, () => false, true)).toEqual({ shown: entries, hiddenCount: 0 });
   });
 });

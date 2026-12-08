@@ -1,89 +1,105 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { usePathToggles } from '../composables/usePathToggles';
 import { useReviewContext } from '../composables/useReviewState';
-import { groupPaths } from '../lib/path-groups';
-import PathGroupItem from './PathGroupItem.vue';
+import { groupPaths, listShownEntries, SHOWN_PATH_LIMIT, type PathGroup } from '../lib/path-groups';
+import ReviewPathItem from './ReviewPathItem.vue';
 
 const state = useReviewContext();
 const toggles = usePathToggles();
 const unit = computed(() => state.selectedUnit.value);
 const groups = computed(() => (unit.value ? groupPaths(unit.value) : []));
 const enabledCount = computed(() => unit.value?.paths.filter((path) => toggles.isEnabled(path.key)).length ?? 0);
+const expandedGroups = ref(new Set<string>());
+
+function listGroup(group: PathGroup) {
+  return listShownEntries(group.entries, toggles.isEnabled, expandedGroups.value.has(group.key));
+}
+
+function toggleGroup(groupKey: string): void {
+  const next = new Set(expandedGroups.value);
+
+  if (!next.delete(groupKey)) {
+    next.add(groupKey);
+  }
+
+  expandedGroups.value = next;
+}
 </script>
 
 <template>
-  <div v-if="unit" class="path-list">
-    <div class="hint">
-      <button class="fold" :aria-expanded="state.layout.pathsOpen.value" @click="state.layout.pathsOpen.value = !state.layout.pathsOpen.value">
-        {{ state.layout.pathsOpen.value ? '▾' : '▸' }} 路徑 {{ unit.paths.length }} 條
-      </button>
-      <span v-if="state.layout.pathsOpen.value && unit.paths.length > 1" class="bulk">
-        <button :disabled="enabledCount === unit.paths.length" @click="toggles.applyPathChoice(unit.paths, true)">全選</button>
-        <button :disabled="enabledCount === 0" @click="toggles.applyPathChoice(unit.paths, false)">全部取消</button>
+  <div v-if="unit" class="path-panel">
+    <div class="panel-head">
+      <h3>這頁的路徑</h3>
+      <span class="drawn">已畫 {{ enabledCount }}／{{ unit.paths.length }}</span>
+      <span v-if="unit.paths.length > 1" class="bulk">
+        <button type="button" :disabled="enabledCount === unit.paths.length" @click="toggles.applyPathChoice(unit.paths, true)">全選</button>
+        <button type="button" :disabled="enabledCount === 0" @click="toggles.applyPathChoice(unit.paths, false)">清除</button>
       </span>
     </div>
-    <p v-if="state.layout.pathsOpen.value && unit.paths.length === 0" class="empty">digua 沒找到會走到這裡的入口；追不到不代表沒有影響。</p>
-    <ol v-if="state.layout.pathsOpen.value" class="groups">
-      <PathGroupItem v-for="group in groups" :key="group.key" :group="group" />
-    </ol>
+    <p v-if="unit.paths.length === 0" class="empty">digua 沒找到會走到這裡的入口；追不到不代表沒有影響。</p>
+    <section v-for="group in groups" :key="group.key" class="path-group" :aria-label="`${group.label}，${group.entries.length} 條`">
+      <h4>{{ group.label }}<span class="group-count">{{ group.entries.length }}</span></h4>
+      <ul>
+        <ReviewPathItem v-for="entry in listGroup(group).shown" :key="entry.path.key" :entry="entry" />
+      </ul>
+      <button v-if="listGroup(group).hiddenCount > 0" type="button" class="more" @click="toggleGroup(group.key)">再顯示 {{ listGroup(group).hiddenCount }} 條</button>
+      <button v-else-if="expandedGroups.has(group.key)" type="button" class="more" @click="toggleGroup(group.key)">只顯示前 {{ SHOWN_PATH_LIMIT }} 條</button>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.path-list {
-  padding: 0 var(--space-3) var(--space-3) var(--space-4);
+.path-panel {
+  padding: var(--space-2) var(--space-3) var(--space-3) var(--space-4);
   border-left: 3px solid var(--accent);
   background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
 }
 
-.hint {
+.panel-head {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 32px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) 0 var(--space-2);
 }
 
-.fold {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.fold:hover {
+h3 {
+  margin: 0;
   color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.drawn {
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .bulk {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin-left: auto;
 }
 
-.bulk button {
-  height: 24px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--text-sm);
+.bulk button,
+.more {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
   cursor: pointer;
 }
 
-.bulk button:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--ink);
-}
-
 .bulk button:disabled {
-  border-color: var(--border);
-  background: transparent;
   color: var(--disabled);
   cursor: default;
+}
+
+.bulk button:hover:not(:disabled),
+.more:hover {
+  text-decoration: underline;
 }
 
 .empty {
@@ -93,8 +109,40 @@ const enabledCount = computed(() => unit.value?.paths.filter((path) => toggles.i
   line-height: 1.6;
 }
 
-.groups {
+.path-group + .path-group {
+  margin-top: var(--space-3);
+}
+
+h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.group-count {
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--subtle);
+  color: var(--text);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   margin: 0;
   padding: 0;
+  list-style: none;
+}
+
+.more {
+  margin: var(--space-1) 0 0 var(--space-2);
 }
 </style>

@@ -9,7 +9,7 @@ import { buildSchemaCanvas } from './schema-canvas';
 import { parseReport } from './parse-report';
 import { mergeSignatureChanges } from './review-changes';
 import { buildReviewUnits, countCountedUnits } from './review-units';
-import { describeUnitCaption, describeUnitCounts } from './unit-summary';
+import { describeUnitCaption, listUnitFacts } from './unit-summary';
 
 const report = parseReport(demoText);
 const changes = mergeSignatureChanges(report);
@@ -41,7 +41,7 @@ describe('buildReviewUnits', () => {
     const [first] = units.page;
 
     expect(first?.title).toBe('/orders/:id/edit');
-    expect(first && describeUnitCounts(first)).toBe(`走到 ${first?.changeKeys.length} 個改動 · 寫入 3 張表`);
+    expect(first && listUnitFacts(first).map((fact) => fact.text)).toEqual([`${first?.changeKeys.length} 個改動`, '寫入 3 張表']);
     expect(first && describeUnitCaption(first)).toContain(`會走到 ${first?.changeKeys.length} 個改動`);
   });
 

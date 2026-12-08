@@ -20,8 +20,6 @@ const groupIcon = computed((): IconName => {
 
   return box.value?.region === 'backend' ? 'namespace' : 'folder';
 });
-const shownDepth = computed(() => Math.min(box.value?.depth ?? 0, box.value?.deepestDepth ?? 0));
-const depthHint = computed(() => `第 0 層是${box.value?.region === 'frontend' ? '頁面元件' : '入口的類別'}；最深到第 ${box.value?.deepestDepth ?? 0} 層。調整之後，這一區單張點開或收起的卡片都會重設`);
 const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', database: '沒碰到資料表', external: '沒呼叫外部服務' };
 </script>
 
@@ -45,11 +43,6 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
     </button>
     <div v-else class="heading-row">
       <h3 class="heading">{{ box.label ?? REGION_LABELS[box.region] }}</h3>
-      <div v-if="box.depth !== undefined" class="depth nodrag nopan" :title="depthHint">
-        <span>展開到第 {{ shownDepth }} 層</span>
-        <button type="button" aria-label="少展開一層" :disabled="shownDepth <= 0" @click="context.markAnchor(`region:${box.key ?? box.region}`); context.applyRegionDepth(box.region, shownDepth - 1)">−</button>
-        <button type="button" aria-label="多展開一層" :disabled="shownDepth >= (box.deepestDepth ?? 0)" @click="context.markAnchor(`region:${box.key ?? box.region}`); context.applyRegionDepth(box.region, shownDepth + 1)">＋</button>
-      </div>
     </div>
     <p v-if="box.empty" class="empty">{{ emptyNotes[box.region] }}</p>
   </div>
@@ -78,36 +71,9 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
   gap: var(--space-2);
 }
 
-.depth {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  pointer-events: auto;
-}
 
-.depth button {
-  width: 22px;
-  height: 20px;
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
 
-.depth button:disabled {
-  color: var(--muted);
-  cursor: default;
-  opacity: 0.5;
-}
 
-.depth button:not(:disabled):hover {
-  background: var(--card-hover);
-}
 
 .region.flash {
   animation: region-flash 1.6s ease-out;

@@ -60,13 +60,12 @@ const fitKey = computed(() => [...state.traceStarts.value.keys()][0] ?? '');
 }
 
 .focus-title h2 {
-  overflow: hidden;
   margin: 0;
   color: var(--ink-strong);
   font-size: var(--text-md, 15px);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .focus-title p {

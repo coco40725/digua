@@ -36,6 +36,8 @@ export interface PathGroup {
 
 const TONE_ORDER: ChangeTone[] = ['added', 'modified', 'removed'];
 
+export const SHOWN_PATH_LIMIT = 5;
+
 const ROUTE_GROUP_LABELS: Record<TouchedPathKind, string> = { api: 'API', screen: '畫面', entry: '入口' };
 
 function countTones(ends: readonly PathEnd[]): ToneCount[] {
@@ -67,7 +69,7 @@ export function groupPaths(unit: ReviewUnit): PathGroup[] {
   unit.paths.forEach((path, index) => {
     const label = ROUTE_GROUP_LABELS[path.routeKind ?? 'api'];
     const group = groups.get(label) ?? { key: `${unit.key}|${label}`, label, entries: [], clusters: [] };
-    const entry = { path, number: index + 1, label: `${path.label} · ${path.changeKeys?.length ?? 0} 個改動` };
+    const entry = { path, number: index + 1, label: path.label };
 
     group.entries.push(entry);
     group.clusters.push({ key: path.key, label: entry.label, path: '', entries: [entry], tones: [] });
@@ -75,4 +77,19 @@ export function groupPaths(unit: ReviewUnit): PathGroup[] {
   });
 
   return [...groups.values()];
+}
+
+export interface ShownEntries {
+  shown: PathEntry[];
+  hiddenCount: number;
+}
+
+export function listShownEntries(entries: readonly PathEntry[], isEnabled: (key: string) => boolean, expanded: boolean): ShownEntries {
+  if (expanded) {
+    return { shown: [...entries], hiddenCount: 0 };
+  }
+
+  const shown = entries.filter((entry, index) => index < SHOWN_PATH_LIMIT || isEnabled(entry.path.key));
+
+  return { shown, hiddenCount: entries.length - shown.length };
 }

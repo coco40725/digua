@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardModel, CardRow, EdgeModel } from './card-model';
-import { collectTracedEdges, describeTraceStart, locateTraceStart, type TraceDirection } from './edge-trace';
+import { collectTracedEdges, describeTraceStart, findTraceStartParts, locateTraceStart, type TraceDirection } from './edge-trace';
 
 const row = (id: string): CardRow => ({ id, label: id, note: '', tone: 'plain', dimmed: false });
 
@@ -68,6 +68,12 @@ describe('點卡片或方法時，只畫它往上或往下的一層', () => {
     expect(describeTraceStart(cards, 'repo')).toBe('repo');
     expect(describeTraceStart(cards, 'repo.read')).toBe('repo.read · repo');
     expect(describeTraceStart([{ ...card('database', ['table:orders']), kind: 'database' }], 'table:orders')).toBe('table:orders');
+  });
+
+  it('選取清單分兩行：上面是方法或卡片，下面是它在哪張卡', () => {
+    expect(findTraceStartParts(cards, 'repo')).toEqual({ name: 'repo' });
+    expect(findTraceStartParts(cards, 'repo.read')).toEqual({ name: 'repo.read', owner: 'repo' });
+    expect(findTraceStartParts([{ ...card('database', ['table:orders']), kind: 'database' }], 'table:orders')).toEqual({ name: 'table:orders', owner: 'database' });
   });
 
   it('隱藏的選取不畫線，但其他選取照畫', () => {

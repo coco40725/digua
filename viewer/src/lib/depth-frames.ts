@@ -8,6 +8,7 @@ export interface FrameRequest {
   view: DepthView;
   overrides: ReadonlyMap<string, boolean>;
   unitKey: string;
+  projectByCard?: ReadonlyMap<string, string>;
 }
 
 export interface FramePlan {
@@ -64,6 +65,32 @@ function createFrame(owner: CardModel, ownedCount: number): LayoutGroup {
   };
 }
 
+function createProjectGroup(region: Region, project: string): LayoutGroup {
+  return { id: `group:project:${region}:${project}`, region, label: project, hint: `專案 ${project}`, level: 1, children: [] };
+}
+
+function findProjectGroup(cardId: string, regionGroup: LayoutGroup, request: FrameRequest, projectGroups: Map<string, LayoutGroup>): LayoutGroup {
+  const project = request.projectByCard?.get(cardId);
+
+  if (project === undefined) {
+    return regionGroup;
+  }
+
+  const key = `${regionGroup.region}|${project}`;
+  const known = projectGroups.get(key);
+
+  if (known !== undefined) {
+    return known;
+  }
+
+  const created = createProjectGroup(regionGroup.region, project);
+
+  projectGroups.set(key, created);
+  regionGroup.children.push(created);
+
+  return created;
+}
+
 function applyLevels(group: LayoutGroup, level: number): LayoutGroup {
   return { ...group, level, children: group.children.map((child) => (typeof child === 'string' ? child : applyLevels(child, level + 1))) };
 }
@@ -94,18 +121,21 @@ export function buildDepthFrames(request: FrameRequest): FramePlan {
 
     return ownerCard === undefined ? [] : [[owner, createFrame(ownerCard, ownedByOwner.get(owner)?.length ?? 0)] as const];
   }));
-  const findContainer = (ancestor: string | undefined, region: Region) => {
+  const projectGroups = new Map<string, LayoutGroup>();
+  const findContainer = (ancestor: string | undefined, region: Region, cardId: string) => {
     const framedAncestor = findFramedAncestor(ancestor, framed, request.view);
+    const frame = framedAncestor === undefined ? undefined : frames.get(framedAncestor);
+    const regionGroup = regionGroups.get(region);
 
-    return (framedAncestor === undefined ? undefined : frames.get(framedAncestor)) ?? regionGroups.get(region);
+    return frame ?? (regionGroup && findProjectGroup(cardId, regionGroup, request, projectGroups));
   };
 
   for (const card of request.cards) {
-    findContainer(framed.has(card.id) ? card.id : request.view.owners.get(card.id), card.region)?.children.push(card.id);
+    findContainer(framed.has(card.id) ? card.id : request.view.owners.get(card.id), card.region, card.id)?.children.push(card.id);
   }
 
   for (const [owner, frame] of frames) {
-    findContainer(request.view.owners.get(owner), frame.region)?.children.push(frame);
+    findContainer(request.view.owners.get(owner), frame.region, owner)?.children.push(frame);
   }
 
   const cards = request.cards.map((card) => {

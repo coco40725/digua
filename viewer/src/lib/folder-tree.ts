@@ -22,6 +22,7 @@ interface TreeContext {
 }
 
 const ROOT_MODULES = new Set(['', '.', '(global)']);
+const SOURCE_ROOT = 'src';
 const trees = new WeakMap<SystemProject, FolderNode>();
 const chainCache = new WeakMap<ImpactReport, Map<string, string[]>>();
 const projectCache = new WeakMap<ImpactReport, Map<string, string>>();
@@ -62,11 +63,34 @@ function buildFolder(draft: FolderDraft, context: TreeContext, label: string): F
   return { key: `module:${context.project.name}/${draft.path}`, label, path: draft.path, classes: draft.classes, folders, fileCount: countFiles(draft.classes, folders) };
 }
 
+function mergeSourceRoot(root: FolderDraft): void {
+  const sourceRoot = root.folders.get(SOURCE_ROOT);
+
+  if (sourceRoot === undefined) {
+    return;
+  }
+
+  for (const [segment, child] of sourceRoot.folders) {
+    if (!root.folders.has(segment)) {
+      root.folders.set(segment, child);
+      sourceRoot.folders.delete(segment);
+    }
+  }
+
+  if (sourceRoot.classes.length === 0 && sourceRoot.folders.size === 0) {
+    root.folders.delete(SOURCE_ROOT);
+  }
+}
+
 function buildProjectRoot(project: SystemProject): FolderNode {
   const context: TreeContext = { project, separator: project.region === 'frontend' ? '/' : '.' };
   const root = createDraft('', '');
 
   project.modules.forEach((module) => insertModule(root, module, context.separator));
+
+  if (project.region === 'frontend') {
+    mergeSourceRoot(root);
+  }
 
   const folders = [...root.folders.values()].map((child) => buildFolder(child, context, child.segment)).sort((left, right) => left.label.localeCompare(right.label));
   const [only] = folders;

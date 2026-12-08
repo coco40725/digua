@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
-import { isRouteText } from '../lib/code-text';
-import type { ReviewUnit } from '../lib/review-units';
-import { describeUnitCounts } from '../lib/unit-summary';
 import PathList from './PathList.vue';
+import UnitRow from './UnitRow.vue';
 
 const state = useReviewContext();
 const headings = { page: '受影響的頁面', api: '受影響的 API' };
 const countedUnits = computed(() => state.visibleUnits.value.filter((unit) => !unit.isTest));
 const testUnits = computed(() => state.visibleUnits.value.filter((unit) => unit.isTest));
-const describeRow = (unit: ReviewUnit) => describeUnitCounts(unit);
 </script>
 
 <template>
@@ -24,10 +21,7 @@ const describeRow = (unit: ReviewUnit) => describeUnitCounts(unit);
     </p>
     <ul>
       <li v-for="unit in countedUnits" :key="unit.key">
-        <button :class="{ selected: unit.key === state.selectedKey.value }" @click="state.selectUnit(unit.key)">
-          <span class="title" :class="{ code: isRouteText(unit.title) }">{{ unit.title }}</span>
-          <span class="counts">{{ describeRow(unit) }}</span>
-        </button>
+        <UnitRow :unit="unit" :selected="unit.key === state.selectedKey.value" @select="state.selectUnit(unit.key)" />
         <PathList v-if="unit.key === state.selectedKey.value" />
       </li>
     </ul>
@@ -35,10 +29,7 @@ const describeRow = (unit: ReviewUnit) => describeUnitCounts(unit);
       <hr>
       <ul class="tests">
         <li v-for="unit in testUnits" :key="unit.key">
-          <button :class="{ selected: unit.key === state.selectedKey.value }" @click="state.selectUnit(unit.key)">
-            <span class="title" :class="{ code: isRouteText(unit.title) }">{{ unit.title }}</span>
-            <span class="counts">{{ describeRow(unit) }}</span>
-          </button>
+          <UnitRow :unit="unit" :selected="unit.key === state.selectedKey.value" @select="state.selectUnit(unit.key)" />
           <PathList v-if="unit.key === state.selectedKey.value" />
         </li>
       </ul>
@@ -78,57 +69,10 @@ ul {
   list-style: none;
 }
 
-li button {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  padding: 10px var(--space-4) 10px 13px;
-  border: 0;
-  border-left: 3px solid transparent;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-li button:hover {
-  background: var(--subtle);
-}
-
-li button.selected {
-  border-left-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.title {
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.selected .title {
-  color: var(--accent);
-}
-
-.counts {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
 hr {
   margin: 8px 16px 4px;
   border: 0;
   border-top: 1px dashed var(--border);
-}
-
-.title.code {
-  font-weight: 400;
-}
-
-.tests .title,
-.tests .counts {
-  color: var(--muted);
 }
 
 .empty {

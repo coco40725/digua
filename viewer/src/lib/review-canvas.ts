@@ -4,11 +4,12 @@ import type { LayoutGroup } from './layout-groups';
 import type { GraphNode, ImpactReport } from './report-model';
 import type { ReviewChange, ReviewChangeKind } from './review-changes';
 import { buildCard, groupCards, type CardContext, type CardDraft } from './review-cards';
-import { applyDepth, DEFAULT_REGION_DEPTHS, isDepthRegion, type CardEdge, type DepthRegion, type DepthView, type RegionDepths } from './review-depth';
+import { applyDepth, DEFAULT_REGION_DEPTHS, type CardEdge, type DepthView, type RegionDepths } from './review-depth';
 import { collectLinks, type Link } from './review-links';
 import type { ReviewUnit } from './review-units';
 import { markTableEdges } from './table-edges';
 import { buildDepthFrames } from './depth-frames';
+import { mapClassProjects } from './folder-tree';
 
 export interface ReviewCanvasRequest {
   report: ImpactReport;
@@ -16,15 +17,14 @@ export interface ReviewCanvasRequest {
   unit: ReviewUnit;
   enabledPathKeys: ReadonlySet<string>;
   expandedCards: ReadonlySet<string>;
-  regionDepths?: RegionDepths;
   depthOverrides?: ReadonlyMap<string, boolean>;
+  regionDepths?: RegionDepths;
 }
 
 export interface ReviewStructure {
   groups: LayoutGroup[];
   cards: CardModel[];
   edges: EdgeModel[];
-  deepest: Record<DepthRegion, number>;
 }
 
 interface EdgeInput {
@@ -101,12 +101,6 @@ export function normalizeRegionSpans(regions: readonly RegionBox[], arrangement:
   return regions.map((box) => (topLevel.includes(box) ? expandBox(box) : box));
 }
 
-export function markRegionDepths(regions: readonly RegionBox[], depths: RegionDepths | undefined, deepest: Record<DepthRegion, number>): RegionBox[] {
-  const shownDepths = depths ?? DEFAULT_REGION_DEPTHS;
-
-  return regions.map((box) => (isDepthRegion(box.region) && !box.level && deepest[box.region] > 0 ? { ...box, depth: shownDepths[box.region], deepestDepth: deepest[box.region] } : box));
-}
-
 export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStructure {
   const nodes = new Map<string, GraphNode>(request.report.graph.nodes.map((node) => [node.id, node]));
   const paths = request.unit.paths.filter((path) => request.enabledPathKeys.has(path.key));
@@ -122,7 +116,7 @@ export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStruct
     overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key,
   });
   const marked = markTableEdges([...view.cards.values()], buildEdges(links, { drafts, findCard, view }));
-  const framed = buildDepthFrames({ cards: marked.cards, view, overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key });
+  const framed = buildDepthFrames({ cards: marked.cards, view, overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key, projectByCard: mapClassProjects(request.report) });
 
-  return { groups: framed.groups, cards: framed.cards, edges: marked.edges, deepest: view.deepest };
+  return { groups: framed.groups, cards: framed.cards, edges: marked.edges };
 }

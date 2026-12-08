@@ -120,10 +120,6 @@ describe('applyDepth', () => {
     expect(['List', 'Table']).toContain(owner);
     expect(view.sharedOwners.get('Shared')).toEqual(owner === 'List' ? ['Table'] : ['List']);
   });
-
-  it('記下每一區最深到第幾層，給標題的調整按鈕當上限', () => {
-    expect(applyDepth(requestDepth()).deepest).toEqual({ frontend: 3, backend: 2 });
-  });
 });
 
 describe('一層包一層的外殼', () => {

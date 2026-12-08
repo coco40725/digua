@@ -19,7 +19,6 @@ export interface DepthView {
   cards: Map<string, CardModel>;
   resolve: (key: string) => string[];
   isHidden: (key: string) => boolean;
-  deepest: Record<DepthRegion, number>;
   owners: ReadonlyMap<string, string>;
   sharedOwners: ReadonlyMap<string, string[]>;
   depths: ReadonlyMap<string, number>;
@@ -204,20 +203,6 @@ function addDepthToggle(card: CardModel, request: DepthRequest, hiddenCards: rea
   return { ...card, depthToggle: { key, open: false, label: '收起', hint: '把這張卡底下的檔案或類別收回這張卡', changed: false } };
 }
 
-function measureDeepest(depths: ReadonlyMap<string, number>, cards: ReadonlyMap<string, CardModel>): Record<DepthRegion, number> {
-  const deepest = { frontend: 0, backend: 0 };
-
-  depths.forEach((depth, key) => {
-    const region = readRegion(cards, key);
-
-    if (region !== undefined) {
-      deepest[region] = Math.max(deepest[region], depth);
-    }
-  });
-
-  return deepest;
-}
-
 function groupHiddenCards(holders: ReadonlyMap<string, ReadonlySet<string>>, cards: ReadonlyMap<string, CardModel>): Map<string, CardModel[]> {
   const hiddenByHolder = new Map<string, CardModel[]>();
 
@@ -251,7 +236,6 @@ export function applyDepth(request: DepthRequest): DepthView {
     cards: new Map(kept.map((card) => [card.id, card])),
     resolve: (key) => (visible.has(key) ? [key] : [...(holders.get(key) ?? [])]),
     isHidden: (key) => !visible.has(key),
-    deepest: measureDeepest(levels.depths, request.cards),
     owners,
     sharedOwners: mapSharedOwners(found, request, levels),
     depths: levels.depths,

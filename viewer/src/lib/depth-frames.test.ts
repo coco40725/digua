@@ -10,14 +10,14 @@ const createCard = (id: string, page = false): CardModel => ({
 
 const describeGroup = (group: LayoutGroup | string): unknown => (typeof group === 'string' ? group : { [group.label]: group.children.map(describeGroup) });
 
-function frameCards(chains: string[][], overrides: Record<string, boolean>) {
+function frameCards(chains: string[][], overrides: Record<string, boolean>, projects: Record<string, string> = {}) {
   const cardIds = [...new Set(chains.flat())];
   const cards = new Map(cardIds.map((id) => [id, createCard(id, id === 'route')]));
   const cardEdges = chains.flatMap((chain) => chain.slice(1).map((id, index): CardEdge => [chain[index] ?? id, id]));
   const depthOverrides = new Map(Object.entries(overrides).map(([id, open]) => [formatDepthKey('frontend', 'unit', id), open]));
   const view = applyDepth({ cards, cardEdges, depths: { frontend: 1, backend: 1 }, overrides: depthOverrides, unitKey: 'unit' });
 
-  return buildDepthFrames({ cards: [...view.cards.values()], view, overrides: depthOverrides, unitKey: 'unit' });
+  return buildDepthFrames({ cards: [...view.cards.values()], view, overrides: depthOverrides, unitKey: 'unit', projectByCard: new Map(Object.entries(projects)) });
 }
 
 const chains = [['route', 'Page', 'List', 'Row'], ['route', 'Page', 'List', 'Badge'], ['route', 'Page', 'Table'], ['route', 'Page', 'Shell', 'Inner']];
@@ -56,5 +56,24 @@ describe('展開出來的卡片放進以父卡片命名的框', () => {
     const plan = frameCards(shared, { List: true, Table: true });
 
     expect(plan.cards.find((card) => card.id === 'Shared')?.footer.some((line) => line.startsWith('也被'))).toBe(true);
+  });
+});
+
+describe('卡片依專案分群', () => {
+  const projects = { Page: 'web', List: 'web', Table: 'ui-kit', Shell: 'web', Inner: 'web', Row: 'web', Badge: 'web' };
+
+  it('同一個專案的卡片放進以專案命名的群組，查不到專案的留在區裡', () => {
+    const plan = frameCards(chains, {}, projects);
+
+    expect(describeGroup(plan.groups[0] ?? '')).toEqual({ 前端: ['route', { web: ['Page', 'List', 'Shell', 'Inner'] }, { 'ui-kit': ['Table'] }] });
+  });
+
+  it('展開的框放在父卡片所屬的專案裡', () => {
+    const plan = frameCards(chains, { List: true }, projects);
+    const web = plan.groups[0]?.children.find((child): child is LayoutGroup => typeof child !== 'string' && child.label === 'web');
+    const listFrame = web?.children.find((child): child is LayoutGroup => typeof child !== 'string' && child.anchorId === 'List');
+
+    expect(listFrame?.children).toEqual(['List', 'Row', 'Badge']);
+    expect(listFrame?.level).toBe(2);
   });
 });

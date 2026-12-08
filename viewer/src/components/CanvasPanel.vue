@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
-import { describeTraceStart, locateTraceStart, TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../lib/edge-trace';
+import TraceStartName from './TraceStartName.vue';
+import { describeTraceStart, findTraceStartParts, locateTraceStart, TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../lib/edge-trace';
 
 const state = useReviewContext();
 const cards = computed(() => state.canvas.value?.cards ?? []);
 
 function describeStart(targetId: string): string {
   return describeTraceStart(cards.value, targetId);
+}
+
+function findStartParts(targetId: string) {
+  return findTraceStartParts(cards.value, targetId);
 }
 
 function locateStart(targetId: string): void {
@@ -30,7 +35,7 @@ function locateStart(targetId: string): void {
       <ul v-else class="picks">
         <li v-for="[targetId, direction] in state.traceStarts.value" :key="targetId" class="pick">
           <div class="pick-head">
-            <button class="pick-name" :title="`移到 ${describeStart(targetId)}`" @click="locateStart(targetId)">{{ describeStart(targetId) }}</button>
+            <TraceStartName :parts="findStartParts(targetId)" :title="`移到 ${describeStart(targetId)}`" @click="locateStart(targetId)" />
             <button class="pick-remove" :aria-label="`取消選取 ${describeStart(targetId)}`" title="取消這個選取" @click="state.removeTraceStart(targetId)">×</button>
           </div>
           <div class="segmented" role="group" :aria-label="`${describeStart(targetId)} 的線`">
@@ -110,23 +115,8 @@ ul {
 
 .pick-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
-}
-
-.pick-name {
-  overflow: hidden;
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink-strong);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
 .pick-remove {

@@ -152,7 +152,7 @@ function selectRow(rowId: string): void {
   <div v-if="showTabs" class="canvas-tabs" role="tablist" aria-label="畫布">
     <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="state.layout.canvasTab.value = 'map'">系統地圖</button>
     <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="`焦點：${focusTitle}`" @click="state.layout.canvasTab.value = 'focus'">
-      <span class="tab-title">焦點：{{ focusTitle }}</span>
+      <span class="tab-title">焦點圖</span>
       <span class="tab-count">{{ state.traceStarts.value.size }}</span>
     </button>
   </div>
@@ -172,7 +172,6 @@ function selectRow(rowId: string): void {
       @region="state.openSchema()"
       @toggle="(cardId) => (/^(module|rest):/.test(cardId) ? state.toggleModule(cardId) : state.toggleCard(cardId))"
       @structure="(cardId) => state.toggleTable(cardId.slice(cardId.indexOf(':') + 1))"
-      @region-depth="state.applyRegionDepth"
       @card-depth="state.applyCardDepth"
       :reveal-card-id="revealCardId"
       :reveal-tick="state.cardFocus.value?.tick"
@@ -265,8 +264,6 @@ function selectRow(rowId: string): void {
 }
 
 .tab-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
