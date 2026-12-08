@@ -63,12 +63,24 @@ describe('buildReviewCanvas', () => {
   const enabledPathKeys = new Set(unit?.paths.map((path) => path.key));
 
   it('方法依類別收成卡片，改動的方法那一列帶改動種類', () => {
-    const canvas = unit && buildReviewCanvas({ report, changes, unit, enabledPathKeys, expandedCards: new Set() });
+    const canvas = unit && buildReviewCanvas({ report, changes, unit, enabledPathKeys, expandedCards: new Set(), regionDepths: { frontend: 99, backend: 99 } });
     const repository = canvas?.cards.find((card) => card.title === 'OrderRepository');
 
     expect(new Set(canvas?.cards.map((card) => card.region))).toEqual(new Set(['frontend', 'backend', 'database', 'external']));
     expect(repository?.members.find((row) => row.label === 'LoadAsync')?.note).toBe('修改');
     expect(canvas?.edges.some((edge) => edge.kind === 'writes')).toBe(true);
+  });
+
+  it('只勾只在前端的路徑、收到最淺時，收起的檔案不會讓後端區多出空的一欄', () => {
+    const isFrontendOnly = (symbolIds: readonly string[]) => symbolIds.length >= 3 && symbolIds.every((symbolId) => symbolId.startsWith('ts:'));
+    const owner = units.page.find((candidate) => candidate.paths.some((path) => isFrontendOnly(path.symbolIds)));
+    const frontendPaths = owner?.paths.filter((path) => isFrontendOnly(path.symbolIds)) ?? [];
+    const canvas = owner && buildReviewCanvas({
+      report, changes, unit: owner, enabledPathKeys: new Set(frontendPaths.map((path) => path.key)), expandedCards: new Set(), regionDepths: { frontend: 0, backend: 0 },
+    });
+
+    expect(frontendPaths.length).toBeGreaterThan(0);
+    expect(canvas?.regions.find((box) => box.region === 'backend')?.empty).toBe(true);
   });
 
   it('滑過一條路徑時，不在這條路徑上的列變淡', () => {

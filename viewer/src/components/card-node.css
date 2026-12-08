@@ -117,7 +117,7 @@ header + .footer {
   white-space: nowrap;
 }
 
-.fold-back {
+.depth-back {
   flex-shrink: 0;
   margin-left: auto;
   padding: 0 6px;
@@ -131,11 +131,11 @@ header + .footer {
   cursor: pointer;
 }
 
-.indirect-tag + .fold-back {
+.indirect-tag + .depth-back {
   margin-left: 0;
 }
 
-.fold-back:hover {
+.depth-back:hover {
   background: var(--card-hover);
 }
 
@@ -359,6 +359,14 @@ ul {
 
 .more:hover {
   background: var(--card-hover);
+}
+
+.depth-open {
+  border-top: 1px dashed var(--card-divider);
+}
+
+.depth-open.has-changes {
+  color: var(--change);
 }
 
 .footer {

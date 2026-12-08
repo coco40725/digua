@@ -29,7 +29,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
       <div class="kind-bar">
         <span class="kind"><KindIcon :name="resolveCardIcon(card.kind, card.region)" :size="13" />{{ card.tag }}</span>
         <span v-if="card.indirect" class="indirect-tag" :title="card.tagHint">間接影響</span>
-        <button v-if="card.foldKey" class="fold-back" title="把沒有改動、沒有分岔的中間類別收回一張卡" @click.stop="context.toggleCard(card.foldKey)">{{ card.foldLabel }}</button>
+        <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="card.depthToggle.hint" @click.stop="context.applyCardDepth(card.depthToggle.key, false)">{{ card.depthToggle.label }}</button>
         <button v-if="card.structure === 'panel'" class="close" title="關閉" aria-label="關閉完整結構" @click.stop="context.toggleStructure(card.id)">×</button>
       </div>
       <div class="title-row" :class="{ focused: selected === card.id }">
@@ -59,6 +59,15 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
       </li>
     </ul>
     <button v-if="card.moreLabel" class="more" :class="{ 'only-row': card.members.length === 0 }" @click.stop="context.toggleCard(card.id)">{{ card.moreLabel }}</button>
+    <button
+      v-if="card.depthToggle?.open"
+      class="more depth-open"
+      :class="{ 'has-changes': card.depthToggle.changed }"
+      :title="`展開一層：${card.depthToggle.hint}`"
+      @click.stop="context.applyCardDepth(card.depthToggle.key, true)"
+    >
+      {{ card.depthToggle.label }}
+    </button>
     <ul v-if="card.footer.length > 0" class="footer">
       <li v-for="line in card.footer" :key="line">{{ line }}</li>
     </ul>

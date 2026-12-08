@@ -16,6 +16,14 @@ export interface CardRow {
   signature?: string;
 }
 
+export interface DepthToggle {
+  key: string;
+  open: boolean;
+  label: string;
+  hint: string;
+  changed: boolean;
+}
+
 export interface CardModel {
   id: string;
   kind: CardShape;
@@ -36,8 +44,7 @@ export interface CardModel {
   expandable: boolean;
   expanded: boolean;
   moreLabel?: string;
-  foldKey?: string;
-  foldLabel?: string;
+  depthToggle?: DepthToggle;
   structure?: 'closed' | 'open' | 'panel';
   x: number;
   y: number;
@@ -69,6 +76,8 @@ export interface RegionBox {
   level?: number;
   toggleKey?: string;
   caption?: string;
+  depth?: number;
+  deepestDepth?: number;
   x: number;
   y: number;
   width: number;

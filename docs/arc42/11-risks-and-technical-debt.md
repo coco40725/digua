@@ -266,8 +266,8 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 **落點**　`viewer/src/composables/useElkLayout.ts`、`viewer/src/lib/architecture-canvas.ts` 的 `isLayoutEdge`、`architecture-folders.ts` 的 `listHiddenClasses`、`elk-graph.ts` 的 `ROOT_OPTIONS`
 
-### 11.35 收合中間類別和換排只看單位裡的圖
+### 11.35 深度只看單位裡勾著的路徑，換排只看開頁時的寬度
 
-「中間經過 N 個類別」只看這個單位勾著的路徑：同一個類別在別的頁面有分岔，這裡還是會收。取消勾選某條路徑後，原本有分岔的類別可能變成可以收，卡片會跟著變。換排的欄數用開頁當下的視窗寬度算，之後拖動視窗或收起左邊清單不會重算。
+卡片在第幾層、「底下還有幾個」只看這個單位勾著的路徑：同一個檔案在別的頁面比較淺，這裡還是照這個單位算。取消勾選某條路徑後，卡片的深度可能變深，原本攤開的卡片會跟著收起。換排的欄數用開頁當下的視窗寬度算，之後拖動視窗或收起左邊清單不會重算。
 
-**落點**　`viewer/src/lib/review-folds.ts` 的 `findFoldRuns`、`viewer/src/composables/useCanvasModel.ts` 的 `columnBudget`、`viewer/src/lib/impact-layout.ts` 的 `findColumnLimit`
+**落點**　`viewer/src/lib/review-depth.ts` 的 `measureDepths`、`viewer/src/composables/useCanvasModel.ts` 的 `columnBudget`、`viewer/src/lib/impact-layout.ts` 的 `findColumnLimit`

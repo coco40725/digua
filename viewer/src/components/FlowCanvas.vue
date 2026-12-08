@@ -11,7 +11,7 @@ import RegionNode from './RegionNode.vue';
 import RoutedEdge from './RoutedEdge.vue';
 
 const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; litId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; startAtChange?: boolean }>();
-const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string]; region: [region: Region]; toggle: [cardId: string]; structure: [cardId: string]; hover: [cardId: string | undefined]; zoom: [zoom: number | undefined]; pane: [] }>();
+const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string]; region: [region: Region]; toggle: [cardId: string]; structure: [cardId: string]; regionDepth: [region: Region, depth: number]; cardDepth: [key: string, open: boolean]; hover: [cardId: string | undefined]; zoom: [zoom: number | undefined]; pane: [] }>();
 const { fitView, getViewport, setCenter, setViewport, zoomIn, zoomOut, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, viewport, dimensions } = useVueFlow(props.flowId);
 const DEFAULT_ZOOM = 1;
 const FIT_MIN_ZOOM = 0.85;
@@ -32,6 +32,8 @@ provideCanvasContext({
   pressRegion: (region) => emit('region', region),
   toggleCard: (cardId) => emit('toggle', cardId),
   toggleStructure: (cardId) => emit('structure', cardId),
+  applyRegionDepth: (region, depth) => emit('regionDepth', region, depth),
+  applyCardDepth: (key, open) => emit('cardDepth', key, open),
 });
 
 const nodes = computed<Node[]>(() => [

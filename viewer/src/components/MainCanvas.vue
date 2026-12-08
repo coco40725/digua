@@ -128,6 +128,8 @@ function selectRow(rowId: string): void {
     @region="state.openSchema()"
     @toggle="(cardId) => (/^(module|rest):/.test(cardId) ? state.toggleModule(cardId) : state.toggleCard(cardId))"
     @structure="(cardId) => state.toggleTable(cardId.slice(cardId.indexOf(':') + 1))"
+    @region-depth="state.applyRegionDepth"
+    @card-depth="state.applyCardDepth"
     :reveal-card-id="revealCardId"
     :reveal-tick="state.cardFocus.value?.tick"
     @pane="state.select(undefined); state.architectureFocus.value = undefined"

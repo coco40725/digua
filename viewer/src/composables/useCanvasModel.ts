@@ -3,6 +3,7 @@ import { collectAffectedCards } from '../lib/affected-cards';
 import { buildArchitectureOverlay, buildArchitectureStructure, type ArchitectureRequest } from '../lib/architecture-canvas';
 import type { CanvasModel } from '../lib/card-model';
 import type { ImpactReport } from '../lib/report-model';
+import type { RegionDepths } from '../lib/review-depth';
 import { buildReviewCanvas } from '../lib/review-canvas';
 import { resolveRowRoute } from '../lib/row-routes';
 import type { ReviewChange } from '../lib/review-changes';
@@ -23,6 +24,8 @@ export interface CanvasSources {
   catalogPaths: ComputedRef<ImpactPath[]>;
   focusedPathKey: Ref<string | undefined>;
   expandedCards: Ref<Set<string>>;
+  regionDepths: Ref<RegionDepths>;
+  depthOverrides: Ref<Map<string, boolean>>;
   expandedModules: Ref<Set<string>>;
   architectureFocus: Ref<string | undefined>;
   architecturePathKeys: Ref<Set<string>>;
@@ -59,6 +62,7 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
     return unit && buildReviewCanvas({
       report: sources.report, changes: sources.changes, unit, enabledPathKeys: new Set(sources.enabledPaths.value.map((path) => path.key)),
       focusedPathKey: sources.focusedPathKey.value, expandedCards: sources.expandedCards.value, openedTables: sources.openedTables.value, columnBudget,
+      regionDepths: sources.regionDepths.value, depthOverrides: sources.depthOverrides.value,
     });
   });
 }
