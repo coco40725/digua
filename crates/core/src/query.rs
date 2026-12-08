@@ -97,7 +97,7 @@ fn find_table_user(
     let operations: BTreeSet<SqlOperation> = touching
         .iter()
         .flat_map(|sql| parse_table_accesses(sql))
-        .filter(|access| access.table.eq_ignore_ascii_case(table))
+        .filter(|access| is_same_table(&access.table, table))
         .map(|access| access.operation)
         .collect();
     let via = touching
@@ -113,10 +113,17 @@ fn find_table_user(
     })
 }
 
+fn is_same_table(found: &str, asked: &str) -> bool {
+    let unqualified = found.rsplit_once('.').map_or(found, |(_, name)| name);
+
+    found.eq_ignore_ascii_case(asked)
+        || (!asked.contains('.') && unqualified.eq_ignore_ascii_case(asked))
+}
+
 fn is_touching_table(sql: &str, table: &str) -> bool {
     parse_table_accesses(sql)
         .iter()
-        .any(|access| access.table.eq_ignore_ascii_case(table))
+        .any(|access| is_same_table(&access.table, table))
 }
 
 #[must_use]

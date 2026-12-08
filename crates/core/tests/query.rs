@@ -231,3 +231,24 @@ fn note_target_prefers_a_route_over_a_symbol_name() {
         TargetLookup::Missing
     );
 }
+
+#[test]
+fn table_name_without_schema_matches_a_schema_qualified_table() {
+    let mut shop = build_shop();
+
+    shop.db_access = vec![build_db_access(
+        ORDER_SAVE,
+        "UPDATE shop.orders SET total = 1",
+    )];
+
+    let graph = TracedGraph::new(&shop);
+    let bare: Vec<String> = list_table_users(&graph, "orders")
+        .into_iter()
+        .map(|user| user.symbol.id)
+        .collect();
+    let qualified = list_table_users(&graph, "shop.orders").len();
+    let other_schema = list_table_users(&graph, "audit.orders").len();
+
+    assert_eq!(bare, [ORDER_SAVE]);
+    assert_eq!((qualified, other_schema), (1, 0));
+}
