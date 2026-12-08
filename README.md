@@ -90,13 +90,32 @@ npm ci --prefix extractors/typescript && npm run build --prefix extractors/types
 
 `--base` 可以填目標 branch，digua 實際比的是它跟 `--head` 的 merge-base，跟 MR 頁面上看到的 diff 一致。兩個版本都用 `git archive` 抽到暫存目錄，不會動到你 repo 的工作目錄。
 
-跑完 `impact/` 底下有三個檔：
+跑完 `impact/` 底下有這些檔：
 
 - `summary.md`：文字摘要，給 agent 或人快速看這次影響了什麼
 - `report.html`：互動式的影響圖，用瀏覽器直接打開，不用連網。左邊是改到的檔案樹，點檔案或改動，右邊由上到下畫出受影響的頁面、API、改動和會寫入的表。虛線代表中間還有程式，點了才展開；`/` 找節點、`R` 點兩個節點追出中間的路徑、`+`／`-`／方向鍵縮放平移、`?` 打開說明
 - `impact.json`：同樣的內容加上完整的 symbol id 和影響圖，給程式讀
+- `base-snapshot.json`、`head-snapshot.json`：兩個版本的完整快照，之後用 `digua query` 查詢時讀
 
 C# extractor 會對每個專案跑一次 `dotnet build`（只跑到產生編譯參數，不實際編譯），等於執行那個 repo 的 MSBuild 設定。只對你信任的 repo 跑。TypeScript extractor 只讀檔，不執行 repo 的程式碼。
+
+## 和 agent 一起審 MR
+
+請 agent 跑完 `digua analyze` 之後，再開畫面：
+
+```bash
+digua serve --report impact/
+```
+
+打開它印出的網址（預設 `http://127.0.0.1:5310/`）。你在畫面上看圖、點卡片，在終端機問 agent；agent 用下面的指令查，再把結論寫成筆記釘回畫面上：
+
+| 指令 | 用途 |
+|---|---|
+| `digua context --report impact/` | 你現在在畫面上看哪個頁面、點了哪些方法 |
+| `digua query symbol｜impact｜table｜route <名稱> --report impact/` | 查一個方法的上下游、改它會影響哪裡、誰讀寫某張表、某個頁面或 API 的路線 |
+| `digua note add --report impact/ --target <名稱> --text "…"` | 把結論掛到卡片、資料表或頁面上，畫面 2 秒內會出現 |
+
+給 agent 看的完整說明在 [`docs/agent-guide.md`](docs/agent-guide.md)，可以直接叫 agent 先讀這份。
 
 ## 開發
 
@@ -145,4 +164,5 @@ cargo test --package digua-cli --test monorepo -- --ignored
 - `docs/arc42/`：架構文件，從 `README.md` 的「什麼時候看」挑跟你有關的章讀
 - `docs/arc42/09-architecture-decisions.md`：每個決定為什麼這樣選、付了什麼代價
 - `docs/plans/`：設計當時的完整推導與實作計畫
-- `CLAUDE.md`：給 AI agent 的指路表
+- `docs/agent-guide.md`：幫忙審 MR 的 agent 怎麼用 digua
+- `CLAUDE.md`：給在這個 repo 寫程式的 AI agent 的指路表

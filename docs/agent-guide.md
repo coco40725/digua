@@ -1,0 +1,136 @@
+# 給 agent 的 digua 使用說明
+
+使用者收到一個 MR，請你用 digua 幫忙審。使用者看畫面、問你問題；你用 digua 的指令查資料回答，覺得值得留在畫面上的結論寫成筆記。對話留在終端機，畫面不做聊天。
+
+下面的範例都來自 `fixtures/demo` 的虛構商店。
+
+## 1. 分析
+
+```bash
+digua analyze --repo <repo> --base origin/main --head HEAD \
+  --csharp-extractor <dll> --typescript-extractor <cjs> --out <報告資料夾>
+```
+
+報告資料夾裡會有 `impact.json`、`summary.md`、`report.html`，和兩份完整快照 `base-snapshot.json`、`head-snapshot.json`。之後的查詢都讀 `head-snapshot.json`，所以不用重跑分析。
+
+先讀 `summary.md`，掌握這次改了什麼、影響到哪些頁面和 API。
+
+## 2. 開畫面
+
+```bash
+digua serve --report <報告資料夾>
+```
+
+第一行會印出網址（預設 `http://127.0.0.1:5310/`），把網址轉給使用者。這個指令會一直跑，請放在背景。digua 不會自己開瀏覽器。
+
+只聽 `127.0.0.1`。port 被占用時加 `--port <別的號碼>`。
+
+## 3. 使用者說「這裡」時，先看畫面
+
+```bash
+digua context --report <報告資料夾>
+```
+
+```json
+{
+  "mode": "review",
+  "unit": "/orders/:id/edit",
+  "selected": ["cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)"],
+  "updated_at": "2026-12-08T13:50:41Z"
+}
+```
+
+- `mode`：`review` 是 MR 審核，`architecture` 是系統架構
+- `unit`：MR 審核模式下正在看的頁面或 API
+- `selected`：使用者點選的卡片或方法，是完整的 symbol id，可以直接拿去查
+
+畫面沒開時會回 `{"mode": null}`。
+
+## 4. 回答問題
+
+四種問題，預設輸出 JSON，加 `--format text` 是給人看的縮排文字。
+
+| 問題 | 指令 |
+|---|---|
+| 這個方法是什麼、誰呼叫它、它呼叫誰、它的 SQL 碰哪些表 | `digua query symbol <名稱或 id> --report <dir>` |
+| 改了它會影響哪些入口、往下會碰哪些表 | `digua query impact <名稱或 id> --report <dir>` |
+| 這張表被誰讀寫 | `digua query table <表名> --report <dir>` |
+| 這個頁面或 API 走了哪些路 | `digua query route <route> --report <dir>` |
+
+名稱可以只寫方法名（`SaveAsync`）、類別加方法名（`OrderRepository.SaveAsync`），或完整 id。表名可以不帶 schema（`orders` 會對到 `shop.orders`）。
+
+`digua query impact OrderRepository.SaveAsync` 的輸出（入口只列第一個）：
+
+```json
+{
+  "symbol": {
+    "id": "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+    "name": "OrderRepository.SaveAsync",
+    "kind": "method",
+    "location": { "path": "backend/Shop.Api/Orders/OrderRepository.cs", "start_line": 31, "end_line": 37 }
+  },
+  "entrypoints": [
+    {
+      "route": "POST /checkout",
+      "kind": "http",
+      "names": ["CheckoutController.Place", "CheckoutService.PlaceAsync", "IOrderRepository.SaveAsync", "OrderRepository.SaveAsync"]
+    }
+  ],
+  "tables": [
+    { "table": "shop.order_items", "operations": ["INSERT", "DELETE"], "heuristic": false },
+    { "table": "shop.orders", "operations": ["UPDATE"], "heuristic": false }
+  ]
+}
+```
+
+（`path` 欄位列出同一條路徑上每一步的完整 id，這裡省略。）
+
+### 名稱對到好幾個時
+
+`impact` 會以結束碼 2 結束，stdout 是候選清單：
+
+```json
+{ "candidates": [ { "id": "...", "name": "OrderRepository.LoadAsync", ... }, ... ] }
+```
+
+挑一個最像的 `id` 再問一次。不確定是哪個就問使用者。`symbol` 遇到好幾個時直接列出候選，結束碼是 0。
+
+### 找不到時
+
+結束碼 1，stderr 會說找不到什麼。報告資料夾裡沒有快照時，會提醒先跑 `digua analyze`。
+
+## 5. 把結論留在畫面上
+
+```bash
+digua note add --report <dir> --target <目標> --text "<內容>"
+```
+
+`--target` 可以是：
+
+| 寫法 | 掛在哪 |
+|---|---|
+| `OrderRepository.SaveAsync` 或完整 id | 那個方法所在的類別卡 |
+| `table:orders` | 資料表卡 |
+| `card:cs:Shop.Api.Orders.OrderService` | 指定的卡片 |
+| `PUT /orders/{id}` | 那個頁面或 API |
+
+目標對到好幾個 symbol 時，跟 `query impact` 一樣回結束碼 2 和候選清單。
+
+```json
+{"id":"n1","target":{"symbol":"cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"},"text":"這裡同時 UPDATE orders、DELETE order_items，沒有包在 transaction 裡。","author":"agent","created_at":"2026-12-08T13:46:56Z"}
+```
+
+畫面每 2 秒讀一次筆記：卡片右上角會出現「筆記 n」，左欄「筆記」分頁會顯示未讀數。內容照純文字顯示，換行會保留。
+
+其他指令：
+
+```bash
+digua note list --report <dir> [--format text]
+digua note remove --report <dir> n1
+```
+
+## 寫筆記的原則
+
+- 只寫查得到的事實和你的推論，推論要講清楚是推論。digua 本身不下「安全」「可以 merge」這種結論，筆記也不要替使用者下。
+- 靜態分析追不到 reflection、event、跨服務呼叫、動態 DI 註冊。「查不到入口」不代表沒有影響，寫筆記時要講出來。
+- 一則筆記講一件事，掛在最貼近的目標上。
