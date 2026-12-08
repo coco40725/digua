@@ -6,7 +6,7 @@ use crate::impact::traced_graph::TracedGraph;
 use crate::impact::{ApiPath, BackendTree, GraphEdge, PageRoute};
 use crate::schema::{Edge, EdgeKind, EntrypointKind};
 
-type EdgesBySource<'graph> = BTreeMap<&'graph str, Vec<&'graph Edge>>;
+pub(crate) type EdgesBySource<'graph> = BTreeMap<&'graph str, Vec<&'graph Edge>>;
 
 const MAX_TREE_SYMBOLS: usize = 400;
 
@@ -64,7 +64,7 @@ pub fn trace_page_routes(graph: &TracedGraph) -> Vec<PageRoute> {
     page_routes
 }
 
-fn group_edges_by_source(edges: &[Edge]) -> EdgesBySource<'_> {
+pub(crate) fn group_edges_by_source(edges: &[Edge]) -> EdgesBySource<'_> {
     let mut edges_by_source: EdgesBySource<'_> = BTreeMap::new();
 
     for edge in edges {
@@ -100,7 +100,7 @@ fn trace_page_route(
     }
 }
 
-fn walk_page<'graph>(
+pub(crate) fn walk_page<'graph>(
     page_id: &str,
     graph: &TracedGraph,
     edges_by_source: &EdgesBySource<'graph>,
@@ -234,7 +234,7 @@ fn is_on_api_path(edge: &Edge, on_path: &BTreeSet<String>, entry_id: &str) -> bo
     from_on_path && on_path.contains(&edge.to)
 }
 
-fn convert_graph_edge(edge: &Edge) -> GraphEdge {
+pub(crate) fn convert_graph_edge(edge: &Edge) -> GraphEdge {
     GraphEdge {
         from: edge.from.clone(),
         to: edge.to.clone(),

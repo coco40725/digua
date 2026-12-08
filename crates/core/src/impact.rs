@@ -13,6 +13,9 @@ mod node_layer;
 mod page_route;
 mod route_trace;
 mod table_impact;
+mod touch_trace;
+mod touched_path;
+mod touched_path_kind;
 mod traced_graph;
 
 pub use api_path::ApiPath;
@@ -30,6 +33,8 @@ pub use node_layer::NodeLayer;
 pub use page_route::PageRoute;
 pub use route_trace::{trace_backend_trees, trace_page_routes};
 pub use table_impact::TableImpact;
+pub use touched_path::TouchedPath;
+pub use touched_path_kind::TouchedPathKind;
 pub use traced_graph::TracedGraph;
 
 use std::cmp::Ordering;
@@ -58,6 +63,15 @@ pub fn trace_impact(base: &Snapshot, head: &Snapshot) -> ImpactReport {
         .collect();
     let tables = merge_table_impacts(changes.iter().flat_map(|trace| trace.tables.iter()));
     let graph = ImpactGraph::new(&changes, &base_graph, &head_graph);
+    let page_routes = trace_page_routes(&head_graph);
+    let backend_trees = trace_backend_trees(&head_graph);
+    let touched_paths = touch_trace::collect_touched_paths(
+        &changes,
+        &base_graph,
+        &head_graph,
+        &page_routes,
+        &backend_trees,
+    );
 
     ImpactReport {
         base: base.revision.clone(),
@@ -70,6 +84,9 @@ pub fn trace_impact(base: &Snapshot, head: &Snapshot) -> ImpactReport {
         request_target_count: head_graph.linked_requests.target_count,
         unmatched_request_targets: head_graph.linked_requests.unmatched_targets.clone(),
         graph,
+        page_routes,
+        backend_trees,
+        touched_paths,
         extensions: ReportExtensions::default(),
     }
 }
