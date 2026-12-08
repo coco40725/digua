@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import ActivityRail from './components/ActivityRail.vue';
 import CanvasHeader from './components/CanvasHeader.vue';
 import HelpDialog from './components/HelpDialog.vue';
 import LeftPanel from './components/LeftPanel.vue';
 import MainCanvas from './components/MainCanvas.vue';
 import SideDrawer from './components/SideDrawer.vue';
 import SplitDivider from './components/SplitDivider.vue';
+import StatusBar from './components/StatusBar.vue';
 import TopBar from './components/TopBar.vue';
 import { useReviewState } from './composables/useReviewState';
 import { useServeBridge } from './composables/useServeBridge';
@@ -27,6 +29,7 @@ const helpOpen = ref(false);
   <div v-else class="app">
     <TopBar :detached="windows.detached.value" @help="helpOpen = true" @dock="windows.closeDrawerWindow()" />
     <div class="body">
+      <ActivityRail />
       <LeftPanel />
       <main>
         <CanvasHeader />
@@ -37,6 +40,7 @@ const helpOpen = ref(false);
         <SideDrawer :style="{ width: state.drawerCollapsed.value ? undefined : `${state.layout.detailWidth.value}px` }" @popout="windows.openDrawerWindow()" />
       </template>
     </div>
+    <StatusBar />
     <HelpDialog v-if="helpOpen" @close="helpOpen = false" />
   </div>
 </template>

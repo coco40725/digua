@@ -6,23 +6,28 @@ const NOTES_POLL_MS = 2000;
 const CONTEXT_DEBOUNCE_MS = 500;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
-interface ViewContextPost {
+export interface ViewContextPost {
   mode: string;
   unit: string | null;
   selected: string[];
 }
 
-function describeView(state: ReviewState): string {
+const MAX_SELECTED = 20;
+
+export function readAgentView(state: ReviewState): ViewContextPost {
   const isReview = state.mode.value === 'review';
   const selection = state.selection.value?.id;
   const traced = [...state.traceStarts.value.keys()];
-  const view: ViewContextPost = {
+
+  return {
     mode: state.mode.value,
     unit: isReview ? (state.selectedUnit.value?.title ?? null) : null,
-    selected: [...new Set([...(selection === undefined ? [] : [selection]), ...traced])],
+    selected: [...new Set([...(selection === undefined ? [] : [selection]), ...traced])].slice(0, MAX_SELECTED),
   };
+}
 
-  return JSON.stringify(view);
+function describeView(state: ReviewState): string {
+  return JSON.stringify(readAgentView(state));
 }
 
 async function loadNotes(state: ReviewState, lastText: { value: string }): Promise<void> {

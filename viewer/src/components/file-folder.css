@@ -12,7 +12,6 @@ ul {
   min-height: 28px;
   padding-right: var(--space-4);
   border: 0;
-  border-left: 3px solid transparent;
   background: transparent;
   color: var(--text);
   font-size: var(--text-sm);
@@ -91,8 +90,9 @@ ul {
 }
 
 .file.active {
-  border-left-color: var(--accent);
   background: var(--accent-soft);
+  outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -1px;
 }
 
 .file.muted {

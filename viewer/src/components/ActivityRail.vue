@@ -1,0 +1,123 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import type { LeftTab } from '../composables/useLayoutPrefs';
+import { useReviewContext } from '../composables/useReviewState';
+
+interface RailItem {
+  tab: LeftTab;
+  label: string;
+  strokes: string[];
+}
+
+const PATHS: RailItem = { tab: 'paths', label: '路徑', strokes: ['M4.6 3H9a2 2 0 0 1 0 4H7a2 2 0 0 0 0 4h4.4', 'M3 1.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8', 'M13 11.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8'] };
+const FILES: RailItem = { tab: 'files', label: '檔案', strokes: ['M3 1.5h6l4 4v9H3z', 'M9 1.5v4h4'] };
+const NOTES: RailItem = { tab: 'notes', label: '筆記', strokes: ['M2.5 2.5h11v8h-6l-3 3v-3h-2z', 'M5 5.5h6', 'M5 7.8h4'] };
+const CANVAS: RailItem = { tab: 'canvas', label: '畫布', strokes: ['M1.5 4a1.5 1.5 0 0 1 1.5-1.5h10A1.5 1.5 0 0 1 14.5 4v8a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12z', 'M6 2.5v11'] };
+
+const state = useReviewContext();
+const railItems = computed(() => (state.served.value ? [PATHS, FILES, NOTES, CANVAS] : [PATHS, FILES, CANVAS]));
+const openTab = computed(() => (state.layout.listCollapsed.value ? undefined : state.layout.leftTab.value));
+
+function toggleTab(tab: LeftTab): void {
+  if (openTab.value === tab) {
+    state.layout.listCollapsed.value = true;
+    return;
+  }
+
+  state.layout.leftTab.value = tab;
+  state.layout.listCollapsed.value = false;
+}
+</script>
+
+<template>
+  <nav class="activity-rail" aria-label="側欄">
+    <button
+      v-for="item in railItems"
+      :key="item.tab"
+      type="button"
+      :class="{ active: openTab === item.tab }"
+      :aria-pressed="openTab === item.tab"
+      :title="openTab === item.tab ? `收起${item.label}` : item.label"
+      @click="toggleTab(item.tab)"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path v-for="stroke in item.strokes" :key="stroke" :d="stroke" /></svg>
+      <span class="label">{{ item.label }}</span>
+      <span v-if="item.tab === 'notes' && state.unreadNoteCount.value > 0" class="badge" :aria-label="`${state.unreadNoteCount.value} 則新筆記`">{{ state.unreadNoteCount.value }}</span>
+    </button>
+  </nav>
+</template>
+
+<style scoped>
+.activity-rail {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  width: 56px;
+  padding: var(--space-2) 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+
+button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 48px;
+  padding: 7px 0 5px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--subtle);
+  color: var(--ink);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+button.active {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.label {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.badge {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+</style>

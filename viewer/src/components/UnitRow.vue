@@ -25,10 +25,9 @@ button {
   flex-direction: column;
   gap: 2px;
   width: 100%;
-  padding: 12px var(--space-4) 12px 13px;
+  padding: 12px var(--space-4);
   border: 0;
   border-bottom: 1px solid var(--border);
-  border-left: 3px solid transparent;
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -39,8 +38,9 @@ button:hover {
 }
 
 button.selected {
-  border-left-color: var(--accent);
   background: var(--accent-soft);
+  outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -1px;
 }
 
 .title {

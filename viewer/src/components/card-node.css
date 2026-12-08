@@ -8,37 +8,22 @@
   box-shadow: 0 1px 3px var(--shadow);
 }
 
-.card::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 3px;
-  background: transparent;
-  content: "";
-  pointer-events: none;
+.card.changed {
+  border-color: color-mix(in srgb, var(--change) 80%, transparent);
 }
 
-.card.changed::before {
-  background: var(--change);
+.card.change-added {
+  border-color: color-mix(in srgb, var(--added) 80%, transparent);
 }
 
-.card.change-added::before {
-  background: var(--added);
-}
-
-.card.change-removed::before {
-  background: var(--removed);
+.card.change-removed {
+  border-color: color-mix(in srgb, var(--removed) 80%, transparent);
 }
 
 .card.dimmed {
   border-color: var(--border);
   background: var(--surface);
   box-shadow: none;
-}
-
-.card.dimmed::before {
-  opacity: 0.5;
 }
 
 .card.dashed {
@@ -53,15 +38,18 @@
 
 @keyframes card-selected-pulse {
   0% {
-    box-shadow: 0 0 0 1px var(--accent), 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--accent) 0%, transparent);
+    outline-offset: 12px;
   }
 
   40% {
-    box-shadow: 0 0 0 1px var(--accent), 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    outline-offset: 5px;
   }
 
   100% {
-    box-shadow: 0 0 0 1px var(--accent), 0 0 0 1px color-mix(in srgb, var(--accent) 0%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--accent) 0%, transparent);
+    outline-offset: 1px;
   }
 }
 
@@ -239,34 +227,36 @@ ul {
 .members li.added,
 .members li.modified,
 .members li.changed {
-  box-shadow: inset 3px 0 0 var(--change);
+  background: color-mix(in srgb, var(--change) 10%, transparent);
 }
 
 .members li.added {
-  box-shadow: inset 3px 0 0 var(--added);
+  background: color-mix(in srgb, var(--added) 11%, transparent);
 }
 
 .members li.removed {
-  box-shadow: inset 3px 0 0 var(--removed);
+  background: color-mix(in srgb, var(--removed) 10%, transparent);
 }
 
 .members li.selected {
   background: var(--accent-soft);
-  box-shadow: inset 3px 0 0 var(--accent);
+  outline: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: -1px;
 }
 
 .members li.trace-start {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
-  box-shadow: inset 3px 0 0 var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
 }
 
 .members li.on-trace {
-  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
 }
 
 .card.trace-start {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent), 0 6px 20px color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 0 0 2px var(--accent), 0 6px 18px var(--shadow);
 }
 
 .card.trace-start header {
@@ -425,11 +415,13 @@ ul {
 
 @keyframes card-flash {
   0%, 30% {
-    box-shadow: 0 0 0 3px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent);
+    outline: 3px solid var(--accent);
+    outline-offset: 6px;
   }
 
   100% {
-    box-shadow: 0 0 0 0 transparent;
+    outline: 3px solid color-mix(in srgb, var(--accent) 0%, transparent);
+    outline-offset: 1px;
   }
 }
 

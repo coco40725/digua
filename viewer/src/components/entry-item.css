@@ -7,9 +7,8 @@
   align-items: flex-start;
   gap: var(--space-1);
   width: 100%;
-  padding: 8px var(--space-4) 8px 9px;
+  padding: 8px var(--space-4) 8px 12px;
   border: 0;
-  border-left: 3px solid transparent;
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -20,8 +19,9 @@
 }
 
 .open .head {
-  border-left-color: var(--accent);
   background: var(--accent-soft);
+  outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -1px;
 }
 
 .fold {
@@ -76,7 +76,6 @@
 
 .paths {
   padding: 0 var(--space-3) var(--space-2) var(--space-4);
-  border-left: 3px solid var(--accent);
   background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
 }
 

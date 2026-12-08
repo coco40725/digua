@@ -132,14 +132,14 @@ function isPaneFitting(zoom: number): boolean {
   return width * zoom <= dimensions.value.width && height * zoom <= dimensions.value.height;
 }
 
-function findLeftmostCard(cards: readonly CardModel[]): CardModel | undefined {
-  return [...cards].sort((one, other) => one.x - other.x || one.y - other.y)[0];
+function findTopmostCard(cards: readonly CardModel[]): CardModel | undefined {
+  return [...cards].sort((one, other) => one.y - other.y || one.x - other.x)[0];
 }
 
 function findStartCorner(zoom: number): { x: number; y: number } {
   const cards = props.canvas?.cards ?? [];
   const [firstChange] = props.startAtChange ? cards.filter((card) => card.changed).sort((one, other) => one.x + one.y - (other.x + other.y)) : [];
-  const target = firstChange ?? findLeftmostCard(cards);
+  const target = firstChange ?? findTopmostCard(cards);
 
   if (target === undefined) {
     return { x: EDGE_GAP, y: EDGE_GAP };

@@ -50,8 +50,8 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
 
 <style scoped>
 .region {
-  border-left: 3px solid var(--region-line);
-  border-radius: 3px 12px 12px 3px;
+  border: 1px solid color-mix(in srgb, var(--region-line) 75%, transparent);
+  border-radius: 12px;
 }
 
 .heading {

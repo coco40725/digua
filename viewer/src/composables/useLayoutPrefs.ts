@@ -15,7 +15,7 @@ interface LayoutPrefs {
 const STORAGE_KEY = 'digua.layout.v3';
 
 function readPrefs(): LayoutPrefs {
-  const fallback: LayoutPrefs = { listCollapsed: false, leftTab: 'paths', detailWidth: 520, canvasZoom: undefined, legendOpen: true, focusLayout: 'split' };
+  const fallback: LayoutPrefs = { listCollapsed: false, leftTab: 'paths', detailWidth: 520, canvasZoom: undefined, legendOpen: false, focusLayout: 'split' };
 
   try {
     return { ...fallback, ...(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<LayoutPrefs>) };

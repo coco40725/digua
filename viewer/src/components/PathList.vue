@@ -52,7 +52,7 @@ function toggleGroup(groupKey: string): void {
 <style scoped>
 .path-panel {
   padding: var(--space-2) var(--space-3) var(--space-3) var(--space-4);
-  border-left: 3px solid var(--accent);
+  border-top: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
 }
 
