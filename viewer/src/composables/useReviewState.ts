@@ -4,6 +4,7 @@ import { mergeSignatureChanges } from '../lib/review-changes';
 import { buildReviewUnits } from '../lib/review-units';
 import { buildSchemaCanvas } from '../lib/schema-canvas';
 import { useCanvasModel } from './useCanvasModel';
+import { useFocusCanvas } from './useFocusCanvas';
 import { useCanvasNavigation } from './useCanvasNavigation';
 import { useEntryCatalog } from './useEntryCatalog';
 import { useFileTree } from './useFileTree';
@@ -27,6 +28,7 @@ function createReviewState(report: ImpactReport) {
 
   const layoutPending = ref(false);
   const canvas = useCanvasModel({ report, changes, layoutPending, ...navigation, ...unitSelection, enabledPaths, catalogPaths: entryCatalog.catalogPaths });
+  const focus = useFocusCanvas({ report, mode: navigation.mode, traceStarts: navigation.traceStarts, expandedCards: navigation.expandedCards });
 
   function selectUnit(key: string | undefined): void {
     unitSelection.selectedKey.value = key;
@@ -36,7 +38,7 @@ function createReviewState(report: ImpactReport) {
 
   watch(unitSelection.unitKind, (kind) => selectUnit(units[kind].find((unit) => !unit.isTest)?.key ?? units[kind][0]?.key), { immediate: true });
 
-  return { report, changes, units, ...unitSelection, ...pathChoice, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout: useLayoutPrefs(), enabledPaths, canvas, schemaCanvas, layoutPending, selectUnit };
+  return { report, changes, units, ...unitSelection, ...pathChoice, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout: useLayoutPrefs(), enabledPaths, canvas, ...focus, schemaCanvas, layoutPending, selectUnit };
 }
 
 export function useReviewState(report: ImpactReport): ReviewState {

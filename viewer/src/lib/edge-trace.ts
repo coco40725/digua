@@ -1,17 +1,18 @@
 import type { CardModel, EdgeModel } from './card-model';
 
-export type TraceDirection = 'down' | 'up' | 'both';
+export type TraceDirection = 'down' | 'up' | 'both' | 'hidden';
 
 export type TraceFlow = NonNullable<EdgeModel['trace']>;
 
-export const TRACE_DIRECTIONS: readonly TraceDirection[] = ['down', 'up', 'both'];
+export const TRACE_DIRECTIONS: readonly TraceDirection[] = ['down', 'up', 'both', 'hidden'];
 
-export const TRACE_LABELS: Record<TraceDirection, string> = { down: '下游', up: '上游', both: '全部' };
+export const TRACE_LABELS: Record<TraceDirection, string> = { down: '下游', up: '上游', both: '全部', hidden: '隱藏' };
 
 export const TRACE_HINTS: Record<TraceDirection, string> = {
   down: '下游：選的卡片或方法直接呼叫到哪裡（藍色）；想再往下，點下一張卡',
   up: '上游：誰直接呼叫選的卡片或方法（紫色）；想再往上，點上一張卡',
   both: '上游加下游，各一層',
+  hidden: '先不畫它的線，選取留在清單裡，之後再切回來',
 };
 
 interface TracePoint {
@@ -56,13 +57,17 @@ export function describeTraceStart(cards: readonly CardModel[], focusId: string)
     return focusId;
   }
 
-  return row === undefined ? card.title : `${row.label} · ${card.title}`;
+  if (row === undefined) {
+    return card.title;
+  }
+
+  return card.kind === 'database' ? row.label : `${row.label} · ${card.title}`;
 }
 
 export function collectTracedEdges(edges: readonly EdgeModel[], starts: readonly TraceStart[]): Map<string, TraceFlow> {
   const flowsById = new Map<string, TraceFlow>();
-  const upStarts = starts.filter((start) => start.direction !== 'down');
-  const downStarts = starts.filter((start) => start.direction !== 'up');
+  const upStarts = starts.filter((start) => start.direction === 'up' || start.direction === 'both');
+  const downStarts = starts.filter((start) => start.direction === 'down' || start.direction === 'both');
 
   edges.filter((edge) => upStarts.some((start) => isTouching(edge, start.point, 'target'))).forEach((edge) => flowsById.set(edge.id, 'up'));
   edges.filter((edge) => downStarts.some((start) => isTouching(edge, start.point, 'source'))).forEach((edge) => flowsById.set(edge.id, 'down'));

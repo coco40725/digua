@@ -53,6 +53,12 @@ describe('系統架構的焦點圖：只畫選取的東西和直接相連的類�
     expect(structure.edges.some((edge) => edge.kind === 'writes')).toBe(false);
   });
 
+  it('隱藏的選取只留它自己那張卡，不帶出相連的卡片', () => {
+    const structure = buildFocusStructure({ report, starts: new Map([['table:orders', 'hidden']]), expandedCards: new Set() });
+
+    expect(structure.cards.map((card) => card.id)).toEqual(['table:orders']);
+  });
+
   it('每張類別卡外面有框，標出它在哪個專案的哪個資料夾', () => {
     expect(listFrames(focus(['Shop.Core.Orders.OrderService#Load']).groups).sort()).toEqual(['Shop.Api › Shop.Api.Orders', 'Shop.Core › Shop.Core.Orders']);
   });

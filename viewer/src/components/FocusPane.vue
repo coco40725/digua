@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useReviewContext } from '../composables/useReviewState';
+import FlowCanvas from './FlowCanvas.vue';
+
+defineProps<{ title: string; selectedId?: string; detailsFor: (targetId: string, cardId: string) => boolean }>();
+const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string] }>();
+const state = useReviewContext();
+const fitKey = computed(() => [...state.traceStarts.value.keys()][0] ?? '');
+</script>
+
+<template>
+  <section class="focus-pane" aria-label="焦點圖">
+    <header class="focus-head">
+      <div class="focus-title">
+        <h2>焦點：{{ title }}</h2>
+        <p>只畫選取的東西，和直接用到它、它直接用到的類別；點卡片會再多一層</p>
+      </div>
+      <span v-if="state.focusPending.value" class="focus-pending">排版中…</span>
+      <button type="button" class="focus-close" aria-label="關閉焦點圖（Esc）" title="關閉焦點圖，取消所有選取（Esc）" @click="state.removeTraceStarts()">×</button>
+    </header>
+    <FlowCanvas
+      flow-id="focus"
+      :canvas="state.focusCanvas.value"
+      :fit-key="fitKey"
+      :zoom="undefined"
+      :selected-id="selectedId"
+      :details-for="detailsFor"
+      :trace-starts="[...state.traceStarts.value]"
+      @card="(cardId) => emit('card', cardId)"
+      @row="(rowId, cardId) => emit('row', rowId, cardId)"
+      @details="(targetId, cardId) => emit('details', targetId, cardId)"
+      @toggle="(cardId) => state.toggleCard(cardId)"
+    />
+  </section>
+</template>
+
+<style scoped>
+.focus-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--border-strong);
+  background: var(--bg);
+}
+
+.focus-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.focus-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.focus-title h2 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink-strong);
+  font-size: var(--text-md, 15px);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-title p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.focus-pending {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 28px;
+}
+
+.focus-close {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.focus-close:hover {
+  background: var(--card-hover);
+}
+
+</style>

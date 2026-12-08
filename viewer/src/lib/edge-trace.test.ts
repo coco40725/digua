@@ -67,6 +67,13 @@ describe('點卡片或方法時，只畫它往上或往下的一層', () => {
   it('選取清單上的名字：卡片用標題，方法用「方法 · 卡片」', () => {
     expect(describeTraceStart(cards, 'repo')).toBe('repo');
     expect(describeTraceStart(cards, 'repo.read')).toBe('repo.read · repo');
+    expect(describeTraceStart([{ ...card('database', ['table:orders']), kind: 'database' }], 'table:orders')).toBe('table:orders');
+  });
+
+  it('隱藏的選取不畫線，但其他選取照畫', () => {
+    const flows = collectTracedEdges(edges, [{ point: { cardId: 'page' }, direction: 'hidden' }, { point: { cardId: 'table' }, direction: 'up' }]);
+
+    expect([...flows.keys()].sort()).toEqual(['repo.read>table', 'repo.write>table'].sort());
   });
 
   it('找不到的卡片不追', () => {

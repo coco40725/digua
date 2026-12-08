@@ -7,7 +7,7 @@ import type { ExternalCall, ImpactReport, SystemClass, SystemProject, SystemUse 
 
 export interface FocusRequest {
   report: ImpactReport;
-  starts: ReadonlyMap<string, unknown>;
+  starts: ReadonlyMap<string, string>;
   expandedCards: ReadonlySet<string>;
 }
 
@@ -231,7 +231,7 @@ class FocusNodes {
 
 export function buildFocusStructure(request: FocusRequest): LayoutStructure {
   const index = mapFocusIndex(request.report);
-  const uses = [...request.starts.keys()].flatMap((startId) => collectStartUses(startId, index));
+  const uses = [...request.starts].filter(([, direction]) => direction !== 'hidden').flatMap(([startId]) => collectStartUses(startId, index));
   const nodes = new FocusNodes();
 
   [...request.starts.keys()].forEach((startId) => nodes.addStart(startId, index));

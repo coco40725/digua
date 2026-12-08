@@ -85,8 +85,14 @@ provideCanvasContext({
   selectedId: computed(() => props.selectedId),
   hoveredId: computed(() => props.hoveredId),
   clickableRegions: new Set(props.clickableRegions ?? []),
-  pressCard: (cardId) => emit('card', cardId),
-  pressRow: (rowId, cardId) => emit('row', rowId, cardId),
+  pressCard: (cardId) => {
+    markAnchor(cardId);
+    emit('card', cardId);
+  },
+  pressRow: (rowId, cardId) => {
+    markAnchor(cardId);
+    emit('row', rowId, cardId);
+  },
   hasDetails: (targetId, cardId) => props.detailsFor?.(targetId, cardId) ?? false,
   pressDetails: (targetId, cardId) => emit('details', targetId, cardId),
   pressRegion: (region) => emit('region', region),
