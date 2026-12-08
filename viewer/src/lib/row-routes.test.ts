@@ -111,3 +111,24 @@ describe('同一排的線不穿過中間的卡片', () => {
     expect(readLastStep(route).end?.x).toBe(800);
   });
 });
+
+describe('上下疊在同一欄的卡片用旁邊的短括號接', () => {
+  it('從來源右側出去往下，從目標右側進去，不橫越卡片', () => {
+    const route = routeBetween({ x: 0, y: 0 }, { x: 0, y: 200 });
+    const last = readLastStep(route);
+
+    expect(route).toHaveLength(4);
+    expect(route.every((point) => point.x >= 300)).toBe(true);
+    expect(last.end?.x).toBe(300);
+    expect(last.comesFromRight).toBe(true);
+  });
+});
+
+describe('只擦到一點邊的兩張卡不算上下疊著', () => {
+  it('左右只重疊一小段時，走空隙從目標左側進去，不繞到右邊的括號', () => {
+    const last = readLastStep(routeBetween({ x: 0, y: 0 }, { x: 290, y: 300 }));
+
+    expect(last.end?.x).toBe(290);
+    expect(last.comesFromLeft).toBe(true);
+  });
+});

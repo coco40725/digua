@@ -62,6 +62,27 @@ function buildLaneRoute(source: CardModel, target: CardModel, ends: RowEnds, lan
   ];
 }
 
+function buildBrackets(source: CardModel, target: CardModel, ends: RowEnds): Point[][] {
+  const sourceLeft = source.x ?? 0;
+  const targetLeft = target.x ?? 0;
+  const sourceRight = sourceLeft + readCardWidth(source);
+  const targetRight = targetLeft + readCardWidth(target);
+
+  const overlap = Math.min(sourceRight, targetRight) - Math.max(sourceLeft, targetLeft);
+
+  if (overlap < Math.min(readCardWidth(source), readCardWidth(target)) / 2) {
+    return [];
+  }
+
+  const rightX = Math.max(sourceRight, targetRight) + LANE_GAP;
+  const leftX = Math.min(sourceLeft, targetLeft) - LANE_GAP;
+
+  return [
+    [{ x: sourceRight, y: ends.startY }, { x: rightX, y: ends.startY }, { x: rightX, y: ends.endY }, { x: targetRight, y: ends.endY }],
+    [{ x: sourceLeft, y: ends.startY }, { x: leftX, y: ends.startY }, { x: leftX, y: ends.endY }, { x: targetLeft, y: ends.endY }],
+  ];
+}
+
 export function routeAcrossRows(source: CardModel, target: CardModel, ends: RowEnds, obstacles: readonly CardModel[]): Point[] | undefined {
   const sourceTop = source.y ?? 0;
   const targetTop = target.y ?? 0;
@@ -73,7 +94,8 @@ export function routeAcrossRows(source: CardModel, target: CardModel, ends: RowE
 
   const facesRight = (target.x ?? 0) + readCardWidth(target) / 2 >= (source.x ?? 0) + readCardWidth(source) / 2;
   const laneYs = listLaneYs(source, target, isBelow);
-  const candidates = [facesRight, !facesRight].flatMap((side) => laneYs.map((laneY) => buildLaneRoute(source, target, ends, { facesRight: side, laneY })));
+  const lanes = [facesRight, !facesRight].flatMap((side) => laneYs.map((laneY) => buildLaneRoute(source, target, ends, { facesRight: side, laneY })));
+  const candidates = [...buildBrackets(source, target, ends), ...lanes];
   const boxes = obstacles.map(toBox);
   const scored = candidates.map((route) => ({ route, crossings: countCrossings(route, boxes) }));
 
