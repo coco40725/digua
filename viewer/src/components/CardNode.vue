@@ -29,7 +29,6 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
     <header @click="context.pressCard(card.id)">
       <div class="kind-bar">
         <span class="kind"><KindIcon :name="resolveCardIcon(card.kind, card.region)" :size="13" />{{ card.tag }}</span>
-        <span v-if="isTraceStart" class="start-tag">起點</span>
         <span v-if="card.indirect" class="indirect-tag" :title="card.tagHint">間接影響</span>
         <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="card.depthToggle.hint" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, false)">{{ card.depthToggle.label }}</button>
         <button v-if="card.structure === 'panel'" class="close" title="關閉" aria-label="關閉完整結構" @click.stop="context.toggleStructure(card.id)">×</button>
