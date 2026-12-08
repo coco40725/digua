@@ -3,14 +3,14 @@ using Microsoft.CodeAnalysis;
 
 namespace Digua.Extractor.CSharp.Graph;
 
-/// <summary>判斷一個 method 是不是入口：Controller action、Main、背景工作。</summary>
+/// <summary>判斷一個 method 是不是入口：Controller action、Main（含 top-level statements）、背景工作。</summary>
 public static class EntrypointDetector
 {
     private static readonly string[] HttpVerbs = ["Get", "Post", "Put", "Delete", "Patch", "Head", "Options"];
 
     public static EntrypointEntry? FindEntrypoint(IMethodSymbol method, string conventionalTemplate)
     {
-        if (method.Name == "Main" && method.IsStatic)
+        if (method.Name is "Main" or WellKnownMemberNames.TopLevelStatementsEntryPointMethodName && method.IsStatic)
         {
             return new EntrypointEntry(EntrypointKind.Main, method.ContainingAssembly.Name);
         }

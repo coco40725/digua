@@ -34,6 +34,8 @@ public static class CompilationWalker
 
     private static void WalkTree(SyntaxNode root, SourceContext context)
     {
+        WalkTopLevelStatements(root, context);
+
         foreach (var member in root.DescendantNodes().OfType<BaseMethodDeclarationSyntax>())
         {
             WalkMember(member, context);
@@ -82,12 +84,31 @@ public static class CompilationWalker
         ReferenceCollector.CollectReferences(id, member, context);
     }
 
+    private static void WalkTopLevelStatements(SyntaxNode root, SourceContext context)
+    {
+        var statements = root.ChildNodes().OfType<GlobalStatementSyntax>().ToList();
+
+        if (statements.Count == 0 || context.Model.GetDeclaredSymbol(root) is not IMethodSymbol method)
+        {
+            return;
+        }
+
+        var id = SymbolIds.CreateId(method);
+        var entrypoint = EntrypointDetector.FindEntrypoint(method, context.ConventionalRouteTemplate);
+        var doc = SymbolDocs.CreateMemberDoc(method, root);
+
+        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Method, $"{method.ContainingType.Name}.Main", LocateStatements(statements, context), BodyHasher.ComputeHash(statements), entrypoint, doc));
+
+        foreach (var statement in statements)
+        {
+            ReferenceCollector.CollectReferences(id, statement, context);
+        }
+    }
+
     private static void WalkResolver(LambdaExpressionSyntax lambda, SourceContext context)
     {
         var invocation = ResolverLambdas.FindResolveInvocation(lambda);
-        var owner = lambda.Ancestors().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault();
-
-        var ownerMethod = owner is null ? null : context.Model.GetDeclaredSymbol(owner) as IMethodSymbol;
+        var ownerMethod = FindOwnerMethod(lambda, context);
         var typeName = invocation is null || ownerMethod is null ? null : FindResolverTypeName(ownerMethod.ContainingType, context);
 
         if (invocation is null || ownerMethod is null || typeName is null)
@@ -109,8 +130,7 @@ public static class CompilationWalker
     private static void WalkEndpointHandler(AnonymousFunctionExpressionSyntax handler, SourceContext context)
     {
         var entrypoint = context.MinimalApiRoutes.FindHandlerEntrypoint(handler);
-        var owner = handler.Ancestors().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault();
-        var ownerMethod = owner is null ? null : context.Model.GetDeclaredSymbol(owner) as IMethodSymbol;
+        var ownerMethod = FindOwnerMethod(handler, context);
 
         if (entrypoint is null || ownerMethod is null)
         {
@@ -123,6 +143,14 @@ public static class CompilationWalker
 
         context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Method, name, LocateMember(handler, context), BodyHasher.ComputeHash(handler), entrypoint, doc));
         ReferenceCollector.CollectReferences(id, handler, context);
+    }
+
+    private static IMethodSymbol? FindOwnerMethod(SyntaxNode node, SourceContext context)
+    {
+        var owner = node.Ancestors().FirstOrDefault(ancestor => ancestor is BaseMethodDeclarationSyntax or GlobalStatementSyntax);
+        var declaration = owner is GlobalStatementSyntax ? owner.Parent : owner;
+
+        return declaration is null ? null : context.Model.GetDeclaredSymbol(declaration) as IMethodSymbol;
     }
 
     private static string? FindResolverTypeName(INamedTypeSymbol type, SourceContext context)
@@ -173,6 +201,14 @@ public static class CompilationWalker
             MethodKind.PropertyGet or MethodKind.PropertySet or MethodKind.EventAdd or MethodKind.EventRemove => SymbolKind.Accessor,
             _ => SymbolKind.Method,
         };
+    }
+
+    private static SourceLocation LocateStatements(IReadOnlyList<GlobalStatementSyntax> statements, SourceContext context)
+    {
+        var firstLine = statements[0].GetLocation().GetLineSpan().StartLinePosition.Line;
+        var lastLine = statements[^1].GetLocation().GetLineSpan().EndLinePosition.Line;
+
+        return new SourceLocation(context.RelativePath, firstLine + 1, lastLine + 1);
     }
 
     private static SourceLocation LocateMember(SyntaxNode member, SourceContext context)

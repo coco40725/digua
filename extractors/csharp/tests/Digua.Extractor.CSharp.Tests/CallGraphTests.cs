@@ -51,6 +51,6 @@ public sealed class CallGraphTests(ExtractedSnapshot snapshot)
     {
         var projectPaths = snapshot.Root.GetProperty("projects").EnumerateArray().Select(project => project.GetProperty("path").GetString()).ToList();
 
-        Assert.Equal(["Shop.Jobs/Shop.Jobs.csproj", "Shop/Shop.csproj"], projectPaths);
+        Assert.Equal(["Shop.Host/Shop.Host.csproj", "Shop.Jobs/Shop.Jobs.csproj", "Shop/Shop.csproj"], projectPaths);
     }
 }

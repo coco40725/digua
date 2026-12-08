@@ -618,3 +618,13 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 - 拿這種 const 當接收者呼叫方法（`client.get(...)`）時，也會多一條 `calls` 邊接到它。
 
 **落點**　`extractors/typescript/src/interface-members.ts` 的 `collectImplementations`、`findCalledInterfaceMember`、`findInterfaceMemberId`，`extractors/typescript/src/reference-collector.ts` 的 `walkCall`，`extractors/typescript/src/extraction-run.ts` 的 `linkInterfaceCalls`，`extractors/typescript/src/declared-symbol.ts` 的 `isInitializedValue`
+
+## 9.50 top-level statements 算一個 `Main` 入口
+
+**決定**　檔案最上層有敘述（`GlobalStatementSyntax`）時，用 `GetDeclaredSymbol(CompilationUnitSyntax)` 拿到編譯器產生的 `<Main>$`，當成一個 symbol：名字寫 `Program.Main`，位置是第一句到最後一句，body hash 和呼叫只算這些最上層敘述，同一個檔案後面宣告的型別照舊各算各的。入口種類 `main`，路由是組件名，跟一般的 `static Main` 一樣。最上層的 lambda（`app.MapGet(...)` 的 handler、resolver lambda）找外層方法時，也接到這個 `<Main>$`。
+
+**為什麼**　ASP.NET Core 6 之後的範本都用 top-level statements 寫 `Program.cs`。原本只認名字叫 `Main` 的方法，驗證的 repo 一個 `Main` 入口都沒有，改了 DI 註冊的方法（`AddXxxBindings`）追不到入口；寫在最上層的 `MapGet` 找不到外層方法，那支端點也不會出現。
+
+**代價**　symbol id 用 Roslyn 的 doc comment id，寫成 `M:Program.{Main}$(System.String[])`；說明裡的簽章是 Roslyn 印的 `<top-level-statements-entry-point>`。DI 註冊的方法只追得到 `Main`，看不出註冊的服務被哪些 API 用到（9.4）。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/CompilationWalker.cs` 的 `WalkTopLevelStatements`、`FindOwnerMethod`、`LocateStatements`，`EntrypointDetector.cs` 的 `FindEntrypoint`，`BodyHasher.cs` 的 `ComputeHash`
