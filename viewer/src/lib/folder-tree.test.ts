@@ -89,17 +89,15 @@ describe('buildFolderTree', () => {
 });
 
 describe('資料夾的展開', () => {
-  it('每個類別記著從專案根到它所在資料夾的那一串資料夾', () => {
+  it('每個類別記著從專案根到它所在資料夾的那一串資料夾；前端照功能切成一框一框', () => {
     const chains = mapFolderChains(report);
 
-    expect(chains.get('ts:web/src/eform/productionRecord/pages/RecordPage.tsx')).toEqual([
-      'module:web/src/eform/productionRecord', 'module:web/src/eform/productionRecord/pages',
-    ]);
+    expect(chains.get('ts:web/src/eform/productionRecord/pages/RecordPage.tsx')).toEqual(['module:eform/productionRecord/src/eform/productionRecord/pages']);
     expect(chains.get('ts:web/main.ts')).toEqual([]);
     expect(chains.get('cs:Shop.Api.Orders.Rules.PriceRule')).toEqual(['module:Shop.Api/Shop.Api.Orders', 'module:Shop.Api/Shop.Api.Orders.Rules']);
   });
 
   it('列得出全部的資料夾（不含專案本身）', () => {
-    expect(listFolderKeys(report)).toHaveLength(7);
+    expect(listFolderKeys(report)).toHaveLength(4);
   });
 });

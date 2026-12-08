@@ -1,11 +1,12 @@
 import { classifyMember } from './card-icons';
-import { measureCardHeight, type CardModel, type CardRow } from './card-model';
+import { measureCardHeight, type CardModel, type CardRow, type ChangeTone } from './card-model';
 import { formatRestKey, type FolderNode } from './folder-tree';
 import { extractFolder, formatSignature } from './member-text';
 import type { SystemClass, SystemProject } from './report-model';
 
 export interface ArchitectureCardContext {
   expandedCards: ReadonlySet<string>;
+  changeTones?: ReadonlyMap<string, ChangeTone>;
 }
 
 const VISIBLE_MEMBERS = 4;
@@ -29,13 +30,21 @@ export function buildRestCard(project: SystemProject, folder: FolderNode, count:
   };
 }
 
-function buildMemberRows(project: SystemProject, cls: SystemClass): CardRow[] {
+function buildMemberRows(project: SystemProject, cls: SystemClass, context: ArchitectureCardContext): CardRow[] {
   return cls.members.map((member) => {
     const signature = cls.member_signatures?.[member];
     const icon = classifyMember({ name: member, region: project.region, signature });
+    const rowId = `${cls.key}#${member}`;
 
-    return { id: `${cls.key}#${member}`, label: member, note: '', tone: 'plain', dimmed: false, icon, signature: formatSignature(signature) };
+    return { id: rowId, label: member, note: '', tone: context.changeTones?.get(rowId) ?? 'plain', dimmed: false, icon, signature: formatSignature(signature) };
   });
+}
+
+function findCardTone(memberRows: readonly CardRow[]): ChangeTone | undefined {
+  const tones = new Set(memberRows.flatMap((row) => (row.tone === 'added' || row.tone === 'modified' || row.tone === 'removed' ? [row.tone] : [])));
+  const [only] = tones;
+
+  return tones.size > 1 ? 'modified' : only;
 }
 
 function describeClassTag(project: SystemProject, cls: SystemClass): string {
@@ -57,17 +66,19 @@ function describeMore(hidden: number, expanded: boolean): string | undefined {
 }
 
 export function buildClassCard(project: SystemProject, cls: SystemClass, context: ArchitectureCardContext): CardModel {
-  const allRows = buildMemberRows(project, cls);
+  const allRows = buildMemberRows(project, cls, context);
   const expanded = context.expandedCards.has(`class:${cls.key}`);
-  const members = expanded ? allRows : allRows.slice(0, VISIBLE_MEMBERS);
-  const hidden = allRows.length - VISIBLE_MEMBERS;
+  const defaultRows = allRows.filter((row, index) => index < VISIBLE_MEMBERS || row.tone !== 'plain');
+  const members = expanded ? allRows : defaultRows;
+  const hidden = allRows.length - defaultRows.length;
+  const changeTone = findCardTone(allRows);
   const moreLabel = describeMore(hidden, expanded);
   const tag = describeClassTag(project, cls);
 
   return {
     id: `class:${cls.key}`, kind: KINDS_BY_TAG[tag] ?? 'class', title: cls.name, tag,
     detail: cls.path.split('/').at(-1) ?? cls.path, location: extractFolder(cls.path), region: project.region, members, footer: [],
-    changed: false, dimmed: false, dashed: false,
+    changed: changeTone !== undefined, changeTone, dimmed: false, dashed: false,
     expandable: hidden > 0, expanded, moreLabel, x: 0, y: 0, height: measureCardHeight(members.length + (moreLabel ? 1 : 0)),
   };
 }

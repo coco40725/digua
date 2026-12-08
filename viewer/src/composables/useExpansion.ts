@@ -14,6 +14,7 @@ function toggleKey(target: Ref<Set<string>>, key: string): void {
 export function useExpansion() {
   const expandedCards = ref(new Set<string>());
   const expandedModules = ref(new Set<string>());
+  const collapsedReviewModules = ref(new Set<string>());
   const openedTables = ref<string[]>([]);
   const lastOpenedTable = ref<string>();
   const depthOverrides = ref(new Map<string, boolean>());
@@ -42,8 +43,17 @@ export function useExpansion() {
     expandedModules.value = new Set(moduleKeys);
   }
 
+  function toggleReviewModule(key: string): void {
+    const restKey = key.startsWith('module:') ? formatRestKey(key) : key;
+    const next = new Set(collapsedReviewModules.value);
+    const collapsing = !next.has(key);
+
+    [key, restKey].forEach((member) => (collapsing ? next.add(member) : next.delete(member)));
+    collapsedReviewModules.value = next;
+  }
+
   return {
-    applyModules, toggleModule, depthOverrides, applyCardDepth,
+    applyModules, toggleModule, depthOverrides, applyCardDepth, collapsedReviewModules, toggleReviewModule,
     expandedCards, expandedModules, openedTables, lastOpenedTable, toggleTable,
     toggleCard: (key: string) => toggleKey(expandedCards, key),
   };

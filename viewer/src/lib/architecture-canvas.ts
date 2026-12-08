@@ -1,17 +1,19 @@
 import type { ArchitectureCardContext } from './architecture-cards';
 import { buildArchitectureEdges } from './architecture-edges';
-import type { CardModel, EdgeModel } from './card-model';
+import type { CardModel, ChangeTone, EdgeModel } from './card-model';
 import { buildProjectGroup, type FolderRequest, type GroupDraft } from './architecture-folders';
 import type { LayoutGroup } from './layout-groups';
 import { REGION_LABELS, type Region } from './regions';
 import type { ImpactReport } from './report-model';
 import type { ImpactPath } from './review-units';
 import { buildDatabaseCards, buildExternalCards } from './system-cards';
+import { listMapProjects } from './frontend-features';
 
 export interface ArchitectureRequest {
   report: ImpactReport;
   expandedModules: ReadonlySet<string>;
   expandedCards: ReadonlySet<string>;
+  changeTones?: ReadonlyMap<string, ChangeTone>;
 }
 
 export interface ArchitectureStructure {
@@ -23,13 +25,13 @@ export interface ArchitectureStructure {
 }
 
 function buildRegionGroup(region: Region, request: ArchitectureRequest, folders: FolderRequest): GroupDraft {
-  const projects = (request.report.system_map?.projects ?? []).filter((project) => project.region === region).map((project) => buildProjectGroup(project, folders));
+  const projects = listMapProjects(request.report).filter((project) => project.region === region).map((project) => buildProjectGroup(project, folders));
 
   return { group: { id: `group:${region}`, region, label: REGION_LABELS[region], level: 0, children: projects.map((project) => project.group) }, cards: projects.flatMap((project) => project.cards) };
 }
 
 function listFrontendServices(report: ImpactReport): Set<string> {
-  const listRegionClasses = (region: Region) => (report.system_map?.projects ?? []).filter((project) => project.region === region).flatMap((project) => project.modules.flatMap((module) => module.classes));
+  const listRegionClasses = (region: Region) => listMapProjects(report).filter((project) => project.region === region).flatMap((project) => project.modules.flatMap((module) => module.classes));
   const collectExternalTargets = (region: Region) => new Set(listRegionClasses(region).flatMap((cls) => (cls.uses ?? []).map((use) => use.target)).filter((target) => target.startsWith('external:')));
   const calledByBackend = collectExternalTargets('backend');
 
@@ -47,7 +49,7 @@ function buildLeafGroup(id: string, region: Region, label: string, cards: readon
 }
 
 export function buildArchitectureStructure(request: ArchitectureRequest): ArchitectureStructure {
-  const context: ArchitectureCardContext = { expandedCards: request.expandedCards };
+  const context: ArchitectureCardContext = { expandedCards: request.expandedCards, changeTones: request.changeTones };
   const folders: FolderRequest = { expandedModules: request.expandedModules, context, anchors: new Map() };
   const frontendServices = listFrontendServices(request.report);
   const externals = buildExternalCards(request.report);

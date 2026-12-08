@@ -1,4 +1,5 @@
 import type { ImpactReport, SystemClass, SystemModule, SystemProject } from './report-model';
+import { listMapProjects } from './frontend-features';
 
 export interface FolderNode {
   key: string;
@@ -144,7 +145,7 @@ export function mapFolderChains(report: ImpactReport): Map<string, string[]> {
 
   const found = new Map<string, string[]>();
 
-  (report.system_map?.projects ?? []).forEach((project) => walkChains(buildFolderTree(project), [], found));
+  listMapProjects(report).forEach((project) => walkChains(buildFolderTree(project), [], found));
   chainCache.set(report, found);
 
   return found;
@@ -159,7 +160,7 @@ export function listFolderClasses(folder: FolderNode): SystemClass[] {
 }
 
 export function mapClassProjects(report: ImpactReport): Map<string, string> {
-  const cached = projectCache.get(report) ?? new Map((report.system_map?.projects ?? []).flatMap((project) =>
+  const cached = projectCache.get(report) ?? new Map(listMapProjects(report).flatMap((project) =>
     project.modules.flatMap((module) => module.classes.map((cls) => [cls.key, project.name] as const))));
 
   projectCache.set(report, cached);
@@ -172,5 +173,5 @@ function listNestedKeys(folder: FolderNode): string[] {
 }
 
 export function listFolderKeys(report: ImpactReport): string[] {
-  return (report.system_map?.projects ?? []).flatMap((project) => listNestedKeys(buildFolderTree(project)));
+  return listMapProjects(report).flatMap((project) => listNestedKeys(buildFolderTree(project)));
 }

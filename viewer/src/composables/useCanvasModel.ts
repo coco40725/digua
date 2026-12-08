@@ -1,17 +1,16 @@
-import { computed, watch, type ComputedRef, type Ref } from 'vue';
+import { computed, type ComputedRef, type Ref } from 'vue';
 import { buildArchitectureOverlay, buildArchitectureStructure, type ArchitectureRequest } from '../lib/architecture-canvas';
 import type { CanvasModel, CardModel } from '../lib/card-model';
 import type { LaidOutCanvas } from '../lib/elk-result';
-import { listPackedVariants, listReviewVariants, type Arrangement } from '../lib/elk-variants';
+import { listPackedVariants } from '../lib/elk-variants';
 import type { LayoutStructure } from '../lib/layout-groups';
 import type { ImpactReport } from '../lib/report-model';
-import { buildReviewStructure, normalizeRegionSpans, type ReviewStructure } from '../lib/review-canvas';
 import { resolveRowRoute } from '../lib/row-routes';
 import type { ReviewChange } from '../lib/review-changes';
+import { listChangeTones, listReviewExpansion, filterReport } from '../lib/review-map';
 import type { ImpactPath, ReviewUnit } from '../lib/review-units';
 import { addStructureCards } from '../lib/structure-cards';
 import type { TraceDirection } from '../lib/edge-trace';
-import { filterStickyVariants } from '../lib/viewport-anchor';
 import type { ReportMode } from './useCanvasNavigation';
 import { useElkLayout } from './useElkLayout';
 
@@ -25,6 +24,7 @@ export interface CanvasSources {
   expandedCards: Ref<Set<string>>;
   depthOverrides: Ref<Map<string, boolean>>;
   expandedModules: Ref<Set<string>>;
+  collapsedReviewModules: Ref<Set<string>>;
   traceStarts: Ref<Map<string, TraceDirection>>;
   architecturePathKeys: Ref<Set<string>>;
   openedTables: Ref<string[]>;
@@ -50,54 +50,38 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
   const architectureRequest = computed((): ArchitectureRequest => ({
     report: sources.report, expandedModules: sources.expandedModules.value, expandedCards: sources.expandedCards.value,
   }));
-  const reviewStructure = computed((): ReviewStructure | undefined => {
-    const unit = sources.selectedUnit.value;
+  const changeTones = listChangeTones(sources.report, sources.changes);
+  const reviewRequest = computed((): ArchitectureRequest | undefined => {
+    if (sources.mode.value !== 'review' || sources.selectedUnit.value === undefined) {
+      return undefined;
+    }
 
-    return unit && buildReviewStructure({
-      report: sources.report, changes: sources.changes, unit, enabledPathKeys: new Set(sources.enabledPaths.value.map((path) => path.key)),
-      expandedCards: sources.expandedCards.value,
-      depthOverrides: sources.depthOverrides.value,
-    });
+    const narrowed = filterReport(sources.report, sources.enabledPaths.value);
+    const expanded = [...listReviewExpansion(narrowed)].filter((key) => !sources.collapsedReviewModules.value.has(key));
+
+    return { report: narrowed, expandedModules: new Set(expanded), expandedCards: sources.expandedCards.value, changeTones };
   });
-  const architectureStructure = computed(() => (sources.mode.value === 'architecture' ? buildArchitectureStructure(architectureRequest.value) : undefined));
-  const structure = computed((): LayoutStructure | undefined => (sources.mode.value === 'architecture' ? architectureStructure.value : reviewStructure.value));
+  const activeRequest = computed(() => (sources.mode.value === 'architecture' ? architectureRequest.value : reviewRequest.value));
+  const architectureStructure = computed(() => (activeRequest.value ? buildArchitectureStructure(activeRequest.value) : undefined));
+  const structure = computed((): LayoutStructure | undefined => architectureStructure.value);
   const aspectRatio = measureCanvasRatio();
-  const arrangementByUnit = new Map<string, Arrangement>();
-  const listVariants = (current: LayoutStructure) => {
-    if (sources.mode.value === 'architecture') {
-      return listPackedVariants(current, aspectRatio);
-    }
-
-    return filterStickyVariants(listReviewVariants(current, aspectRatio), arrangementByUnit.get(sources.selectedUnit.value?.key ?? ''));
-  };
+  const listVariants = (current: LayoutStructure) => listPackedVariants(current, aspectRatio);
   const laidOut = useElkLayout(structure, sources.layoutPending, { aspectRatio, listVariants });
-
-  watch(laidOut, (layout) => {
-    const unitKey = sources.selectedUnit.value?.key;
-
-    if (sources.mode.value === 'review' && unitKey !== undefined && layout?.arrangement !== undefined && !arrangementByUnit.has(unitKey)) {
-      arrangementByUnit.set(unitKey, layout.arrangement);
-    }
-  });
   const architecturePaths = computed(() => sources.catalogPaths.value.filter((path) => sources.architecturePathKeys.value.has(path.key)));
 
   return computed(() => {
     const layout = laidOut.value;
+    const current = architectureStructure.value;
+    const request = activeRequest.value;
 
-    if (layout === undefined) {
+    if (layout === undefined || current === undefined || request === undefined) {
       return undefined;
     }
 
-    if (sources.mode.value === 'architecture') {
-      const current = architectureStructure.value;
-      const overlay = current && buildArchitectureOverlay(current, architectureRequest.value, undefined, architecturePaths.value);
+    const paths = sources.mode.value === 'architecture' ? architecturePaths.value : [];
+    const overlay = buildArchitectureOverlay(current, request, undefined, paths);
+    const canvas = { cards: layout.cards, regions: layout.regions, edges: resolveEdgeRoutes({ ...current, edges: overlay }, layout) };
 
-      return current && overlay && { cards: layout.cards, regions: layout.regions, edges: resolveEdgeRoutes({ ...current, edges: overlay }, layout) };
-    }
-
-    const current = reviewStructure.value;
-    const regions = current && normalizeRegionSpans(layout.regions, layout.arrangement);
-
-    return current && regions && addStructureCards({ cards: layout.cards, edges: resolveEdgeRoutes(current, layout), regions }, sources.report, sources.openedTables.value);
+    return sources.mode.value === 'review' ? addStructureCards(canvas, sources.report, sources.openedTables.value) : canvas;
   });
 }

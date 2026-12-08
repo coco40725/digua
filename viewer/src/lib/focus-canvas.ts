@@ -5,6 +5,7 @@ import { extractFolder, formatSignature } from './member-text';
 import { REGION_LABELS, REGION_ORDER, type Region } from './regions';
 import type { ExternalCall, ImpactReport, SystemClass, SystemProject, SystemUse } from './report-model';
 import { describeTableTag } from './system-cards';
+import { listMapProjects } from './frontend-features';
 
 export interface FocusRequest {
   report: ImpactReport;
@@ -48,7 +49,7 @@ function mapFocusIndex(report: ImpactReport): FocusIndex {
   const classesByKey = new Map<string, PlacedClass>();
   const usesByTarget = new Map<string, FocusUse[]>();
 
-  for (const project of report.system_map?.projects ?? []) {
+  for (const project of listMapProjects(report)) {
     for (const module of project.modules) {
       module.classes.forEach((cls) => classesByKey.set(cls.key, { project, folder: describeFolder(project, module.name, cls), cls }));
     }

@@ -1,4 +1,5 @@
 import type { ImpactReport } from './report-model';
+import { listMapProjects } from './frontend-features';
 
 export interface ClassHit {
   id: string;
@@ -21,7 +22,7 @@ export function findClasses(report: ImpactReport, query: string, limit = DEFAULT
     return [];
   }
 
-  const hits = (report.system_map?.projects ?? []).flatMap((project) => project.modules.flatMap((module) => module.classes
+  const hits = listMapProjects(report).flatMap((project) => project.modules.flatMap((module) => module.classes
     .filter((cls) => cls.name.toLowerCase().includes(needle))
     .map((cls): ClassHit => ({ id: `${CLASS_PREFIX}${cls.key}`, name: cls.name, project: project.name, path: cls.path }))));
 

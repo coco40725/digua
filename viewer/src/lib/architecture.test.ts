@@ -88,7 +88,7 @@ describe('系統架構的結構與線', () => {
     const overlay = buildArchitectureOverlay(structure, request, 'cs:Shop.Api.Orders.ShopQuery#customer', []);
 
     expect(overlay.map((edge) => `${edge.sourceHandle} > ${edge.target}|${edge.targetHandle}`)).toEqual([
-      'out > class:cs:Shop.Api.Orders.ShopQuery|in:cs:Shop.Api.Orders.ShopQuery#customer',
+      'out:ts:frontend/src/customers/CustomerPage.tsx#CustomerPage > class:cs:Shop.Api.Orders.ShopQuery|in:cs:Shop.Api.Orders.ShopQuery#customer',
       'out:cs:Shop.Api.Orders.ShopQuery#customer > module:Shop.Api/Shop.Api.Customers|in',
     ]);
 

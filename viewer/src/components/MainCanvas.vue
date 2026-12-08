@@ -45,7 +45,7 @@ function openCanvasTab(): void {
   state.layout.listCollapsed.value = false;
 }
 
-const showFocus = computed(() => isArchitecture.value && state.traceStarts.value.size > 0);
+const showFocus = computed(() => state.traceStarts.value.size > 0);
 const isTabbed = computed(() => state.layout.focusLayout.value === 'tabs');
 const showTabs = computed(() => isTabbed.value && showFocus.value);
 const isMapHidden = computed(() => showTabs.value && state.layout.canvasTab.value === 'focus');
@@ -66,9 +66,13 @@ const focusTitle = computed(() => {
 
 function removeOnPane(): void {
   state.select(undefined);
+}
 
-  if (!isArchitecture.value) {
-    state.removeTraceStarts();
+function toggleModule(key: string): void {
+  if (isArchitecture.value) {
+    state.toggleModule(key);
+  } else {
+    state.toggleReviewModule(key);
   }
 }
 
@@ -141,7 +145,7 @@ function openDetails(targetId: string, cardId: string): void {
 
 function selectRow(rowId: string): void {
   if (rowId.startsWith('module:')) {
-    state.toggleModule(rowId);
+    toggleModule(rowId);
   } else {
     toggleFocus(rowId);
   }
@@ -170,7 +174,7 @@ function selectRow(rowId: string): void {
       @row="selectRow"
       @details="openDetails"
       @region="state.openSchema()"
-      @toggle="(cardId) => (/^(module|rest):/.test(cardId) ? state.toggleModule(cardId) : state.toggleCard(cardId))"
+      @toggle="(cardId) => (/^(module|rest):/.test(cardId) ? toggleModule(cardId) : state.toggleCard(cardId))"
       @structure="(cardId) => state.toggleTable(cardId.slice(cardId.indexOf(':') + 1))"
       @card-depth="state.applyCardDepth"
       :reveal-card-id="revealCardId"
