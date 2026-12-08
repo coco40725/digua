@@ -41,6 +41,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
       <div class="kind-bar">
         <span class="kind"><KindIcon :name="resolveCardIcon(card.kind, card.region)" :size="13" />{{ card.tag }}</span>
         <span v-if="card.indirect" class="indirect-tag" :title="card.tagHint">間接影響</span>
+        <button v-if="card.skipped" type="button" class="skipped-tag" title="中間沒改動的類別收起來了，點一下往下打開一層" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.skipped.key, true)">{{ card.skipped.label }}</button>
         <button v-if="cardNotes.length > 0" class="note-count" :title="notePreview" :aria-label="`${cardNotes.length} 則筆記，打開筆記分頁`" @click.stop="review.layout.leftTab.value = 'notes'; review.layout.listCollapsed.value = false">筆記 {{ cardNotes.length }}</button>
         <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="card.depthToggle.hint" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, false)">{{ card.depthToggle.label }}</button>
         <button v-if="card.structure === 'panel'" class="close" title="關閉" aria-label="關閉完整結構" @click.stop="context.toggleStructure(card.id)"><UiIcon name="close" :size="12" /></button>

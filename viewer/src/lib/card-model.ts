@@ -25,6 +25,11 @@ export interface DepthToggle {
   openKeys?: string[];
 }
 
+export interface SkippedTag {
+  label: string;
+  key: string;
+}
+
 export interface CardModel {
   id: string;
   kind: CardShape;
@@ -46,6 +51,7 @@ export interface CardModel {
   expanded: boolean;
   moreLabel?: string;
   depthToggle?: DepthToggle;
+  skipped?: SkippedTag;
   structure?: 'closed' | 'open' | 'panel';
   x: number;
   y: number;

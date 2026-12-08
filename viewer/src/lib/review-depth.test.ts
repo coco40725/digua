@@ -60,6 +60,19 @@ describe('measureDepths', () => {
 });
 
 describe('applyDepth', () => {
+  it('有改動的卡片不管多深都畫出來，接在最近一張看得到的上層卡下面，中間沒改動的照舊收著', () => {
+    const view = applyDepth(requestDepth());
+
+    expect(view.cards.has('Cell')).toBe(true);
+    expect(view.cards.has('Repository')).toBe(true);
+    expect(view.cards.has('Row')).toBe(false);
+    expect(view.owners.get('Cell')).toBe('List');
+    expect(view.skipped.get('Cell')).toEqual({ owner: 'List', count: 1 });
+    expect(view.cards.get('List')?.depthToggle?.label).toBe('底下還有 3 個檔案');
+    expect(view.cards.get('Cell')?.skipped).toEqual({ label: '中間經過 1 個檔案', key: formatDepthKey('frontend', 'unit', 'List') });
+    expect(view.cards.get('Repository')?.skipped).toBeUndefined();
+  });
+
   it('全部展開的鑰匙一次打開這張卡底下藏的所有卡片', () => {
     const folded = applyDepth(requestDepth());
     const openKeys = folded.cards.get('List')?.depthToggle?.openKeys ?? [];
@@ -69,13 +82,13 @@ describe('applyDepth', () => {
     expect(opened.cards.get('List')?.depthToggle?.open).toBe(false);
   });
 
-  it('預設展開到第 1 層：更深的卡片併進第 1 層那張，卡片標出底下幾個、幾個有改動', () => {
+  it('預設展開到第 1 層：更深、沒改動的卡片併進第 1 層那張，卡片標出底下還有幾個', () => {
     const view = applyDepth(requestDepth());
 
-    expect([...view.cards.keys()].sort()).toEqual(['List', 'Page', 'Query', 'Service', 'Shared', 'Table', 'route']);
-    expect(view.resolve('Cell')).toEqual(['List']);
-    expect(view.resolve('Repository')).toEqual(['Service']);
-    expect(view.cards.get('List')?.depthToggle).toMatchObject({ open: true, label: '底下還有 4 個檔案（1 個有改動）', changed: true });
+    expect([...view.cards.keys()].sort()).toEqual(['Cell', 'List', 'Page', 'Query', 'Repository', 'Service', 'Shared', 'Table', 'route']);
+    expect(view.resolve('Row')).toEqual(['List']);
+    expect(view.resolve('Mapper')).toEqual(['Service']);
+    expect(view.cards.get('List')?.depthToggle).toMatchObject({ open: true, label: '底下還有 3 個檔案', changed: false });
   });
 
   it('前端收起來不會把後端藏起來，後端另外照自己的深度', () => {
@@ -90,7 +103,8 @@ describe('applyDepth', () => {
 
     expect(view.cards.has('Row')).toBe(true);
     expect(view.cards.has('Badge')).toBe(true);
-    expect(view.resolve('Cell')).toEqual(['Row']);
+    expect(view.resolve('Icon')).toEqual(['Row']);
+    expect(view.owners.get('Cell')).toBe('Row');
     expect(view.cards.get('List')?.depthToggle).toMatchObject({ open: false, label: '收起' });
   });
 
@@ -118,7 +132,7 @@ describe('applyDepth', () => {
 
     expect(view.owners.get('List')).toBe('Page');
     expect(view.owners.get('Row')).toBe('List');
-    expect(view.owners.has('Cell')).toBe(false);
+    expect(view.owners.get('Cell')).toBe('Row');
   });
 
   it('同一張卡也被另一張展開的卡用到時，另外記下來', () => {

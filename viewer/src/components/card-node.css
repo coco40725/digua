@@ -133,6 +133,26 @@ header + .footer {
   cursor: pointer;
 }
 
+.skipped-tag {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.skipped-tag:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.skipped-tag + .note-count,
+.indirect-tag + .skipped-tag,
 .indirect-tag + .note-count {
   margin-left: 0;
 }

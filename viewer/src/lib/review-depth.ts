@@ -22,6 +22,12 @@ export interface DepthView {
   owners: ReadonlyMap<string, string>;
   sharedOwners: ReadonlyMap<string, string[]>;
   depths: ReadonlyMap<string, number>;
+  skipped: ReadonlyMap<string, SkippedRun>;
+}
+
+export interface SkippedRun {
+  owner: string;
+  count: number;
 }
 
 interface VisibleCards {
@@ -121,8 +127,47 @@ function isOpen(key: string, request: DepthRequest, levels: DepthLevels): boolea
   return request.overrides.get(formatDepthKey(region, request.unitKey, key)) ?? (depth < request.depths[region] || isPassThrough);
 }
 
+function listChangedCards(request: DepthRequest): string[] {
+  return [...request.cards.values()].filter((card) => card.changed && isCounted(request.cards, card.id)).map((card) => card.id);
+}
+
+function walkUpToVisible(start: string, visible: ReadonlySet<string>, levels: DepthLevels): SkippedRun | undefined {
+  const passed = new Set<string>();
+  let frontier = [...(levels.parentsByCard.get(start) ?? [])];
+
+  while (frontier.length > 0) {
+    const owner = frontier.find((parent) => visible.has(parent));
+
+    if (owner !== undefined) {
+      return { owner, count: passed.size };
+    }
+
+    frontier.forEach((parent) => passed.add(parent));
+    frontier = frontier.flatMap((parent) => [...(levels.parentsByCard.get(parent) ?? [])]).filter((parent) => !passed.has(parent));
+  }
+
+  return undefined;
+}
+
+function mapSkippedRuns(found: VisibleCards, request: DepthRequest, levels: DepthLevels): Map<string, SkippedRun> {
+  const skipped = new Map<string, SkippedRun>();
+
+  for (const key of listChangedCards(request).filter((changed) => !found.owners.has(changed) && levels.depths.get(changed) !== 0)) {
+    const run = walkUpToVisible(key, found.visible, levels);
+
+    if (run !== undefined) {
+      skipped.set(key, run);
+      found.owners.set(key, run.owner);
+    }
+  }
+
+  return skipped;
+}
+
 function collectVisible(request: DepthRequest, levels: DepthLevels): VisibleCards {
   const visible = new Set([...request.cards.keys()].filter((key) => !isCounted(request.cards, key) || levels.depths.get(key) === 0));
+
+  listChangedCards(request).forEach((key) => visible.add(key));
   const owners = new Map<string, string>();
   const queue = [...visible];
 
@@ -219,11 +264,22 @@ function groupHiddenCards(holders: ReadonlyMap<string, ReadonlySet<string>>, car
   return hiddenByHolder;
 }
 
+function addSkippedTag(card: CardModel, request: DepthRequest, run: SkippedRun | undefined): CardModel {
+  const ownerRegion = run === undefined ? undefined : readRegion(request.cards, run.owner);
+
+  if (run === undefined || run.count === 0 || ownerRegion === undefined) {
+    return card;
+  }
+
+  return { ...card, skipped: { label: `中間經過 ${run.count} 個${HIDDEN_NOUNS[ownerRegion]}`, key: formatDepthKey(ownerRegion, request.unitKey, run.owner) } };
+}
+
 export function applyDepth(request: DepthRequest): DepthView {
   const links = mapRegionLinks(request.cards, request.cardEdges);
   const levels: DepthLevels = { ...links, depths: measureDepths(request.cards, request.cardEdges) };
   const found = collectVisible(request, levels);
   const { visible, owners } = found;
+  const skipped = mapSkippedRuns(found, request, levels);
   const collapsed = [...visible].filter((key) => !isOpen(key, request, levels));
   const holders = mapHolders(collapsed, visible, levels);
   const hiddenByHolder = groupHiddenCards(holders, request.cards);
@@ -231,7 +287,9 @@ export function applyDepth(request: DepthRequest): DepthView {
     const hiddenCards = hiddenByHolder.get(card.id) ?? [];
     const togglable = hiddenCards.length > 0 || levels.childrenByCard.has(card.id);
 
-    return togglable && levels.depths.has(card.id) ? addDepthToggle(card, request, hiddenCards, isOpen(card.id, request, levels)) : card;
+    const toggled = togglable && levels.depths.has(card.id) ? addDepthToggle(card, request, hiddenCards, isOpen(card.id, request, levels)) : card;
+
+    return addSkippedTag(toggled, request, skipped.get(card.id));
   });
 
   return {
@@ -241,5 +299,6 @@ export function applyDepth(request: DepthRequest): DepthView {
     owners,
     sharedOwners: mapSharedOwners(found, request, levels),
     depths: levels.depths,
+    skipped,
   };
 }
