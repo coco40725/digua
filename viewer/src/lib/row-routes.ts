@@ -57,6 +57,23 @@ export function buildDirectRoute(edge: EdgeModel, cardsById: ReadonlyMap<string,
   return [start, { x: middle, y: start.y }, { x: middle, y: end.y }, end];
 }
 
+const BUS_GAP = 36;
+
+export function buildBusRoute(edge: EdgeModel, cardsById: ReadonlyMap<string, CardModel>, busSide: 'source' | 'target'): Point[] | undefined {
+  const source = cardsById.get(edge.source);
+  const target = cardsById.get(edge.target);
+
+  if (source === undefined || target === undefined || source.x + CARD_WIDTH > target.x) {
+    return buildDirectRoute(edge, cardsById);
+  }
+
+  const start = { x: source.x + CARD_WIDTH, y: source.y + source.height / 2 };
+  const end = { x: target.x, y: findPortY(target, edge.targetHandle) };
+  const busX = busSide === 'target' ? end.x - BUS_GAP : start.x + BUS_GAP;
+
+  return [start, { x: busX, y: start.y }, { x: busX, y: end.y }, end];
+}
+
 export function resolveRowRoute(edge: EdgeModel, routes: ReadonlyMap<string, Point[]>, cardsById: ReadonlyMap<string, CardModel>): Point[] | undefined {
   const route = routes.get(edge.id) ?? routes.get(edge.routeKey ?? edge.id) ?? buildDirectRoute(edge, cardsById);
 

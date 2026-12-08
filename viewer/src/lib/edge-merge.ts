@@ -1,5 +1,5 @@
 import type { CardModel, EdgeModel } from './card-model';
-import { buildDirectRoute } from './row-routes';
+import { buildBusRoute } from './row-routes';
 
 export function mergeCardEdges(edges: readonly EdgeModel[], cardsById: ReadonlyMap<string, CardModel>): EdgeModel[] {
   const mergedByKey = new Map<string, EdgeModel>();
@@ -11,7 +11,7 @@ export function mergeCardEdges(edges: readonly EdgeModel[], cardsById: ReadonlyM
     if (known === undefined) {
       const cardEdge: EdgeModel = { ...edge, id: `card:${key}`, sourceHandle: 'out', targetHandle: 'in', routeKey: undefined };
 
-      mergedByKey.set(key, { ...cardEdge, route: edge.cardRoute ?? buildDirectRoute(cardEdge, cardsById) });
+      mergedByKey.set(key, { ...cardEdge, route: edge.cardRoute ?? buildBusRoute(cardEdge, cardsById, edge.trace === 'up' ? 'target' : 'source') });
     } else if (edge.affected === true) {
       mergedByKey.set(key, { ...known, affected: true });
     }

@@ -45,6 +45,10 @@ export function listPackedVariants(structure: LayoutStructure, aspectRatio: numb
   return [{ arrangement: 'pack', graph: applyPacking(buildElkGraph(structure.groups, structure.cards, structure.edges), aspectRatio) }];
 }
 
+export function listFocusVariants(structure: LayoutStructure): ElkVariant[] {
+  return [{ arrangement: 'right', graph: buildElkGraph(structure.groups, structure.cards, structure.edges) }];
+}
+
 function measureMismatch(root: ElkNodeJson, aspectRatio: number): number {
   const ratio = (root.width ?? 1) / Math.max(root.height ?? 1, 1);
 

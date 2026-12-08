@@ -146,11 +146,45 @@ function selectRow(rowId: string): void {
     <p v-if="!state.canvas.value || state.canvas.value.cards.length === 0" class="empty">
       {{ isReview ? '從左邊選一個項目，或在右邊勾選至少一條路徑' : '這份報告沒有這部分的資料' }}
     </p>
+    <div v-if="isArchitecture && state.traceStarts.value.size > 0" class="focus-bar">
+      <span>焦點圖：只畫選取的東西，和直接用到它、它直接用到的類別；點卡片會再多一層</span>
+      <button type="button" @click="state.removeTraceStarts()">回到全圖</button>
+    </div>
     <CanvasLegend />
   </FlowCanvas>
 </template>
 
 <style scoped>
+.focus-bar {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100% - 120px);
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.focus-bar button {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .empty {
   position: absolute;
   inset: 40% 0 auto;

@@ -2,7 +2,7 @@ import { computed, watch, type ComputedRef, type Ref } from 'vue';
 import { buildArchitectureOverlay, buildArchitectureStructure, type ArchitectureRequest } from '../lib/architecture-canvas';
 import type { CanvasModel, CardModel } from '../lib/card-model';
 import type { LaidOutCanvas } from '../lib/elk-result';
-import { listPackedVariants, listReviewVariants, type Arrangement } from '../lib/elk-variants';
+import { listFocusVariants, listPackedVariants, listReviewVariants, type Arrangement } from '../lib/elk-variants';
 import type { LayoutStructure } from '../lib/layout-groups';
 import type { ImpactReport } from '../lib/report-model';
 import { buildReviewStructure, markRegionDepths, normalizeRegionSpans, type ReviewStructure } from '../lib/review-canvas';
@@ -11,6 +11,7 @@ import { resolveRowRoute } from '../lib/row-routes';
 import type { ReviewChange } from '../lib/review-changes';
 import type { ImpactPath, ReviewUnit } from '../lib/review-units';
 import { addStructureCards } from '../lib/structure-cards';
+import { buildFocusStructure } from '../lib/focus-canvas';
 import type { TraceDirection } from '../lib/edge-trace';
 import { filterStickyVariants } from '../lib/viewport-anchor';
 import type { ReportMode } from './useCanvasNavigation';
@@ -61,13 +62,19 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
       regionDepths: sources.regionDepths.value, depthOverrides: sources.depthOverrides.value,
     });
   });
-  const architectureStructure = computed(() => (sources.mode.value === 'architecture' ? buildArchitectureStructure(architectureRequest.value) : undefined));
-  const structure = computed((): LayoutStructure | undefined => (sources.mode.value === 'architecture' ? architectureStructure.value : reviewStructure.value));
+  const isFocus = computed(() => sources.mode.value === 'architecture' && sources.traceStarts.value.size > 0);
+  const focusStructure = computed(() => (isFocus.value ? buildFocusStructure({ report: sources.report, starts: sources.traceStarts.value, expandedCards: sources.expandedCards.value }) : undefined));
+  const architectureStructure = computed(() => (sources.mode.value === 'architecture' && !isFocus.value ? buildArchitectureStructure(architectureRequest.value) : undefined));
+  const structure = computed((): LayoutStructure | undefined => (sources.mode.value === 'architecture' ? focusStructure.value ?? architectureStructure.value : reviewStructure.value));
   const aspectRatio = measureCanvasRatio();
   const arrangementByUnit = new Map<string, Arrangement>();
-  const listVariants = (current: LayoutStructure) => (sources.mode.value === 'architecture'
-    ? listPackedVariants(current, aspectRatio)
-    : filterStickyVariants(listReviewVariants(current, aspectRatio), arrangementByUnit.get(sources.selectedUnit.value?.key ?? '')));
+  const listVariants = (current: LayoutStructure) => {
+    if (sources.mode.value === 'architecture') {
+      return isFocus.value ? listFocusVariants(current) : listPackedVariants(current, aspectRatio);
+    }
+
+    return filterStickyVariants(listReviewVariants(current, aspectRatio), arrangementByUnit.get(sources.selectedUnit.value?.key ?? ''));
+  };
   const laidOut = useElkLayout(structure, sources.layoutPending, { aspectRatio, listVariants });
 
   watch(laidOut, (layout) => {
@@ -86,9 +93,13 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
       return undefined;
     }
 
+    if (focusStructure.value !== undefined) {
+      return { cards: layout.cards, regions: normalizeRegionSpans(layout.regions, layout.arrangement), edges: resolveEdgeRoutes(focusStructure.value, layout).map((edge) => ({ ...edge, cardRoute: undefined })) };
+    }
+
     if (sources.mode.value === 'architecture') {
       const current = architectureStructure.value;
-      const overlay = current && buildArchitectureOverlay(current, architectureRequest.value, sources.traceStarts.value.size > 0 ? 'all' : undefined, architecturePaths.value);
+      const overlay = current && buildArchitectureOverlay(current, architectureRequest.value, undefined, architecturePaths.value);
 
       return current && overlay && { cards: layout.cards, regions: layout.regions, edges: resolveEdgeRoutes({ ...current, edges: overlay }, layout) };
     }
