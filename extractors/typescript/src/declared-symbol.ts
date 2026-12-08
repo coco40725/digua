@@ -201,6 +201,16 @@ function containsJsx(node: ts.Node): boolean {
   return ts.forEachChild(node, (child) => (containsJsx(child) ? true : undefined)) ?? false;
 }
 
+export function isValueSymbol(symbol: DeclaredSymbol): boolean {
+  if (symbol.kind === 'operation') {
+    return true;
+  }
+
+  const initializer = ts.isVariableDeclaration(symbol.node) ? symbol.node.initializer : undefined;
+
+  return initializer !== undefined && !isFunctionValue(unwrapExpression(initializer));
+}
+
 function isFunctionValue(expression: ts.Expression): boolean {
   if (isFunctionLike(expression)) {
     return true;

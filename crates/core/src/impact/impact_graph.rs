@@ -221,6 +221,7 @@ fn create_graph_edge(from: &str, to: &str, kind: GraphEdgeKind) -> GraphEdge {
 pub(crate) fn convert_edge_kind(kind: EdgeKind) -> GraphEdgeKind {
     match kind {
         EdgeKind::Calls => GraphEdgeKind::Calls,
+        EdgeKind::References => GraphEdgeKind::References,
         EdgeKind::Implements => GraphEdgeKind::Implements,
         EdgeKind::Overrides => GraphEdgeKind::Overrides,
         EdgeKind::Renders => GraphEdgeKind::Renders,

@@ -164,6 +164,12 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`crates/core/src/impact/route_trace.rs` 的 `MAX_TREE_SYMBOLS`、`touch_trace.rs` 的 `find_screen_path`、`extractors/typescript/src/static-values.ts`
 
+### 11.38 初始值是 `陣列.map(箭頭函式)` 的常數會被當成函式
+
+前端的引用照「初始值是不是函式」分（第 8 章「圖上的線」），判斷沿用建立 symbol 時的 `isFunctionValue`：呼叫的引數裡有箭頭函式就算函式值，所以 `memo(() => ...)` 認得是元件。代價是 `const LABELS = ITEMS.map((item) => item.label)` 這種用箭頭函式算出來的常數也被當成函式，元件讀它時畫成呼叫線，不是引用線。只影響線的樣式，追蹤範圍不受影響，看圖的人分不出來。
+
+**落點**　`extractors/typescript/src/declared-symbol.ts` 的 `isValueSymbol`、`isFunctionValue`
+
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長

@@ -19,6 +19,7 @@ const DATABASE_KINDS = new Set(['foreign-key', 'structure']);
 const EDGE_LINES: Record<string, EdgeLine> = {
   calls: PLAIN_LINE,
   external: PLAIN_LINE,
+  references: { dash: '7 2 1 2', width: 1.5 },
   requests: { width: 2.25 },
   renders: { dash: '9 3', width: 1.5 },
   implements: { dash: '2 3', width: 1.5 },

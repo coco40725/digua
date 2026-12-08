@@ -8,7 +8,7 @@ const edge = (kind: string, overrides: Partial<EdgeModel> = {}): EdgeModel => ({
   id: `a>b:${kind}`, source: 'a', target: 'b', sourceHandle: 'out', targetHandle: 'in', kind, focused: false, dimmed: false, indirect: false, ...overrides,
 });
 
-const RELATION_KINDS = ['calls', 'requests', 'renders', 'implements', 'reads', 'writes', 'maps'];
+const RELATION_KINDS = ['calls', 'references', 'requests', 'renders', 'implements', 'reads', 'writes', 'maps'];
 
 describe('describeEdgeStyle', () => {
   it('每種關係的線條樣式都不一樣，看得出是哪一種', () => {

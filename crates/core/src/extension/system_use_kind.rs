@@ -5,6 +5,7 @@ use serde::Serialize;
 #[serde(rename_all = "kebab-case")]
 pub enum SystemUseKind {
     Calls,
+    References,
     Requests,
     Reads,
     Writes,

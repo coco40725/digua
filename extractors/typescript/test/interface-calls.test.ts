@@ -152,6 +152,6 @@ test('a call through an untyped object whose property names a function reaches t
 test('calls made while a module initializes belong to the const they fill', () => {
   assert.deepEqual(listEdges('ts:src/forms.ts:FORMS_BY_LOCALE', 'calls'), ['ts:src/forms.ts:localizeForm']);
   assert.ok(listEdges('ts:src/forms.ts:formService', 'calls').includes('ts:src/forms.ts:createSpec'));
-  assert.deepEqual(listEdges('ts:src/forms.ts:FORMS', 'calls'), ['ts:src/forms.ts:FORMS_BY_LOCALE']);
-  assert.ok(listEdges('ts:src/FormList.tsx:FormList', 'calls').includes('ts:src/forms.ts:FORMS'));
+  assert.deepEqual(listEdges('ts:src/forms.ts:FORMS', 'references'), ['ts:src/forms.ts:FORMS_BY_LOCALE']);
+  assert.ok(listEdges('ts:src/FormList.tsx:FormList', 'references').includes('ts:src/forms.ts:FORMS'));
 });

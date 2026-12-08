@@ -1,6 +1,6 @@
 mod support;
 
-use digua_core::impact::{PageRoute, TracedGraph, trace_page_routes};
+use digua_core::impact::{GraphEdgeKind, PageRoute, TracedGraph, trace_page_routes};
 use digua_core::schema::{EdgeKind, EntrypointKind, Snapshot};
 use support::{build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
 
@@ -47,11 +47,11 @@ fn build_orders_snapshot() -> Snapshot {
             EdgeKind::Renders,
         ),
         build_edge("ts:OrderTable", "ts:useOrders", EdgeKind::Calls),
-        build_edge("ts:useOrders", "ts:ORDERS_QUERY", EdgeKind::Calls),
+        build_edge("ts:useOrders", "ts:ORDERS_QUERY", EdgeKind::References),
         build_edge("ts:Toolbar", "ts:useOrderCount", EdgeKind::Calls),
-        build_edge("ts:useOrderCount", "ts:ORDERS_QUERY", EdgeKind::Calls),
+        build_edge("ts:useOrderCount", "ts:ORDERS_QUERY", EdgeKind::References),
         build_edge("ts:Toolbar", "ts:useExport", EdgeKind::Calls),
-        build_edge("ts:useExport", "ts:EXPORT_MUTATION", EdgeKind::Calls),
+        build_edge("ts:useExport", "ts:EXPORT_MUTATION", EdgeKind::References),
         build_edge("ts:ORDERS_QUERY", "cs:Query.orders", EdgeKind::Requests),
         build_edge("ts:ORDERS_QUERY", "cs:Order.customer", EdgeKind::Requests),
         build_edge(
@@ -64,7 +64,7 @@ fn build_orders_snapshot() -> Snapshot {
             "ts:ArchivePage",
             EdgeKind::Renders,
         ),
-        build_edge("ts:ArchivePage", "ts:ARCHIVE_QUERY", EdgeKind::Calls),
+        build_edge("ts:ArchivePage", "ts:ARCHIVE_QUERY", EdgeKind::References),
         build_edge("ts:ARCHIVE_QUERY", "cs:Query.archive", EdgeKind::Requests),
     ];
 
@@ -174,4 +174,22 @@ fn nested_graphql_fields_stay_on_the_api_path_of_their_query() {
 
     assert_eq!(query.request_id, "ts:ORDERS_QUERY");
     assert_eq!(query.entry_ids, ["cs:Order.customer", "cs:Query.orders"]);
+}
+
+#[test]
+fn document_constant_a_hook_reads_is_a_references_edge_on_the_api_path() {
+    let page_routes = trace_page_routes(&TracedGraph::new(&build_orders_snapshot()));
+    let orders = find_page(&page_routes, "/orders").unwrap();
+    let api_path = orders
+        .api_paths
+        .iter()
+        .find(|api_path| api_path.route == "Query.orders")
+        .unwrap();
+    let edge_kind = api_path
+        .frontend_edges
+        .iter()
+        .find(|edge| edge.from == "ts:useOrders" && edge.to == "ts:ORDERS_QUERY")
+        .map(|edge| edge.kind);
+
+    assert_eq!(edge_kind, Some(GraphEdgeKind::References));
 }

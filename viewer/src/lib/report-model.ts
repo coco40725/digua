@@ -1,6 +1,6 @@
 export type NodeLayer = 'page' | 'frontend' | 'request' | 'backend-entry' | 'backend' | 'table';
 export type ChangeKind = 'added' | 'removed' | 'body';
-export type GraphEdgeKind = 'calls' | 'implements' | 'overrides' | 'renders' | 'requests' | 'reads' | 'writes' | 'maps';
+export type GraphEdgeKind = 'calls' | 'references' | 'implements' | 'overrides' | 'renders' | 'requests' | 'reads' | 'writes' | 'maps';
 
 export interface Entrypoint {
   kind: string;
@@ -150,7 +150,7 @@ export interface ExternalCall {
 
 export interface SystemUse {
   target: string;
-  kind: 'reads' | 'writes' | 'maps' | 'calls' | 'requests';
+  kind: 'reads' | 'writes' | 'maps' | 'calls' | 'references' | 'requests';
   member?: string;
   target_member?: string;
 }
@@ -180,7 +180,7 @@ export interface SystemProject {
 export interface SystemLink {
   from: string;
   to: string;
-  kind: 'requests' | 'reads' | 'writes' | 'maps' | 'calls';
+  kind: 'requests' | 'reads' | 'writes' | 'maps' | 'calls' | 'references';
   count: number;
 }
 

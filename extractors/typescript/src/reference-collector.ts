@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { isValueSymbol } from './declared-symbol.ts';
 import { findCalledInterfaceMember } from './interface-members.ts';
 import type { SourceContext } from './source-context.ts';
 import { findPropertyValue, resolveLiteral, createValueScope } from './static-values.ts';
@@ -109,7 +110,7 @@ function walkValueReference(node: ts.Identifier | ts.PropertyAccessExpression | 
     context.buffer.addEdge({
       from: fromId,
       to: resolution.symbol.id,
-      kind: 'calls',
+      kind: isValueSymbol(resolution.symbol) ? 'references' : 'calls',
       resolution: isOperation ? 'exact' : 'delegate',
       evidence: context.createEvidence(node),
     });
