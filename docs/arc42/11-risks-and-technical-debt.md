@@ -285,3 +285,21 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 卡片在第幾層、「底下還有幾個」只看這個單位勾著的路徑：同一個檔案在別的頁面比較淺，這裡還是照這個單位算。勾選或取消某條路徑後，卡片的深度可能變深，原本攤開的卡片會跟著收起。外殼自動展開（沒改動、只有一個子卡片）時，一頁直接用到的模組很多的話，第 1 層就有十幾張卡。
 
 **落點**　`viewer/src/lib/review-depth.ts` 的 `measureDepths`、`collectVisible`
+
+### 11.36 `digua serve` 單執行緒、只聽本機、用輪詢
+
+一次只處理一個連線，一個慢的請求（例如很大的 `impact.json`）會讓其他請求排隊。只聽 `127.0.0.1`，不能從別台機器看。筆記靠畫面每 2 秒輪詢，最慢 2 秒才出現；伺服器停掉時畫面只顯示「連不上」，不會自己重連到新的 port。`digua serve` 改完 viewer 要重新編譯才會帶到新的畫面，因為範本是編進執行檔的。
+
+**落點**　`crates/cli/src/serve_command.rs`、`viewer/src/composables/useServeBridge.ts`
+
+### 11.37 MR 畫布往上靠之後，線不再避開卡片
+
+卡片移動後 ELK 的線路線對不上，改畫直線，線可能穿過中間的卡片。往上靠只收掉垂直的空白，左右的寬度不變，寬的 MR 還是很寬。
+
+**落點**　`viewer/src/lib/column-compaction.ts`、`viewer/src/lib/row-routes.ts` 的 `buildDirectRoute`
+
+### 11.38 有些筆記在畫面上點不過去
+
+筆記掛的卡片如果因為深度收合沒畫在目前的畫布上，筆記分頁會標「不在目前的畫布上」，不會自動展開或換頁面。掛在 API route 上的筆記，只有那支 API 出現在左邊的 API 清單時才點得過去；頁面底下的 API 路徑不算。
+
+**落點**　`viewer/src/components/NotesPanel.vue` 的 `isReachable`、`openNote`

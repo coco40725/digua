@@ -4,8 +4,8 @@
 
 | 區塊 | 放什麼 | 不放什麼 |
 |---|---|---|
-| `crates/core`（`digua-core`） | 快照與報告的型別、比對、合併快照與前後端接線、往上追入口、往下收集表、SQL 解析、Markdown 摘要；全部是純函式 | 任何 IO：檔案、子 process、網路、環境變數（clippy 擋） |
-| `crates/cli`（`digua-cli`，執行檔 `digua`） | 指令解析、git、啟動 extractor、寫檔 | 比對與追蹤的規則 |
+| `crates/core`（`digua-core`） | 快照與報告的型別、比對、合併快照與前後端接線、往上追入口、往下收集表、SQL 解析、Markdown 摘要、給 agent 的查詢（找 symbol、影響範圍、誰讀寫一張表、路線、筆記掛點）；全部是純函式 | 任何 IO：檔案、子 process、網路、環境變數（clippy 擋） |
+| `crates/cli`（`digua-cli`，執行檔 `digua`） | 指令解析、git、啟動 extractor、讀寫報告資料夾（筆記、畫面選取）、本機 HTTP 伺服器（`digua serve`） | 比對與追蹤的規則 |
 | `xtask` | `cargo xtask lint`：clippy 管不到的寫法規則 | 會發布的東西 |
 | `extractors/csharp` | C# extractor 和它的測試 | 比對、追蹤 |
 | `viewer` | HTML 報告的前端程式（Vue 3、Vue Flow），打包成 `crates/cli/assets/report-template.html`；`demo/report.json` 是本機看畫面用的示範資料 | 分析邏輯；報告的資料全部來自 `impact.json` |
@@ -23,8 +23,8 @@ crate 之間的相依方向由 Cargo 擋：`cli` 依賴 `core`，`core` 不依�
 
 | crate | 分層 |
 |---|---|
-| `core` | `schema` → `sql`、`compare`、`link` → `extension` → `impact` → `summary` → `lib` |
-| `cli` | `git`、`runner`、`schema_files` → `report` → `main` |
+| `core` | `schema` → `sql`、`compare`、`link` → `extension` → `impact` → `summary`、`query` → `lib` |
+| `cli` | `git`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response` → `report`、`query_command`、`note_command`、`context_command` → `http_exchange` → `serve_command` → `main` |
 | `xtask` | `violation`、`source_kind`、`line_index`、`verbs`、`crate_layers` → `parsed_source`、`module_layers` → `rules` → `lib`、`main` |
 
 新增模組時，先決定它放哪一層、登記在表上。
