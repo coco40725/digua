@@ -7,13 +7,13 @@ import './styles/theme.css';
 
 const PLACEHOLDER = '__DIGUA_DATA__';
 
-type RawReportLoaders = Record<string, () => Promise<string>>;
+const LOCAL_REPORT_URL = '/demo/local-report.json';
 
-async function readDevReportText(localReports: RawReportLoaders): Promise<string> {
-  const loadLocalReport = Object.values(localReports)[0];
+async function readDevReportText(localReports: Record<string, unknown>): Promise<string> {
+  if (Object.keys(localReports).length > 0) {
+    const response = await fetch(LOCAL_REPORT_URL);
 
-  if (loadLocalReport) {
-    return loadLocalReport();
+    return response.text();
   }
 
   const [demo, mock] = await Promise.all([import('../demo/report.json?raw'), import('../demo/mock-extensions.json?raw')]);
@@ -28,7 +28,7 @@ async function readReportText(): Promise<string> {
   const embedded = element?.textContent ?? '';
 
   if (import.meta.env.DEV && embedded.trim() === PLACEHOLDER) {
-    return readDevReportText(import.meta.glob<string>('../demo/local-report.json', { query: '?raw', import: 'default' }));
+    return readDevReportText(import.meta.glob('../demo/local-report.json', { query: '?url', import: 'default' }));
   }
 
   return decodeReportText(embedded, element?.getAttribute('data-encoding') ?? null);

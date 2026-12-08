@@ -377,7 +377,7 @@
 - 兩種模式共用一個「連線：點選時｜全部」的開關。點選時：到資料表、外部服務這類一對多的線，點了（系統架構）或滑過、點選（MR 審核）才畫；全部：一次畫出來但先淡化，滑過才亮。一次全部畫實際試過，線會交錯、穿過卡片，所以預設是點選時。
 - 測試檔裡宣告的路由標成「測試路由」，排在最後，不算進頁面數。
 
-本機看畫面用 `npm run dev`：`index.html` 裡還是 `__DIGUA_DATA__` 時，改讀 `viewer/demo/report.json`，再疊上 `viewer/demo/mock-extensions.json`。後者是手寫的假資料，欄位形狀定在 `viewer/src/lib/report-model.ts` 的 `ReportExtensions`。兩份用欄位層級合併：`report.json` 有的欄位用真的，沒有的才拿假資料補。`report.json` 由 `npm run demo:data` 對 `fixtures/demo` 實際跑一次 `digua analyze` 產生（帶 `--schema-dump fixtures/demo/base/schema.sql` 和 `--source-url`），`ReportExtensions` 的每個欄位都已經是真資料，來源見 9.40 到 9.45；正式打包時這段會被拿掉。要用真的 MR 報告看畫面，把 `digua analyze` 產生的 `impact.json` 複製成 `viewer/demo/local-report.json`：有這個檔時 dev 模式只讀它，不疊假資料（真的報告沒有 `source_url`，疊上去原始碼連結會指到假的網址）。這個檔列在 `viewer/.gitignore`，公司內部 repo 的報告不會被 commit。
+本機看畫面用 `npm run dev`：`index.html` 裡還是 `__DIGUA_DATA__` 時，改讀 `viewer/demo/report.json`，再疊上 `viewer/demo/mock-extensions.json`。後者是手寫的假資料，欄位形狀定在 `viewer/src/lib/report-model.ts` 的 `ReportExtensions`。兩份用欄位層級合併：`report.json` 有的欄位用真的，沒有的才拿假資料補。`report.json` 由 `npm run demo:data` 對 `fixtures/demo` 實際跑一次 `digua analyze` 產生（帶 `--schema-dump fixtures/demo/base/schema.sql` 和 `--source-url`），`ReportExtensions` 的每個欄位都已經是真資料，來源見 9.40 到 9.45；正式打包時這段會被拿掉。要用真的 MR 報告看畫面，把 `digua analyze` 產生的 `impact.json` 複製成 `viewer/demo/local-report.json`：有這個檔時 dev 模式只讀它，不疊假資料（真的報告沒有 `source_url`，疊上去原始碼連結會指到假的網址）。這個檔用 `fetch` 直接拿靜態檔，不當成模組匯入：真的報告有幾十 MB，交給 vite 轉換時，掃 `new Worker(new URL(...))` 的 plugin 會 stack 溢位。這個檔列在 `viewer/.gitignore`，公司內部 repo 的報告不會被 commit。
 
 **為什麼**　reviewer 要回答的是「要測哪幾頁、會寫到哪張表」，單位是頁面或 API，不是單一改動。dagre 這類通用排版不會把節點關在分區裡，也不會讓同一條路徑排在同一列，所以自己寫：分區決定 x 的範圍，路徑決定列。demo 資料用 fixture 實際跑出來，不手寫，畫面上的數字才會跟真的報告一致。
 
