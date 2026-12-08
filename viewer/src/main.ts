@@ -7,16 +7,28 @@ import './styles/theme.css';
 
 const PLACEHOLDER = '__DIGUA_DATA__';
 
+type RawReportLoaders = Record<string, () => Promise<string>>;
+
+async function readDevReportText(localReports: RawReportLoaders): Promise<string> {
+  const loadLocalReport = Object.values(localReports)[0];
+
+  if (loadLocalReport) {
+    return loadLocalReport();
+  }
+
+  const [demo, mock] = await Promise.all([import('../demo/report.json?raw'), import('../demo/mock-extensions.json?raw')]);
+  const reportFields: unknown = JSON.parse(demo.default);
+  const mockFields: unknown = JSON.parse(mock.default);
+
+  return JSON.stringify({ ...(mockFields as object), ...(reportFields as object) });
+}
+
 async function readReportText(): Promise<string> {
   const element = document.getElementById('digua-data');
   const embedded = element?.textContent ?? '';
 
   if (import.meta.env.DEV && embedded.trim() === PLACEHOLDER) {
-    const [demo, mock] = await Promise.all([import('../demo/report.json?raw'), import('../demo/mock-extensions.json?raw')]);
-    const reportFields: unknown = JSON.parse(demo.default);
-    const mockFields: unknown = JSON.parse(mock.default);
-
-    return JSON.stringify({ ...(mockFields as object), ...(reportFields as object) });
+    return readDevReportText(import.meta.glob<string>('../demo/local-report.json', { query: '?raw', import: 'default' }));
   }
 
   return decodeReportText(embedded, element?.getAttribute('data-encoding') ?? null);
