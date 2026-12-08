@@ -158,6 +158,12 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`crates/core/src/compare.rs`（只比 `symbols`），`crates/cli/src/schema_files.rs` 的 `load_migrations`，`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HotChocolateResolvers.cs`
 
+### 11.37 後端呼叫樹有上限，動態 GraphQL 的改動會落到畫面路徑
+
+後端呼叫樹最多 400 個節點（9.51），驗證的 repo 171 棵裡有 17 棵被截斷；改動剛好在截掉的那段時，找不到它屬於哪支 API，也不會出現在入口路徑。用 `reduce`、別名函式這種動態寫法組出來的 GraphQL 文件，extractor 讀不出它打哪個欄位，沒有 `requests` 邊，打它的那串前端改動全部算成畫面路徑；驗證時一個報表頁的畫面路徑收了 100 個改動，大多是這個原因。
+
+**落點**　`crates/core/src/impact/route_trace.rs` 的 `MAX_TREE_SYMBOLS`、`touch_trace.rs` 的 `find_screen_path`、`extractors/typescript/src/static-values.ts`
+
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長

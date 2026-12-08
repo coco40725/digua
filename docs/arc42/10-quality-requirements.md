@@ -99,3 +99,18 @@ HTML 報告用 A 的資料打開：203 個節點、約 3 秒排版完成；一�
 migration 原本一支都沒讀到：SQL 放在 `Migrations/Scripts/`、`Migrations/PostDeploy/`，上一層不叫 `migrations`（9.40）。讀到之後，36 張兩邊都有的表裡有 16 張欄位不同，多半是 migration 多出 EF Core 沒對應的欄位（generated column、`*_guard` 檢查欄位）；被拔掉的欄位在 head 版本確實不見了。少掉的兩個 EF Core 欄位記在 11.28。
 
 剩下 5 個追不到入口的改動都說得通：2 個是 HotChocolate 的 `Configure`（11.36），2 個只有單元測試呼叫，1 個是 EF Core `HasConversion` 裡的轉換函式。報告裡看不到那三支 migration 和錯誤碼改名，記在 11.36。
+
+## 頁面與 API 路線（2026-12-08）
+
+同一個 monorepo（30 個頁面、12,131 個 symbol），拿三條 MR 驗證 9.51。
+
+| MR 的內容 | 被碰到的路徑 | 涉及的頁面 | `report.html` | `impact.json` |
+|---|---|---|---|---|
+| 拔掉舊相容層（後端為主，有刪除） | API 46（head 23、base 23）、入口 23 | 19 | 3.7 MB | 21.3 MB |
+| 報表接上新指標（只改前端） | API 17、畫面 14 | 12 | 2.9 MB | 8.5 MB |
+| 平板提示位置（純畫面元件） | 畫面 7 | 7 | 2.7 MB | 6.3 MB |
+
+- API 依後端入口分組時，30 個頁面拆出 1185 條路徑（一份 GraphQL 查詢的每個巢狀欄位都算一條）；依請求分組後是 252 條，一頁最多 21 條。
+- 整個 codebase 有 171 棵後端呼叫樹，17 棵超過 400 個節點被截斷（11.37）。報告只帶被碰到的入口的樹，並修剪到走得到資料表或改動的邊；全部帶時 `impact.json` 是 16.5 MB，只帶被碰到的是 8.5 MB。
+- 只改前端的報表 MR，報表頁現在列得出 `Query.reportChains`、`Query.mesAccounts`、`Query.staffCodes`、`POST /api/client-logs` 這幾支 API；畫面路徑收了 100 個改動，主要是動態組出來的 GraphQL 文件接不到後端（11.37）。
+- 分析時間：`trace_impact`（含原本的改動追蹤和兩個版本的路線）3.5 秒，補充資料 1.7 秒；兩個版本的 extractor 339 秒。量的時候機器同時在跑另一個 build，負載約 7，extractor 比平常慢（12-07 量到整次分析約 230 秒）。

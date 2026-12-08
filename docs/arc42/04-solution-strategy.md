@@ -13,10 +13,9 @@
 3. 用 symbol id 配對兩份快照，找出內容有改的 method、函式和元件
 4. 在 head 的圖上，從每個改動往上追到入口，記下最短路徑；經過後端入口時，沿著前端的請求繼續追到頁面。頁面依經過的後端入口各記一條（9.35）
 5. 從每個改動往下走，收集碰到的 SQL，解析出表和操作
-6. 寫出 `summary.md` 和 `impact.json`
-7. `publish` 把 `summary.md` 貼到 MR／PR
-
-從入口往下展開完整呼叫樹、HTML 報告尚未實作。
+6. 在 head 的圖上替每個頁面算出它打的 API，替每個後端入口算出往下的呼叫樹；用改動的 method 挑出被碰到的路徑，刪掉的 method 改用 base 的路線（9.51）
+7. 寫出 `summary.md` 和 `impact.json`
+8. `publish` 把 `summary.md` 貼到 MR／PR
 
 改動是兩份完整快照比出來的，沒有直接解析 diff。這樣只要寫一種 extractor，而且看得到「A 不再呼叫 B」這種結構上的變化。
 

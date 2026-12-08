@@ -628,3 +628,20 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **代價**　symbol id 用 Roslyn 的 doc comment id，寫成 `M:Program.{Main}$(System.String[])`；說明裡的簽章是 Roslyn 印的 `<top-level-statements-entry-point>`。DI 註冊的方法只追得到 `Main`，看不出註冊的服務被哪些 API 用到（9.4）。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/CompilationWalker.cs` 的 `WalkTopLevelStatements`、`FindOwnerMethod`、`LocateStatements`，`EntrypointDetector.cs` 的 `FindEntrypoint`，`BodyHasher.cs` 的 `ComputeHash`
+
+## 9.51 MR 頁以「頁面打的 API」為路徑，路線先對整個 codebase 算好
+
+**決定**　分析時先在 head 的圖上，不管這次改了什麼，替整個 codebase 算出兩種路線：
+
+- **頁面路線**：每個頁面入口沿著 `renders`、`calls` 等邊往下走，只走前端，碰到別的頁面入口就停。走到的 `requests` 邊依發出請求的 symbol 分組，一個請求（一份 GraphQL 文件或一次 HTTP 呼叫）是一支 API。它的前端段是「從頁面走得到、而且走得到這個請求」的所有節點，不只最短的那一條；它接到的後端入口可能有好幾個（根欄位加上巢狀欄位的 resolver）。API 的名稱取根欄位（`Query.`、`Mutation.`、`Subscription.` 開頭）或 HTTP 路由，都沒有時用請求 symbol 的名字。
+- **後端呼叫樹**：每個後端入口往下走 `calls`、`implements`、`overrides`，有 SQL 的 symbol 接上 `table:` 的讀寫邊，同一個入口只算一次，最多 400 個節點，超過就停並標 `truncated`。
+
+接著用改動的 **method** 挑出被碰到的路徑（`touched_paths`）：改動在某支 API 的前端段或它入口的後端呼叫樹上，就是那條 **API 路徑**；改動是頁面走得到、但不在這頁任何 API 前端段上的前端 symbol，同一頁的併成一條**畫面路徑**，前端段是頁面到每個改動的最短鏈；改動在沒有任何頁面呼叫的後端入口的呼叫樹上，是**入口路徑**。新增、修改的 method 用 head 的路線比；刪掉的 method 改用 base 的路線比，標 `from_base`，因為 head 已經沒有它，這種路徑另外帶上後端段的邊。
+
+`impact.json` 帶 `page_routes`（整個 codebase 的頁面路線，給系統架構頁）、`touched_paths`，以及被碰到的入口的 `backend_trees`。比對用完整的呼叫樹，寫進報告的樹只留走得到資料表或改動的邊，跟 9.6 一樣。影響圖的節點一定包含被碰到的路徑上的每個節點，3000 個上限截斷時先留它們。
+
+**為什麼**　reviewer 要回答的是「這頁打了哪幾支 API、改動落在哪支 API 的哪一段、最後碰到哪幾張表」。原本從改動往上追到頁面，只看得到上游；前端改動往下打到後端的那段，報告只剩一條從改動拉到表的虛線，後端區寫「沒走到後端」。路線先對整個 codebase 算好，前端改動也看得到完整的後端路線。分組用請求而不是後端入口：一份 GraphQL 查詢會接到根欄位和每個巢狀欄位的 resolver，依入口分組時，驗證的 repo 30 個頁面拆出 1185 條路徑；依請求分組是 252 條，一頁最多 21 條。
+
+**代價**　後端呼叫樹超過 400 個節點會截斷，截掉的部分碰到改動時找不到路徑（11.37）。用動態字串組出來的 GraphQL 文件接不到後端入口，打它的前端改動會落進畫面路徑（11.37）。畫面路徑只畫最短鏈，同一個元件被頁面上好幾個地方用到時只畫一條。整個 codebase 的路線多算一次 head、改動有刪除時再算一次 base，但跟 build 重播比起來可以忽略。
+
+**落點**　`crates/core/src/impact/route_trace.rs` 的 `trace_page_routes`、`trace_backend_trees`、`walk_page`、`describe_api_route`，`touch_trace.rs` 的 `collect_touched_paths`、`find_screen_path`、`filter_touched_trees`、`collect_touched_nodes`，`impact_graph.rs` 的 `list_graph_ids`，`crates/core/src/impact.rs` 的 `trace_impact`
