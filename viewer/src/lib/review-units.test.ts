@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
 import mockText from '../../demo/mock-extensions.json?raw';
 import { groupPaths } from './path-groups';
+import type { LayoutGroup } from './layout-groups';
 import { buildReviewStructure } from './review-canvas';
 import { addStructureCards } from './structure-cards';
 import { buildSchemaCanvas } from './schema-canvas';
@@ -13,6 +14,10 @@ import { describeUnitCaption, describeUnitCounts } from './unit-summary';
 const report = parseReport(demoText);
 const changes = mergeSignatureChanges(report);
 const units = buildReviewUnits(report, changes);
+
+function listGroupCards(group: LayoutGroup | undefined): string[] {
+  return (group?.children ?? []).flatMap((child) => (typeof child === 'string' ? [child] : listGroupCards(child)));
+}
 
 describe('mergeSignatureChanges', () => {
   it('同一個檔案裡同名方法一刪一增，合併成一筆簽章改變', () => {
@@ -85,7 +90,7 @@ describe('buildReviewStructure', () => {
     const backendGroup = structure?.groups.find((group) => group.region === 'backend');
 
     expect(repository?.members.find((row) => row.label === 'LoadAsync')?.note).toBe('修改');
-    expect(backendGroup?.children).toContain(repository?.id);
+    expect(listGroupCards(backendGroup)).toContain(repository?.id);
     expect(structure?.edges.some((edge) => edge.kind === 'writes')).toBe(true);
   });
 

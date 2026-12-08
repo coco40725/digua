@@ -36,7 +36,7 @@ describe('MR 頁的排版', () => {
     const graph = structure && buildElkGraph(structure.groups, structure.cards, structure.edges);
     const laid = graph && await new ELK().layout(graph as never);
     const layout = structure && laid && readElkLayout(laid as unknown as ElkNodeJson, structure.groups, structure.cards);
-    const boxByRegion = new Map(layout?.regions.map((box) => [box.region, box]));
+    const boxByRegion = new Map(layout?.regions.filter((box) => !box.level).map((box) => [box.region, box]));
     const regionByCard = new Map(layout?.cards.map((card) => [card.id, card.region]));
     const laidEdges = (structure?.edges ?? []).filter((edge) => !edge.onDemand);
     const escaping = laidEdges.filter((edge) => {

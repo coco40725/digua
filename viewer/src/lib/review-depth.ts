@@ -20,6 +20,14 @@ export interface DepthView {
   resolve: (key: string) => string[];
   isHidden: (key: string) => boolean;
   deepest: Record<DepthRegion, number>;
+  owners: ReadonlyMap<string, string>;
+  sharedOwners: ReadonlyMap<string, string[]>;
+  depths: ReadonlyMap<string, number>;
+}
+
+interface VisibleCards {
+  visible: Set<string>;
+  owners: Map<string, string>;
 }
 
 interface RegionLinks {
@@ -114,8 +122,9 @@ function isOpen(key: string, request: DepthRequest, levels: DepthLevels): boolea
   return request.overrides.get(formatDepthKey(region, request.unitKey, key)) ?? (depth < request.depths[region] || isPassThrough);
 }
 
-function collectVisible(request: DepthRequest, levels: DepthLevels): Set<string> {
+function collectVisible(request: DepthRequest, levels: DepthLevels): VisibleCards {
   const visible = new Set([...request.cards.keys()].filter((key) => !isCounted(request.cards, key) || levels.depths.get(key) === 0));
+  const owners = new Map<string, string>();
   const queue = [...visible];
 
   while (queue.length > 0) {
@@ -123,11 +132,29 @@ function collectVisible(request: DepthRequest, levels: DepthLevels): Set<string>
     const children = isOpen(current, request, levels) ? [...(levels.childrenByCard.get(current) ?? [])] : [];
     const unvisited = children.filter((child) => !visible.has(child));
 
-    unvisited.forEach((child) => visible.add(child));
+    unvisited.forEach((child) => {
+      visible.add(child);
+      owners.set(child, current);
+    });
     queue.push(...unvisited);
   }
 
-  return visible;
+  return { visible, owners };
+}
+
+function mapSharedOwners(found: VisibleCards, request: DepthRequest, levels: DepthLevels): Map<string, string[]> {
+  const sharedOwners = new Map<string, string[]>();
+
+  found.owners.forEach((owner, child) => {
+    const parents = [...(levels.parentsByCard.get(child) ?? [])];
+    const others = parents.filter((parent) => parent !== owner && found.visible.has(parent) && isOpen(parent, request, levels));
+
+    if (others.length > 0) {
+      sharedOwners.set(child, others);
+    }
+  });
+
+  return sharedOwners;
 }
 
 function collectHiddenBelow(holder: string, visible: ReadonlySet<string>, levels: DepthLevels): Set<string> {
@@ -208,7 +235,8 @@ function groupHiddenCards(holders: ReadonlyMap<string, ReadonlySet<string>>, car
 export function applyDepth(request: DepthRequest): DepthView {
   const links = mapRegionLinks(request.cards, request.cardEdges);
   const levels: DepthLevels = { ...links, depths: measureDepths(request.cards, request.cardEdges) };
-  const visible = collectVisible(request, levels);
+  const found = collectVisible(request, levels);
+  const { visible, owners } = found;
   const collapsed = [...visible].filter((key) => !isOpen(key, request, levels));
   const holders = mapHolders(collapsed, visible, levels);
   const hiddenByHolder = groupHiddenCards(holders, request.cards);
@@ -224,5 +252,8 @@ export function applyDepth(request: DepthRequest): DepthView {
     resolve: (key) => (visible.has(key) ? [key] : [...(holders.get(key) ?? [])]),
     isHidden: (key) => !visible.has(key),
     deepest: measureDeepest(levels.depths, request.cards),
+    owners,
+    sharedOwners: mapSharedOwners(found, request, levels),
+    depths: levels.depths,
   };
 }

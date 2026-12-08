@@ -79,6 +79,8 @@ export interface RegionBox {
   level?: number;
   toggleKey?: string;
   caption?: string;
+  depthKey?: string;
+  anchorId?: string;
   depth?: number;
   deepestDepth?: number;
   x: number;

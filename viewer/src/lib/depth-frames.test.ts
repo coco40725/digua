@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import type { CardModel } from './card-model';
+import { buildDepthFrames } from './depth-frames';
+import type { LayoutGroup } from './layout-groups';
+import { applyDepth, formatDepthKey, type CardEdge } from './review-depth';
+
+const createCard = (id: string, page = false): CardModel => ({
+  id, kind: page ? 'page' : 'file', title: id, tag: '', detail: '', region: 'frontend', members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: 100,
+});
+
+const describeGroup = (group: LayoutGroup | string): unknown => (typeof group === 'string' ? group : { [group.label]: group.children.map(describeGroup) });
+
+function frameCards(chains: string[][], overrides: Record<string, boolean>) {
+  const cardIds = [...new Set(chains.flat())];
+  const cards = new Map(cardIds.map((id) => [id, createCard(id, id === 'route')]));
+  const cardEdges = chains.flatMap((chain) => chain.slice(1).map((id, index): CardEdge => [chain[index] ?? id, id]));
+  const depthOverrides = new Map(Object.entries(overrides).map(([id, open]) => [formatDepthKey('frontend', 'unit', id), open]));
+  const view = applyDepth({ cards, cardEdges, depths: { frontend: 1, backend: 1 }, overrides: depthOverrides, unitKey: 'unit' });
+
+  return buildDepthFrames({ cards: [...view.cards.values()], view, overrides: depthOverrides, unitKey: 'unit' });
+}
+
+const chains = [['route', 'Page', 'List', 'Row'], ['route', 'Page', 'List', 'Badge'], ['route', 'Page', 'Table'], ['route', 'Page', 'Shell', 'Inner']];
+
+describe('展開出來的卡片放進以父卡片命名的框', () => {
+  it('展開的卡片和它的父卡片放在同一個框裡，框的收起就是父卡片的收起', () => {
+    const plan = frameCards(chains, { List: true });
+    const frontend = plan.groups[0];
+    const listFrame = frontend?.children.find((child): child is LayoutGroup => typeof child !== 'string' && child.anchorId === 'List');
+
+    expect(listFrame?.children).toEqual(['List', 'Row', 'Badge']);
+    expect(listFrame?.label).toBe('List 展開的 2 個檔案');
+    expect(listFrame?.depthKey).toBe(formatDepthKey('frontend', 'unit', 'List'));
+    expect(listFrame?.level).toBe(1);
+    expect(plan.cards.find((card) => card.id === 'List')?.depthToggle).toBeUndefined();
+  });
+
+  it('第 0 層的頁面元件不畫框，只有一個子卡片、自動展開的外殼也不畫框', () => {
+    const plan = frameCards(chains, {});
+
+    expect(describeGroup(plan.groups[0] ?? '')).toEqual({ 前端: ['route', 'Page', 'List', 'Table', 'Shell', 'Inner'] });
+  });
+
+  it('框裡的卡片再展開，就是框裡的框', () => {
+    const deeper = [...chains, ['route', 'Page', 'List', 'Row', 'Cell'], ['route', 'Page', 'List', 'Row', 'Icon']];
+    const plan = frameCards(deeper, { List: true, Row: true });
+    const listFrame = plan.groups[0]?.children.find((child): child is LayoutGroup => typeof child !== 'string' && child.anchorId === 'List');
+    const rowFrame = listFrame?.children.find((child): child is LayoutGroup => typeof child !== 'string');
+
+    expect(rowFrame?.children).toEqual(['Row', 'Cell', 'Icon']);
+    expect(rowFrame?.level).toBe(2);
+  });
+
+  it('同一張卡也被另一個展開的卡用到時，卡片底部標出來', () => {
+    const shared = [['route', 'Page', 'List', 'Shared'], ['route', 'Page', 'List', 'Row'], ['route', 'Page', 'Table', 'Shared'], ['route', 'Page', 'Table', 'Badge']];
+    const plan = frameCards(shared, { List: true, Table: true });
+
+    expect(plan.cards.find((card) => card.id === 'Shared')?.footer.some((line) => line.startsWith('也被'))).toBe(true);
+  });
+});

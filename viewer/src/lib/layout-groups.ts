@@ -9,6 +9,8 @@ export interface LayoutGroup {
   level: number;
   toggleKey?: string;
   caption?: string;
+  depthKey?: string;
+  anchorId?: string;
   children: (LayoutGroup | string)[];
 }
 

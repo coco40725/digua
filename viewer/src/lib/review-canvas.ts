@@ -1,7 +1,6 @@
 import { formatHandle, type CardModel, type EdgeModel, type RegionBox } from './card-model';
 import type { Arrangement } from './elk-variants';
 import type { LayoutGroup } from './layout-groups';
-import { REGION_LABELS, REGION_ORDER } from './regions';
 import type { GraphNode, ImpactReport } from './report-model';
 import type { ReviewChange, ReviewChangeKind } from './review-changes';
 import { buildCard, groupCards, type CardContext, type CardDraft } from './review-cards';
@@ -9,6 +8,7 @@ import { applyDepth, DEFAULT_REGION_DEPTHS, isDepthRegion, type CardEdge, type D
 import { collectLinks, type Link } from './review-links';
 import type { ReviewUnit } from './review-units';
 import { markTableEdges } from './table-edges';
+import { buildDepthFrames } from './depth-frames';
 
 export interface ReviewCanvasRequest {
   report: ImpactReport;
@@ -86,16 +86,6 @@ function buildEdges(links: ReadonlyMap<string, Link>, input: EdgeInput): EdgeMod
   return [...edgesByEnds.values()];
 }
 
-function buildRegionGroups(cards: readonly CardModel[]): LayoutGroup[] {
-  return REGION_ORDER.map((region) => ({
-    id: `group:${region}`,
-    region,
-    label: REGION_LABELS[region],
-    level: 0,
-    children: cards.filter((card) => card.region === region).map((card) => card.id),
-  }));
-}
-
 export function normalizeRegionSpans(regions: readonly RegionBox[], arrangement: Arrangement | undefined): RegionBox[] {
   const topLevel = regions.filter((box) => !box.level && !box.empty);
   const top = Math.min(...topLevel.map((box) => box.y));
@@ -132,6 +122,7 @@ export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStruct
     overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key,
   });
   const marked = markTableEdges([...view.cards.values()], buildEdges(links, { drafts, findCard, view }));
+  const framed = buildDepthFrames({ cards: marked.cards, view, overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key });
 
-  return { groups: buildRegionGroups(marked.cards), cards: marked.cards, edges: marked.edges, deepest: view.deepest };
+  return { groups: framed.groups, cards: framed.cards, edges: marked.edges, deepest: view.deepest };
 }

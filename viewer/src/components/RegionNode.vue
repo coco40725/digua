@@ -10,6 +10,10 @@ const context = useCanvasContext();
 const box = computed(() => context.canvas.value?.regions.find((region) => `region:${region.key ?? region.region}` === props.nodeId));
 const clickable = computed(() => box.value !== undefined && context.clickableRegions.has(box.value.region));
 const groupIcon = computed((): IconName => {
+  if (box.value?.anchorId !== undefined) {
+    return box.value.region === 'backend' ? 'class' : 'file';
+  }
+
   if (box.value?.level === 1) {
     return 'project';
   }
@@ -22,11 +26,15 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
 </script>
 
 <template>
-  <div v-if="box" class="region" :class="[box.region, `level-${Math.min(box.level ?? 0, 2)}`, { nested: (box.level ?? 0) > 2, flash: context.flashedId.value === `region:${box.key ?? box.region}` }]" :style="{ width: `${box.width}px`, height: `${box.height}px` }">
+  <div v-if="box" class="region" :class="[box.region, `level-${Math.min(box.level ?? 0, 2)}`, { nested: (box.level ?? 0) > 2, frame: box.anchorId !== undefined, flash: context.flashedId.value === `region:${box.key ?? box.region}` }]" :style="{ width: `${box.width}px`, height: `${box.height}px` }">
     <div v-if="box.level" class="group-heading">
       <KindIcon :name="groupIcon" :size="15" class="group-icon" />
       <h3 class="heading" :title="box.hint ?? box.label">{{ box.label }}</h3>
       <span v-if="box.caption" class="caption">{{ box.caption }}</span>
+      <button v-if="box.depthKey && box.anchorId" type="button" class="collapse nodrag nopan" :title="box.hint" @click="context.markAnchor(box.anchorId); context.applyCardDepth(box.depthKey, false)">
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        收起
+      </button>
       <button v-if="box.toggleKey" type="button" class="collapse nodrag nopan" title="收起成一張卡片" @click="context.markAnchor(box.toggleKey); context.toggleCard(box.toggleKey)">
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
         收起
@@ -148,6 +156,18 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
   border-left: 0;
   border-radius: 10px;
   background: color-mix(in srgb, var(--region-line) 9%, transparent);
+}
+
+.region.frame {
+  border: 1px dashed color-mix(in srgb, var(--region-line) 85%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--region-line) 7%, transparent);
+}
+
+.region.frame .heading {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .group-heading {

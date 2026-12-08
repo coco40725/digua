@@ -104,6 +104,23 @@ describe('applyDepth', () => {
     expect(view.isHidden('Shared')).toBe(true);
   });
 
+  it('記下每張看得到的卡是被哪張卡展開出來的', () => {
+    const view = applyDepth(requestDepth({ [formatDepthKey('frontend', 'unit', 'List')]: true }));
+
+    expect(view.owners.get('List')).toBe('Page');
+    expect(view.owners.get('Row')).toBe('List');
+    expect(view.owners.has('Cell')).toBe(false);
+  });
+
+  it('同一張卡也被另一張展開的卡用到時，另外記下來', () => {
+    const chains = [['route', 'Page', 'List', 'Shared'], ['route', 'Page', 'Table', 'Shared'], ['route', 'Page', 'Table', 'Badge']];
+    const view = applyDepth({ ...requestDepth({}, chains), depths: { frontend: 2, backend: 1 } });
+    const owner = view.owners.get('Shared');
+
+    expect(['List', 'Table']).toContain(owner);
+    expect(view.sharedOwners.get('Shared')).toEqual(owner === 'List' ? ['Table'] : ['List']);
+  });
+
   it('記下每一區最深到第幾層，給標題的調整按鈕當上限', () => {
     expect(applyDepth(requestDepth()).deepest).toEqual({ frontend: 3, backend: 2 });
   });
