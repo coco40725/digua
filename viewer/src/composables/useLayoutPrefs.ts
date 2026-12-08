@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue';
 import type { CanvasTab, FocusLayout } from '../lib/canvas-tabs';
 
-export type LeftTab = 'paths' | 'files' | 'canvas';
+export type LeftTab = 'paths' | 'files' | 'canvas' | 'notes';
 
 interface LayoutPrefs {
   listCollapsed: boolean;
@@ -27,7 +27,7 @@ function readPrefs(): LayoutPrefs {
 export function useLayoutPrefs() {
   const saved = readPrefs();
   const listCollapsed = ref(saved.listCollapsed);
-  const leftTab = ref<LeftTab>(saved.leftTab === 'files' || saved.leftTab === 'canvas' ? saved.leftTab : 'paths');
+  const leftTab = ref<LeftTab>(saved.leftTab === 'files' || saved.leftTab === 'canvas' || saved.leftTab === 'notes' ? saved.leftTab : 'paths');
   const legendOpen = ref(saved.legendOpen);
   const detailWidth = ref(saved.detailWidth);
   const canvasZoom = ref<number | undefined>(saved.canvasZoom);

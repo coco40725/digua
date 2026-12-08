@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapNotesToCards, type Note } from './note-cards';
+import { countUnreadNotes, listCardNotes, mapNotesToCards, type Note } from './note-cards';
 import type { ImpactReport } from './report-model';
 
 const report = { graph: { nodes: [], edges: [], truncated: false } } as unknown as ImpactReport;
@@ -33,5 +33,28 @@ describe('筆記放到哪張卡片', () => {
     const placement = mapNotesToCards([later, buildNote('n1', { card: 'cs:Shop.OrderService' })], report);
 
     expect(placement.byCard.get('cs:Shop.OrderService')?.map((note) => note.id)).toEqual(['n1', 'n2']);
+  });
+});
+
+describe('卡片上的筆記數與未讀數', () => {
+  const method = buildNote('n1', { symbol: 'cs:Api:M:Shop.OrderService.Load(System.Int32)' });
+  const table = buildNote('n2', { table: 'orders' });
+
+  it('架構圖的類別卡（class: 開頭）也拿得到同一個類別的筆記', () => {
+    const placement = mapNotesToCards([method], report);
+
+    expect(listCardNotes(placement, 'class:cs:Shop.OrderService', []).map((note) => note.id)).toEqual(['n1']);
+  });
+
+  it('卡片裡的某一列是筆記的目標時也算進這張卡，同一則只算一次', () => {
+    const placement = mapNotesToCards([table, method], report);
+    const rowIds = ['table:orders', 'cs:Api:M:Shop.OrderService.Load(System.Int32)'];
+
+    expect(listCardNotes(placement, 'database:mysql', rowIds).map((note) => note.id)).toEqual(['n1', 'n2']);
+    expect(listCardNotes(placement, 'cs:Shop.OrderService', rowIds).map((note) => note.id)).toEqual(['n1', 'n2']);
+  });
+
+  it('看過的筆記不算未讀', () => {
+    expect(countUnreadNotes([method, table], new Set(['n1']))).toBe(1);
   });
 });

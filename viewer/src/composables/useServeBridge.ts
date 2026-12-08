@@ -15,7 +15,7 @@ interface ViewContextPost {
 function describeView(state: ReviewState): string {
   const isReview = state.mode.value === 'review';
   const selection = state.selection.value?.id;
-  const traced = isReview ? [] : [...state.traceStarts.value.keys()];
+  const traced = [...state.traceStarts.value.keys()];
   const view: ViewContextPost = {
     mode: state.mode.value,
     unit: isReview ? (state.selectedUnit.value?.title ?? null) : null,
@@ -41,6 +41,8 @@ export function useServeBridge(state: ReviewState, served: boolean): void {
   if (!served) {
     return;
   }
+
+  state.served.value = true;
 
   const lastNotes = { value: '' };
   let pollTimer: number | undefined;

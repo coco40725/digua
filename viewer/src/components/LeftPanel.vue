@@ -5,19 +5,21 @@ import { useReviewContext } from '../composables/useReviewState';
 import CanvasPanel from './CanvasPanel.vue';
 import EntryCatalog from './EntryCatalog.vue';
 import FileTree from './FileTree.vue';
+import NotesPanel from './NotesPanel.vue';
 import UnitList from './UnitList.vue';
 
 const state = useReviewContext();
-const tabs: { tab: LeftTab; label: string }[] = [{ tab: 'paths', label: '路徑' }, { tab: 'files', label: '檔案' }, { tab: 'canvas', label: '畫布' }];
+const baseTabs: { tab: LeftTab; label: string }[] = [{ tab: 'paths', label: '路徑' }, { tab: 'files', label: '檔案' }, { tab: 'canvas', label: '畫布' }];
+const tabs = computed(() => (state.served.value ? [...baseTabs, { tab: 'notes' as const, label: '筆記' }] : baseTabs));
+const activeTab = computed(() => (state.layout.leftTab.value === 'notes' && !state.served.value ? 'paths' : state.layout.leftTab.value));
 const headings = { page: '受影響的頁面', api: '受影響的 API' };
 const isArchitecture = computed(() => state.mode.value === 'architecture');
 const railLabel = computed(() => {
-  if (state.layout.leftTab.value === 'files') {
-    return '檔案';
-  }
+  const labels: Partial<Record<LeftTab, string>> = { files: '檔案', canvas: '畫布', notes: '筆記' };
+  const label = labels[activeTab.value];
 
-  if (state.layout.leftTab.value === 'canvas') {
-    return '畫布';
+  if (label !== undefined) {
+    return label;
   }
 
   return isArchitecture.value ? '全部入口' : headings[state.unitKind.value];
@@ -37,16 +39,18 @@ const railLabel = computed(() => {
           v-for="option in tabs"
           :key="option.tab"
           role="tab"
-          :aria-selected="state.layout.leftTab.value === option.tab"
-          :class="{ active: state.layout.leftTab.value === option.tab }"
+          :aria-selected="activeTab === option.tab"
+          :class="{ active: activeTab === option.tab }"
           @click="state.layout.leftTab.value = option.tab"
         >
           {{ option.label }}
+          <span v-if="option.tab === 'notes' && activeTab !== 'notes' && state.unreadNoteCount.value > 0" class="unread" :aria-label="`${state.unreadNoteCount.value} 則新筆記`">{{ state.unreadNoteCount.value }}</span>
         </button>
       </div>
     </header>
-    <FileTree v-if="state.layout.leftTab.value === 'files'" />
-    <CanvasPanel v-else-if="state.layout.leftTab.value === 'canvas'" />
+    <FileTree v-if="activeTab === 'files'" />
+    <CanvasPanel v-else-if="activeTab === 'canvas'" />
+    <NotesPanel v-else-if="activeTab === 'notes'" />
     <EntryCatalog v-else-if="isArchitecture" />
     <UnitList v-else />
   </aside>
@@ -110,7 +114,11 @@ header {
 }
 
 .tabs button {
+  display: inline-flex;
   flex: 1;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -118,6 +126,19 @@ header {
   font-size: var(--text-sm);
   line-height: 26px;
   cursor: pointer;
+}
+
+.unread {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: var(--space-1);
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
 }
 
 .tabs .active {

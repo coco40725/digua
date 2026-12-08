@@ -132,6 +132,23 @@ header + .footer {
   cursor: pointer;
 }
 
+.note-count {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.indirect-tag + .note-count {
+  margin-left: 0;
+}
+
 .indirect-tag + .depth-back {
   margin-left: 0;
 }

@@ -5,6 +5,8 @@ import { useCanvasContext } from '../composables/useCanvasContext';
 import { ICON_LABELS, resolveCardIcon, resolveRowIcon } from '../lib/card-icons';
 import { readCardWidth } from '../lib/card-width';
 import { isRouteText } from '../lib/code-text';
+import { listCardNotes } from '../lib/note-cards';
+import { useReviewContext } from '../composables/useReviewState';
 import DetailsButton from './DetailsButton.vue';
 import KindIcon from './KindIcon.vue';
 
@@ -15,6 +17,9 @@ const selected = computed(() => context.selectedId.value);
 const holdsSelection = computed(() => card.value?.members.some((row) => row.id === selected.value) ?? false);
 const isTraceStart = computed(() => card.value !== undefined && (context.tracedIds.value.has(card.value.id) || card.value.members.some((row) => context.tracedIds.value.has(row.id))));
 const subline = computed(() => card.value?.location ?? (card.value?.detail === card.value?.title ? '' : card.value?.detail) ?? '');
+const review = useReviewContext();
+const cardNotes = computed(() => (card.value ? listCardNotes(review.notePlacement.value, card.value.id, card.value.members.map((row) => row.id)) : []));
+const notePreview = computed(() => cardNotes.value.map((note) => `${note.author}：${note.text}`).join('\n\n'));
 const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value ? resolveRowIcon(card.value.kind, card.value.region, icon) : 'method');
 </script>
 
@@ -30,6 +35,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
       <div class="kind-bar">
         <span class="kind"><KindIcon :name="resolveCardIcon(card.kind, card.region)" :size="13" />{{ card.tag }}</span>
         <span v-if="card.indirect" class="indirect-tag" :title="card.tagHint">間接影響</span>
+        <button v-if="cardNotes.length > 0" class="note-count" :title="notePreview" :aria-label="`${cardNotes.length} 則筆記，打開筆記分頁`" @click.stop="review.layout.leftTab.value = 'notes'; review.layout.listCollapsed.value = false">筆記 {{ cardNotes.length }}</button>
         <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="card.depthToggle.hint" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, false)">{{ card.depthToggle.label }}</button>
         <button v-if="card.structure === 'panel'" class="close" title="關閉" aria-label="關閉完整結構" @click.stop="context.toggleStructure(card.id)">×</button>
       </div>
