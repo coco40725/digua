@@ -1,0 +1,771 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T15:36:48+00:00",
+  "title": "Design System: digua viewer",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "底",
+        "canonical": "#1c2128",
+        "tonalRamp": [
+          "#090b0e",
+          "#212429",
+          "#3c4046",
+          "#595e66",
+          "#787e86",
+          "#9a9fa6",
+          "#c0c4cb",
+          "#ebeff4"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "面",
+        "canonical": "#22272e",
+        "tonalRamp": [
+          "#090b0e",
+          "#212429",
+          "#3c4046",
+          "#595e65",
+          "#787e86",
+          "#9a9fa6",
+          "#c0c4cb",
+          "#ebeff3"
+        ]
+      },
+      "subtle": {
+        "role": "neutral",
+        "displayName": "淺面",
+        "canonical": "#2d333b",
+        "tonalRamp": [
+          "#090b0f",
+          "#212429",
+          "#3b4047",
+          "#585e66",
+          "#777e87",
+          "#999fa7",
+          "#c0c5cb",
+          "#ebeff4"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "卡片",
+        "canonical": "#2a3039",
+        "tonalRamp": [
+          "#090b0f",
+          "#21242a",
+          "#3b4047",
+          "#585e67",
+          "#777e88",
+          "#999fa8",
+          "#bfc4cc",
+          "#ebeff5"
+        ]
+      },
+      "card-hover": {
+        "role": "neutral",
+        "displayName": "卡片 hover",
+        "canonical": "#323943",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242a",
+          "#3b4048",
+          "#575e68",
+          "#767e89",
+          "#989fa9",
+          "#bfc5cd",
+          "#eaeff5"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "邊框",
+        "canonical": "#373e47",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242a",
+          "#3b4047",
+          "#575e67",
+          "#767e88",
+          "#989fa8",
+          "#bfc5cc",
+          "#eaeff5"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "強邊框",
+        "canonical": "#444c56",
+        "tonalRamp": [
+          "#080b0f",
+          "#20242a",
+          "#3a4048",
+          "#575e68",
+          "#767e88",
+          "#989fa8",
+          "#bec5cd",
+          "#eaeff5"
+        ]
+      },
+      "card-edge": {
+        "role": "neutral",
+        "displayName": "卡片外框",
+        "canonical": "#4b535e",
+        "tonalRamp": [
+          "#080b0f",
+          "#20242a",
+          "#3a4048",
+          "#575e69",
+          "#767e89",
+          "#989fa9",
+          "#bec5cd",
+          "#eaeff5"
+        ]
+      },
+      "card-divider": {
+        "role": "neutral",
+        "displayName": "卡片分隔線",
+        "canonical": "#39404a",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242a",
+          "#3b4048",
+          "#575e68",
+          "#767e89",
+          "#989fa8",
+          "#bfc5cd",
+          "#eaeff5"
+        ]
+      },
+      "ink-strong": {
+        "role": "neutral",
+        "displayName": "最亮字",
+        "canonical": "#e6edf3",
+        "tonalRamp": [
+          "#090b0d",
+          "#212427",
+          "#3c4044",
+          "#595e63",
+          "#787e83",
+          "#9a9fa4",
+          "#c0c5c8",
+          "#ebeff2"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "主要字",
+        "canonical": "#c5d1de",
+        "tonalRamp": [
+          "#080c10",
+          "#1f252b",
+          "#394149",
+          "#555f69",
+          "#747f8a",
+          "#96a0aa",
+          "#bdc5cd",
+          "#e9eff6"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "內文字",
+        "canonical": "#adbac7",
+        "tonalRamp": [
+          "#080c10",
+          "#1e252b",
+          "#384149",
+          "#545f69",
+          "#737f8a",
+          "#96a0aa",
+          "#bdc5ce",
+          "#e9eff6"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "說明字",
+        "canonical": "#98a4b1",
+        "tonalRamp": [
+          "#080c10",
+          "#1f252b",
+          "#394149",
+          "#555f69",
+          "#747f8a",
+          "#96a0aa",
+          "#bdc5ce",
+          "#e9eff6"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "次要字",
+        "canonical": "#8592a0",
+        "tonalRamp": [
+          "#070c10",
+          "#1e252c",
+          "#38414a",
+          "#545f6b",
+          "#737f8c",
+          "#95a0ab",
+          "#bcc5cf",
+          "#e8eff7"
+        ]
+      },
+      "disabled": {
+        "role": "neutral",
+        "displayName": "停用字",
+        "canonical": "#6e7985",
+        "tonalRamp": [
+          "#080c10",
+          "#1f252b",
+          "#394149",
+          "#555f69",
+          "#747f8a",
+          "#96a0aa",
+          "#bdc5ce",
+          "#e9eff6"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "選取亮藍",
+        "canonical": "#6cb6ff",
+        "tonalRamp": [
+          "#000a24",
+          "#002549",
+          "#054172",
+          "#1c609d",
+          "#3c81c3",
+          "#6aa3dd",
+          "#9ac9f9",
+          "#cff3ff"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "選取淡藍底",
+        "canonical": "#1f2d42",
+        "tonalRamp": [
+          "#060b14",
+          "#1c2431",
+          "#354051",
+          "#505f74",
+          "#6f7e96",
+          "#919fb5",
+          "#b9c5d7",
+          "#e6effd"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "藍底上的字",
+        "canonical": "#1c2128",
+        "tonalRamp": [
+          "#090b0e",
+          "#212429",
+          "#3c4046",
+          "#595e66",
+          "#787e86",
+          "#9a9fa6",
+          "#c0c4cb",
+          "#ebeff4"
+        ]
+      },
+      "upstream": {
+        "role": "secondary",
+        "displayName": "上游紫",
+        "canonical": "#c297ff",
+        "tonalRamp": [
+          "#120124",
+          "#2d1449",
+          "#4c2c72",
+          "#6d469d",
+          "#8e65c3",
+          "#ad8bdd",
+          "#d0b5fa",
+          "#f7e3ff"
+        ]
+      },
+      "change": {
+        "role": "tertiary",
+        "displayName": "改動橘",
+        "canonical": "#e59c5c",
+        "tonalRamp": [
+          "#1b0400",
+          "#3d1900",
+          "#613200",
+          "#884d08",
+          "#ad6c2e",
+          "#ca905f",
+          "#eab991",
+          "#ffe6c8"
+        ]
+      },
+      "added": {
+        "role": "tertiary",
+        "displayName": "新增綠",
+        "canonical": "#74b878",
+        "tonalRamp": [
+          "#001100",
+          "#052d0b",
+          "#1b4c20",
+          "#316d37",
+          "#4f8e54",
+          "#79ae7b",
+          "#a6d2a7",
+          "#d8f9d8"
+        ]
+      },
+      "removed": {
+        "role": "tertiary",
+        "displayName": "刪除灰",
+        "canonical": "#98a4b1",
+        "tonalRamp": [
+          "#080c10",
+          "#1f252b",
+          "#394149",
+          "#555f69",
+          "#747f8a",
+          "#96a0aa",
+          "#bdc5ce",
+          "#e9eff6"
+        ]
+      },
+      "write": {
+        "role": "tertiary",
+        "displayName": "寫入珊瑚紅",
+        "canonical": "#ef8077",
+        "tonalRamp": [
+          "#210000",
+          "#450c0b",
+          "#6d2320",
+          "#983b36",
+          "#bf5a53",
+          "#db827a",
+          "#f9aea6",
+          "#ffded7"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "連線灰",
+        "canonical": "#768390",
+        "tonalRamp": [
+          "#070c10",
+          "#1e252b",
+          "#38414a",
+          "#545f6a",
+          "#737f8b",
+          "#95a0ab",
+          "#bcc5cf",
+          "#e8eff7"
+        ]
+      },
+      "frontend-bg": {
+        "role": "tertiary",
+        "displayName": "前端紫底",
+        "canonical": "color-mix(in srgb, rgb(130 80 223) 4%, #1c2128)",
+        "tonalRamp": [
+          "#0a0b10",
+          "#22242b",
+          "#3d3f49",
+          "#5a5d6a",
+          "#797d8b",
+          "#9a9eaa",
+          "#c1c4ce",
+          "#eceef6"
+        ]
+      },
+      "frontend-line": {
+        "role": "tertiary",
+        "displayName": "前端紫線",
+        "canonical": "#5b4a8a",
+        "tonalRamp": [
+          "#0d061e",
+          "#261d40",
+          "#433665",
+          "#61528d",
+          "#8171b1",
+          "#a195cd",
+          "#c6bcec",
+          "#f0e9ff"
+        ]
+      },
+      "frontend-ink": {
+        "role": "tertiary",
+        "displayName": "前端紫字",
+        "canonical": "#c9b3ec",
+        "tonalRamp": [
+          "#0e0719",
+          "#291d39",
+          "#46375c",
+          "#665381",
+          "#8672a4",
+          "#a695c1",
+          "#cabce2",
+          "#f3e9ff"
+        ]
+      },
+      "backend-bg": {
+        "role": "tertiary",
+        "displayName": "後端青底",
+        "canonical": "color-mix(in srgb, rgb(57 197 207) 3%, #1c2128)",
+        "tonalRamp": [
+          "#080c0f",
+          "#1f2529",
+          "#394147",
+          "#565f66",
+          "#757f87",
+          "#97a0a7",
+          "#bec5cb",
+          "#e9eff4"
+        ]
+      },
+      "backend-line": {
+        "role": "tertiary",
+        "displayName": "後端青線",
+        "canonical": "#2f6d73",
+        "tonalRamp": [
+          "#000f11",
+          "#052a2d",
+          "#1a474c",
+          "#31676d",
+          "#4f888e",
+          "#78a8ad",
+          "#a5cdd1",
+          "#d7f5f8"
+        ]
+      },
+      "backend-ink": {
+        "role": "tertiary",
+        "displayName": "後端青字",
+        "canonical": "#8cc4c8",
+        "tonalRamp": [
+          "#000f10",
+          "#09292b",
+          "#1f474a",
+          "#36676a",
+          "#54878b",
+          "#7ca8ab",
+          "#a8ccce",
+          "#d9f5f7"
+        ]
+      },
+      "database-bg": {
+        "role": "tertiary",
+        "displayName": "資料庫金底",
+        "canonical": "color-mix(in srgb, rgb(218 170 63) 4%, #1c2128)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232426",
+          "#3e4042",
+          "#5c5e61",
+          "#7b7d81",
+          "#9c9ea2",
+          "#c2c4c7",
+          "#edeef0"
+        ]
+      },
+      "database-line": {
+        "role": "tertiary",
+        "displayName": "資料庫金線",
+        "canonical": "#7a6230",
+        "tonalRamp": [
+          "#120900",
+          "#2f2205",
+          "#4e3d19",
+          "#705a2e",
+          "#917a4b",
+          "#b09c73",
+          "#d3c2a1",
+          "#faedd3"
+        ]
+      },
+      "database-ink": {
+        "role": "tertiary",
+        "displayName": "資料庫金字",
+        "canonical": "#d9b862",
+        "tonalRamp": [
+          "#140900",
+          "#322100",
+          "#523c00",
+          "#755900",
+          "#977924",
+          "#b59c5a",
+          "#d7c28d",
+          "#fdedc5"
+        ]
+      },
+      "external-bg": {
+        "role": "tertiary",
+        "displayName": "外部藍灰底",
+        "canonical": "color-mix(in srgb, rgb(110 135 200) 4%, #1c2128)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242a",
+          "#3b4048",
+          "#585e68",
+          "#777e88",
+          "#999fa8",
+          "#bfc4cc",
+          "#ebeff5"
+        ]
+      },
+      "external-line": {
+        "role": "tertiary",
+        "displayName": "外部藍灰線",
+        "canonical": "#4a5878",
+        "tonalRamp": [
+          "#060b17",
+          "#1c2435",
+          "#353f57",
+          "#505d7b",
+          "#6f7d9d",
+          "#919ebb",
+          "#b9c4dc",
+          "#e6efff"
+        ]
+      },
+      "external-ink": {
+        "role": "tertiary",
+        "displayName": "外部藍灰字",
+        "canonical": "#a3b3d9",
+        "tonalRamp": [
+          "#060b17",
+          "#1c2336",
+          "#353f58",
+          "#505d7c",
+          "#6f7d9e",
+          "#919ebc",
+          "#b9c4dd",
+          "#e6eeff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "頂列產品名、卡片標題、第一層分區標題。"
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "分區標題；側欄標題用 14px。"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "全域預設字級。"
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "卡片列、筆記內文、側欄內容。"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "種類標籤、說明文字、狀態列。"
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "程式碼名稱、路由、表名、commit id；字重固定 400。"
+      }
+    },
+    "shadows": [
+      {
+        "name": "resting-card",
+        "value": "0 1px 3px rgba(0, 0, 0, 0.28)",
+        "purpose": "畫布上的卡片。"
+      },
+      {
+        "name": "raised-control",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.28)",
+        "purpose": "分段切換中被選的那一格。"
+      },
+      {
+        "name": "floating-panel",
+        "value": "0 8px 24px rgba(0, 0, 0, 0.28)",
+        "purpose": "浮在畫布上的面板卡與彈出層。"
+      },
+      {
+        "name": "trace-start",
+        "value": "0 0 0 2px #6cb6ff, 0 6px 18px rgba(0, 0, 0, 0.28)",
+        "purpose": "追蹤起點卡片。"
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-transition",
+        "value": "background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease",
+        "purpose": "按鈕的狀態變化。"
+      },
+      {
+        "name": "locate-flash",
+        "value": "card-flash 1.6s ease-out (3px accent outline, offset 6px -> 1px, fading)",
+        "purpose": "跳到某張卡時，外框往卡片收攏。"
+      },
+      {
+        "name": "select-pulse",
+        "value": "card-selected-pulse 1.2s ease-out 1 (2px accent outline, offset 12px -> 1px)",
+        "purpose": "剛選中卡片時跑一次。"
+      },
+      {
+        "name": "focus-slide",
+        "value": "transform 0.22s ease, opacity 0.22s ease (translateX 40px)",
+        "purpose": "焦點窗格滑入。"
+      },
+      {
+        "name": "edge-flow",
+        "value": "stroke-dashoffset -360 over 32s linear infinite",
+        "purpose": "動態連線的虛線流動。"
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce) { transition-duration: 0s; animation-duration: 0s }",
+        "purpose": "全域關掉動態。"
+      }
+    ],
+    "layout": {
+      "topBar": "52px",
+      "activityRail": "48px",
+      "sidePanel": "280px (collapsible)",
+      "statusBar": "30px",
+      "cardHeader": "76px",
+      "cardRow": "32px"
+    }
+  },
+  "components": [
+    {
+      "name": "Activity Rail",
+      "kind": "nav",
+      "refersTo": "activity-rail",
+      "description": "左側 48px 圖示列，切換側欄；啟用中的圖示是淡藍底加亮藍框。",
+      "html": "<nav class=\"ds-rail\"><button class=\"ds-rail-btn ds-active\" aria-label=\"路徑\"><svg viewBox=\"0 0 16 16\"><path d=\"M4.6 3H9a2 2 0 0 1 0 4H7a2 2 0 0 0 0 4h4.4\"/><path d=\"M3 1.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8\"/><path d=\"M13 11.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8\"/></svg></button><button class=\"ds-rail-btn\" aria-label=\"檔案\"><svg viewBox=\"0 0 16 16\"><path d=\"M3 1.5h6l4 4v9H3z\"/><path d=\"M9 1.5v4h4\"/></svg></button><button class=\"ds-rail-btn\" aria-label=\"筆記\"><svg viewBox=\"0 0 16 16\"><path d=\"M2.5 2.5h11v8h-6l-3 3v-3h-2z\"/><path d=\"M5 5.5h6\"/><path d=\"M5 7.8h4\"/></svg><span class=\"ds-badge\">2</span></button></nav>",
+      "css": ".ds-rail{display:flex;flex-direction:column;align-items:center;gap:4px;width:48px;padding:8px 0;border-right:1px solid var(--border,#373e47);background:var(--surface,#22272e)}.ds-rail-btn{position:relative;display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted,#98a4b1);cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease}.ds-rail-btn:hover{background:var(--subtle,#2d333b);color:var(--ink,#c5d1de)}.ds-rail-btn:focus-visible{outline:2px solid var(--accent,#6cb6ff);outline-offset:1px}.ds-rail-btn.ds-active{border-color:color-mix(in srgb,#6cb6ff 45%,transparent);background:var(--accent-soft,#1f2d42);color:var(--accent,#6cb6ff)}.ds-rail-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}.ds-badge{position:absolute;top:-3px;right:-4px;min-width:16px;padding:0 4px;border-radius:8px;background:var(--accent,#6cb6ff);color:var(--on-accent,#1c2128);font-size:11px;font-weight:600;line-height:16px;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Status Bar",
+      "kind": "custom",
+      "refersTo": "status-bar",
+      "description": "底部 30px 狀態列：agent 看得到什麼、連線狀態、最新筆記。",
+      "html": "<footer class=\"ds-status\"><button class=\"ds-sb-btn\"><span class=\"ds-sb-label\">agent 看得到</span><span class=\"ds-sb-ink\">頁面 · <span class=\"ds-code\">OrderService.Save</span></span></button><span class=\"ds-link\"><svg viewBox=\"0 0 8 8\"><circle cx=\"4\" cy=\"4\" r=\"4\"/></svg>已連線</span><button class=\"ds-sb-btn ds-latest ds-unread\"><span class=\"ds-sb-label\">最新筆記</span><span class=\"ds-sb-ink\">這支 API 會寫到 orders 表</span></button></footer>",
+      "css": ".ds-status{display:flex;align-items:center;gap:16px;height:30px;padding:0 8px;border-top:1px solid var(--border,#373e47);background:var(--surface,#22272e);color:var(--text,#adbac7);font-size:13px;font-family:\"Segoe UI\",\"Noto Sans TC\",system-ui,sans-serif}.ds-sb-btn{display:flex;align-items:center;gap:8px;min-width:0;height:24px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}.ds-sb-btn:hover{border-color:var(--border-strong,#444c56);background:var(--subtle,#2d333b)}.ds-sb-btn:focus-visible{outline:2px solid var(--accent,#6cb6ff);outline-offset:1px}.ds-sb-label{flex-shrink:0;color:var(--muted,#98a4b1)}.ds-sb-ink{overflow:hidden;color:var(--ink,#c5d1de);text-overflow:ellipsis;white-space:nowrap}.ds-code{font-family:ui-monospace,\"Cascadia Mono\",Menlo,Consolas,monospace}.ds-link{display:flex;align-items:center;gap:6px;color:var(--muted,#98a4b1)}.ds-link svg{width:8px;height:8px;fill:var(--added,#74b878)}.ds-latest{max-width:44%;margin-left:auto}.ds-unread .ds-sb-label{color:var(--accent,#6cb6ff);font-weight:600}"
+    },
+    {
+      "name": "Tool Button",
+      "kind": "button",
+      "refersTo": "tool-button",
+      "description": "頂列的工具按鈕，hover 時框線轉亮藍。",
+      "html": "<button class=\"ds-tool\">說明</button>",
+      "css": ".ds-tool{height:32px;padding:0 12px;border:1px solid var(--border-strong,#444c56);border-radius:6px;background:var(--surface,#22272e);color:var(--text,#adbac7);font:15px \"Segoe UI\",\"Noto Sans TC\",system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease}.ds-tool:hover{border-color:var(--accent,#6cb6ff);color:var(--ink,#c5d1de)}.ds-tool:focus-visible{outline:2px solid var(--accent,#6cb6ff);outline-offset:2px}"
+    },
+    {
+      "name": "Mode Switch",
+      "kind": "nav",
+      "refersTo": "segmented-active",
+      "description": "頂列的模式切換（MR 審核／系統架構）。",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-active\">MR 審核<b>12</b></button><button>系統架構</button></div>",
+      "css": ".ds-seg{display:inline-flex;padding:3px;border-radius:8px;background:var(--subtle,#2d333b);font:15px \"Segoe UI\",\"Noto Sans TC\",system-ui,sans-serif}.ds-seg button{padding:0 12px;border:0;border-radius:6px;background:transparent;color:var(--text,#adbac7);font:inherit;line-height:26px;cursor:pointer}.ds-seg button:hover{color:var(--ink,#c5d1de)}.ds-seg button:focus-visible{outline:2px solid var(--accent,#6cb6ff);outline-offset:2px}.ds-seg b{margin-left:4px;color:var(--muted,#98a4b1);font-weight:500}.ds-seg .ds-active{background:var(--surface,#22272e);color:var(--ink,#c5d1de);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.28)}.ds-seg .ds-active b{color:var(--accent,#6cb6ff)}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "頂列搜尋框，focus 時外框轉亮藍。",
+      "html": "<label class=\"ds-search\"><svg viewBox=\"0 0 16 16\"><circle cx=\"7\" cy=\"7\" r=\"4.5\"/><path d=\"M10.5 10.5 14 14\"/></svg><input placeholder=\"找檔案或類別…\"></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:8px;width:300px;height:32px;padding:0 10px;border:1px solid var(--border-strong,#444c56);border-radius:6px;background:var(--bg,#1c2128)}.ds-search:focus-within{border-color:var(--accent,#6cb6ff)}.ds-search svg{width:14px;height:14px;fill:none;stroke:var(--faint,#8592a0);stroke-width:1.5;stroke-linecap:round}.ds-search input{flex:1;min-width:0;border:0;outline:none;background:transparent;color:var(--ink,#c5d1de);font:15px \"Segoe UI\",\"Noto Sans TC\",system-ui,sans-serif}.ds-search input::placeholder{color:var(--muted,#98a4b1)}"
+    },
+    {
+      "name": "Canvas Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "畫布上的卡片：76px 標頭加 32px 成員列，改動列用語意色鋪底，選取列是淡藍底加完整外框。",
+      "html": "<div class=\"ds-card ds-changed\"><header><span class=\"ds-kind\">API</span><span class=\"ds-title ds-code\">POST /orders</span><span class=\"ds-sub\">OrderController</span></header><ul><li class=\"ds-mod\"><span class=\"ds-label\">Save</span><span class=\"ds-pill\">修改</span></li><li class=\"ds-sel\"><span class=\"ds-label\">Validate</span></li><li class=\"ds-write\"><span class=\"ds-label\">orders</span><span class=\"ds-note\">INSERT</span></li></ul></div>",
+      "css": ".ds-card{width:300px;overflow:hidden;border:1px solid var(--card-edge,#4b535e);border-radius:8px;background:var(--card,#2a3039);color:var(--text,#adbac7);box-shadow:0 1px 3px rgba(0,0,0,.28);font-family:\"Segoe UI\",\"Noto Sans TC\",system-ui,sans-serif}.ds-card.ds-changed{border-color:color-mix(in srgb,#e59c5c 80%,transparent)}.ds-card header{display:flex;flex-direction:column;height:76px;padding:9px 14px 0;border-bottom:1px solid var(--card-divider,#39404a)}.ds-kind{height:20px;color:var(--backend-ink,#8cc4c8);font-size:13px;font-weight:500}.ds-title{height:26px;color:var(--ink,#c5d1de);font-size:16px}.ds-code{font-family:ui-monospace,\"Cascadia Mono\",Menlo,Consolas,monospace;font-weight:400}.ds-sub{color:var(--muted,#98a4b1);font-size:13px;line-height:20px}.ds-card ul{margin:0;padding:4px 0;list-style:none}.ds-card li{display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;font-size:14px;cursor:pointer}.ds-card li:hover{background:var(--card-hover,#323943)}.ds-label{margin-right:auto}.ds-mod{background:color-mix(in srgb,#e59c5c 10%,transparent)}.ds-pill{padding:0 6px;border-radius:4px;background:var(--change,#e59c5c);color:var(--on-accent,#1c2128);font-size:13px;font-weight:500;line-height:20px}.ds-sel{background:var(--accent-soft,#1f2d42);outline:1px solid color-mix(in srgb,#6cb6ff 60%,transparent);outline-offset:-1px;color:var(--ink-strong,#e6edf3)}.ds-write .ds-label,.ds-write .ds-note{color:var(--write,#ef8077)}.ds-note{font-size:13px}"
+    },
+    {
+      "name": "Selected Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "選中的卡片：亮藍框加 1px 亮藍外環，標題轉最亮字。",
+      "html": "<div class=\"ds-cardsel\"><span class=\"ds-t\">OrderService</span></div>",
+      "css": ".ds-cardsel{width:240px;padding:14px;border:1px solid var(--accent,#6cb6ff);border-radius:8px;background:var(--card,#2a3039);box-shadow:0 0 0 1px var(--accent,#6cb6ff);font:600 16px \"Segoe UI\",\"Noto Sans TC\",system-ui,sans-serif}.ds-t{color:var(--ink-strong,#e6edf3)}"
+    },
+    {
+      "name": "Region Frame",
+      "kind": "custom",
+      "refersTo": "frontend-bg",
+      "description": "畫布上的分區框，以極淡色調和 75% 邊框線區分前端、後端、資料庫、外部服務。",
+      "html": "<section class=\"ds-region ds-db\"><h3>資料庫</h3></section>",
+      "css": ".ds-region{width:320px;height:120px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--region-line) 75%,transparent);border-radius:12px;font-family:\"Segoe UI\",\"Noto Sans TC\",system-ui,sans-serif}.ds-region h3{margin:0;font-size:15px;font-weight:600}.ds-db{--region-line:#7a6230;background:color-mix(in srgb,rgb(218 170 63) 4%,#1c2128);color:var(--database-ink,#d9b862)}"
+    },
+    {
+      "name": "Agent Note",
+      "kind": "card",
+      "refersTo": "note-item",
+      "description": "agent 寫在畫面上的筆記。",
+      "html": "<article class=\"ds-agentnote\"><button class=\"ds-target\">OrderService.Save</button><p>這支方法會寫 orders 和 order_items 兩張表。</p><span class=\"ds-meta\">14:02</span></article>",
+      "css": ".ds-agentnote{display:flex;flex-direction:column;gap:4px;width:248px;padding:12px;border:1px solid var(--border,#373e47);border-radius:8px;background:var(--card,#2a3039);font-family:\"Segoe UI\",\"Noto Sans TC\",system-ui,sans-serif}.ds-target{align-self:flex-start;padding:0;border:0;background:none;color:var(--accent,#6cb6ff);font:13px ui-monospace,\"Cascadia Mono\",Menlo,Consolas,monospace;cursor:pointer}.ds-target:hover{text-decoration:underline}.ds-target:focus-visible{outline:2px solid var(--accent,#6cb6ff);outline-offset:2px}.ds-agentnote p{margin:0;color:var(--ink,#c5d1de);font-size:14px;line-height:1.55}.ds-meta{color:var(--faint,#8592a0);font-size:13px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "拉藤的工作台",
+    "overview": "**Creative North Star: \"拉藤的工作台\"**\n\ndigua 的畫面是一張深色工作台，中間攤著整張影響圖，其餘東西都靠邊放。上面一條頂列放品牌、版本、模式切換和搜尋；左邊一排圖示切換側欄；最底下一條狀態列講「agent 現在看得到什麼」。側欄打開看完就收起來，畫布回到全幅。不做左右兩大欄夾住畫布的報表殼，也不在畫面裡放聊天面板。\n\n畫面很密，但層次靠明度一階一階往上疊：底比面暗，面比卡片暗，卡片 hover 再亮一階。顏色只用來講事實：分區用很淡的色調分開前端、後端、資料庫和外部服務；改動、新增、刪除、寫入、選取各有一個固定顏色，不拿來裝飾。整份 viewer 內嵌成單一 HTML，不能從網路載入字型或任何資源，所以字體一律用系統字。",
+    "keyCharacteristics": [
+      "畫布佔滿頂列、圖示列、側欄、狀態列以外的所有空間。",
+      "深色明度階梯：`bg` → `surface` → `card` → `card-hover`。",
+      "分區色調只有 3–4% 的濃度，靠邊框線和標題色分辨區域。",
+      "選取一律是淡藍底加完整外框。",
+      "圖示是 16 單位 viewBox 的單線條 SVG。",
+      "動態只用在定位與狀態，系統要求減少動態時全部關掉。"
+    ],
+    "rules": [
+      {
+        "name": "The Meaning-Only Color Rule",
+        "body": "語意色只表示一件事：橘是改動、綠是新增、灰是刪除、珊瑚紅是寫入、亮藍是選取與往下追、紫是往上追。不拿它們做裝飾或品牌色。",
+        "section": "colors"
+      },
+      {
+        "name": "The Whisper Tint Rule",
+        "body": "分區底色只混 3–4% 的色相進 `bg`，區域靠邊框線和標題色分辨，不靠大面積色塊。",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono-Is-Data Rule",
+        "body": "等寬字只用在程式碼、路由、表名和 id；介面文字、標題、按鈕一律用系統無襯線字。",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Network Font Rule",
+        "body": "不載入網路字型。單一 HTML 要能離線打開，字體只能用系統字。",
+        "section": "typography"
+      },
+      {
+        "name": "The Canvas-Is-Largest Rule",
+        "body": "新面板要收在圖示列後面或做成可收起的側欄，不能常駐佔掉畫布兩側。",
+        "section": "layout"
+      },
+      {
+        "name": "The Neutral Shadow Rule",
+        "body": "陰影只用中性黑。亮藍只能以實線外框或外環出現，不能做成模糊光暈。",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do 選取時用 `accent-soft` 底加完整一圈亮藍外框。",
+      "Do 把新的語意狀態對應到現有語意色之一；真的需要新顏色，先加進 `theme.css`，同時更新 `lib/theme-tokens.ts`。",
+      "Do 圖示用 16 單位 viewBox 的單線條 SVG：`fill: none`、`stroke: currentColor`、線寬 1.3–1.5、圓頭圓角。",
+      "Do 程式碼名稱、路由、表名、commit id 用 `--font-code`，字重 400。",
+      "Do 每個新動態都要在 `prefers-reduced-motion: reduce` 下關掉。",
+      "Do 狀態列講事實：agent 看得到的頁面與選取、連線狀態、最新筆記，不寫評語。"
+    ],
+    "donts": [
+      "Don't 用單邊色條表示選取或目前位置。",
+      "Don't 用彩色光暈或模糊的亮藍陰影；陰影只用 `--shadow`。",
+      "Don't 載入網路字型、CDN 或外部圖示套件。",
+      "Don't 用文字符號或 emoji 當圖示。",
+      "Don't 把分區底色調濃到 4% 以上，也不要拿語意色鋪大面積。",
+      "Don't 在畫布兩側加常駐面板，或在畫面裡做聊天介面。"
+    ]
+  }
+}

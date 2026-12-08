@@ -1,0 +1,323 @@
+---
+name: digua viewer
+description: 在本機看 MR 影響圖的深色工作台：畫布最大，其餘收在邊上。
+colors:
+  bg: "#1c2128"
+  surface: "#22272e"
+  subtle: "#2d333b"
+  card: "#2a3039"
+  card-hover: "#323943"
+  border: "#373e47"
+  border-strong: "#444c56"
+  card-edge: "#4b535e"
+  card-divider: "#39404a"
+  ink-strong: "#e6edf3"
+  ink: "#c5d1de"
+  text: "#adbac7"
+  muted: "#98a4b1"
+  faint: "#8592a0"
+  disabled: "#6e7985"
+  accent: "#6cb6ff"
+  accent-soft: "#1f2d42"
+  on-accent: "#1c2128"
+  upstream: "#c297ff"
+  change: "#e59c5c"
+  added: "#74b878"
+  removed: "#98a4b1"
+  write: "#ef8077"
+  line: "#768390"
+  frontend-bg: "color-mix(in srgb, rgb(130 80 223) 4%, #1c2128)"
+  frontend-line: "#5b4a8a"
+  frontend-ink: "#c9b3ec"
+  backend-bg: "color-mix(in srgb, rgb(57 197 207) 3%, #1c2128)"
+  backend-line: "#2f6d73"
+  backend-ink: "#8cc4c8"
+  database-bg: "color-mix(in srgb, rgb(218 170 63) 4%, #1c2128)"
+  database-line: "#7a6230"
+  database-ink: "#d9b862"
+  external-bg: "color-mix(in srgb, rgb(110 135 200) 4%, #1c2128)"
+  external-line: "#4a5878"
+  external-ink: "#a3b3d9"
+typography:
+  title:
+    fontFamily: "Segoe UI, Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 600
+    lineHeight: 1.5
+  heading:
+    fontFamily: "Segoe UI, Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
+    lineHeight: 1.5
+  body:
+    fontFamily: "Segoe UI, Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.5
+  body-sm:
+    fontFamily: "Segoe UI, Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "Segoe UI, Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 500
+    lineHeight: 1.5
+  code:
+    fontFamily: "ui-monospace, Cascadia Mono, SFMono-Regular, Menlo, Consolas, Noto Sans TC, PingFang TC, Microsoft JhengHei, monospace"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.5
+rounded:
+  sm: "4px"
+  md: "6px"
+  card: "8px"
+  lg: "10px"
+  region: "12px"
+spacing:
+  "1": "4px"
+  "2": "8px"
+  "3": "12px"
+  "4": "16px"
+  "5": "24px"
+components:
+  top-bar:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    height: "52px"
+    padding: "0 16px"
+  activity-rail:
+    backgroundColor: "{colors.surface}"
+    width: "48px"
+    padding: "8px 0"
+  rail-button:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.card}"
+    size: "36px"
+  rail-button-hover:
+    backgroundColor: "{colors.subtle}"
+    textColor: "{colors.ink}"
+  rail-button-active:
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.accent}"
+  side-panel:
+    backgroundColor: "{colors.surface}"
+    width: "280px"
+  status-bar:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    typography: "{typography.label}"
+    height: "30px"
+    padding: "0 8px"
+  tool-button:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.md}"
+    height: "32px"
+    padding: "0 12px"
+  segmented-active:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+  search-field:
+    backgroundColor: "{colors.bg}"
+    rounded: "{rounded.md}"
+    height: "32px"
+    padding: "0 10px"
+  card:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.card}"
+  card-dimmed:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.muted}"
+  card-row-selected:
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.ink-strong}"
+    height: "32px"
+  change-pill:
+    backgroundColor: "{colors.change}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.sm}"
+    padding: "0 6px"
+  note-item:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "12px"
+---
+
+# Design System: digua viewer
+
+## Overview
+
+**Creative North Star: "拉藤的工作台"**
+
+digua 的畫面是一張深色工作台，中間攤著整張影響圖，其餘東西都靠邊放。上面一條頂列放品牌、版本、模式切換和搜尋；左邊一排圖示切換側欄；最底下一條狀態列講「agent 現在看得到什麼」。側欄打開看完就收起來，畫布回到全幅。不做左右兩大欄夾住畫布的報表殼，也不在畫面裡放聊天面板。
+
+畫面很密，但層次靠明度一階一階往上疊：底比面暗，面比卡片暗，卡片 hover 再亮一階。顏色只用來講事實：分區用很淡的色調分開前端、後端、資料庫和外部服務；改動、新增、刪除、寫入、選取各有一個固定顏色，不拿來裝飾。整份 viewer 內嵌成單一 HTML，不能從網路載入字型或任何資源，所以字體一律用系統字。
+
+**Key Characteristics:**
+- 畫布佔滿頂列、圖示列、側欄、狀態列以外的所有空間。
+- 深色明度階梯：`bg` → `surface` → `card` → `card-hover`。
+- 分區色調只有 3–4% 的濃度，靠邊框線和標題色分辨區域。
+- 選取一律是淡藍底加完整外框。
+- 圖示是 16 單位 viewBox 的單線條 SVG。
+- 動態只用在定位與狀態，系統要求減少動態時全部關掉。
+
+## Colors
+
+一組冷灰深色中性色，加上幾個意思固定、不能挪用的語意色。
+
+### Primary
+- **選取亮藍**（`accent`）：選取、焦點環、目前所在的圖示、往下追的呼叫邊、連結文字、未讀數徽章。整個畫面上「你在這裡」只用這個顏色。
+- **選取淡藍底**（`accent-soft`）：選取狀態和啟用中的圖示按鈕的底色，永遠跟亮藍外框一起出現。
+- **藍底上的字**（`on-accent`）：亮藍、橘、綠、灰實心小標籤上的深色字。
+
+### Secondary
+- **上游紫**（`upstream`）：往上追（誰呼叫它）的呼叫邊。下游用亮藍，上游用這個紫，兩個方向不混。
+
+### Tertiary
+- **改動橘**（`change`）：被 MR 改到的卡片外框（80% 濃度）、改動列的底色（10%）、「修改」實心標籤；離線狀態的文字和圓點也用這個橘。
+- **新增綠**（`added`）：新增的卡片與列、「新增」標籤，以及狀態列上「已連線」的圓點。
+- **刪除灰**（`removed`）：刪除的卡片與列、刪除線文字。刻意跟 `muted` 同值，刪除的東西就是退到背景。
+- **寫入珊瑚紅**（`write`）：寫入資料表的列文字。PRODUCT.md 說寫入比讀取重要，這個顏色只給寫入。
+
+### Region tints
+四個分區各有三個值：底色（品牌色以 3–4% 混進 `bg`）、邊框線、標題與種類文字色。
+- **前端紫**（`frontend-bg` / `frontend-line` / `frontend-ink`）
+- **後端青**（`backend-bg` / `backend-line` / `backend-ink`）
+- **資料庫金**（`database-bg` / `database-line` / `database-ink`）：資料表之間的外鍵與結構連線也用 `database-line`。
+- **外部服務藍灰**（`external-bg` / `external-line` / `external-ink`）：程式裡是偏藍的灰（rgb 110 135 200），不是綠色。
+
+### Neutral
+- **底**（`bg`）：畫布、程式碼區塊、搜尋框內部。
+- **面**（`surface`）：頂列、圖示列、側欄、狀態列、淡化的卡片。
+- **淺面**（`subtle`）：分段切換的軌道、圖示按鈕 hover。
+- **卡片**（`card`）與 **卡片 hover**（`card-hover`）：畫布上的卡片、筆記，以及卡片內的列 hover。
+- **邊框**（`border`、`border-strong`、`card-edge`、`card-divider`）：殼層分隔線、按鈕與輸入框框線、卡片外框、卡片內分隔線。
+- **文字階梯**（`ink-strong` → `ink` → `text` → `muted` → `faint` → `disabled`）：選取中的標題、一般標題與內文、卡片內文、說明、次要資訊、行號。
+- **連線灰**（`line`）：一般呼叫邊。
+
+### Named Rules
+**The Meaning-Only Color Rule.** 語意色只表示一件事：橘是改動、綠是新增、灰是刪除、珊瑚紅是寫入、亮藍是選取與往下追、紫是往上追。不拿它們做裝飾或品牌色。
+
+**The Whisper Tint Rule.** 分區底色只混 3–4% 的色相進 `bg`，區域靠邊框線和標題色分辨，不靠大面積色塊。
+
+## Typography
+
+**Body Font:** 系統 UI 無襯線字（Segoe UI，中文走 Noto Sans TC／PingFang TC／Microsoft JhengHei，最後 system-ui）
+**Mono Font:** ui-monospace（Cascadia Mono、SFMono-Regular、Menlo、Consolas，中文同上）
+
+**Character:** 只有一套系統無襯線字，層次靠字重 400／500／600 和 13–18px 之間的小級距。等寬字只給程式碼名稱、路由、表名和 commit id。
+
+### Hierarchy
+- **Title**（600，16px）：頂列的產品名、卡片標題、第一層分區標題。
+- **Heading**（600，15px）：分區標題。側欄標題用 14px／600／`ink-strong`。
+- **Body**（400，15px，行高 1.5）：全域預設字級。
+- **Body small**（400，14px）：卡片內的列、筆記內文（行高 1.55）、側欄內容。
+- **Label**（500，13px）：卡片種類標籤、說明文字、狀態列。最小只到 11–12px，限徽章、`indirect` 標籤和方法簽章。
+- **Code**（400，13px，`.code`）：程式碼名稱以等寬字顯示時，字重固定 400，不加粗。
+
+`--text-lg`（18px）有定義，但目前畫面沒有用到。
+
+### Named Rules
+**The Mono-Is-Data Rule.** 等寬字只用在程式碼、路由、表名和 id；介面文字、標題、按鈕一律用系統無襯線字。
+
+**The No-Network Font Rule.** 不載入網路字型。單一 HTML 要能離線打開，字體只能用系統字。
+
+## Layout
+
+殼層是固定的四條邊加一塊畫布：
+
+- **頂列**（52px，`--bar-height`）：品牌、版本（base → head）、模式切換（MR 審核／系統架構）、搜尋、工具按鈕。
+- **圖示列**（48px 寬）：路徑、檔案、筆記、畫布，36px 方形按鈕，間距 4px，筆記按鈕右上角掛未讀數。筆記只在 `digua serve` 時出現；單獨打開的 `report.html` 只有路徑、檔案、畫布三個。
+- **側欄**（280px 寬，可收起）：40px 標題列加內容；收起後畫布直接補滿。
+- **畫布**：佔滿其餘空間。
+- **狀態列**（30px 高）：左邊「agent 看得到：頁面 · 選了哪個方法」，中間連線狀態（綠點已連線、橘字離線），右邊最新一則筆記摘要，最寬 44%；有未讀時標籤轉成亮藍粗體。左右兩段都是按鈕，點了會跳回那個頁面或打開筆記並移到那張卡。
+
+間距用 `--space-1` 到 `--space-5`（4／8／12／16／24px）。卡片標頭固定 76px，列高固定 32px，卡片左右內距 14px；這些固定高度是 ELK 排版算座標用的，改了就要一起改排版。
+
+**The Canvas-Is-Largest Rule.** 新面板要收在圖示列後面或做成可收起的側欄，不能常駐佔掉畫布兩側。
+
+## Elevation & Depth
+
+以明度階梯為主，陰影為輔。陰影全部是往下偏移、柔和、中性黑（`--shadow`，rgba(0, 0, 0, 0.28)），沒有彩色光暈。
+
+### Shadow Vocabulary
+- **Resting card**（`box-shadow: 0 1px 3px var(--shadow)`）：畫布上的卡片。淡化的卡片拿掉陰影。
+- **Raised control**（`box-shadow: 0 1px 2px var(--shadow)`）：分段切換中被選的那一格。
+- **Floating panel**（`box-shadow: 0 8px 24px var(--shadow)`）：浮在畫布上的面板卡、彈出層。
+- **Trace start**（`box-shadow: 0 0 0 2px var(--accent), 0 6px 18px var(--shadow)`）：追蹤起點的卡片，2px 亮藍外環加一層浮起陰影。
+
+### Named Rules
+**The Neutral Shadow Rule.** 陰影只用中性黑。亮藍只能以實線外框或外環出現，不能做成模糊光暈。
+
+## Shapes
+
+小圓角、細框線。控制項 4–6px，卡片、筆記、圖示按鈕 8px，第二層分區 10px，最外層分區 12px。框線一律 1px；虛線框表示「介面」卡片或資料表的分組框。第一層分區只留左邊 1px 線、圓角歸零，表示巢狀；這是結構線，不是選取記號。
+
+## Components
+
+### Buttons
+- **Tool button：** 32px 高、6px 圓角、`border-strong` 框、`surface` 底；hover 時框線轉亮藍、字轉 `ink`。只放圖示時是 32px 正方形。
+- **Activity rail button：** 36px 正方形、8px 圓角，平常透明底、`muted` 圖示；hover 換 `subtle` 底；啟用時亮藍 45% 框、`accent-soft` 底、亮藍圖示。
+- **Status bar button：** 24px 高、透明，hover 才出現 `border-strong` 框和 `subtle` 底。
+- **Focus：** 全域 `:focus-visible` 是 2px 亮藍外框，偏移 2px（殼層按鈕偏移 1px）。
+- **Transition：** 按鈕的底色、框線、文字色以 0.15s ease 變化。
+
+### Chips
+- **Change pill：** 修改／新增／刪除的實心小標籤，4px 圓角、左右 6px、`on-accent` 深色字，底色分別是 `change`、`added`、`removed`。
+- **Count badge：** 圖示列的未讀數，亮藍底、深色字、11px／600、等寬數字。
+- **Outline tag：** `indirect` 這類說明標籤，`border-strong` 框、`muted` 字、12px。
+
+### Cards / Containers
+- **Corner Style：** 8px。
+- **Background：** `card`；淡化時退成 `surface` 並拿掉陰影。
+- **Border：** 平常 `card-edge`；被改到時換成改動橘、新增綠或刪除灰（80% 濃度）；介面卡片用虛線。
+- **Structure：** 76px 標頭（種類列、標題列、說明列），下面是 32px 的成員列，`card-divider` 分隔。
+- **Row states：** hover 換 `card-hover`；改動列以語意色 10–11% 鋪底；選取是 `accent-soft` 底加 1px 亮藍外框（向內 1px）；追蹤起點是亮藍 22% 底加實心亮藍外框。
+
+### Inputs / Fields
+- **Search：** 32px 高、6px 圓角、`border-strong` 框、`bg` 底，裡面的輸入框無框。
+- **Focus：** 用 `:focus-within` 把外框換成亮藍。
+
+### Navigation
+- **Mode switch：** `subtle` 軌道、3px 內距、8px 圓角；被選的那一格換 `surface` 底、`ink` 字、500 字重、Raised control 陰影，計數字轉亮藍。
+- **Activity rail：** 見 Buttons。圖示列與側欄成對出現，同一個圖示再點一次收起側欄。
+
+### Region frame
+分區是畫布上的大框：12px 圓角、`*-line` 75% 濃度的 1px 框、`*-bg` 底，標題用 `*-ink` 15px／600。第二層分區以 `*-line` 9% 鋪底、10px 圓角；資料表分組框用虛線、7% 鋪底。
+
+### Edges
+連線粗細與虛線樣式依關係種類固定：一般呼叫 1.5px 實線，前端打 API 2.25px，寫入 3px 實線，讀取 `5 4` 虛線，繼承與覆寫 `2 3` 點線，外鍵與結構 1.25px、`3 4` 虛線並用 `database-line`。選中的連線加粗 1px，往下追用亮藍、往上追用紫。
+
+### Note item
+agent 寫的筆記：`card` 底、`border` 框、8px 圓角、12px 內距。上面是亮藍的目標連結（等寬字、13px），中間是 14px 內文，最下面是 13px `faint` 的時間。
+
+### Motion
+- **Locate flash：** 跳到一張卡時，3px 亮藍外框從偏移 6px 收到 1px，1.6s ease-out 淡掉；外框是往卡片收攏，不是向外擴散。
+- **Select pulse：** 剛選中的卡片外框從偏移 12px 收到 1px，1.2s 跑一次。
+- **Focus pane：** 從右側滑入 40px，0.22s。
+- **Animated edge：** 虛線以 32s 一圈緩慢流動。
+- **Reduced motion：** `prefers-reduced-motion: reduce` 時，全域把 transition 和 animation 時間歸零，連線流動與滑入也各自關掉。
+
+## Do's and Don'ts
+
+### Do:
+- **Do** 選取時用 `accent-soft` 底加完整一圈亮藍外框。
+- **Do** 把新的語意狀態對應到現有語意色之一；真的需要新顏色，先加進 `theme.css`，同時更新 `lib/theme-tokens.ts`。
+- **Do** 圖示用 16 單位 viewBox 的單線條 SVG：`fill: none`、`stroke: currentColor`、線寬 1.3–1.5、圓頭圓角。
+- **Do** 程式碼名稱、路由、表名、commit id 用 `--font-code`，字重 400。
+- **Do** 每個新動態都要在 `prefers-reduced-motion: reduce` 下關掉。
+- **Do** 狀態列講事實：agent 看得到的頁面與選取、連線狀態、最新筆記，不寫評語。
+
+### Don't:
+- **Don't** 用單邊色條表示選取或目前位置。
+- **Don't** 用彩色光暈或模糊的亮藍陰影；陰影只用 `--shadow`。
+- **Don't** 載入網路字型、CDN 或外部圖示套件。
+- **Don't** 用文字符號或 emoji 當圖示。
+- **Don't** 把分區底色調濃到 4% 以上，也不要拿語意色鋪大面積。
+- **Don't** 在畫布兩側加常駐面板，或在畫面裡做聊天介面。
