@@ -36,12 +36,22 @@ describe('沒有 ELK 路線時，直線的箭頭要落在目標卡片外面', ()
     expect(last.comesFromRight).toBe(true);
   });
 
-  it('上下疊著：從兩張卡的右側繞過去，箭頭從右邊指進目標', () => {
-    const route = routeBetween({ x: 0, y: 0 }, { x: 40, y: 300 });
+  it('目標在下一排：橫的那段走在目標那一排上方的空隙，不穿過同一排的其他卡片', () => {
+    const route = routeBetween({ x: 0, y: 0 }, { x: 900, y: 400 });
+    const horizontalYs = route.slice(1).filter((point, index) => point.y === route[index]?.y).map((point) => point.y);
     const last = readLastStep(route);
 
-    expect(route[0]?.x).toBe(300);
-    expect(last.end?.x).toBe(340);
-    expect(last.comesFromRight).toBe(true);
+    expect(horizontalYs.filter((laneY) => laneY !== 50 && laneY !== 450)).toEqual([400 - 16]);
+    expect(last.end?.x).toBe(900);
+    expect(last.comesFromLeft).toBe(true);
+  });
+
+  it('目標在上一排：橫的那段走在目標那一排下方的空隙', () => {
+    const route = routeBetween({ x: 900, y: 400 }, { x: 0, y: 0 });
+    const horizontalYs = route.slice(1).filter((point, index) => point.y === route[index]?.y).map((point) => point.y);
+
+    expect(horizontalYs).toContain(100 + 16);
+    expect(readLastStep(route).end?.x).toBe(300);
+    expect(readLastStep(route).comesFromRight).toBe(true);
   });
 });
