@@ -1,7 +1,7 @@
 mod support;
 
 use digua_core::impact::{TracedGraph, trace_symbol_reach};
-use digua_core::query::{describe_symbol, find_symbols, list_table_users};
+use digua_core::query::{RouteAnswer, describe_symbol, find_route, find_symbols, list_table_users};
 use digua_core::schema::{DbAccess, EdgeKind, EntrypointKind, Snapshot, Symbol};
 use digua_core::sql::SqlOperation;
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
@@ -171,4 +171,42 @@ fn description_lists_one_level_up_and_down_and_its_own_tables() {
     assert_eq!(service.tables.len(), 0);
     assert_eq!(repository_tables, ["orders"]);
     assert_eq!(describe_symbol(&graph, "cs:Api:M:Missing"), None);
+}
+
+fn list_tree_targets(answer_tree: &digua_core::impact::BackendTree) -> Vec<String> {
+    answer_tree
+        .edges
+        .iter()
+        .map(|edge| edge.to.clone())
+        .collect()
+}
+
+#[test]
+fn page_route_answers_with_its_apis_and_their_trees() {
+    let graph = TracedGraph::new(&build_shop());
+    let Some(RouteAnswer::Page { page, trees }) = find_route(&graph, "/orders/:id/edit") else {
+        panic!("page route not found");
+    };
+    let api_routes: Vec<&str> = page
+        .api_paths
+        .iter()
+        .map(|api| api.route.as_str())
+        .collect();
+    let tree_entries: Vec<&str> = trees.iter().map(|tree| tree.entry_id.as_str()).collect();
+
+    assert_eq!(api_routes, ["PUT /orders/{id}"]);
+    assert_eq!(tree_entries, [UPDATE_API]);
+    assert!(list_tree_targets(&trees[0]).contains(&ORDER_SAVE.to_owned()));
+}
+
+#[test]
+fn api_route_answers_with_its_backend_tree() {
+    let graph = TracedGraph::new(&build_shop());
+    let Some(RouteAnswer::Api { tree }) = find_route(&graph, "PUT /orders/{id}") else {
+        panic!("api route not found");
+    };
+
+    assert_eq!(tree.entry_id, UPDATE_API);
+    assert!(list_tree_targets(&tree).contains(&ORDER_LOAD.to_owned()));
+    assert_eq!(find_route(&graph, "GET /missing"), None);
 }

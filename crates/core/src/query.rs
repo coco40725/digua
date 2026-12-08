@@ -1,16 +1,22 @@
 //! 給 agent 和人查詢的問題：找 symbol、影響範圍、誰讀寫一張表、symbol 的上下游、頁面或 API 的路線。
 
+mod route_answer;
 mod symbol_description;
 mod symbol_match;
 mod table_user;
 
+pub use route_answer::RouteAnswer;
 pub use symbol_description::SymbolDescription;
 pub use symbol_match::SymbolMatch;
 pub use table_user::TableUser;
 
 use std::collections::BTreeSet;
 
-use crate::impact::{TracedGraph, list_symbol_tables, trace_symbol_reach};
+use crate::impact::{
+    PageRoute, TracedGraph, list_symbol_tables, trace_entry_tree, trace_page_routes,
+    trace_symbol_reach,
+};
+use crate::schema::EntrypointKind;
 use crate::sql::{SqlOperation, parse_table_accesses};
 
 const MAX_MATCHES: usize = 20;
@@ -125,4 +131,40 @@ fn collect_neighbours(graph: &TracedGraph, neighbour_ids: &[String]) -> Vec<Symb
     neighbours.dedup();
 
     neighbours
+}
+
+#[must_use]
+pub fn find_route(graph: &TracedGraph, route: &str) -> Option<RouteAnswer> {
+    let page = trace_page_routes(graph)
+        .into_iter()
+        .find(|page_route| page_route.route == route);
+
+    match page {
+        Some(page_route) => Some(build_page_answer(graph, page_route)),
+        None => find_api_answer(graph, route),
+    }
+}
+
+fn build_page_answer(graph: &TracedGraph, page: PageRoute) -> RouteAnswer {
+    let entry_ids: BTreeSet<&String> = page
+        .api_paths
+        .iter()
+        .flat_map(|api_path| &api_path.entry_ids)
+        .collect();
+    let trees = entry_ids
+        .into_iter()
+        .map(|entry_id| trace_entry_tree(entry_id, graph))
+        .collect();
+
+    RouteAnswer::Page { page, trees }
+}
+
+fn find_api_answer(graph: &TracedGraph, route: &str) -> Option<RouteAnswer> {
+    let (entry_id, _) = graph.entrypoints_by_id.iter().find(|(_, entrypoint)| {
+        entrypoint.kind != EntrypointKind::Page && entrypoint.route == route
+    })?;
+
+    Some(RouteAnswer::Api {
+        tree: trace_entry_tree(entry_id, graph),
+    })
 }

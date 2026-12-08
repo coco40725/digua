@@ -32,7 +32,7 @@ pub use impact_graph::{ImpactGraph, TABLE_ID_PREFIX};
 pub use impact_report::ImpactReport;
 pub use node_layer::NodeLayer;
 pub use page_route::PageRoute;
-pub use route_trace::{trace_backend_trees, trace_page_routes};
+pub use route_trace::{trace_backend_trees, trace_entry_tree, trace_page_routes};
 pub use symbol_reach::SymbolReach;
 pub use table_impact::TableImpact;
 pub use touched_path::TouchedPath;

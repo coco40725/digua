@@ -279,6 +279,13 @@ pub fn trace_backend_trees(graph: &TracedGraph) -> Vec<BackendTree> {
         .collect()
 }
 
+#[must_use]
+pub fn trace_entry_tree(entry_id: &str, graph: &TracedGraph) -> BackendTree {
+    let edges_by_source = group_edges_by_source(&graph.edges);
+
+    trace_backend_tree(entry_id, graph, &edges_by_source)
+}
+
 fn trace_backend_tree(
     entry_id: &str,
     graph: &TracedGraph,
