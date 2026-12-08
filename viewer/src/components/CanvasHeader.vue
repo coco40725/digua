@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import type { FocusLayout } from '../lib/canvas-tabs';
+import ClassSearch from './ClassSearch.vue';
 import { describeArchitecture } from '../lib/canvas-captions';
 import { listFolderKeys } from '../lib/folder-tree';
 import { describeUnitCaption } from '../lib/unit-summary';
@@ -28,6 +29,7 @@ const caption = computed(() => {
     <p class="caption">{{ caption }}</p>
     <span v-if="state.layoutPending.value && state.mode.value === 'review'" class="pending" role="status">排版中…</span>
     <div v-if="state.mode.value === 'architecture'" class="expand-all">
+      <ClassSearch />
       <span v-if="state.layoutPending.value" class="pending" role="status">排版中…</span>
       <div class="focus-layout" role="group" aria-label="焦點圖的位置">
         <button
@@ -61,7 +63,9 @@ const caption = computed(() => {
   align-items: center;
   height: var(--bar-height);
   padding: 0 var(--space-5);
-  overflow: hidden;
+  overflow: visible;
+  position: relative;
+  z-index: 5;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   white-space: nowrap;

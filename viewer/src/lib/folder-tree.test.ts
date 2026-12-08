@@ -43,6 +43,27 @@ describe('buildFolderTree', () => {
     ]);
   });
 
+  it('資料夾最多兩層：第二層以下的資料夾併成一個群組，名字寫相對路徑', () => {
+    const deep: SystemProject = {
+      ...frontend,
+      name: 'web-deep',
+      modules: [
+        { name: 'src/eform/productionRecord/sections', classes: [makeClass('web/src/eform/productionRecord/sections/Head.tsx')] },
+        { name: 'src/eform/productionRecord/sections/guided', classes: [makeClass('web/src/eform/productionRecord/sections/guided/Step.tsx'), makeClass('web/src/eform/productionRecord/sections/guided/Next.tsx')] },
+        { name: 'src/eform/processPatrol', classes: [makeClass('web/src/eform/processPatrol/Patrol.tsx')] },
+        { name: 'src/api', classes: [makeClass('web/src/api/client.ts')] },
+      ],
+    };
+
+    expect(describeTree(buildFolderTree(deep))).toEqual([
+      'api(1)',
+      'eform(4)',
+      '  processPatrol(1)',
+      '  productionRecord/sections(1)',
+      '  productionRecord/sections/guided(2)',
+    ]);
+  });
+
   it('src 根目錄自己有檔案時，留一張只裝那些檔案的 src', () => {
     const withEntry: SystemProject = { ...frontend, name: 'web-entry', modules: [...frontend.modules, { name: 'src', classes: [makeClass('web/src/App.tsx')] }] };
 

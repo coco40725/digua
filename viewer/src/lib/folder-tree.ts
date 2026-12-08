@@ -63,6 +63,21 @@ function buildFolder(draft: FolderDraft, context: TreeContext, label: string): F
   return { key: `module:${context.project.name}/${draft.path}`, label, path: draft.path, classes: draft.classes, folders, fileCount: countFiles(draft.classes, folders) };
 }
 
+function listLeafFolders(folder: FolderNode, topPath: string, separator: string): FolderNode[] {
+  return folder.folders.flatMap((child) => {
+    const label = child.path.slice(topPath.length + separator.length);
+    const own = child.classes.length > 0 ? [{ ...child, label, folders: [], fileCount: child.classes.length }] : [];
+
+    return [...own, ...listLeafFolders(child, topPath, separator)];
+  });
+}
+
+function truncateDepth(folder: FolderNode, separator: string): FolderNode {
+  const leaves = listLeafFolders(folder, folder.path, separator).sort((left, right) => left.label.localeCompare(right.label));
+
+  return { ...folder, folders: leaves };
+}
+
 function mergeSourceRoot(root: FolderDraft): void {
   const sourceRoot = root.folders.get(SOURCE_ROOT);
 
@@ -96,7 +111,7 @@ function buildProjectRoot(project: SystemProject): FolderNode {
   const [only] = folders;
   const flattened = root.classes.length === 0 && folders.length === 1 && only !== undefined;
   const classes = flattened ? only.classes : root.classes;
-  const children = flattened ? only.folders : folders;
+  const children = (flattened ? only.folders : folders).map((child) => truncateDepth(child, context.separator));
 
   return { key: `project:${project.name}`, label: project.name, path: '', classes, folders: children, fileCount: countFiles(classes, children) };
 }

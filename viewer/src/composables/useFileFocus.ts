@@ -11,18 +11,13 @@ export function useFileFocus() {
     return isArchitecture.value ? state.fileClasses.has(path) : findReviewCard(path) !== undefined;
   }
 
-  function locateArchitectureFile(path: string): void {
+  function focusArchitectureFile(path: string): void {
     const [first] = state.fileClasses.get(path) ?? [];
+    const startId = first === undefined ? undefined : `class:${first.classKey}`;
 
-    if (first === undefined) {
-      return;
+    if (startId !== undefined && !state.traceStarts.value.has(startId)) {
+      state.toggleTraceStart(startId);
     }
-
-    if (first.folderKeys.some((key) => !state.expandedModules.value.has(key))) {
-      state.applyModules([...state.expandedModules.value, ...first.folderKeys]);
-    }
-
-    state.focusCanvasCard(`class:${first.classKey}`);
   }
 
   function selectFile(path: string): void {
@@ -33,7 +28,7 @@ export function useFileFocus() {
     state.activeFile.value = path;
 
     if (isArchitecture.value) {
-      locateArchitectureFile(path);
+      focusArchitectureFile(path);
     } else {
       state.focusCanvasCard(findReviewCard(path) ?? path);
     }
