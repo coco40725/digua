@@ -1,11 +1,11 @@
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use clap::Subcommand;
 use digua_core::impact::TracedGraph;
-use digua_core::query::{Note, TargetLookup, format_utc_timestamp, resolve_note_target};
+use digua_core::query::{Note, TargetLookup, resolve_note_target};
 use serde_json::json;
 
+use crate::clock::read_utc_now;
 use crate::plain_text::render_answer;
 use crate::report_folder::{load_head_snapshot, load_notes, save_notes};
 
@@ -86,7 +86,7 @@ fn add_note(report: &Path, target: &str, text: &str, author: &str) -> Result<(St
         target: note_target,
         text: text.to_owned(),
         author: author.to_owned(),
-        created_at: format_utc_timestamp(read_clock_seconds()),
+        created_at: read_utc_now(),
     };
 
     notes.push(note.clone());
@@ -118,10 +118,4 @@ fn create_note_id(notes: &[Note]) -> String {
         .unwrap_or(0);
 
     format!("{NOTE_ID_PREFIX}{}", highest + 1)
-}
-
-fn read_clock_seconds() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_secs())
 }

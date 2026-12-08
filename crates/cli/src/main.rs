@@ -1,7 +1,11 @@
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
+mod clock;
 mod context_command;
 mod git;
+mod http_exchange;
+mod http_request;
+mod http_response;
 mod note_command;
 mod plain_text;
 mod query_command;
@@ -9,6 +13,7 @@ mod report;
 mod report_folder;
 mod runner;
 mod schema_files;
+mod serve_command;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -24,6 +29,7 @@ use digua_core::sql::merge_schema_sources;
 use note_command::NoteCommand;
 use query_command::QueryCommand;
 use runner::ExtractorRuntime;
+use serve_command::ServeCommand;
 
 /// digua：把一個 MR 的改動往上追到 API 入口。
 #[derive(Parser)]
@@ -44,6 +50,8 @@ enum DiguaCommand {
     Note(NoteCommand),
     /// viewer 目前在看什麼。
     Context(ContextCommand),
+    /// 在本機開 viewer，跟 agent 共用筆記和目前的選取。
+    Serve(ServeCommand),
 }
 
 #[derive(Args)]
@@ -83,6 +91,7 @@ fn main() -> ExitCode {
         DiguaCommand::Query(query) => query.run(),
         DiguaCommand::Note(note) => note.run(),
         DiguaCommand::Context(context) => context.run(),
+        DiguaCommand::Serve(serve) => serve.run(),
     };
 
     match outcome {

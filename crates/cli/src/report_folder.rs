@@ -57,6 +57,28 @@ pub fn find_context(report_directory: &Path) -> Result<Option<ViewContext>, Stri
     Ok(Some(context))
 }
 
+pub fn save_context(report_directory: &Path, context: &ViewContext) -> Result<(), String> {
+    let context_text = serde_json::to_string_pretty(context)
+        .map_err(|error| format!("view context could not be serialized: {error}"))?;
+
+    write_atomically(&report_directory.join(CONTEXT_FILE), &context_text)
+}
+
+pub fn load_report_text(
+    report_directory: &Path,
+    file_name: &str,
+) -> Result<Option<String>, String> {
+    let file_path = report_directory.join(file_name);
+
+    if !file_path.exists() {
+        return Ok(None);
+    }
+
+    std::fs::read_to_string(&file_path)
+        .map(Some)
+        .map_err(|error| format!("{} could not be read: {error}", file_path.display()))
+}
+
 fn write_atomically(file_path: &Path, file_text: &str) -> Result<(), String> {
     let staging_path = file_path.with_extension("json.tmp");
 

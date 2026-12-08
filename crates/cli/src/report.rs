@@ -12,6 +12,8 @@ use flate2::write::GzEncoder;
 const REPORT_TEMPLATE: &str = include_str!("../assets/report-template.html");
 const DATA_ELEMENT: &str =
     r#"<script id="digua-data" type="application/json">__DIGUA_DATA__</script>"#;
+const SERVE_DATA_ELEMENT: &str =
+    r#"<script id="digua-data" type="application/json">__DIGUA_SERVE__</script>"#;
 const GZIP_DATA_ELEMENT_START: &str =
     r#"<script id="digua-data" type="application/octet-stream" data-encoding="gzip+base64">"#;
 const DATA_ELEMENT_END: &str = "</script>";
@@ -48,15 +50,27 @@ fn write_json(path: &Path, snapshot: &Snapshot) -> Result<(), String> {
         .map_err(|error| format!("{} could not be written: {error}", path.display()))
 }
 
+pub fn render_serve_page() -> Result<String, String> {
+    ensure_data_element()?;
+
+    Ok(REPORT_TEMPLATE.replacen(DATA_ELEMENT, SERVE_DATA_ELEMENT, 1))
+}
+
+fn ensure_data_element() -> Result<(), String> {
+    if REPORT_TEMPLATE.contains(DATA_ELEMENT) {
+        return Ok(());
+    }
+
+    Err(format!(
+        "report template has no {DATA_ELEMENT} to fill; rebuild the viewer"
+    ))
+}
+
 fn render_html(impact_json: &str) -> Result<String, String> {
     let encoded_data = encode_gzip_base64(impact_json)?;
     let data_element = format!("{GZIP_DATA_ELEMENT_START}{encoded_data}{DATA_ELEMENT_END}");
 
-    if !REPORT_TEMPLATE.contains(DATA_ELEMENT) {
-        return Err(format!(
-            "report template has no {DATA_ELEMENT} to fill; rebuild the viewer"
-        ));
-    }
+    ensure_data_element()?;
 
     Ok(REPORT_TEMPLATE.replacen(DATA_ELEMENT, &data_element, 1))
 }
