@@ -216,13 +216,13 @@
 
 ## 9.22 TypeScript extractor 不需要被分析 repo 的 `node_modules`
 
-**決定**　Program 開 `noLib`、`types: []`，不讀 `node_modules` 裡的型別。第三方函式庫的呼叫靠名字認：`gql`／`graphql` tag（沒有 tag 的字串，開頭是 `query`／`mutation`／`subscription` 而且解析得過，也算 GraphQL 文件）、`fetch`、`axios` 和 `axios.create` 建出來的變數、`Route`、`createBrowserRouter`／`useRoutes`。只有 repo 內的 import（相對路徑）解析失敗才記成 `unresolved-symbol`。找得到 tsconfig、jsconfig 就照它建 Program，並跟著 project references 找下去；沒有的 `package.json` 資料夾，當成 `allowJs` 的專案分析。測試檔（`*.test.*`、`*.spec.*`、`__tests__`、`__mocks__`）不分析，跟 C# 略過測試專案一樣。
+**決定**　Program 開 `noLib`、`types: []`，不讀 `node_modules` 裡的型別。TypeScript 內建的工具型別（`Partial`、`Required`、`Readonly`、`Pick`、`Record`、`Exclude`、`Extract`、`Omit`、`NonNullable`、`Parameters`、`ReturnType`、`InstanceType`、`Awaited`）另外用一份內嵌的宣告補上，以虛擬的 `.d.ts` 加進 Program，透過 `Pick<Api, 'load'>` 這類型別呼叫介面方法才接得到介面。第三方函式庫的呼叫靠名字認：`gql`／`graphql` tag（沒有 tag 的字串，開頭是 `query`／`mutation`／`subscription` 而且解析得過，也算 GraphQL 文件）、`fetch`、`axios` 和 `axios.create` 建出來的變數、`Route`、`createBrowserRouter`／`useRoutes`。只有 repo 內的 import（相對路徑）解析失敗才記成 `unresolved-symbol`。找得到 tsconfig、jsconfig 就照它建 Program，並跟著 project references 找下去；沒有的 `package.json` 資料夾，當成 `allowJs` 的專案分析。測試檔（`*.test.*`、`*.spec.*`、`__tests__`、`__mocks__`）不分析，跟 C# 略過測試專案一樣。
 
 **為什麼**　CI 用 `git archive` 抽出的版本沒有 `node_modules`；跑 `npm install` 很慢、要連 registry，還會執行套件的 install script。很多 React 專案只寫 `.jsx`，根本沒有 tsconfig。
 
-**代價**　靠名字認：axios 換名字 import、自己包一層 HTTP client、自己包的 route 元件都認不到（11.16、11.17）。呼叫第三方套件的地方不會出現在圖上，只有幾個已知的 SDK 會記成外部呼叫（9.36）。
+**代價**　靠名字認：axios 換名字 import、自己包一層 HTTP client、自己包的 route 元件都認不到（11.16、11.17）。呼叫第三方套件的地方不會出現在圖上，只有幾個已知的 SDK 會記成外部呼叫（9.36）。內嵌宣告只補工具型別，`Array`、`Promise` 這些全域型別還是沒有，經過它們拿到的值（例如 `Promise<Api>` 等到的結果）型別一樣是 `any`。
 
-**落點**　`extractors/typescript/src/program-factory.ts` 的 `ANALYSIS_OPTIONS`、`project-discovery.ts`、`http-requests.ts`、`graphql-tags.ts`、`route-collector.ts`
+**落點**　`extractors/typescript/src/program-factory.ts` 的 `ANALYSIS_OPTIONS`、`createAnalysisProgram`、`utility-types.ts` 的 `UTILITY_TYPES_TEXT`、`project-discovery.ts`、`http-requests.ts`、`graphql-tags.ts`、`route-collector.ts`
 
 ## 9.23 TypeScript 只有模組最上層的宣告是 symbol
 
