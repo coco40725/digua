@@ -3,7 +3,14 @@ use serde_json::Value;
 const INDENT: &str = "  ";
 
 #[must_use]
-pub fn render_plain_text(answer: &Value) -> String {
+pub fn render_answer(answer: &Value, format: &str) -> String {
+    match format {
+        "text" => render_plain_text(answer),
+        _ => answer.to_string(),
+    }
+}
+
+fn render_plain_text(answer: &Value) -> String {
     let mut lines: Vec<String> = Vec::new();
 
     push_value(&mut lines, answer, 0);

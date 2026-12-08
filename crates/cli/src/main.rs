@@ -1,9 +1,12 @@
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
+mod context_command;
 mod git;
+mod note_command;
 mod plain_text;
 mod query_command;
 mod report;
+mod report_folder;
 mod runner;
 mod schema_files;
 
@@ -12,11 +15,13 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
+use context_command::ContextCommand;
 use digua_core::extension::{ReportExtensions, ReportInputs, compose_report_extensions};
 use digua_core::impact::trace_impact;
 use digua_core::link::merge_snapshots;
 use digua_core::schema::Snapshot;
 use digua_core::sql::merge_schema_sources;
+use note_command::NoteCommand;
 use query_command::QueryCommand;
 use runner::ExtractorRuntime;
 
@@ -34,6 +39,11 @@ enum DiguaCommand {
     Analyze(AnalyzeArguments),
     /// 從報告資料夾回答問題：symbol、impact、table、route。
     Query(QueryCommand),
+    /// 在畫面上留筆記、列出、刪掉。
+    #[command(subcommand)]
+    Note(NoteCommand),
+    /// viewer 目前在看什麼。
+    Context(ContextCommand),
 }
 
 #[derive(Args)]
@@ -71,6 +81,8 @@ fn main() -> ExitCode {
             run_analyze(&arguments).map(|summary_path| (summary_path.display().to_string(), 0))
         }
         DiguaCommand::Query(query) => query.run(),
+        DiguaCommand::Note(note) => note.run(),
+        DiguaCommand::Context(context) => context.run(),
     };
 
     match outcome {

@@ -1,72 +1,19 @@
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
+mod support;
+
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
-use serde_json::{Value, json};
-
-const UPDATE_API: &str = "cs:Api:M:Shop.OrderController.Update";
-const ORDER_LOAD: &str = "cs:Api:M:Shop.OrderService.Load";
-const INVOICE_LOAD: &str = "cs:Api:M:Shop.InvoiceService.Load";
-const ORDER_SAVE: &str = "cs:Api:M:Shop.OrderRepository.Save";
-
-fn build_symbol(id: &str, name: &str, route: Option<&str>) -> Value {
-    let mut symbol = json!({
-        "id": id,
-        "kind": "method",
-        "name": name,
-        "location": { "path": "Shop.cs", "start_line": 1, "end_line": 2 },
-        "body_hash": "same",
-    });
-
-    if let Some(http_route) = route {
-        symbol["entrypoint"] = json!({ "kind": "http", "route": http_route });
-    }
-
-    symbol
-}
-
-fn build_call(from: &str, to: &str) -> Value {
-    json!({ "from": from, "to": to, "kind": "calls", "resolution": "exact" })
-}
-
-fn build_shop_snapshot() -> Value {
-    json!({
-        "schema_version": 1,
-        "revision": "head",
-        "extractor": { "id": "test", "version": "0" },
-        "projects": [],
-        "symbols": [
-            build_symbol(UPDATE_API, "OrderController.Update", Some("PUT /orders/{id}")),
-            build_symbol(ORDER_LOAD, "OrderService.Load", None),
-            build_symbol(INVOICE_LOAD, "InvoiceService.Load", None),
-            build_symbol(ORDER_SAVE, "OrderRepository.Save", None),
-        ],
-        "edges": [build_call(UPDATE_API, ORDER_LOAD), build_call(ORDER_LOAD, ORDER_SAVE)],
-        "db_access": [{ "from": ORDER_SAVE, "sql": "UPDATE orders SET total = 1" }],
-        "unresolved": [],
-    })
-}
-
-fn write_report(report_directory: &Path) -> Result<(), String> {
-    let snapshot_text = build_shop_snapshot().to_string();
-
-    std::fs::write(report_directory.join("head-snapshot.json"), snapshot_text)
-        .map_err(|error| error.to_string())
-}
+use support::{INVOICE_LOAD, ORDER_LOAD, ORDER_SAVE, parse_stdout, run_digua, write_report};
 
 fn run_query(report_directory: &Path, arguments: &[&str]) -> Result<Output, String> {
-    Command::new(env!("CARGO_BIN_EXE_digua"))
-        .arg("query")
-        .args(arguments)
-        .arg("--report")
-        .arg(report_directory)
-        .output()
-        .map_err(|error| error.to_string())
-}
+    let query_arguments: Vec<&str> = ["query"]
+        .into_iter()
+        .chain(arguments.iter().copied())
+        .collect();
 
-fn parse_stdout(output: &Output) -> Result<Value, String> {
-    serde_json::from_slice(&output.stdout).map_err(|error| error.to_string())
+    run_digua(report_directory, &query_arguments)
 }
 
 #[test]

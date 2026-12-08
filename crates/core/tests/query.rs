@@ -1,7 +1,10 @@
 mod support;
 
 use digua_core::impact::{TracedGraph, trace_symbol_reach};
-use digua_core::query::{RouteAnswer, describe_symbol, find_route, find_symbols, list_table_users};
+use digua_core::query::{
+    NoteTarget, RouteAnswer, TargetLookup, describe_symbol, find_route, find_symbols,
+    list_table_users, resolve_note_target,
+};
 use digua_core::schema::{DbAccess, EdgeKind, EntrypointKind, Snapshot, Symbol};
 use digua_core::sql::SqlOperation;
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
@@ -209,4 +212,22 @@ fn api_route_answers_with_its_backend_tree() {
     assert_eq!(tree.entry_id, UPDATE_API);
     assert!(list_tree_targets(&tree).contains(&ORDER_LOAD.to_owned()));
     assert_eq!(find_route(&graph, "GET /missing"), None);
+}
+
+#[test]
+fn note_target_prefers_a_route_over_a_symbol_name() {
+    let graph = TracedGraph::new(&build_shop());
+
+    assert_eq!(
+        resolve_note_target(&graph, "PUT /orders/{id}"),
+        TargetLookup::Found(NoteTarget::Route("PUT /orders/{id}".to_owned()))
+    );
+    assert_eq!(
+        resolve_note_target(&graph, "card:cs:Shop.OrderService"),
+        TargetLookup::Found(NoteTarget::Card("cs:Shop.OrderService".to_owned()))
+    );
+    assert_eq!(
+        resolve_note_target(&graph, "Shipment"),
+        TargetLookup::Missing
+    );
 }

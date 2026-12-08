@@ -1,15 +1,14 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use clap::Args;
 use digua_core::impact::{TracedGraph, trace_symbol_reach};
 use digua_core::query::{SymbolMatch, describe_symbol, find_route, find_symbols, list_table_users};
-use digua_core::schema::Snapshot;
 use serde_json::{Value, json};
 
-use crate::plain_text::render_plain_text;
+use crate::plain_text::render_answer;
+use crate::report_folder::load_head_snapshot;
 
 const AMBIGUOUS_EXIT_CODE: u8 = 2;
-const HEAD_SNAPSHOT_FILE: &str = "head-snapshot.json";
 
 /// `digua query`：從報告資料夾的 head 快照回答一個問題。
 #[derive(Args)]
@@ -31,12 +30,8 @@ impl QueryCommand {
     pub fn run(&self) -> Result<(String, u8), String> {
         let graph = TracedGraph::new(&load_head_snapshot(&self.report)?);
         let (answer, exit_code) = self.answer(&graph)?;
-        let rendered = match self.format.as_str() {
-            "text" => render_plain_text(&answer),
-            _ => answer.to_string(),
-        };
 
-        Ok((rendered, exit_code))
+        Ok((render_answer(&answer, &self.format), exit_code))
     }
 
     fn answer(&self, graph: &TracedGraph) -> Result<(Value, u8), String> {
@@ -47,20 +42,6 @@ impl QueryCommand {
             _ => answer_route(graph, &self.needle).map(|answer| (answer, 0)),
         }
     }
-}
-
-fn load_head_snapshot(report_directory: &Path) -> Result<Snapshot, String> {
-    let snapshot_path = report_directory.join(HEAD_SNAPSHOT_FILE);
-    let snapshot_text = std::fs::read_to_string(&snapshot_path).map_err(|error| {
-        format!(
-            "{} could not be read ({error}); run digua analyze with --out {} first",
-            snapshot_path.display(),
-            report_directory.display()
-        )
-    })?;
-
-    serde_json::from_str(&snapshot_text)
-        .map_err(|error| format!("{} is not a snapshot: {error}", snapshot_path.display()))
 }
 
 fn find_matches(graph: &TracedGraph, needle: &str) -> Result<Vec<SymbolMatch>, String> {

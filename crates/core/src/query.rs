@@ -6,6 +6,8 @@ mod route_answer;
 mod symbol_description;
 mod symbol_match;
 mod table_user;
+mod target_lookup;
+mod utc_timestamp;
 mod view_context;
 
 pub use note::Note;
@@ -14,6 +16,8 @@ pub use route_answer::RouteAnswer;
 pub use symbol_description::SymbolDescription;
 pub use symbol_match::SymbolMatch;
 pub use table_user::TableUser;
+pub use target_lookup::TargetLookup;
+pub use utc_timestamp::format_utc_timestamp;
 pub use view_context::ViewContext;
 
 use std::collections::BTreeSet;
@@ -26,6 +30,8 @@ use crate::schema::EntrypointKind;
 use crate::sql::{SqlOperation, parse_table_accesses};
 
 const MAX_MATCHES: usize = 20;
+const TABLE_PREFIX: &str = "table:";
+const CARD_PREFIX: &str = "card:";
 
 type NameRule = fn(&str, &str) -> bool;
 
@@ -173,4 +179,27 @@ fn find_api_answer(graph: &TracedGraph, route: &str) -> Option<RouteAnswer> {
     Some(RouteAnswer::Api {
         tree: trace_entry_tree(entry_id, graph),
     })
+}
+
+#[must_use]
+pub fn resolve_note_target(graph: &TracedGraph, target: &str) -> TargetLookup {
+    if let Some(table) = target.strip_prefix(TABLE_PREFIX) {
+        return TargetLookup::Found(NoteTarget::Table(table.to_owned()));
+    }
+
+    if let Some(card) = target.strip_prefix(CARD_PREFIX) {
+        return TargetLookup::Found(NoteTarget::Card(card.to_owned()));
+    }
+
+    if find_route(graph, target).is_some() {
+        return TargetLookup::Found(NoteTarget::Route(target.to_owned()));
+    }
+
+    let mut matches = find_symbols(graph, target);
+
+    match matches.len() {
+        0 => TargetLookup::Missing,
+        1 => TargetLookup::Found(NoteTarget::Symbol(matches.remove(0).id)),
+        _ => TargetLookup::Ambiguous(matches),
+    }
 }
