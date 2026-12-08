@@ -21,7 +21,7 @@ const groups = computed(() => listLegendGroups(state.mode.value));
         </ul>
       </div>
       <p v-if="state.mode.value === 'architecture'" class="hint">勾選左邊的路徑，或點類別、方法，就會畫線；按 ⓘ 看細節</p>
-      <p v-else class="hint">點卡片或方法只會標出它和它的線；按 ⓘ 看細節</p>
+      <p v-else class="hint">平常只畫卡片；點卡片或方法才畫線，可以複選；按 ⓘ 看細節</p>
     </section>
     <button class="toggle" :aria-expanded="state.layout.legendOpen.value" @click="state.layout.legendOpen.value = !state.layout.legendOpen.value">
       圖例 {{ state.layout.legendOpen.value ? '▾' : '▴' }}

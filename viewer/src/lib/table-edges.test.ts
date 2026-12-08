@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CardModel, EdgeModel } from './card-model';
 import { buildElkGraph } from './elk-graph';
-import { filterShownEdges, markTableEdges, TABLE_LAYOUT_EDGE_ID } from './table-edges';
+import { markTableEdges, TABLE_LAYOUT_EDGE_ID } from './table-edges';
 
 const card = (id: string, region: CardModel['region'], title = id): CardModel => ({
   id, kind: 'class', title, tag: '', detail: '', region, members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: 120,
@@ -14,7 +14,7 @@ const edge = (source: string, target: string, overrides: Partial<EdgeModel> = {}
 const cards = [card('page', 'frontend'), card('repo', 'backend'), card('service', 'backend'), card('t1', 'database', 'orders'), card('t2', 'database', 'customers'), card('t3', 'database', 'audit'), card('t4', 'database', 'items')];
 const edges = [edge('page', 'service', { kind: 'requests' }), edge('service', 'repo', { kind: 'calls' }), edge('repo', 't1'), edge('repo', 't2', { kind: 'writes' }), edge('repo', 't3'), edge('repo', 't4'), edge('t1', 't2', { kind: 'foreign-key' })];
 
-describe('資料表的線平常不畫，卡片上改列碰到的表', () => {
+describe('資料表的線不進排版，卡片上改列碰到的表', () => {
   it('只有後端連到資料表的線改成要看才畫，其他線照舊', () => {
     const marked = markTableEdges(cards, edges);
 
@@ -35,14 +35,5 @@ describe('資料表的線平常不畫，卡片上改列碰到的表', () => {
     const graphEdgeIds = (buildElkGraph(groups, marked.cards, marked.edges).edges ?? []).map((graphEdge) => graphEdge.id);
 
     expect(graphEdgeIds).toEqual(['page>service', 'service>repo', 't1>t2', TABLE_LAYOUT_EDGE_ID]);
-  });
-
-  it('滑鼠停著或選中的卡片、勾選聚焦的路徑，才畫它的資料表線', () => {
-    const marked = markTableEdges(cards, [...edges, edge('service', 't1', { focused: true })]).edges;
-    const shownIds = (activeIds: string[]) => filterShownEdges(marked, new Set(activeIds)).filter((candidate) => candidate.onDemand).map((candidate) => candidate.id);
-
-    expect(shownIds([])).toEqual(['service>t1']);
-    expect(shownIds(['repo'])).toEqual(['repo>t1', 'repo>t2', 'repo>t3', 'repo>t4', 'service>t1']);
-    expect(shownIds(['t3'])).toEqual(['repo>t3', 'service>t1']);
   });
 });

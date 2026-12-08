@@ -115,15 +115,6 @@ describe('buildReviewStructure', () => {
     expect(requests.every((edge) => edge.targetHandle === 'in')).toBe(true);
     expect(new Set(ends).size).toBe(ends.length);
   });
-
-  it('滑過一條路徑時，不在這條路徑上的列變淡', () => {
-    const focused = unit?.paths[0];
-    const structure = unit && focused && buildReviewStructure({ report, changes, unit, enabledPathKeys, focusedPathKey: focused.key, expandedCards: new Set(), regionDepths: { frontend: 99, backend: 99 } });
-    const lit = structure?.cards.flatMap((card) => card.members).filter((row) => !row.dimmed && !row.id.startsWith('col:')).map((row) => row.id) ?? [];
-
-    expect(lit.length).toBeGreaterThan(0);
-    expect(lit.every((id) => focused?.symbolIds.includes(id))).toBe(true);
-  });
 });
 
 describe('假資料：外部服務、資料表結構', () => {

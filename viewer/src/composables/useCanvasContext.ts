@@ -18,6 +18,7 @@ export interface CanvasContext {
   applyCardDepth: (key: string, open: boolean) => void;
   markAnchor: (targetId: string) => void;
   flashedId: Ref<string | undefined>;
+  tracedIds: ComputedRef<ReadonlySet<string>>;
 }
 
 const CANVAS_CONTEXT: InjectionKey<CanvasContext> = Symbol('canvas-context');

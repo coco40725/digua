@@ -15,7 +15,6 @@ export interface CardContext {
   changeKinds: ReadonlyMap<string, ReviewChangeKind>;
   unit: ReviewUnit;
   shownSymbols: ReadonlySet<string>;
-  focusedIds?: ReadonlySet<string>;
   expandedCards: ReadonlySet<string>;
 }
 
@@ -45,10 +44,6 @@ export function groupCards(symbolIds: Iterable<string>, nodes: ReadonlyMap<strin
   }
 
   return drafts;
-}
-
-function isDimmed(symbolIds: readonly string[], focusedIds: ReadonlySet<string> | undefined): boolean {
-  return focusedIds !== undefined && !symbolIds.some((id) => focusedIds.has(id));
 }
 
 const CHANGE_TONES: Record<ReviewChangeKind, ChangeTone> = { added: 'added', removed: 'removed', body: 'modified', signature: 'modified' };
@@ -87,7 +82,7 @@ function buildMemberRows(draft: CardDraft, context: CardContext): CardRow[] {
       label,
       note: kind ? CHANGE_LABELS[kind] : (node?.entrypoint?.route ?? ''),
       tone: toTone(kind),
-      dimmed: isDimmed([symbolId], context.focusedIds),
+      dimmed: false,
       icon: classifyMember({ name: label, region: draft.region, nodeKind: node?.kind, signature }),
       signature: formatSignature(signature),
     };
@@ -123,7 +118,7 @@ function buildColumnRows(draft: CardDraft, context: CardContext): CardRow[] {
     label: column,
     note: sortOperations(operations).join('／'),
     tone: operations.some(isWriteOperation) ? 'write' : 'read',
-    dimmed: isDimmed([draft.identity.key], context.focusedIds),
+    dimmed: false,
   }));
 }
 
@@ -198,7 +193,7 @@ export function buildCard(draft: CardDraft, context: CardContext): CardModel {
     footer: [],
     changed: computeChangeTone(members) !== undefined,
     changeTone: computeChangeTone(members),
-    dimmed: isDimmed([key, ...draft.memberIds], context.focusedIds),
+    dimmed: false,
     dashed: context.report.external_calls?.some((call) => `external:${call.service}` === key && call.heuristic) ?? false,
     expandable: moreLabel !== undefined,
     expanded: context.expandedCards.has(key),

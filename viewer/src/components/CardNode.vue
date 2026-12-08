@@ -21,7 +21,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
   <div
     v-if="card"
     class="card"
-    :class="[card.region, card.kind, card.changeTone ? `change-${card.changeTone}` : '', { panel: card.structure === 'panel', changed: card.changed, dimmed: card.dimmed, dashed: card.dashed, selected: selected === card.id || holdsSelection, hovered: context.hoveredId.value === card.id, flash: context.flashedId.value === card.id }]"
+    :class="[card.region, card.kind, card.changeTone ? `change-${card.changeTone}` : '', { panel: card.structure === 'panel', changed: card.changed, dimmed: card.dimmed, dashed: card.dashed, selected: selected === card.id || holdsSelection || context.tracedIds.value.has(card.id), hovered: context.hoveredId.value === card.id, flash: context.flashedId.value === card.id }]"
     :style="{ width: `${CARD_WIDTH}px`, height: `${card.height}px` }"
   >
     <Handle id="in" type="target" :position="Position.Left" :connectable="false" class="card-handle" />
@@ -45,7 +45,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
       <li
         v-for="row in card.members"
         :key="row.id"
-        :class="[row.tone, { dimmed: row.dimmed, indent: row.indent, selected: selected === row.id }]"
+        :class="[row.tone, { dimmed: row.dimmed, indent: row.indent, selected: selected === row.id || context.tracedIds.value.has(row.id) }]"
         :title="row.hint"
         @click="context.pressRow(row.id, card.id)"
       >

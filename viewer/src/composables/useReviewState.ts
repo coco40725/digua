@@ -26,7 +26,7 @@ function createReviewState(report: ImpactReport) {
   const schemaCanvas = computed(() => (navigation.schemaOpen.value ? buildSchemaCanvas(report, navigation.schemaFocus.value) : undefined));
 
   const layoutPending = ref(false);
-  const canvas = useCanvasModel({ report, changes, layoutPending, ...navigation, ...unitSelection, enabledPaths, focusedPathKey: pathChoice.focusedPathKey, catalogPaths: entryCatalog.catalogPaths });
+  const canvas = useCanvasModel({ report, changes, layoutPending, ...navigation, ...unitSelection, enabledPaths, catalogPaths: entryCatalog.catalogPaths });
 
   function selectUnit(key: string | undefined): void {
     unitSelection.selectedKey.value = key;

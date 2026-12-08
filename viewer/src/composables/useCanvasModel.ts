@@ -22,12 +22,11 @@ export interface CanvasSources {
   selectedUnit: ComputedRef<ReviewUnit | undefined>;
   enabledPaths: ComputedRef<ImpactPath[]>;
   catalogPaths: ComputedRef<ImpactPath[]>;
-  focusedPathKey: Ref<string | undefined>;
   expandedCards: Ref<Set<string>>;
   regionDepths: Ref<RegionDepths>;
   depthOverrides: Ref<Map<string, boolean>>;
   expandedModules: Ref<Set<string>>;
-  architectureFocus: Ref<string | undefined>;
+  traceStarts: Ref<Set<string>>;
   architecturePathKeys: Ref<Set<string>>;
   openedTables: Ref<string[]>;
   layoutPending: Ref<boolean>;
@@ -57,7 +56,7 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
 
     return unit && buildReviewStructure({
       report: sources.report, changes: sources.changes, unit, enabledPathKeys: new Set(sources.enabledPaths.value.map((path) => path.key)),
-      focusedPathKey: sources.focusedPathKey.value, expandedCards: sources.expandedCards.value,
+      expandedCards: sources.expandedCards.value,
       regionDepths: sources.regionDepths.value, depthOverrides: sources.depthOverrides.value,
     });
   });
@@ -88,7 +87,7 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
 
     if (sources.mode.value === 'architecture') {
       const current = architectureStructure.value;
-      const overlay = current && buildArchitectureOverlay(current, architectureRequest.value, sources.architectureFocus.value, architecturePaths.value);
+      const overlay = current && buildArchitectureOverlay(current, architectureRequest.value, sources.traceStarts.value.size > 0 ? 'all' : undefined, architecturePaths.value);
 
       return current && overlay && { cards: layout.cards, regions: layout.regions, edges: resolveEdgeRoutes({ ...current, edges: overlay }, layout) };
     }

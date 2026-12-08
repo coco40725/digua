@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import type { Selection } from '../composables/useCanvasNavigation';
 import { findMemberSymbol } from '../lib/card-keys';
+import { TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../lib/edge-trace';
 import type { Region } from '../lib/regions';
 import CanvasLegend from './CanvasLegend.vue';
 import FlowCanvas from './FlowCanvas.vue';
@@ -24,16 +25,11 @@ const selectedId = computed(() => {
 
   return selection?.kind === 'class' && isArchitecture.value ? `class:${selection.id}` : selection?.id;
 });
-const focusCardId = computed(() => {
-  const focus = state.architectureFocus.value;
-
-  return state.canvas.value?.cards.find((card) => card.id === focus || card.members.some((row) => row.id === focus))?.id;
-});
 const clickableRegions: Region[] = ['database'];
 const revealCardId = computed(() => state.cardFocus.value?.cardId ?? (state.lastOpenedTable.value && `structure:${state.lastOpenedTable.value}`));
 
 watch([state.mode, state.selectedKey], () => {
-  state.architectureFocus.value = undefined;
+  state.removeTraceStarts();
   state.cardFocus.value = undefined;
 });
 
@@ -42,7 +38,7 @@ watch(state.lastOpenedTable, () => {
 });
 
 function toggleFocus(targetId: string): void {
-  state.architectureFocus.value = state.architectureFocus.value === targetId ? undefined : targetId;
+  state.toggleTraceStart(targetId);
 }
 
 function describeCardDetails(cardId: string): Selection | 'schema' | undefined {
@@ -132,21 +128,85 @@ function selectRow(rowId: string): void {
     @card-depth="state.applyCardDepth"
     :reveal-card-id="revealCardId"
     :reveal-tick="state.cardFocus.value?.tick"
-    @pane="state.select(undefined); state.architectureFocus.value = undefined"
+    @pane="state.select(undefined); state.removeTraceStarts()"
     :hovered-id="state.hoveredCardId.value"
-    :lit-id="isReview ? focusCardId : undefined"
     :details-for="(targetId, cardId) => describeDetails(targetId, cardId) !== undefined"
     :start-at-change="!isReview"
+    :trace-starts="[...state.traceStarts.value]"
+    :trace-direction="state.traceDirection.value"
     @hover="(cardId) => { state.hoveredCardId.value = cardId; }"
   >
     <p v-if="!state.canvas.value || state.canvas.value.cards.length === 0" class="empty">
       {{ isReview ? '從左邊選一個項目，或在右邊勾選至少一條路徑' : '這份報告沒有這部分的資料' }}
     </p>
+    <div v-if="state.traceStarts.value.size > 0" class="trace-bar" role="group" aria-label="線的方向">
+      <span class="trace-count">選了 {{ state.traceStarts.value.size }} 個</span>
+      <button
+        v-for="direction in TRACE_DIRECTIONS"
+        :key="direction"
+        :class="{ active: state.traceDirection.value === direction }"
+        :aria-pressed="state.traceDirection.value === direction"
+        :title="TRACE_HINTS[direction]"
+        @click="state.traceDirection.value = direction"
+      >
+        {{ TRACE_LABELS[direction] }}
+      </button>
+      <button class="trace-clear" title="取消所有選取（Esc）" @click="state.removeTraceStarts()">清除</button>
+    </div>
     <CanvasLegend />
   </FlowCanvas>
 </template>
 
 <style scoped>
+.trace-bar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
+  transform: translateX(-50%);
+  font-size: 13px;
+}
+
+.trace-count {
+  margin-right: 6px;
+  color: var(--muted);
+}
+
+.trace-bar button {
+  min-width: 52px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.trace-bar button:hover {
+  background: var(--accent-soft);
+}
+
+.trace-bar button.active {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.trace-bar .trace-clear {
+  margin-left: 4px;
+  color: var(--muted);
+}
+
 .empty {
   position: absolute;
   inset: 40% 0 auto;

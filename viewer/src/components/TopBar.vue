@@ -25,7 +25,7 @@ function runShortcut(event: KeyboardEvent): void {
   const actions: Record<string, () => void> = {
     '/': () => searchInput.value?.focus(),
     f: () => { state.layout.toggleFullCanvas(); state.select(undefined); },
-    Escape: () => (state.drawerOpen.value ? state.closeDrawerTab() : (state.architectureFocus.value = undefined)),
+    Escape: () => (state.drawerOpen.value ? state.closeDrawerTab() : state.removeTraceStarts()),
   };
   const action = actions[event.key];
 

@@ -49,7 +49,3 @@ export function markTableEdges(cards: readonly CardModel[], edges: readonly Edge
 
   return { cards: cards.map((card) => addTableSummary(card, titlesBySource.get(card.id))), edges: marked };
 }
-
-export function filterShownEdges<Edge extends EdgeModel>(edges: readonly Edge[], activeIds: ReadonlySet<string>): Edge[] {
-  return edges.filter((edge) => !edge.onDemand || edge.focused || activeIds.has(edge.source) || activeIds.has(edge.target));
-}

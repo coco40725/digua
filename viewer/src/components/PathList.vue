@@ -13,7 +13,7 @@ const enabledCount = computed(() => unit.value?.paths.filter((path) => toggles.i
 </script>
 
 <template>
-  <div v-if="unit" class="path-list" @mouseleave="state.focusPath(undefined)">
+  <div v-if="unit" class="path-list">
     <div class="hint">
       <button class="fold" :aria-expanded="state.layout.pathsOpen.value" @click="state.layout.pathsOpen.value = !state.layout.pathsOpen.value">
         {{ state.layout.pathsOpen.value ? '▾' : '▸' }} 路徑 {{ unit.paths.length }} 條

@@ -5,14 +5,14 @@ import { provideCanvasContext } from '../composables/useCanvasContext';
 import { CARD_WIDTH, type CanvasModel, type CardModel } from '../lib/card-model';
 import { resolveEdgeSides } from '../lib/edge-sides';
 import { describeEdgeClass, findEdgeColor } from '../lib/edge-style';
-import { filterShownEdges } from '../lib/table-edges';
+import { collectTracedEdges, locateTraceStart, type TraceDirection } from '../lib/edge-trace';
 import { computeAnchoredViewport, createAnchor, findPlacement, type ScreenAnchor } from '../lib/viewport-anchor';
 import type { Region } from '../lib/regions';
 import CardNode from './CardNode.vue';
 import RegionNode from './RegionNode.vue';
 import RoutedEdge from './RoutedEdge.vue';
 
-const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; litId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; startAtChange?: boolean }>();
+const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; startAtChange?: boolean; traceStarts?: string[]; traceDirection?: TraceDirection }>();
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string]; region: [region: Region]; toggle: [cardId: string]; structure: [cardId: string]; regionDepth: [region: Region, depth: number]; cardDepth: [key: string, open: boolean]; hover: [cardId: string | undefined]; zoom: [zoom: number | undefined]; pane: [] }>();
 const { fitView, getViewport, setCenter, setViewport, zoomIn, zoomOut, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, viewport, dimensions } = useVueFlow(props.flowId);
 const DEFAULT_ZOOM = 1;
@@ -20,9 +20,10 @@ const FIT_MIN_ZOOM = 0.85;
 const EDGE_GAP = 24;
 const CARD_GAP = 240;
 const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
-const hoveredCardId = computed(() => props.hoveredId ?? props.litId);
+const hoveredCardId = computed(() => props.hoveredId);
 const ANCHOR_WINDOW = 3000;
 const FLASH_DURATION = 1600;
+const tracedIds = computed(() => new Set(props.traceStarts ?? []));
 const anchor = ref<ScreenAnchor>();
 const flashedId = ref<string>();
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
@@ -55,6 +56,7 @@ provideCanvasContext({
   applyCardDepth: (key, open) => emit('cardDepth', key, open),
   markAnchor,
   flashedId,
+  tracedIds,
 });
 
 const nodes = computed<Node[]>(() => [
@@ -63,14 +65,19 @@ const nodes = computed<Node[]>(() => [
 ]);
 
 
-const activeCardIds = computed(() => new Set([hoveredCardId.value, props.selectedId].filter((cardId) => cardId !== undefined)));
-const shownEdges = computed(() => filterShownEdges(props.canvas?.edges ?? [], activeCardIds.value));
+const tracedEdgeIds = computed(() => {
+  const cards = props.canvas?.cards ?? [];
+  const starts = [...tracedIds.value].flatMap((targetId) => locateTraceStart(cards, targetId) ?? []);
+
+  return collectTracedEdges(props.canvas?.edges ?? [], starts, props.traceDirection ?? 'both');
+});
+const shownEdges = computed(() => (props.canvas?.edges ?? []).filter((edge) => tracedEdgeIds.value.has(edge.id) || edge.affected === true));
 
 const cardsById = computed(() => new Map((props.canvas?.cards ?? []).map((card) => [card.id, card])));
 
-const edges = computed<Edge[]>(() => shownEdges.value.map((edge) => ({
+const edges = computed<Edge[]>(() => shownEdges.value.map((shown) => ({ ...shown, focused: shown.focused || tracedEdgeIds.value.has(shown.id) })).map((edge) => ({
   id: edge.id, source: edge.source, target: edge.target, ...resolveEdgeSides(edge, cardsById.value),
-  type: edge.route ? 'routed' : 'smoothstep', pathOptions: { borderRadius: 12, offset: 32 },
+  type: edge.route ? 'routed' : 'smoothstep', pathOptions: { borderRadius: 12, offset: 32 }, animated: tracedEdgeIds.value.has(edge.id),
   class: [describeEdgeClass(edge), isHoverMuted(edge.source, edge.target) ? 'is-muted' : '', isHoverLit(edge.source, edge.target) ? 'is-lit' : ''].join(' '), label: edge.label,
   markerEnd: edge.kind === 'foreign-key' ? undefined : { type: MarkerType.ArrowClosed, color: findEdgeColor(edge), width: 14, height: 14 },
 })));
@@ -296,14 +303,21 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
   stroke: var(--accent);
 }
 
-:deep(.vue-flow__edge) {
-  opacity: 0.5;
+:deep(.vue-flow__edge.animated .vue-flow__edge-path) {
+  stroke-dasharray: 6 5;
+  animation: edge-flow 0.9s linear infinite;
 }
 
-:deep(.vue-flow__edge.is-focused),
-:deep(.vue-flow__edge.is-affected),
-:deep(.vue-flow__edge.is-lit) {
-  opacity: 1;
+@keyframes edge-flow {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :deep(.vue-flow__edge.animated .vue-flow__edge-path) {
+    animation: none;
+  }
 }
 
 :deep(.is-dimmed) {

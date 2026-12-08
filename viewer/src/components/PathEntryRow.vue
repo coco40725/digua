@@ -13,8 +13,7 @@ const enabled = computed(() => toggles.isEnabled(props.entry.path.key));
 <template>
   <li
     class="path"
-    :class="{ focused: state.focusedPathKey.value === entry.path.key, off: state.mode.value === 'review' && !enabled }"
-    @mouseenter="state.focusPath(enabled ? entry.path.key : undefined)"
+    :class="{ off: state.mode.value === 'review' && !enabled }"
   >
     <label :title="entry.path.names.join(' → ')">
       <input type="checkbox" :checked="enabled" @change="toggles.togglePathChoice(entry.path.key)">
