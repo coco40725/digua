@@ -94,17 +94,21 @@ fn match_api_paths(
         .api_paths
         .iter()
         .filter_map(|api_path| {
-            let tree = trees_by_entry.get(api_path.entry_id.as_str()).copied();
-            let hits = list_hits(scope, &collect_api_nodes(api_path, tree));
+            let trees: Vec<&BackendTree> = api_path
+                .entry_ids
+                .iter()
+                .filter_map(|entry_id| trees_by_entry.get(entry_id.as_str()).copied())
+                .collect();
+            let hits = list_hits(scope, &collect_api_nodes(api_path, &trees));
 
             (!hits.is_empty()).then(|| TouchedPath {
                 kind: TouchedPathKind::Api,
                 page_id: Some(page_route.page_id.clone()),
-                entry_id: Some(api_path.entry_id.clone()),
+                entry_ids: api_path.entry_ids.clone(),
                 route: api_path.route.clone(),
                 change_ids: hits,
                 frontend_edges: api_path.frontend_edges.clone(),
-                backend_edges: list_base_edges(tree, scope),
+                backend_edges: list_base_edges(&trees, scope),
                 from_base: scope.from_base,
             })
         })
@@ -113,9 +117,9 @@ fn match_api_paths(
 
 fn collect_api_nodes<'route>(
     api_path: &'route ApiPath,
-    tree: Option<&'route BackendTree>,
+    trees: &[&'route BackendTree],
 ) -> BTreeSet<&'route str> {
-    let tree_edges = tree.map_or(&[][..], |tree| tree.edges.as_slice());
+    let tree_edges = trees.iter().flat_map(|tree| &tree.edges);
 
     api_path
         .frontend_edges
@@ -134,11 +138,20 @@ fn list_hits(scope: &TouchScope, nodes: &BTreeSet<&str>) -> Vec<String> {
         .collect()
 }
 
-fn list_base_edges(tree: Option<&BackendTree>, scope: &TouchScope) -> Vec<GraphEdge> {
-    match tree {
-        Some(tree) if scope.from_base => tree.edges.clone(),
-        _ => Vec::new(),
+fn list_base_edges(trees: &[&BackendTree], scope: &TouchScope) -> Vec<GraphEdge> {
+    if !scope.from_base {
+        return Vec::new();
     }
+
+    let mut base_edges: Vec<GraphEdge> = trees
+        .iter()
+        .flat_map(|tree| tree.edges.iter().cloned())
+        .collect();
+
+    base_edges.sort();
+    base_edges.dedup();
+
+    base_edges
 }
 
 fn find_screen_path(
@@ -166,7 +179,7 @@ fn find_screen_path(
     (!hits.is_empty()).then(|| TouchedPath {
         kind: TouchedPathKind::Screen,
         page_id: Some(page_route.page_id.clone()),
-        entry_id: None,
+        entry_ids: Vec::new(),
         route: page_route.route.clone(),
         frontend_edges: collect_chain_edges(&hits, &parents),
         change_ids: hits,
@@ -223,7 +236,8 @@ fn match_entries(
     let called_entries: BTreeSet<&str> = page_routes
         .iter()
         .flat_map(|page_route| &page_route.api_paths)
-        .map(|api_path| api_path.entry_id.as_str())
+        .flat_map(|api_path| &api_path.entry_ids)
+        .map(String::as_str)
         .collect();
 
     backend_trees
@@ -243,11 +257,11 @@ fn match_entries(
             (!hits.is_empty()).then(|| TouchedPath {
                 kind: TouchedPathKind::Entry,
                 page_id: None,
-                entry_id: Some(tree.entry_id.clone()),
+                entry_ids: vec![tree.entry_id.clone()],
                 route,
                 change_ids: hits,
                 frontend_edges: Vec::new(),
-                backend_edges: list_base_edges(Some(tree), scope),
+                backend_edges: list_base_edges(&[tree], scope),
                 from_base: scope.from_base,
             })
         })

@@ -30,6 +30,11 @@ fn build_orders_snapshot() -> Snapshot {
             EntrypointKind::Graphql,
         ),
         build_typed_entrypoint("cs:Query.archive", "Query.archive", EntrypointKind::Graphql),
+        build_typed_entrypoint(
+            "cs:Order.customer",
+            "Order.customer",
+            EntrypointKind::Graphql,
+        ),
     ];
     let edges = vec![
         build_edge("ts:page:/orders", "ts:OrdersPage", EdgeKind::Renders),
@@ -48,6 +53,7 @@ fn build_orders_snapshot() -> Snapshot {
         build_edge("ts:Toolbar", "ts:useExport", EdgeKind::Calls),
         build_edge("ts:useExport", "ts:EXPORT_MUTATION", EdgeKind::Calls),
         build_edge("ts:ORDERS_QUERY", "cs:Query.orders", EdgeKind::Requests),
+        build_edge("ts:ORDERS_QUERY", "cs:Order.customer", EdgeKind::Requests),
         build_edge(
             "ts:EXPORT_MUTATION",
             "cs:Mutation.export",
@@ -92,7 +98,7 @@ fn list_frontend_nodes(page_route: &PageRoute, api_route: &str) -> Option<Vec<St
 }
 
 #[test]
-fn page_route_lists_one_api_path_per_backend_entry() {
+fn page_route_lists_one_api_path_per_request_named_after_its_root_field() {
     let page_routes = trace_page_routes(&TracedGraph::new(&build_orders_snapshot()));
     let orders = find_page(&page_routes, "/orders").unwrap();
     let api_routes: Vec<&str> = orders
@@ -154,4 +160,18 @@ fn walk_from_a_page_stops_at_another_page_entry() {
             .any(|api_path| api_path.route == "Query.archive")
     );
     assert_eq!(archive_routes, ["Query.archive"]);
+}
+
+#[test]
+fn nested_graphql_fields_stay_on_the_api_path_of_their_query() {
+    let page_routes = trace_page_routes(&TracedGraph::new(&build_orders_snapshot()));
+    let orders = find_page(&page_routes, "/orders").unwrap();
+    let query = orders
+        .api_paths
+        .iter()
+        .find(|api_path| api_path.route == "Query.orders")
+        .unwrap();
+
+    assert_eq!(query.request_id, "ts:ORDERS_QUERY");
+    assert_eq!(query.entry_ids, ["cs:Order.customer", "cs:Query.orders"]);
 }

@@ -197,10 +197,7 @@ fn backend_entry_no_page_calls_becomes_an_entry_path() {
         describe_paths(&report.touched_paths),
         [(TouchedPathKind::Entry, String::new(), "Cleanup".to_owned())]
     );
-    assert_eq!(
-        report.touched_paths[0].entry_id.as_deref(),
-        Some("cs:Job.Cleanup")
-    );
+    assert_eq!(report.touched_paths[0].entry_ids, ["cs:Job.Cleanup"]);
 }
 
 #[test]

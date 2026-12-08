@@ -9,6 +9,7 @@ use crate::schema::{Edge, EdgeKind, EntrypointKind};
 pub(crate) type EdgesBySource<'graph> = BTreeMap<&'graph str, Vec<&'graph Edge>>;
 
 const MAX_TREE_SYMBOLS: usize = 400;
+const ROOT_TYPE_PREFIXES: [&str; 3] = ["Query.", "Mutation.", "Subscription."];
 
 struct BackendWalk {
     visited: BTreeSet<String>,
@@ -84,14 +85,15 @@ fn trace_page_route(
     edges_by_source: &EdgesBySource<'_>,
 ) -> PageRoute {
     let page_edges = walk_page(page_id, graph, edges_by_source);
-    let requests_by_entry = group_requests_by_entry(&page_edges);
-    let mut api_paths: Vec<ApiPath> = requests_by_entry
+    let entries_by_request = group_entries_by_request(&page_edges);
+    let mut api_paths: Vec<ApiPath> = entries_by_request
         .into_iter()
-        .map(|(entry_id, request_ids)| build_api_path(entry_id, request_ids, &page_edges, graph))
+        .map(|(request_id, entry_ids)| build_api_path(request_id, entry_ids, &page_edges, graph))
         .collect();
 
-    api_paths
-        .sort_by(|left, right| (&left.route, &left.entry_id).cmp(&(&right.route, &right.entry_id)));
+    api_paths.sort_by(|left, right| {
+        (&left.route, &left.request_id).cmp(&(&right.route, &right.request_id))
+    });
 
     PageRoute {
         page_id: page_id.to_owned(),
@@ -148,51 +150,74 @@ fn is_page_step(edge: &Edge, graph: &TracedGraph) -> bool {
     edge.kind == EdgeKind::Requests || (is_frontend_id(&edge.to) && !is_other_page)
 }
 
-fn group_requests_by_entry(page_edges: &[&Edge]) -> BTreeMap<String, BTreeSet<String>> {
-    let mut requests_by_entry: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+fn group_entries_by_request(page_edges: &[&Edge]) -> BTreeMap<String, BTreeSet<String>> {
+    let mut entries_by_request: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
     for edge in page_edges
         .iter()
         .filter(|edge| edge.kind == EdgeKind::Requests)
     {
-        requests_by_entry
-            .entry(edge.to.clone())
+        entries_by_request
+            .entry(edge.from.clone())
             .or_default()
-            .insert(edge.from.clone());
+            .insert(edge.to.clone());
     }
 
-    requests_by_entry
+    entries_by_request
 }
 
 fn build_api_path(
-    entry_id: String,
-    request_ids: BTreeSet<String>,
+    request_id: String,
+    entry_ids: BTreeSet<String>,
     page_edges: &[&Edge],
     graph: &TracedGraph,
 ) -> ApiPath {
-    let on_path = collect_ancestors(&request_ids, page_edges);
+    let on_path = collect_ancestors(&request_id, page_edges);
     let mut frontend_edges: Vec<GraphEdge> = page_edges
         .iter()
-        .filter(|edge| is_on_api_path(edge, &on_path, &entry_id))
+        .filter(|edge| is_on_api_path(edge, &on_path, &request_id))
         .map(|edge| convert_graph_edge(edge))
         .collect();
-    let route = graph
-        .entrypoints_by_id
-        .get(&entry_id)
-        .map_or_else(|| entry_id.clone(), |entrypoint| entrypoint.route.clone());
 
     frontend_edges.sort();
     frontend_edges.dedup();
 
     ApiPath {
-        entry_id,
-        route,
-        request_ids: request_ids.into_iter().collect(),
+        route: describe_api_route(&request_id, &entry_ids, graph),
+        request_id,
+        entry_ids: entry_ids.into_iter().collect(),
         frontend_edges,
     }
 }
 
-fn collect_ancestors(request_ids: &BTreeSet<String>, page_edges: &[&Edge]) -> BTreeSet<String> {
+fn describe_api_route(
+    request_id: &str,
+    entry_ids: &BTreeSet<String>,
+    graph: &TracedGraph,
+) -> String {
+    let root_routes: Vec<&str> = entry_ids
+        .iter()
+        .filter_map(|entry_id| graph.entrypoints_by_id.get(entry_id))
+        .filter(|entrypoint| {
+            entrypoint.kind != EntrypointKind::Graphql || is_root_field(&entrypoint.route)
+        })
+        .map(|entrypoint| entrypoint.route.as_str())
+        .collect();
+
+    if root_routes.is_empty() {
+        return graph.find_name(request_id).unwrap_or(request_id).to_owned();
+    }
+
+    root_routes.join(" + ")
+}
+
+fn is_root_field(route: &str) -> bool {
+    ROOT_TYPE_PREFIXES
+        .iter()
+        .any(|prefix| route.starts_with(prefix))
+}
+
+fn collect_ancestors(request_id: &str, page_edges: &[&Edge]) -> BTreeSet<String> {
     let mut sources_by_target: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
 
     for edge in page_edges
@@ -205,8 +230,8 @@ fn collect_ancestors(request_ids: &BTreeSet<String>, page_edges: &[&Edge]) -> BT
             .push(edge.from.as_str());
     }
 
-    let mut ancestors = request_ids.clone();
-    let mut queue: VecDeque<String> = request_ids.iter().cloned().collect();
+    let mut ancestors = BTreeSet::from([request_id.to_owned()]);
+    let mut queue = VecDeque::from([request_id.to_owned()]);
 
     while let Some(current) = queue.pop_front() {
         let sources = sources_by_target
@@ -224,11 +249,11 @@ fn collect_ancestors(request_ids: &BTreeSet<String>, page_edges: &[&Edge]) -> BT
     ancestors
 }
 
-fn is_on_api_path(edge: &Edge, on_path: &BTreeSet<String>, entry_id: &str) -> bool {
+fn is_on_api_path(edge: &Edge, on_path: &BTreeSet<String>, request_id: &str) -> bool {
     let from_on_path = on_path.contains(&edge.from);
 
     if edge.kind == EdgeKind::Requests {
-        return from_on_path && edge.to == entry_id;
+        return edge.from == request_id;
     }
 
     from_on_path && on_path.contains(&edge.to)
