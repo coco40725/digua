@@ -38,15 +38,16 @@ describe('MR 頁的排版', () => {
     const layout = structure && laid && readElkLayout(laid as unknown as ElkNodeJson, structure.groups, structure.cards);
     const boxByRegion = new Map(layout?.regions.map((box) => [box.region, box]));
     const regionByCard = new Map(layout?.cards.map((card) => [card.id, card.region]));
-    const escaping = (structure?.edges ?? []).filter((edge) => {
+    const laidEdges = (structure?.edges ?? []).filter((edge) => !edge.onDemand);
+    const escaping = laidEdges.filter((edge) => {
       const ends = [regionByCard.get(edge.source), regionByCard.get(edge.target)].flatMap((region) => (region ? [boxByRegion.get(region)] : [])).filter((box) => box !== undefined);
       const span = spanBoxes(ends);
 
       return (layout?.routes.get(edge.id) ?? []).some((point) => !isInside(point, span));
     });
-    const unrouted = (structure?.edges ?? []).filter((edge) => (layout?.routes.get(edge.id)?.length ?? 0) < 2);
+    const unrouted = laidEdges.filter((edge) => (layout?.routes.get(edge.id)?.length ?? 0) < 2);
 
-    expect(structure?.edges.length).toBeGreaterThan(5);
+    expect(laidEdges.length).toBeGreaterThan(5);
     expect(unrouted.map((edge) => edge.id)).toEqual([]);
     expect(escaping.map((edge) => edge.id)).toEqual([]);
   }, 30000);

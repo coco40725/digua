@@ -1,5 +1,6 @@
 import { CARD_WIDTH, measureRowCenter, type CardModel, type EdgeModel } from './card-model';
 import type { LayoutGroup } from './layout-groups';
+import { TABLE_LAYOUT_EDGE_ID } from './table-edges';
 
 export interface ElkPortJson {
   id: string;
@@ -42,6 +43,7 @@ const ROOT_OPTIONS: Record<string, string> = {
   'elk.spacing.componentComponent': '80',
   'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
   'elk.layered.thoroughness': '1',
+  'elk.layered.mergeEdges': 'true',
   'elk.json.shapeCoords': 'ROOT',
   'elk.json.edgeCoords': 'ROOT',
 };
@@ -104,14 +106,23 @@ function hasEndpoints(edge: EdgeModel, cardsById: ReadonlyMap<string, CardModel>
   return cardsById.has(edge.source) && cardsById.has(edge.target);
 }
 
+function listRegionLayoutEdges(groups: readonly LayoutGroup[], edges: readonly EdgeModel[]): ElkEdgeJson[] {
+  const groupIds = new Set(groups.map((group) => group.id));
+  const hasTableEdges = edges.some((edge) => edge.onDemand);
+  const hasRegions = groupIds.has('group:backend') && groupIds.has('group:database');
+
+  return hasTableEdges && hasRegions ? [{ id: TABLE_LAYOUT_EDGE_ID, sources: ['group:backend'], targets: ['group:database'] }] : [];
+}
+
 export function buildElkGraph(groups: readonly LayoutGroup[], cards: readonly CardModel[], edges: readonly EdgeModel[]): ElkNodeJson {
   const cardsById = new Map(cards.map((card) => [card.id, card]));
   const portIds = listPortIds(cards);
+  const laidEdges = edges.filter((edge) => !edge.onDemand && hasEndpoints(edge, cardsById));
 
   return {
     id: 'root',
     layoutOptions: ROOT_OPTIONS,
     children: groups.map((group) => buildGroupNode(group, cardsById)),
-    edges: edges.filter((edge) => hasEndpoints(edge, cardsById)).map((edge) => ({ id: edge.id, sources: [edge.source], targets: [findEdgeTarget(edge, portIds)] })),
+    edges: [...laidEdges.map((edge) => ({ id: edge.id, sources: [edge.source], targets: [findEdgeTarget(edge, portIds)] })), ...listRegionLayoutEdges(groups, edges)],
   };
 }

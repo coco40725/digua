@@ -64,6 +64,7 @@ export interface EdgeModel {
   label?: string;
   shape?: 'curve' | 'step';
   affected?: boolean;
+  onDemand?: boolean;
   routeKey?: string;
   route?: { x: number; y: number }[];
 }

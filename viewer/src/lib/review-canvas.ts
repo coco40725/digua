@@ -8,6 +8,7 @@ import { buildCard, groupCards, type CardContext, type CardDraft } from './revie
 import { applyDepth, DEFAULT_REGION_DEPTHS, isDepthRegion, type CardEdge, type DepthRegion, type DepthView, type RegionDepths } from './review-depth';
 import { collectLinks, type Link } from './review-links';
 import type { ReviewUnit } from './review-units';
+import { markTableEdges } from './table-edges';
 
 export interface ReviewCanvasRequest {
   report: ImpactReport;
@@ -141,7 +142,7 @@ export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStruct
     cards: builtCards, cardEdges: listCardEdges(links, findCard), depths: request.regionDepths ?? DEFAULT_REGION_DEPTHS,
     overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key,
   });
-  const cards = [...view.cards.values()];
+  const marked = markTableEdges([...view.cards.values()], buildEdges(links, { drafts, findCard, view, focusedIds: context.focusedIds }));
 
-  return { groups: buildRegionGroups(cards), cards, edges: buildEdges(links, { drafts, findCard, view, focusedIds: context.focusedIds }), deepest: view.deepest };
+  return { groups: buildRegionGroups(marked.cards), cards: marked.cards, edges: marked.edges, deepest: view.deepest };
 }

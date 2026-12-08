@@ -2,9 +2,10 @@
 import { MarkerType, VueFlow, useVueFlow, type Edge, type Node } from '@vue-flow/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { provideCanvasContext } from '../composables/useCanvasContext';
-import { CARD_WIDTH, type CanvasModel } from '../lib/card-model';
+import { CARD_WIDTH, type CanvasModel, type CardModel } from '../lib/card-model';
 import { resolveEdgeSides } from '../lib/edge-sides';
 import { describeEdgeClass, findEdgeColor } from '../lib/edge-style';
+import { filterShownEdges } from '../lib/table-edges';
 import { computeAnchoredViewport, createAnchor, findPlacement, type ScreenAnchor } from '../lib/viewport-anchor';
 import type { Region } from '../lib/regions';
 import CardNode from './CardNode.vue';
@@ -62,7 +63,8 @@ const nodes = computed<Node[]>(() => [
 ]);
 
 
-const shownEdges = computed(() => props.canvas?.edges ?? []);
+const activeCardIds = computed(() => new Set([hoveredCardId.value, props.selectedId].filter((cardId) => cardId !== undefined)));
+const shownEdges = computed(() => filterShownEdges(props.canvas?.edges ?? [], activeCardIds.value));
 
 const cardsById = computed(() => new Map((props.canvas?.cards ?? []).map((card) => [card.id, card])));
 
@@ -102,17 +104,23 @@ function isPaneFitting(zoom: number): boolean {
   return width * zoom <= dimensions.value.width && height * zoom <= dimensions.value.height;
 }
 
+function findLeftmostCard(cards: readonly CardModel[]): CardModel | undefined {
+  return [...cards].sort((one, other) => one.x - other.x || one.y - other.y)[0];
+}
+
 function findStartCorner(zoom: number): { x: number; y: number } {
   const cards = props.canvas?.cards ?? [];
-  const left = Math.min(...cards.map((card) => card.x));
-  const top = Math.min(...cards.map((card) => card.y));
-  const [first] = props.startAtChange ? cards.filter((card) => card.changed).sort((one, other) => one.x + one.y - (other.x + other.y)) : [];
+  const [firstChange] = props.startAtChange ? cards.filter((card) => card.changed).sort((one, other) => one.x + one.y - (other.x + other.y)) : [];
+  const target = firstChange ?? findLeftmostCard(cards);
 
-  if (first === undefined || !Number.isFinite(left)) {
+  if (target === undefined) {
     return { x: EDGE_GAP, y: EDGE_GAP };
   }
 
-  return { x: EDGE_GAP - Math.max(left, first.x - CARD_GAP) * zoom, y: EDGE_GAP - Math.max(top, first.y - CARD_GAP) * zoom };
+  const left = Math.min(...cards.map((card) => card.x));
+  const top = Math.min(...cards.map((card) => card.y));
+
+  return { x: EDGE_GAP - Math.max(left, target.x - CARD_GAP) * zoom, y: EDGE_GAP - Math.max(top, target.y - CARD_GAP) * zoom };
 }
 
 function saveZoom(zoom: number): void {
@@ -288,11 +296,21 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
   stroke: var(--accent);
 }
 
+:deep(.vue-flow__edge) {
+  opacity: 0.5;
+}
+
+:deep(.vue-flow__edge.is-focused),
+:deep(.vue-flow__edge.is-affected),
+:deep(.vue-flow__edge.is-lit) {
+  opacity: 1;
+}
+
 :deep(.is-dimmed) {
   opacity: 0.22;
 }
 
-:deep(.is-muted) {
+:deep(.vue-flow__edge.is-muted) {
   opacity: 0.12;
 }
 

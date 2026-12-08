@@ -69,7 +69,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
       {{ card.depthToggle.label }}
     </button>
     <ul v-if="card.footer.length > 0" class="footer">
-      <li v-for="line in card.footer" :key="line">{{ line }}</li>
+      <li v-for="line in card.footer" :key="line" :title="line">{{ line }}</li>
     </ul>
     <Handle id="out" type="source" :position="Position.Right" :connectable="false" class="card-handle" />
     <Handle id="in-top" type="target" :position="Position.Top" :connectable="false" />
