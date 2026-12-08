@@ -4,6 +4,7 @@ pub mod compare;
 pub mod extension;
 pub mod impact;
 pub mod link;
+pub mod query;
 pub mod schema;
 pub mod sql;
 pub mod summary;

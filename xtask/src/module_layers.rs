@@ -9,7 +9,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
             &["sql", "compare", "link"],
             &["extension"],
             &["impact"],
-            &["summary"],
+            &["summary", "query"],
             &["lib"],
         ],
     },
