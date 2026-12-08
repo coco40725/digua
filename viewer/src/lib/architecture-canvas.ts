@@ -6,7 +6,7 @@ import type { LayoutGroup } from './layout-groups';
 import { REGION_LABELS, type Region } from './regions';
 import type { ImpactReport } from './report-model';
 import type { ImpactPath } from './review-units';
-import { buildExternalCards, buildDatabaseCard } from './system-cards';
+import { buildDatabaseCards, buildExternalCards } from './system-cards';
 
 export interface ArchitectureRequest {
   report: ImpactReport;
@@ -55,7 +55,7 @@ export function buildArchitectureStructure(request: ArchitectureRequest): Archit
     buildRegionGroup('frontend', request, folders),
     buildLeafGroup('group:external-frontend', 'external', '外部服務（前端呼叫）', externals.filter((card) => frontendServices.has(card.id))),
     buildRegionGroup('backend', request, folders),
-    buildLeafGroup('group:database', 'database', REGION_LABELS.database, [buildDatabaseCard(request.report)]),
+    buildLeafGroup('group:database', 'database', REGION_LABELS.database, buildDatabaseCards(request.report)),
     buildLeafGroup('group:external-backend', 'external', '外部服務（後端呼叫）', externals.filter((card) => !frontendServices.has(card.id))),
   ].filter((draft) => draft.group.children.length > 0);
   const edges = buildArchitectureEdges({ report: request.report, anchors: folders.anchors, focus: 'all', frontendServices, paths: [] }).filter(isLayoutEdge);

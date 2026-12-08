@@ -26,7 +26,7 @@ public static class DbAccessCollector
 
         if (sqlArgument?.Value.Syntax is ExpressionSyntax sqlExpression)
         {
-            AddAccess(ownerId, sqlExpression, ReadConnectionHint(invocation), context);
+            AddAccess(ownerId, sqlExpression, ReadConnectionHint(invocation), FindReceiverKind(invocation.Expression, context), context);
         }
     }
 
@@ -41,7 +41,7 @@ public static class DbAccessCollector
 
         if (sqlArgument?.Value.Syntax is ExpressionSyntax sqlExpression)
         {
-            AddAccess(ownerId, sqlExpression, null, context);
+            AddAccess(ownerId, sqlExpression, null, ConnectionKinds.FindDatabaseKind(operation.Type), context);
         }
     }
 
@@ -52,7 +52,7 @@ public static class DbAccessCollector
             return;
         }
 
-        AddAccess(ownerId, assignment.Right, null, context);
+        AddAccess(ownerId, assignment.Right, null, FindReceiverKind(assignment.Left, context), context);
     }
 
     private static bool IsCommandType(ITypeSymbol? type)
@@ -68,14 +68,23 @@ public static class DbAccessCollector
         return false;
     }
 
-    private static void AddAccess(string ownerId, ExpressionSyntax sqlExpression, string? connectionHint, SourceContext context)
+    private static string? FindReceiverKind(ExpressionSyntax memberExpression, SourceContext context)
+    {
+        var receiver = (memberExpression as MemberAccessExpressionSyntax)?.Expression;
+
+        return receiver is null ? null : ConnectionKinds.FindDatabaseKind(context.Model.GetTypeInfo(receiver).Type);
+    }
+
+    private static void AddAccess(string ownerId, ExpressionSyntax sqlExpression, string? connectionHint, string? databaseKind, SourceContext context)
     {
         var evidence = new EvidenceEntry(context.RelativePath, context.LocateLine(sqlExpression));
         var sql = SqlTextResolver.ResolveText(sqlExpression, context.Model);
 
         if (sql is not null)
         {
-            context.Buffer.AddDbAccess(new DbAccessEntry(ownerId, sql, connectionHint, evidence));
+            var database = databaseKind ?? ConnectionKinds.FindEnclosingKind(sqlExpression, context.Model);
+
+            context.Buffer.AddDbAccess(new DbAccessEntry(ownerId, sql, connectionHint, evidence, Database: database));
 
             return;
         }

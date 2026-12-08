@@ -32,8 +32,8 @@ pub use system_use_kind::SystemUseKind;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::link::{LinkedRequests, is_same_http_call, link_requests};
-use crate::schema::{ExternalCall, OutboundRequest, Snapshot, SymbolDoc};
-use crate::sql::parse_column_usages;
+use crate::schema::{ExternalCall, OutboundRequest, SchemaTable, Snapshot, SymbolDoc};
+use crate::sql::{parse_column_usages, parse_table_accesses};
 use diff_slicer::slice_symbol_diffs;
 use member_placement::MemberPlacement;
 use project_lookup::ProjectLookup;
@@ -57,6 +57,7 @@ pub fn compose_report_extensions(
 
     ReportExtensions {
         docs: collect_docs(base, head, &inputs.traced_symbols),
+        table_databases: collect_table_databases(head, &inputs.schema_tables),
         schema: inputs.schema_tables,
         database_kinds: collect_database_kinds(head),
         column_access: collect_column_accesses(head),
@@ -94,6 +95,32 @@ fn collect_database_kinds(head: &Snapshot) -> Vec<String> {
     let database_kinds: BTreeSet<&String> = head.database_kinds.iter().collect();
 
     database_kinds.into_iter().cloned().collect()
+}
+
+fn collect_table_databases(
+    head: &Snapshot,
+    schema_tables: &[SchemaTable],
+) -> BTreeMap<String, String> {
+    let mut table_databases: BTreeMap<String, String> = BTreeMap::new();
+    let database_kinds = collect_database_kinds(head);
+
+    if let [only_kind] = database_kinds.as_slice() {
+        for table in schema_tables {
+            table_databases.insert(table.name.clone(), only_kind.clone());
+        }
+    }
+
+    for access in &head.db_access {
+        let Some(database) = &access.database else {
+            continue;
+        };
+
+        for table_access in parse_table_accesses(&access.sql) {
+            table_databases.insert(table_access.table, database.clone());
+        }
+    }
+
+    table_databases
 }
 
 fn collect_column_accesses(head: &Snapshot) -> Vec<ColumnAccess> {

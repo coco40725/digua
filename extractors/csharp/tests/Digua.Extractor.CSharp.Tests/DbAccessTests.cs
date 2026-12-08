@@ -59,4 +59,22 @@ public sealed class DbAccessTests(ExtractedSnapshot snapshot)
 
         Assert.DoesNotContain(accesses, access => access.GetProperty("from").GetString()!.Contains("RetryAsync", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void SqlServerCommand_RecordsTheDatabaseKindFromItsType()
+    {
+        Assert.Equal(["sql-server"], snapshot.ListDatabases("LegacyCustomers.FindCustomer"));
+    }
+
+    [Fact]
+    public void CommandDefinition_TakesTheDatabaseKindOfTheConnectionOpenedInTheSameMethod()
+    {
+        Assert.Equal(["sql-server"], snapshot.ListDatabases("LegacyCustomers.FindOrders"));
+    }
+
+    [Fact]
+    public void ConnectionTypedAsAnInterface_LeavesTheDatabaseKindOut()
+    {
+        Assert.Equal(["(none)"], snapshot.ListDatabases("OrderDbAccess.FindOrderAsync"));
+    }
 }

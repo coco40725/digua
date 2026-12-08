@@ -7,6 +7,7 @@ import { extractFolder, formatSignature } from './member-text';
 import type { ExternalKind, GraphNode, ImpactReport, SystemClass } from './report-model';
 import type { ReviewChangeKind } from './review-changes';
 import type { ReviewUnit } from './review-units';
+import { describeTableTag } from './system-cards';
 import { isWriteOperation, isWrittenTable, sortOperations } from './table-impacts';
 
 export interface CardContext {
@@ -145,7 +146,11 @@ function locateCard(draft: CardDraft, context: CardContext): string | undefined 
 function describeCardTag(draft: CardDraft, context: CardContext): string {
   const call = context.report.external_calls?.find((candidate) => `external:${candidate.service}` === draft.identity.key);
 
-  return call ? EXTERNAL_TAGS[call.kind] : CARD_TAGS[draft.identity.kind];
+  if (call) {
+    return EXTERNAL_TAGS[call.kind];
+  }
+
+  return draft.identity.kind === 'table' ? describeTableTag(context.report, draft.identity.title) : CARD_TAGS[draft.identity.kind];
 }
 
 function buildRows(draft: CardDraft, context: CardContext): CardRow[] {

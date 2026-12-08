@@ -63,6 +63,16 @@ public sealed class ExtractedSnapshot
             .ToList();
     }
 
+    public IReadOnlyList<string> ListDatabases(string fromFragment)
+    {
+        return Root.GetProperty("db_access").EnumerateArray()
+            .Where(access => access.GetProperty("from").GetString()!.Contains(fromFragment, StringComparison.Ordinal))
+            .Select(access => access.TryGetProperty("database", out var database) ? database.GetString()! : "(none)")
+            .Distinct()
+            .Order(StringComparer.Ordinal)
+            .ToList();
+    }
+
     public IReadOnlyList<JsonElement> ListExternalCalls(string fromFragment)
     {
         return Root.GetProperty("external_calls").EnumerateArray()

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ImpactReport } from './report-model';
 import { EXTERNAL_KIND_LABELS } from './symbol-details';
-import { buildDatabaseCard, buildExternalCards } from './system-cards';
+import { buildDatabaseCards, buildExternalCards, describeTableTag, findDatabaseCardId } from './system-cards';
 
 describe('外部服務的種類', () => {
   it('Elasticsearch／OpenSearch 是「搜尋」：卡片標籤和細節面板都認得', () => {
@@ -14,15 +14,33 @@ describe('外部服務的種類', () => {
   });
 });
 
-describe('資料庫卡的標題', () => {
-  const reportWith = (names: string[], kinds?: string[]) => ({ schema: names.map((name) => ({ name })), database_kinds: kinds }) as unknown as ImpactReport;
+describe('資料庫卡', () => {
+  const reportWith = (names: string[], tableDatabases: Record<string, string> = {}, kinds?: string[]) =>
+    ({ schema: names.map((name) => ({ name })), table_databases: tableDatabases, database_kinds: kinds }) as unknown as ImpactReport;
+  const describeCards = (report: ImpactReport) => buildDatabaseCards(report).map((card) => `${card.id} ${card.title}: ${card.members.map((row) => row.label).join(',')}`);
 
-  it('寫出資料庫種類，不是把每張表或 schema 列出來', () => {
-    expect(buildDatabaseCard(reportWith(['dbo.orders', 'audit.log', 'flow_state'], ['mysql'])).title).toBe('MySQL');
-    expect(buildDatabaseCard(reportWith(['orders'], ['postgresql', 'sql-server'])).title).toBe('PostgreSQL、SQL Server');
+  it('一種資料庫一張卡，標題寫種類，不是把每張表或 schema 列出來', () => {
+    expect(describeCards(reportWith(['dbo.orders', 'audit.log'], { 'dbo.orders': 'mysql', 'audit.log': 'mysql' }, ['mysql']))).toEqual(['database:mysql MySQL: dbo.orders,audit.log']);
   });
 
-  it('認不出種類時寫「種類不明」，不重複寫「資料庫」', () => {
-    expect(buildDatabaseCard(reportWith(['orders', 'items'])).title).toBe('種類不明');
+  it('不同資料庫的表分到不同卡，EF Core 的資料庫排前面', () => {
+    const report = { ...reportWith(['form_instance'], { form_instance: 'mysql', 'dbo.V02': 'sql-server' }, ['mysql']), system_map: { projects: [{ modules: [{ classes: [{ uses: [{ target: 'table:dbo.V02', kind: 'reads' }] }] }] }] } } as unknown as ImpactReport;
+
+    expect(describeCards(report)).toEqual(['database:mysql MySQL: form_instance', 'database:sql-server SQL Server: dbo.V02']);
+    expect(findDatabaseCardId(report, 'dbo.V02')).toBe('database:sql-server');
+  });
+
+  it('認不出種類的表放在「種類不明」，不重複寫「資料庫」', () => {
+    expect(describeCards(reportWith(['orders', 'items']))).toEqual(['database:unknown 種類不明: orders,items']);
+  });
+});
+
+describe('資料表卡的標籤', () => {
+  it('寫出資料表在哪種資料庫；認不出就只寫資料表', () => {
+    const report = { table_databases: { form_instance: 'mysql', 'dbo.V02': 'sql-server' } } as unknown as ImpactReport;
+
+    expect(describeTableTag(report, 'form_instance')).toBe('MySQL 資料表');
+    expect(describeTableTag(report, 'dbo.V02')).toBe('SQL Server 資料表');
+    expect(describeTableTag(report, 'information_schema.USER_PRIVILEGES')).toBe('資料表');
   });
 });

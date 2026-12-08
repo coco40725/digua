@@ -646,10 +646,10 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.52 資料庫種類取自 EF Core 設定的 provider
 
-**決定**　C# extractor 找 `UseMySql`、`UseMySQL`、`UseNpgsql`、`UseSqlServer`、`UseAzureSql`、`UseSqlite`、`UseOracle` 這幾個呼叫，呼叫對象的型別（含父類別）叫 `DbContextOptionsBuilder` 才算，記進快照的 `database_kinds`（`mysql`、`postgresql`、`sql-server`、`sqlite`、`oracle`）。報告帶 head 的種類，去掉重複；viewer 的資料庫卡標題寫種類（例如 `MySQL`），認不出來時寫「種類不明」。
+**決定**　C# extractor 找 `UseMySql`、`UseMySQL`、`UseNpgsql`、`UseSqlServer`、`UseAzureSql`、`UseSqlite`、`UseOracle` 這幾個呼叫，呼叫對象的型別（含父類別）叫 `DbContextOptionsBuilder` 才算，記進快照的 `database_kinds`（`mysql`、`postgresql`、`sql-server`、`sqlite`、`oracle`）。報告帶 head 的種類，去掉重複。手寫 SQL 從連線或 command 的型別名認種類（`SqlConnection`、`SqlCommand` 是 `sql-server`，`MySqlConnection` 是 `mysql`，`NpgsqlConnection` 是 `postgresql`…），記在那筆存取的 `database`；型別是 `IDbConnection` 這種介面就不記。報告另外帶 `table_databases`：手寫 SQL 記了種類的表照它；EF Core 對應的表（schema 裡的）在整個 repo 只有一種 provider 時用那一種；兩種都沒有的不列。viewer 一種資料庫一張卡，標題寫種類（例如 `MySQL`），EF Core 的那種排前面，認不出種類的表放在「種類不明」那張；卡片 id 是 `database:<種類>`。
 
 **為什麼**　卡片的標籤已經寫「資料庫」，標題再寫一次沒有資訊；reviewer 想知道的是哪一種資料庫。原本標題列的是表名的 schema 前綴，表名沒有前綴時會把每張表都串進標題。不看套件：驗證的 repo 同時引用 MySQL 和 SQL Server 的套件，SQL Server 只拿來連外部系統，資料表都在 MySQL；看套件會兩種都列。EF Core 的 provider 設定就是這些資料表所在的資料庫。
 
-**代價**　只認 EF Core。只用 Dapper 或 ADO.NET、沒有 DbContext 的專案認不出種類。方法名和型別名都是靠名字認（跟 EF Core 其他型別一樣），自己寫一個同名的 `DbContextOptionsBuilder` 也會被當成 EF Core。
+**代價**　provider 只認 EF Core；手寫 SQL 只認連線變數宣告成具體型別的，宣告成 `IDbConnection`、`DbConnection` 的認不出來，那張表會落在「種類不明」（驗證的 repo 有 1 張：`information_schema.USER_PRIVILEGES`）。同一個表名出現在兩種資料庫時，後讀到的蓋掉先讀到的。方法名和型別名都是靠名字認（跟 EF Core 其他型別一樣），自己寫一個同名的 `DbContextOptionsBuilder` 也會被當成 EF Core。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/DatabaseProviders.cs`、`crates/core/src/extension.rs` 的 `collect_database_kinds`、`viewer/src/lib/system-cards.ts` 的 `buildDatabaseCard`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/DatabaseProviders.cs`、`ConnectionKinds.cs`、`DbAccessCollector.cs` 的 `FindReceiverKind`、`crates/core/src/extension.rs` 的 `collect_database_kinds`、`collect_table_databases`、`viewer/src/lib/system-cards.ts` 的 `buildDatabaseCards`、`findDatabaseCardId`

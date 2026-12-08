@@ -83,6 +83,7 @@ pub fn build_db_access(from: &str, sql: &str) -> DbAccess {
         connection_hint: None,
         evidence: None,
         via: None,
+        database: None,
     }
 }
 

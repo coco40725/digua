@@ -4,6 +4,7 @@ import type { LayoutGroup, LayoutStructure } from './layout-groups';
 import { extractFolder, formatSignature } from './member-text';
 import { REGION_LABELS, REGION_ORDER, type Region } from './regions';
 import type { ExternalCall, ImpactReport, SystemClass, SystemProject, SystemUse } from './report-model';
+import { describeTableTag } from './system-cards';
 
 export interface FocusRequest {
   report: ImpactReport;
@@ -133,7 +134,7 @@ function buildClassCard(placed: PlacedClass, involved: ReadonlySet<string>, requ
 
 function buildTargetCard(target: string, report: ImpactReport): CardModel {
   if (target.startsWith(TABLE_PREFIX)) {
-    return { id: target, kind: 'table', title: target.slice(TABLE_PREFIX.length), tag: '資料表', detail: '', region: 'database', members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: measureCardHeight(0) };
+    return { id: target, kind: 'table', title: target.slice(TABLE_PREFIX.length), tag: describeTableTag(report, target.slice(TABLE_PREFIX.length)), detail: '', region: 'database', members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: measureCardHeight(0) };
   }
 
   const service = target.slice(EXTERNAL_PREFIX.length);

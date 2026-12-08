@@ -15,26 +15,81 @@ function toTableTone(operations: readonly string[]): RowTone {
   return operations.length > 0 ? 'read' : 'outside';
 }
 
+const UNKNOWN_KIND = 'unknown';
+const DATABASE_CARD_PREFIX = 'database:';
+const TABLE_PREFIX = 'table:';
+const KIND_ORDER = Object.keys(DATABASE_KIND_LABELS);
+
+function listUsedTables(report: ImpactReport): string[] {
+  const classes = (report.system_map?.projects ?? []).flatMap((project) => project.modules.flatMap((module) => module.classes));
+
+  return classes.flatMap((cls) => (cls.uses ?? []).flatMap((use) => (use.target.startsWith(TABLE_PREFIX) ? [use.target.slice(TABLE_PREFIX.length)] : [])));
+}
+
+function listTableNames(report: ImpactReport): string[] {
+  const schemaNames = report.schema?.map((table) => table.name) ?? [];
+  const otherNames = [...(report.tables ?? []).map((table) => table.table), ...listUsedTables(report)].filter((name) => !schemaNames.includes(name)).sort();
+
+  return [...new Set([...schemaNames, ...otherNames])];
+}
+
 function buildTableRows(report: ImpactReport): CardRow[] {
   const touched = new Map((report.tables ?? []).map((table) => [table.table, table.operations]));
-  const names = report.schema?.map((table) => table.name) ?? [...touched.keys()];
 
-  return names.map((name) => {
+  return listTableNames(report).map((name) => {
     const operations = touched.get(name) ?? [];
 
-    return { id: `table:${name}`, label: name, note: operations.join('／'), tone: toTableTone(operations), dimmed: false };
+    return { id: `${TABLE_PREFIX}${name}`, label: name, note: operations.join('／'), tone: toTableTone(operations), dimmed: false };
   });
 }
 
-export function buildDatabaseCard(report: ImpactReport): CardModel {
-  const members = buildTableRows(report);
-  const kinds = (report.database_kinds ?? []).map((kind) => DATABASE_KIND_LABELS[kind]);
+function findTableKind(report: ImpactReport, table: string): string {
+  return report.table_databases?.[table] ?? UNKNOWN_KIND;
+}
 
+function measureKindRank(report: ImpactReport, kind: string): number {
+  const providerRank = (report.database_kinds ?? []).indexOf(kind as DatabaseKind);
+
+  if (providerRank >= 0) {
+    return providerRank;
+  }
+
+  return kind === UNKNOWN_KIND ? Number.MAX_SAFE_INTEGER : KIND_ORDER.length + KIND_ORDER.indexOf(kind);
+}
+
+const TABLE_TAG = '資料表';
+
+export function describeTableTag(report: ImpactReport, table: string): string {
+  const kind = report.table_databases?.[table];
+
+  return kind === undefined ? TABLE_TAG : `${DATABASE_KIND_LABELS[kind]} ${TABLE_TAG}`;
+}
+
+export function findDatabaseCardId(report: ImpactReport, table: string): string {
+  return `${DATABASE_CARD_PREFIX}${findTableKind(report, table)}`;
+}
+
+function buildDatabaseCard(kind: string, members: CardRow[]): CardModel {
   return {
-    id: 'database', kind: 'database', title: kinds.join('、') || UNKNOWN_DATABASE_KIND, tag: '資料庫', detail: `${members.length} 張表，點開看結構`,
+    id: `${DATABASE_CARD_PREFIX}${kind}`, kind: 'database', title: DATABASE_KIND_LABELS[kind as DatabaseKind] ?? UNKNOWN_DATABASE_KIND, tag: '資料庫', detail: `${members.length} 張表，點開看結構`,
     region: 'database', members, footer: [], changed: members.some((row) => row.tone === 'write'), dimmed: false, dashed: false,
     expandable: false, expanded: false, x: 0, y: 0, height: measureCardHeight(members.length),
   };
+}
+
+export function buildDatabaseCards(report: ImpactReport): CardModel[] {
+  const tableRows = buildTableRows(report);
+  const rowsByKind = new Map<string, CardRow[]>();
+
+  for (const row of tableRows) {
+    const kind = findTableKind(report, row.label);
+
+    rowsByKind.set(kind, [...(rowsByKind.get(kind) ?? []), row]);
+  }
+
+  const kinds = rowsByKind.size === 0 ? [UNKNOWN_KIND] : [...rowsByKind.keys()].sort((first, second) => measureKindRank(report, first) - measureKindRank(report, second));
+
+  return kinds.map((kind) => buildDatabaseCard(kind, rowsByKind.get(kind) ?? []));
 }
 
 export function buildExternalCards(report: ImpactReport): CardModel[] {

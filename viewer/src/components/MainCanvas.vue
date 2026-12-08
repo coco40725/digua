@@ -83,7 +83,7 @@ function toggleFocus(targetId: string): void {
 function describeCardDetails(cardId: string): Selection | 'schema' | undefined {
   const [prefix] = cardId.split(':');
 
-  if (cardId === 'database') {
+  if (prefix === 'database') {
     return 'schema';
   }
 

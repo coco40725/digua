@@ -3,6 +3,7 @@ import { mapClassProjects, mapFolderChains } from './folder-tree';
 import { listPathHops } from './path-hops';
 import type { GraphNode, ImpactReport, SystemClass, SystemUse } from './report-model';
 import type { ImpactPath, PathHop } from './review-units';
+import { findDatabaseCardId } from './system-cards';
 
 export interface ArchitectureEdgeRequest {
   report: ImpactReport;
@@ -43,7 +44,7 @@ function resolveEnd(use: SystemUse, context: AnchorContext): EdgeEnd | undefined
   const target = use.target;
 
   if (target.startsWith('table:')) {
-    return { card: 'database', handle: `in:${target}`, anchor: `in:${target}` };
+    return { card: findDatabaseCardId(context.request.report, target.slice('table:'.length)), handle: `in:${target}`, anchor: `in:${target}` };
   }
 
   if (target.startsWith('external:')) {

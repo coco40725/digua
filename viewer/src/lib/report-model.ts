@@ -219,6 +219,7 @@ export interface ReportExtensions {
   docs?: Record<string, SymbolDoc>;
   schema?: SchemaTable[];
   database_kinds?: DatabaseKind[];
+  table_databases?: Record<string, DatabaseKind>;
   column_access?: ColumnAccess[];
   external_calls?: ExternalCall[];
   diffs?: Record<string, string>;
