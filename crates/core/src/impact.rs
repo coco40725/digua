@@ -71,7 +71,13 @@ pub fn trace_impact(base: &Snapshot, head: &Snapshot) -> ImpactReport {
         &page_routes,
         &all_trees,
     );
-    let backend_trees = touch_trace::filter_touched_trees(all_trees, &touched_paths);
+    let external_callers = head
+        .external_calls
+        .iter()
+        .map(|call| call.from.as_str())
+        .collect();
+    let backend_trees =
+        touch_trace::filter_touched_trees(all_trees, &touched_paths, &external_callers);
     let touched_nodes = touch_trace::collect_touched_nodes(&touched_paths, &backend_trees);
     let graph = ImpactGraph::new(&changes, &touched_nodes, &base_graph, &head_graph);
 

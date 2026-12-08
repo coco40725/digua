@@ -279,6 +279,7 @@ fn collect_tree_nodes(tree: &BackendTree) -> BTreeSet<&str> {
 pub fn filter_touched_trees(
     backend_trees: Vec<BackendTree>,
     touched_paths: &[TouchedPath],
+    external_callers: &BTreeSet<&str>,
 ) -> Vec<BackendTree> {
     let touched_entries: BTreeSet<&str> = touched_paths
         .iter()
@@ -286,21 +287,22 @@ pub fn filter_touched_trees(
         .flat_map(|touched_path| &touched_path.entry_ids)
         .map(String::as_str)
         .collect();
-    let change_ids: BTreeSet<&str> = touched_paths
+    let kept_ids: BTreeSet<&str> = touched_paths
         .iter()
         .flat_map(|touched_path| &touched_path.change_ids)
         .map(String::as_str)
+        .chain(external_callers.iter().copied())
         .collect();
 
     backend_trees
         .into_iter()
         .filter(|tree| touched_entries.contains(tree.entry_id.as_str()))
-        .map(|tree| filter_tree_edges(tree, &change_ids))
+        .map(|tree| filter_tree_edges(tree, &kept_ids))
         .collect()
 }
 
-fn filter_tree_edges(tree: BackendTree, change_ids: &BTreeSet<&str>) -> BackendTree {
-    let wanted_nodes = collect_wanted_nodes(&tree.edges, change_ids);
+fn filter_tree_edges(tree: BackendTree, kept_ids: &BTreeSet<&str>) -> BackendTree {
+    let wanted_nodes = collect_wanted_nodes(&tree.edges, kept_ids);
     let edges = tree
         .edges
         .into_iter()
@@ -315,7 +317,7 @@ fn filter_tree_edges(tree: BackendTree, change_ids: &BTreeSet<&str>) -> BackendT
     }
 }
 
-fn collect_wanted_nodes(edges: &[GraphEdge], change_ids: &BTreeSet<&str>) -> BTreeSet<String> {
+fn collect_wanted_nodes(edges: &[GraphEdge], kept_ids: &BTreeSet<&str>) -> BTreeSet<String> {
     let mut sources_by_target: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
 
     for edge in edges {
@@ -327,7 +329,7 @@ fn collect_wanted_nodes(edges: &[GraphEdge], change_ids: &BTreeSet<&str>) -> BTr
 
     let mut wanted_nodes: BTreeSet<String> = sources_by_target
         .keys()
-        .filter(|target| target.starts_with(TABLE_ID_PREFIX) || change_ids.contains(*target))
+        .filter(|target| target.starts_with(TABLE_ID_PREFIX) || kept_ids.contains(*target))
         .map(|target| (*target).to_owned())
         .collect();
     let mut queue: Vec<String> = wanted_nodes.iter().cloned().collect();

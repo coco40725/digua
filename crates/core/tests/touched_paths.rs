@@ -1,7 +1,9 @@
 mod support;
 
 use digua_core::impact::{ImpactReport, TouchedPath, TouchedPathKind, trace_impact};
-use digua_core::schema::{EdgeKind, EntrypointKind, Snapshot, Symbol};
+use digua_core::schema::{
+    EdgeKind, EntrypointKind, ExternalCall, ExternalCallKind, Snapshot, Symbol,
+};
 use support::{
     build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint,
     replace_body_hash,
@@ -258,5 +260,23 @@ fn changed_method_that_reaches_no_table_stays_on_the_backend_tree() {
     let report = trace_changes(&["cs:Clock.Now"]);
 
     assert_eq!(report.touched_paths.len(), 2);
+    assert!(list_tree_targets(&report).contains(&"cs:Clock.Now"));
+}
+
+#[test]
+fn backend_tree_in_the_report_keeps_calls_that_reach_an_external_service() {
+    let mut base = build_shop_snapshot(false);
+
+    base.external_calls = vec![ExternalCall {
+        from: "cs:Clock.Now".to_owned(),
+        service: "Elasticsearch".to_owned(),
+        kind: ExternalCallKind::Search,
+        target: "SearchAsync orders".to_owned(),
+        heuristic: false,
+        location: None,
+    }];
+
+    let report = trace_impact(&base, &replace_bodies(&base, &["cs:OrderService.Load"]));
+
     assert!(list_tree_targets(&report).contains(&"cs:Clock.Now"));
 }
