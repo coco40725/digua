@@ -1,0 +1,258 @@
+# 頁面與 API 路線 實作計畫
+
+> **執行指示：** 使用 executing-plans 技能逐任務執行此計畫。
+
+**目標：** 先算出整個 codebase「每一頁打了哪些 API、每支 API 一路走到哪些表」，MR 頁只列出這次改動碰到的頁面與路徑，一支 API 一條路徑，畫面用 ELK 排、線不跑出區塊框。
+
+**架構：** Rust 的 `impact` 模組在 head（和 base）的 `TracedGraph` 上，替每個頁面入口算出它的 API 路線（前端子圖 + 後端呼叫樹 + 資料表），再拿改動的 method 去比對，挑出被碰到的路徑寫進 `impact.json`。viewer 依這份資料組出頁面單位與 API／排程單位，畫布改成路徑子圖，依深度收起，交給 ELK 排版。系統架構頁改成純 codebase 地圖，不標 MR。
+
+**技術棧：** Rust（`digua-core`、`insta`、`proptest`）、Vue 3 + Vue Flow、elkjs、vitest
+
+---
+
+## 已經和使用者確定的決定
+
+| 題目 | 決定 |
+|---|---|
+| 路徑的單位 | 一支 API 一條路徑：頁面 → 前端元件、hook → 發請求的函式 → 後端入口 → 後端呼叫樹 → 資料表 |
+| 怎樣算「被 MR 碰到」 | 改動的 **method** 落在路線上（前端段或後端段都算），不是看檔案 |
+| 只在畫面元件、沒落在任何 API 路線上的改動 | 每頁多一條「畫面（不打 API）」路徑，畫出頁面到那個元件的元件鏈 |
+| 沒有頁面呼叫的後端入口（排程、`Main`、只給外部打的 API） | 保留「API／排程」分頁，一個入口一條路徑，一樣畫到資料表 |
+| 系統架構頁 | 整個 codebase 的地圖，**完全不標** MR 的改動 |
+| 線與區塊框 | 區塊框依內容撐大，線在框內繞，不跑出框外 |
+| 深度收起 | 沿用 9.34 的規則：每區從入口算層數，預設第 1 層，外殼自動展開 |
+
+## 名詞
+
+- **頁面路線（page route）**：一個前端頁面入口和它打的所有 API。
+- **API 路徑（api path）**：頁面路線裡的一支 API。前端段是「從頁面走得到、而且走得到發請求那個 symbol」的所有節點；後端段是那支 API 的後端呼叫樹。
+- **畫面路徑（screen path）**：頁面走得到、但不在任何 API 路徑前端段上的改動，從頁面到改動的最短元件鏈。
+- **入口路徑（entry path）**：沒有任何頁面呼叫的後端入口，它自己的後端呼叫樹。
+- **後端呼叫樹（backend tree）**：從後端入口往下走 `calls`／`implements`／`overrides`，到送出 SQL 的 symbol 再接到資料表；同一個入口只算一次，所有頁面共用。
+
+---
+
+## 階段 A：Rust 算路線
+
+所有新型別放在 `crates/core/src/impact/` 底下，一檔一型別；函式放在 `crates/core/src/impact.rs` 新增的子模組 `route_trace`。`impact` 已在 `xtask/src/module_layers.rs` 登記，子模組不用另外登記。
+
+### 任務 1：前端段 — 頁面打了哪些 API
+
+**檔案：**
+- 建立：`crates/core/src/impact/api_path.rs`、`crates/core/src/impact/page_route.rs`、`crates/core/src/impact/route_trace.rs`
+- 修改：`crates/core/src/impact.rs`（加 `mod`、`pub use`）
+- 測試：`crates/core/tests/page_routes.rs`
+
+**步驟 1：型別**
+
+```rust
+/// 頁面打的一支 API：前端段的節點與邊，接到哪個後端入口。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ApiPath {
+    pub entry_id: String,
+    pub route: String,
+    pub request_ids: Vec<String>,
+    pub frontend_edges: Vec<GraphEdge>,
+}
+
+/// 一個前端頁面入口與它打的所有 API。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PageRoute {
+    pub page_id: String,
+    pub route: String,
+    pub api_paths: Vec<ApiPath>,
+}
+```
+
+**步驟 2：演算法（`route_trace::trace_page_routes(graph: &TracedGraph) -> Vec<PageRoute>`）**
+
+1. 對每個 `EntrypointKind::Page` 入口 P，沿 `callees` 往下 BFS，只走前端節點（id 以 `ts:` 開頭），得到 `reachable_from_page` 和 BFS 走過的邊。
+2. 走到的邊裡，`kind == Requests` 的 `(s, E)`：s 是發請求的前端 symbol，E 是後端入口。依 E 分組。
+3. 每支 API E：從它的 `request_ids` 沿 `callers` 往回走，只留在 `reachable_from_page` 裡的節點，得到前端段節點集合；前端段的邊 = 第 1 步的邊裡兩端都在集合內的那些。
+4. `route` 取 E 的 `entrypoint.route`；`api_paths` 依 route 排序，結果要穩定。
+
+**步驟 3：測試（先寫、先紅）**
+
+fixture 用程式組一份小 `Snapshot`（同 `crates/core/tests/` 現有測試的寫法）：
+
+```
+page:/orders → OrdersPage → OrderTable → useOrders → ORDERS_QUERY ─requests→ Query.orders
+                         └→ Toolbar → useExport → EXPORT_MUTATION ─requests→ Mutation.export
+                         └→ Footer（不打 API）
+```
+
+- `page_route_lists_one_api_path_per_backend_entry`：`/orders` 有兩條，route 是 `Mutation.export`、`Query.orders`。
+- `api_path_frontend_part_holds_only_nodes_leading_to_its_request`：`Query.orders` 的前端段有 `OrderTable`、`useOrders`，沒有 `Toolbar`、`Footer`。
+- 對照組 `component_reached_by_two_branches_is_on_both_api_paths`：兩支 API 共用的 hook 在兩條路徑上都有。
+
+執行：`cargo test -p digua-core --test page_routes`，預期先紅、實作後綠。把第 3 步改成只取最短鏈，確認對照組會紅。
+
+**步驟 4：提交**
+
+```bash
+git add crates/core/src/impact crates/core/src/impact.rs crates/core/tests/page_routes.rs
+git commit -m "feat(core): trace which APIs each page calls"
+```
+
+### 任務 2：後端呼叫樹，所有頁面共用
+
+**檔案：**
+- 建立：`crates/core/src/impact/backend_tree.rs`
+- 修改：`crates/core/src/impact/route_trace.rs`
+- 測試：`crates/core/tests/page_routes.rs`
+
+**步驟 1：型別與演算法**
+
+```rust
+/// 一個後端入口往下的呼叫樹，走到資料表為止；超過上限時 `truncated` 為 true。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BackendTree {
+    pub entry_id: String,
+    pub edges: Vec<GraphEdge>,
+    pub tables: Vec<TableImpact>,
+    pub truncated: bool,
+}
+```
+
+`trace_backend_tree(entry_id, graph)`：從 E 沿 `callees` BFS，只走後端節點；有 SQL 的 symbol 用 `parse_table_accesses` 接上 `table:<名稱>` 的 `reads`／`writes` 邊；外部呼叫照 `ImpactGraph` 現有作法接 `external:` 節點。節點數上限 `MAX_TREE_SYMBOLS = 400`，超過就停並標 `truncated`。同一個入口只算一次（`BTreeMap<entry_id, BackendTree>`）。
+
+**步驟 2：測試**
+
+- `backend_tree_reaches_the_tables_its_sql_touches`：`Query.orders → OrderService → OrderRepository`（SQL `SELECT * FROM orders`）→ 樹裡有 `table:orders` 的 `reads` 邊。
+- `backend_tree_stops_at_the_symbol_limit_and_says_so`：造一條 500 個節點的直線，`truncated == true`、節點數 = 400。
+- `two_pages_calling_one_api_share_one_tree`：兩頁都打 `Query.orders`，`backend_trees` 只有一份。
+
+**步驟 3：提交** `feat(core): trace each backend entry down to its tables`
+
+### 任務 3：MR 碰到哪些路徑
+
+**檔案：**
+- 建立：`crates/core/src/impact/touched_path.rs`、`crates/core/src/impact/touched_path_kind.rs`
+- 修改：`crates/core/src/impact/route_trace.rs`
+- 測試：`crates/core/tests/touched_paths.rs`
+
+**步驟 1：型別**
+
+```rust
+pub enum TouchedPathKind { Api, Screen, Entry }
+
+/// 一條被這次改動碰到的路徑：屬於哪一頁（入口路徑沒有）、哪支 API、碰到哪些改動。
+pub struct TouchedPath {
+    pub kind: TouchedPathKind,
+    pub page_id: Option<String>,
+    pub entry_id: Option<String>,
+    pub change_ids: Vec<String>,
+    pub frontend_edges: Vec<GraphEdge>,
+    pub from_base: bool,
+}
+```
+
+**步驟 2：演算法（`trace_touched_paths(changes, base, head) -> Vec<TouchedPath>`）**
+
+1. 新增、修改的 method 拿 head 的路線比；刪除的拿 base 的路線比，`from_base = true`，前端段的邊放進 `frontend_edges`（head 裡已經沒有）。
+2. API 路徑：改動落在前端段節點，或落在那支 API 的後端呼叫樹節點裡，就算碰到。
+3. 畫面路徑：改動在頁面走得到的節點裡，但不在這頁任何一條 API 路徑的前端段，就幫這頁開一條 `Screen`，前端段 = 頁面到改動的最短鏈（沿用 `walk_callers`／`collect_entrypoint_paths` 的作法）。同一頁的畫面改動併成一條。
+4. 入口路徑：沒有任何頁面的 API 路徑接到的後端入口（`Http`、`Graphql`、`Grpc`、`Job`、`Main`），改動在它的呼叫樹裡就開一條 `Entry`。
+5. 結果依 `(page route, api route)` 排序。
+
+**步驟 3：測試**
+
+- `change_in_backend_service_touches_every_page_calling_that_api`：改 `OrderService.Load`，`/orders` 的 `Query.orders` 路徑被碰到，`Mutation.export` 沒有。
+- `frontend_only_change_still_draws_the_api_path_down_to_tables`：改 `useOrders`，碰到的是 `Query.orders` 這條 API 路徑（不是畫面路徑）。
+- `ui_component_off_every_api_path_becomes_one_screen_path`：改 `Footer`，`/orders` 只多一條 `Screen`。
+- `removed_method_is_matched_on_the_base_routes`：base 有、head 沒有的 hook，`from_base == true`。
+- `backend_entry_no_page_calls_becomes_an_entry_path`：排程改動開 `Entry`。
+
+**步驟 4：提交** `feat(core): pick the page and API paths a change touches`
+
+### 任務 4：寫進 impact.json
+
+**檔案：**
+- 修改：`crates/core/src/impact/impact_report.rs`、`crates/core/src/impact.rs`（`trace_impact`）、`crates/core/src/impact/impact_graph.rs`（後端樹與前端段的節點要帶 `GraphNode` 給 viewer 畫卡片）
+- 修改：`crates/cli/tests/monorepo.rs`
+- 修改：`crates/core/src/summary.rs`（暫不改內容，只確認編得過）
+
+**步驟 1：** `ImpactReport` 加三個欄位：`page_routes: Vec<PageRoute>`（整個 codebase，給系統架構頁）、`backend_trees: Vec<BackendTree>`、`touched_paths: Vec<TouchedPath>`。`graph.nodes` 補上這些路線用到的節點（只補 `GraphNode` 的 id、name、layer、kind、location，不帶 `docs`）。
+
+**步驟 2：** 端到端測試 `backend_change_reaches_the_frontend_pages_in_the_same_repository` 補一段：`touched_paths` 裡 `/orders/:id/edit` 有 `PUT /orders/{id}` 這條 API 路徑。
+
+**步驟 3：量大小。** 對 IMS 的 !1042、!1075、!1096 各跑一次，記下 `impact.json`、`report.html` 大小與分析時間；`report.html` 超過 5 MB 就把 `page_routes` 改成只帶 API 的 route 名稱，前端段留給 `touched_paths`。
+
+**步驟 4：** 本機跑 CLAUDE.md 列的五個指令，提交 `feat(report): carry page routes, backend trees and touched paths`。
+
+### 任務 5：arc42
+
+- 新增 9.51「MR 頁以頁面打的 API 為路徑，路線先對整個 codebase 算好」：決定、為什麼（使用者要的是「這頁打哪些 API、改動在哪支 API 的哪一段」；原本從改動往上追只看得到上游，前端改動的後端段只剩一條虛線）、代價（後端樹有上限 400；最短鏈只代表畫面路徑；`impact.json` 變大）、落點。
+- 第 1 章：第 4 題「受影響的 API 從入口往下的完整呼叫樹」改成已實作。
+- 11 章：新增「後端樹超過 400 個節點會截斷」的債。
+
+提交：`docs(arc42): record page and API routes`
+
+---
+
+## 階段 B：viewer
+
+### 任務 6：讀進新欄位
+
+**檔案：** `viewer/src/lib/report-model.ts`（`PageRoute`、`ApiPath`、`BackendTree`、`TouchedPath` 型別）、`viewer/src/lib/parse-report.ts`、`viewer/demo/report.json`（`npm run demo:data` 重產）
+
+測試：`parse-report.test.ts` 補一支「新欄位讀得進來，沒有時是空陣列」。
+
+### 任務 7：單位改成頁面與 API／排程
+
+**檔案：** 改寫 `viewer/src/lib/review-units.ts`（`buildReviewUnits`），`viewer/src/lib/unit-summary.ts`、`viewer/src/components/UnitList.vue`、`PathList.vue`、`PathEntryRow.vue`
+
+- 頁面分頁：每個被碰到的頁面一個單位，路徑 = 它被碰到的 API 路徑 + 至多一條畫面路徑。路徑列顯示 API 的 route（`Query.reportChains`、`PUT /orders/{id}`），後面寫碰到幾個改動；畫面路徑寫「畫面（不打 API）」。
+- API／排程分頁：每個 `Entry` 路徑一個單位。
+- 原本「依路徑終點的改動所在檔案分群組」拿掉，路徑數本來就少了。
+
+測試：`review-units.test.ts` 改寫——demo 的 `/orders/:id/edit` 有 `PUT /orders/{id}` 一條；畫面改動多一條畫面路徑；`Entry` 進 API 分頁。
+
+### 任務 8：路徑子圖轉成卡片與線
+
+**檔案：** 改寫 `viewer/src/lib/review-links.ts`（改名 `review-path-graph.ts`）、`review-canvas.ts`
+
+- 一條路徑的邊 = 前端段的邊 + `requests` 邊 + 後端樹的邊（含資料表）。不再有「從改動拉虛線到表」。
+- 卡片照舊依類別或檔案分組（`groupCards`）；改動的那一列照舊標改動種類。
+
+測試：`review-canvas.test.ts`——前端改動的 API 路徑畫得到後端區和資料表；兩條路徑勾選切換時卡片跟著變。
+
+### 任務 9：深度收起改吃子圖
+
+**檔案：** `viewer/src/lib/review-depth.ts`、`review-depth.test.ts`
+
+- 層數 = 從區塊入口（頁面元件或後端入口）沿邊 BFS 的最短距離。
+- 收起：從入口開始，沒展開的卡片之後、同一區的節點都併進它。一個節點被好幾張收起的卡片蓋住時，連到區外的線從每一張都畫；兩端都被收起的邊不畫，避免把兄弟卡片接在一起。
+- 外殼自動展開、單張開關、整區 − ＋ 照舊。
+
+把現有 12 支測試改成吃邊，再補「兩端都被收起的邊不畫」。
+
+### 任務 10：ELK 排版，線不出框
+
+**檔案：** `viewer/src/composables/useElkLayout.ts`（改成吃通用的 `LayoutStructure { groups, cards, edges }`）、`viewer/src/lib/elk-graph.ts`、新增 `viewer/src/lib/review-layout.ts`、`viewer/src/composables/useCanvasModel.ts`
+
+- 前端、後端、資料庫、外部服務各是一個 ELK 群組節點，卡片放在裡面，`hierarchyHandling = INCLUDE_CHILDREN`、`edgeRouting = ORTHOGONAL`，群組 padding 至少 `[top=64,left=40,bottom=40,right=40]`，線一律走群組內。
+- `impact-layout.ts` 的 `placeCards` 只剩系統架構頁沒在用的部分，確認沒人用就刪。
+- 排版在 worker 裡跑，有快取（沿用 `useElkLayout`）。
+
+測試：`review-layout.test.ts`——對 demo 的一頁跑真的 ELK，每條線的每個轉折點都在它兩端所屬群組的聯集框內（照 `architecture.test.ts` 的「線不穿過卡片」寫法）。
+
+### 任務 11：系統架構頁不標 MR
+
+**檔案：** `viewer/src/lib/architecture-canvas.ts`、`architecture-cards.ts`、`architecture-folders.ts`、`affected-cards.ts`（刪）、`EntryCatalog.vue`、`useEntryCatalog.ts`
+
+- 拿掉改動色、「間接影響」、「這次有改到／沒改到」篩選；資料夾預設展開改成只展開專案根。
+- 入口清單改用 `page_routes`：頁面底下列它打的 API。
+
+### 任務 12：收尾
+
+- `npm run demo:data` 重產 demo、`npm run build` 重產 `report-template.html`。
+- arc42 9.34 依新的單位與排版改寫；11.35 檢查是否還成立。
+- 用 IMS 的 !1042、!1075、!1096 在 dev 模式截圖：!1075 的報表頁要畫得到後端與資料表；!1096 每頁一條畫面路徑；!1042 後端改動接回前端頁面。
+
+---
+
+## 不在這次範圍
+
+- MR comment（`summary.md`）的格式：先維持「每個改動影響的入口」，等 viewer 這邊定案後另外改成頁面／API 的寫法。
+- 後端樹的上限要不要讓使用者調。
