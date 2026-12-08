@@ -60,6 +60,15 @@ describe('measureDepths', () => {
 });
 
 describe('applyDepth', () => {
+  it('全部展開的鑰匙一次打開這張卡底下藏的所有卡片', () => {
+    const folded = applyDepth(requestDepth());
+    const openKeys = folded.cards.get('List')?.depthToggle?.openKeys ?? [];
+    const opened = applyDepth(requestDepth(Object.fromEntries(openKeys.map((key) => [key, true]))));
+
+    expect(['Row', 'Cell', 'Icon', 'Badge'].every((key) => opened.cards.has(key))).toBe(true);
+    expect(opened.cards.get('List')?.depthToggle?.open).toBe(false);
+  });
+
   it('預設展開到第 1 層：更深的卡片併進第 1 層那張，卡片標出底下幾個、幾個有改動', () => {
     const view = applyDepth(requestDepth());
 

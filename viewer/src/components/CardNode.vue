@@ -20,6 +20,11 @@ const isTraceStart = computed(() => card.value !== undefined && (context.tracedI
 const subline = computed(() => card.value?.location ?? (card.value?.detail === card.value?.title ? '' : card.value?.detail) ?? '');
 const review = useReviewContext();
 const cardNotes = computed(() => (card.value ? listCardNotes(review.notePlacement.value, card.value.id, card.value.members.map((row) => row.id)) : []));
+function openAllBelow(cardId: string, openKeys: readonly string[]): void {
+  context.markAnchor(cardId);
+  openKeys.forEach((key) => context.applyCardDepth(key, true));
+}
+
 const notePreview = computed(() => cardNotes.value.map((note) => `${note.author}：${note.text}`).join('\n\n'));
 const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value ? resolveRowIcon(card.value.kind, card.value.region, icon) : 'method');
 </script>
@@ -67,15 +72,18 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
       </li>
     </ul>
     <button v-if="card.moreLabel" class="more" :class="{ 'only-row': card.members.length === 0 }" @click.stop="context.markAnchor(card.id); context.toggleCard(card.id)">{{ card.moreLabel }}</button>
-    <button
-      v-if="card.depthToggle?.open"
-      class="more depth-open"
-      :class="{ 'has-changes': card.depthToggle.changed }"
-      :title="`展開一層：${card.depthToggle.hint}`"
-      @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, true)"
-    >
-      <UiIcon name="chevron-right" :size="12" />{{ card.depthToggle.label }}
-    </button>
+    <div v-if="card.depthToggle?.open" class="depth-row">
+      <button
+        type="button"
+        class="more depth-open"
+        :class="{ 'has-changes': card.depthToggle.changed }"
+        :title="`全部打開：${card.depthToggle.hint}`"
+        @click.stop="openAllBelow(card.id, card.depthToggle.openKeys ?? [card.depthToggle.key])"
+      >
+        <UiIcon name="chevron-down" :size="12" />{{ card.depthToggle.label }}
+      </button>
+      <button type="button" class="depth-step" title="只打開下一層" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, true)">只開一層</button>
+    </div>
     <ul v-if="card.footer.length > 0" class="footer">
       <li v-for="line in card.footer" :key="line" :title="line">{{ line }}</li>
     </ul>

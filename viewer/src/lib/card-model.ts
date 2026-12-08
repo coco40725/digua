@@ -22,6 +22,7 @@ export interface DepthToggle {
   label: string;
   hint: string;
   changed: boolean;
+  openKeys?: string[];
 }
 
 export interface CardModel {

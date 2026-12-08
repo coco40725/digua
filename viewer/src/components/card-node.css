@@ -383,10 +383,33 @@ ul {
   background: var(--card-hover);
 }
 
-.depth-open {
-  width: calc(100% - 16px);
-  height: 28px;
+.depth-row {
+  display: flex;
+  gap: 6px;
   margin: 2px 8px;
+}
+
+.depth-step {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.depth-step:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.depth-open {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-radius: var(--radius-sm);
   background: var(--accent-soft);

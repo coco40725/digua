@@ -197,7 +197,9 @@ function addDepthToggle(card: CardModel, request: DepthRequest, hiddenCards: rea
   const key = formatDepthKey(region, request.unitKey, card.id);
 
   if (!open) {
-    return hiddenCards.length === 0 ? card : { ...card, depthToggle: { key, open: true, ...describeHidden(region, hiddenCards) }, height: card.height + ROW_HEIGHT };
+    const openKeys = [key, ...hiddenCards.map((hidden) => formatDepthKey(isDepthRegion(hidden.region) ? hidden.region : region, request.unitKey, hidden.id))];
+
+    return hiddenCards.length === 0 ? card : { ...card, depthToggle: { key, open: true, openKeys, ...describeHidden(region, hiddenCards) }, height: card.height + ROW_HEIGHT };
   }
 
   return { ...card, depthToggle: { key, open: false, label: '收起', hint: '把這張卡底下的檔案或類別收回這張卡', changed: false } };
