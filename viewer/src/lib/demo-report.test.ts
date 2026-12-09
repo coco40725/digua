@@ -39,8 +39,8 @@ function listLayoutProblems(structure: ReviewStructure): string[] {
 describe('整份 demo 報告：系統架構的資料表', () => {
   it('程式碼對每張表的每個操作都列出來，有寫入的表標成寫入，不只列這次 MR 碰到的', () => {
     const structure = buildArchitectureStructure({ report, expandedModules: new Set(), expandedCards: new Set() });
-    const rows = structure.cards.filter((card) => card.kind === 'database').flatMap((card) => card.members);
-    const rowByTable = new Map(rows.map((row) => [row.label, row]));
+    const tableRows = structure.cards.filter((card) => card.kind === 'database').flatMap((card) => card.members);
+    const rowByTable = new Map(tableRows.map((row) => [row.label, row]));
     const accesses = [...(report.column_access ?? []), ...(report.tables ?? []).flatMap((table) => table.operations.map((operation) => ({ table: table.table, operation })))];
 
     expect(accesses.some((access) => isWriteOperation(access.operation))).toBe(true);
