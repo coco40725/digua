@@ -710,10 +710,10 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.58 從改動往下追，只走改到的行碰到的線
 
-**決定**　TS extractor 在每條呼叫、render、引用的邊上記 `touch_lines`：呼叫或 JSX 開頭標籤佔的每一行，加上呼叫結果存成變數（含解構）之後被用到的行；那個變數再被拿去組另一個變數（物件、條件運算）時，多追一層，連那個變數被用到的行也算；交給另一個呼叫當參數的不算，那個值屬於被呼叫的函式（`summary = useReportSummary(..., machines.machinesForUrl)` 不讓 `summary` 被用到的行算碰到 `machines` 的來源）。同一個函式重複呼叫同一個目標時，各處的行合在一起。core 從整個 repo 的 diff 算出 head 這邊改到的行（新增的行，以及刪除發生的位置），對每個內容改過（`ChangeKind::Body`）的 symbol，列出 `touch_lines` 和改到的行有交集的下游，寫進報告的 `change_reach`。viewer 從一張改動卡往下追線、往下長出卡片，以及「只看改動」找改動會經過的入口時，不走 `change_reach` 沒列到的線；往上追照舊。收在改動卡底下的檔案（「底下還有 N 個檔案」）畫出去的線，會算成從改動卡出去，所以也要改動碰得到那個檔案才算往下：從改動卡沿著沒被排除的線走得到，才保留。
+**決定**　TS extractor 在每條呼叫、render、引用的邊上記 `touch_lines`：呼叫或 JSX 開頭標籤佔的每一行，加上呼叫結果存成變數（含解構）之後被用到的行；那個變數再被拿去組另一個變數（物件、條件運算）時，多追一層，連那個變數被用到的行也算；交給另一個呼叫當參數的不算，那個值屬於被呼叫的函式（`summary = useReportSummary(..., machines.machinesForUrl)` 不讓 `summary` 被用到的行算碰到 `machines` 的來源）。同一個函式重複呼叫同一個目標時，各處的行合在一起。core 從整個 repo 的 diff 算出 head 這邊改到的行（新增的行，以及刪除發生的位置），對每個內容改過（`ChangeKind::Body`）的 symbol，列出 `touch_lines` 和改到的行有交集的下游，寫進報告的 `change_reach`。viewer 從一張改動卡往下追線、往下長出卡片，以及「只看改動」找改動會經過的入口時，不走 `change_reach` 沒列到的線；往上追照舊。點一張卡追上下游時，只畫這張卡自己的線：收在它底下的檔案（「底下還有 N 個檔案」）畫出去、畫進來的線，雖然畫面上接在這張卡上，追的時候都不算，點開那些檔案後由它們自己的卡負責。原本這些線也算，一個元件往下會連到隔了 8 層呼叫的 `reportCalls`，違反「上下游只看一層」；第一版改成「改動碰得到那個檔案才算」，但碰得到是以整個檔案判斷，同一個檔案裡的其他函式也一起被算進去，`ClientLogEndpoints` 照樣漏進來。
 
 **為什麼**　改動的最小單位是整個函式，一個元件只加了一行 `onRetry={summary.retry}`，它呼叫的每個 hook 都被當成下游，審的人會以為這一行影響那麼多東西。實際上這一行只碰到它所在的 JSX 元素，和 `summary` 的來源 hook。這些線沒被拿掉：它們是通往其他改動的路，從別張卡往上追、或看完整路徑時照樣看得到，只是不算「這個改動的下游」。
 
 **代價**　見 11.39。
 
-**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`graph-buffer.ts` 的 `mergeTouchLines`；`crates/core/src/extension/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`viewer/src/lib/review-links.ts` 的 `isOffChange`、`edge-trace.ts` 的 `collectTracedEdges`、`card-reveals.ts` 的 `listRevealNeighbors`、`walkLinked`、`isOutsideReach`，`review-canvas.ts` 的 `buildLinkEdges`
+**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`graph-buffer.ts` 的 `mergeTouchLines`；`crates/core/src/extension/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`viewer/src/lib/review-links.ts` 的 `isOffChange`、`edge-trace.ts` 的 `collectTracedEdges`、`card-reveals.ts` 的 `listRevealNeighbors`、`walkLinked`，`review-canvas.ts` 的 `buildLinkEdges`（`foldedSource`、`foldedTarget`）

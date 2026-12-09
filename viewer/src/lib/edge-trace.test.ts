@@ -96,3 +96,13 @@ describe('從改動往下追，只走改到的行碰到的線', () => {
     expect(traceFrom('repo', 'up')).toEqual(['page>repo']);
   });
 });
+
+describe('上下游只看這張卡自己的線，收在它底下的檔案的線不算', () => {
+  it('收起來的檔案畫出去、畫進來的線，點這張卡時都不畫；展開後由那個檔案自己的卡負責', () => {
+    const lines = [edge('page', 'out', 'api', 'in'), { ...edge('page', 'out', 'repo', 'in'), foldedSource: true }, { ...edge('table', 'out', 'page', 'in'), foldedTarget: true }, edge('repo', 'out', 'page', 'in')];
+    const traceFrom = (cardId: string, direction: TraceDirection) => [...collectTracedEdges(lines, [{ point: { cardId }, direction }]).keys()].sort();
+
+    expect(traceFrom('page', 'down')).toEqual(['page>api']);
+    expect(traceFrom('page', 'up')).toEqual(['repo>page']);
+  });
+});

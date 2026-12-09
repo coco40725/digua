@@ -4,7 +4,6 @@ import type { LayoutGroup } from './layout-groups';
 import type { GraphNode, ImpactReport } from './report-model';
 import type { ReviewChange, ReviewChangeKind } from './review-changes';
 import { buildCard, groupCards, type CardContext, type CardDraft } from './review-cards';
-import { createReachLookup, isOutsideReach, type ReachLookup } from './card-reveals';
 import { applyDepth, DEFAULT_REGION_DEPTHS, type CardEdge, type DepthView, type RegionDepths, type RevealDirection } from './review-depth';
 import { collectLinks, type Link } from './review-links';
 import type { ReviewUnit } from './review-units';
@@ -36,7 +35,6 @@ interface EdgeInput {
   drafts: ReadonlyMap<string, CardDraft>;
   findCard: (symbolId: string) => string;
   view: DepthView;
-  cardEdges: readonly CardEdge[];
 }
 
 
@@ -69,7 +67,7 @@ function isInternalHiddenLink(source: string, target: string, input: EdgeInput):
   return input.view.isHidden(source) && input.view.isHidden(target) && input.drafts.get(source)?.region === input.drafts.get(target)?.region;
 }
 
-function buildLinkEdges(link: Link, input: EdgeInput, findReach: ReachLookup): EdgeModel[] {
+function buildLinkEdges(link: Link, input: EdgeInput): EdgeModel[] {
   const source = input.findCard(link.source);
   const target = input.findCard(link.target);
   const formatRowHandle = (side: 'in' | 'out', symbolId: string, cardKey: string) => formatHandle(side, input.drafts.get(cardKey)?.memberIds.includes(symbolId) ? symbolId : undefined);
@@ -88,19 +86,29 @@ function buildLinkEdges(link: Link, input: EdgeInput, findReach: ReachLookup): E
     focused: false,
     dimmed: false,
     indirect: link.indirect,
-    offChange: link.offChange || isOutsideReach(shownSource, source, findReach),
+    offChange: link.offChange,
+    foldedSource: shownSource !== source,
+    foldedTarget: shownTarget !== target,
   })));
+}
+
+function mergeEdgeFlags(known: EdgeModel, added: EdgeModel): EdgeModel {
+  return {
+    ...known,
+    offChange: known.offChange === true && added.offChange === true,
+    foldedSource: known.foldedSource === true && added.foldedSource === true,
+    foldedTarget: known.foldedTarget === true && added.foldedTarget === true,
+  };
 }
 
 function buildEdges(links: ReadonlyMap<string, Link>, input: EdgeInput): EdgeModel[] {
   const edgesByEnds = new Map<string, EdgeModel>();
-  const findReach = createReachLookup(input.cardEdges);
 
-  for (const edge of [...links.values()].flatMap((link) => buildLinkEdges(link, input, findReach))) {
+  for (const edge of [...links.values()].flatMap((link) => buildLinkEdges(link, input))) {
     const ends = [edge.source, edge.target, edge.sourceHandle, edge.targetHandle, edge.kind].join('|');
     const known = edgesByEnds.get(ends);
 
-    edgesByEnds.set(ends, known === undefined ? edge : { ...known, offChange: known.offChange === true && edge.offChange === true });
+    edgesByEnds.set(ends, known === undefined ? edge : mergeEdgeFlags(known, edge));
   }
 
   return [...edgesByEnds.values()];
@@ -171,7 +179,7 @@ export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStruct
     overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key,
     changesOnly: request.changesOnly, reveals: [...(request.reveals ?? [])].map(([startId, direction]) => ({ key: findCard(startId), direction })),
   });
-  const marked = markTableEdges([...view.cards.values()], buildEdges(links, { drafts, findCard, view, cardEdges }));
+  const marked = markTableEdges([...view.cards.values()], buildEdges(links, { drafts, findCard, view }));
   const framed = buildDepthFrames({ cards: marked.cards, view, overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key, projectByCard: mapClassProjects(request.report) });
 
   return { groups: framed.groups, cards: framed.cards, edges: marked.edges, hiddenCount: view.hiddenCount };

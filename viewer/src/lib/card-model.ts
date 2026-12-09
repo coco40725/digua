@@ -75,6 +75,8 @@ export interface EdgeModel {
   affected?: boolean;
   onDemand?: boolean;
   offChange?: boolean;
+  foldedSource?: boolean;
+  foldedTarget?: boolean;
   trace?: 'up' | 'down';
   routeKey?: string;
   route?: { x: number; y: number }[];
