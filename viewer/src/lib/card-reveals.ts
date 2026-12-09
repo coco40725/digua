@@ -1,6 +1,6 @@
 import type { CardModel } from './card-model';
 
-export type CardEdge = readonly [string, string];
+export type CardEdge = readonly [source: string, target: string, offChange?: boolean];
 
 export type RevealDirection = 'down' | 'up' | 'both' | 'hidden';
 
@@ -17,7 +17,7 @@ interface RevealRequest {
 }
 
 function listRevealNeighbors(reveal: CardReveal, request: RevealRequest): string[] {
-  const downstream = reveal.direction === 'down' || reveal.direction === 'both' ? request.cardEdges.filter(([source]) => source === reveal.key).map(([, target]) => target) : [];
+  const downstream = reveal.direction === 'down' || reveal.direction === 'both' ? request.cardEdges.filter(([source, , offChange]) => source === reveal.key && offChange !== true).map(([, target]) => target) : [];
   const upstream = reveal.direction === 'up' || reveal.direction === 'both' ? request.cardEdges.filter(([, target]) => target === reveal.key).map(([source]) => source) : [];
 
   return [...downstream, ...upstream].filter((neighbor) => neighbor !== reveal.key && request.cards.has(neighbor));
@@ -43,7 +43,7 @@ export function walkLinked(starts: readonly string[], cardEdges: readonly CardEd
 
   while (queue.length > 0) {
     const current = queue.shift() ?? '';
-    const next = cardEdges.filter((edge) => edge[from] === current).map((edge) => edge[1 - from] ?? '').filter((key) => !reached.has(key));
+    const next = cardEdges.filter((edge) => edge[from] === current && !(from === 0 && edge[2] === true)).map((edge) => (from === 0 ? edge[1] : edge[0])).filter((key) => !reached.has(key));
 
     next.forEach((key) => reached.add(key));
     queue.push(...next);

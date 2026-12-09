@@ -1,5 +1,18 @@
 import type { EdgeEntry, ExternalCall, OutboundRequest, SymbolEntry, UnresolvedEntry } from './snapshot-model.ts';
 
+function mergeTouchLines(known: EdgeEntry, added: EdgeEntry): EdgeEntry {
+  const knownLines = known.evidence?.touch_lines;
+  const addedLines = added.evidence?.touch_lines;
+
+  if (known.evidence === undefined || knownLines === undefined || addedLines === undefined) {
+    return known;
+  }
+
+  const lines = [...new Set([...knownLines, ...addedLines])].sort((first, second) => first - second);
+
+  return { ...known, evidence: { ...known.evidence, touch_lines: lines } };
+}
+
 export class GraphBuffer {
   readonly #symbolsById = new Map<string, SymbolEntry>();
   readonly #edgesByKey = new Map<string, EdgeEntry>();
@@ -42,9 +55,13 @@ export class GraphBuffer {
   addEdge(edge: EdgeEntry): void {
     const key = [edge.from, edge.to, edge.kind, edge.resolution].join('\u0000');
 
-    if (edge.from !== edge.to && !this.#edgesByKey.has(key)) {
-      this.#edgesByKey.set(key, edge);
+    const known = this.#edgesByKey.get(key);
+
+    if (edge.from === edge.to) {
+      return;
     }
+
+    this.#edgesByKey.set(key, known === undefined ? edge : mergeTouchLines(known, edge));
   }
 
   addUnresolved(unresolved: UnresolvedEntry): void {

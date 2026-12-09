@@ -56,7 +56,7 @@ function walkReferences(node: ts.Node, fromId: string, context: SourceContext, b
   }
 
   if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-    recordResolution(fromId, node.tagName, resolveBoundReference(node.tagName, context, bindings), 'renders', context);
+    recordResolution(fromId, node, resolveBoundReference(node.tagName, context, bindings), 'renders', context);
     walkReferences(node.attributes, fromId, context, bindings);
 
     return;
@@ -87,7 +87,7 @@ function walkCall(call: ts.CallExpression | ts.NewExpression, fromId: string, co
   if (interfaceMemberId === undefined) {
     recordResolution(fromId, call, resolution, 'calls', context);
   } else {
-    context.interfaceCalls.push({ from: fromId, to: interfaceMemberId, kind: 'calls', resolution: 'exact', evidence: context.createEvidence(call) });
+    context.interfaceCalls.push({ from: fromId, to: interfaceMemberId, kind: 'calls', resolution: 'exact', evidence: context.createEdgeEvidence(call) });
   }
 
   if (ts.isPropertyAccessExpression(callee)) {
@@ -112,7 +112,7 @@ function walkValueReference(node: ts.Identifier | ts.PropertyAccessExpression | 
       to: resolution.symbol.id,
       kind: isValueSymbol(resolution.symbol) ? 'references' : 'calls',
       resolution: isOperation ? 'exact' : 'delegate',
-      evidence: context.createEvidence(node),
+      evidence: context.createEdgeEvidence(node),
     });
   }
 
@@ -123,7 +123,7 @@ function walkValueReference(node: ts.Identifier | ts.PropertyAccessExpression | 
 
 function recordResolution(fromId: string, node: ts.Node, resolution: Resolution, kind: 'calls' | 'renders', context: SourceContext): void {
   if (resolution.status === 'found') {
-    context.buffer.addEdge({ from: fromId, to: resolution.symbol.id, kind, resolution: 'exact', evidence: context.createEvidence(node) });
+    context.buffer.addEdge({ from: fromId, to: resolution.symbol.id, kind, resolution: 'exact', evidence: context.createEdgeEvidence(node) });
   } else if (resolution.status === 'missing') {
     context.buffer.addUnresolved({ from: fromId, reason: 'unresolved-symbol', detail: resolution.detail, evidence: context.createEvidence(node) });
   }

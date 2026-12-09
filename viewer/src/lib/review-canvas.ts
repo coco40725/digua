@@ -46,9 +46,20 @@ function mapCardKeys(drafts: ReadonlyMap<string, CardDraft>): Map<string, string
 }
 
 function listCardEdges(links: ReadonlyMap<string, Link>, findCard: (symbolId: string) => string): CardEdge[] {
-  const cardEdges = [...links.values()].map((link): CardEdge => [findCard(link.source), findCard(link.target)]);
+  const edgesByKey = new Map<string, CardEdge>();
 
-  return [...new Map(cardEdges.filter(([source, target]) => source !== target).map((edge) => [edge.join('>'), edge])).values()];
+  for (const link of links.values()) {
+    const source = findCard(link.source);
+    const target = findCard(link.target);
+    const key = `${source}>${target}`;
+    const known = edgesByKey.get(key);
+
+    if (source !== target) {
+      edgesByKey.set(key, [source, target, link.offChange && (known?.[2] ?? true)]);
+    }
+  }
+
+  return [...edgesByKey.values()];
 }
 
 function isInternalHiddenLink(source: string, target: string, input: EdgeInput): boolean {
@@ -74,6 +85,7 @@ function buildLinkEdges(link: Link, input: EdgeInput): EdgeModel[] {
     focused: false,
     dimmed: false,
     indirect: link.indirect,
+    offChange: link.offChange,
   })));
 }
 

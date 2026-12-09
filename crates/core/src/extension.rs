@@ -1,3 +1,4 @@
+mod change_reach;
 mod column_access;
 mod diff_slicer;
 mod member_placement;
@@ -34,6 +35,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::link::{LinkedRequests, is_same_http_call, link_requests};
 use crate::schema::{ExternalCall, OutboundRequest, SchemaTable, Snapshot, SymbolDoc};
 use crate::sql::{parse_column_usages, parse_table_accesses};
+use change_reach::compute_change_reach;
 use diff_slicer::slice_symbol_diffs;
 use member_placement::MemberPlacement;
 use project_lookup::ProjectLookup;
@@ -62,6 +64,7 @@ pub fn compose_report_extensions(
         database_kinds: collect_database_kinds(head),
         column_access: collect_column_accesses(head),
         diffs: slice_symbol_diffs(base, head, &inputs.repository_diff),
+        change_reach: compute_change_reach(base, head, &inputs.repository_diff),
         external_calls,
         source_url: inputs.source_url,
         system_map: (!system_map.projects.is_empty()).then_some(system_map),

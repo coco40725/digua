@@ -4,6 +4,7 @@ import type { GraphBuffer } from './graph-buffer.ts';
 import type { HttpTemplate } from './http-requests.ts';
 import type { RouteMount } from './route-mounts.ts';
 import type { EdgeEntry, Evidence, SourceLocation } from './snapshot-model.ts';
+import { listTouchLines } from './touch-lines.ts';
 
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const TEST_DIRECTORY_NAMES = new Set(['__tests__', '__mocks__']);
@@ -94,6 +95,10 @@ export class SourceContext {
     const sourceFile = node.getSourceFile();
 
     return { path: this.toRelativePath(sourceFile), line: this.#findLine(node.getStart(sourceFile), sourceFile) };
+  }
+
+  createEdgeEvidence(node: ts.Node): Evidence {
+    return { ...this.createEvidence(node), touch_lines: listTouchLines(node, this.checker) };
   }
 
   #findLine(position: number, sourceFile: ts.SourceFile): number {

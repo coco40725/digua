@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::compare::{ChangeKind, compare_snapshots};
 use crate::schema::{Snapshot, SourceLocation, Symbol};
@@ -57,6 +57,31 @@ pub fn slice_symbol_diffs(
             Some((change.id, slice_hunks(hunks, location, side)?))
         })
         .collect()
+}
+
+pub(super) fn list_changed_lines(repository_diff: &str) -> BTreeMap<String, BTreeSet<u32>> {
+    parse_repository_diff(repository_diff)
+        .into_iter()
+        .map(|(path, hunks)| (path, hunks.iter().flat_map(list_hunk_lines).collect()))
+        .collect()
+}
+
+fn list_hunk_lines(hunk: &DiffHunk) -> Vec<u32> {
+    let mut cursor = HunkCursor {
+        old_line: hunk.old_start,
+        new_line: hunk.new_start,
+    };
+    let mut changed_lines: Vec<u32> = Vec::new();
+
+    for line in &hunk.lines {
+        if is_changed_line(line) {
+            changed_lines.push(cursor.new_line);
+        }
+
+        advance_cursor(&mut cursor, line);
+    }
+
+    changed_lines
 }
 
 fn map_symbols(snapshot: &Snapshot) -> BTreeMap<&str, &Symbol> {

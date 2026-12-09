@@ -305,3 +305,9 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 筆記掛的卡片如果因為深度收合沒畫在目前的畫布上，筆記分頁會標「不在目前的畫布上」，不會自動展開或換頁面。掛在 API route 上的筆記，只有那支 API 出現在左邊的 API 清單時才點得過去；頁面底下的 API 路徑不算。
 
 **落點**　`viewer/src/components/NotesPanel.vue` 的 `isReachable`、`openNote`
+
+### 11.39 「改動碰到的下游」只看行，變數只追一層
+
+`touch_lines` 靠行號判斷：同一行寫了兩個呼叫，改其中一個也會算碰到另一個；呼叫的參數裡有很長的 callback，改 callback 裡任何一行都算碰到那個呼叫。呼叫結果存成變數後只多追一層：`const tables = useTables(summary.value)` 讓 `tables` 被用到的行也算碰到 `useSummary`，再往下傳就不追。值經由物件屬性、函式參數、state 傳出去的不追。C# extractor 還沒記 `touch_lines`，後端的改動照舊把所有下游都當成碰到；新增的 symbol 整個都是改動，也照舊全部算。
+
+**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listResultUseLines`、`crates/core/src/extension/change_reach.rs` 的 `find_reached_targets`

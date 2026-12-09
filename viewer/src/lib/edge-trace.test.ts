@@ -86,3 +86,13 @@ describe('點卡片或方法時，只畫它往上或往下的一層', () => {
     expect(locateTraceStart(cards, 'missing')).toBeUndefined();
   });
 });
+
+describe('從改動往下追，只走改到的行碰到的線', () => {
+  it('改動沒碰到的下游線，往下追時不畫；從那個下游往上追仍然畫', () => {
+    const lines = [edge('page', 'out', 'api', 'in'), { ...edge('page', 'out', 'repo', 'in'), offChange: true }];
+    const traceFrom = (cardId: string, direction: TraceDirection) => [...collectTracedEdges(lines, [{ point: { cardId }, direction }]).keys()];
+
+    expect(traceFrom('page', 'down')).toEqual(['page>api']);
+    expect(traceFrom('repo', 'up')).toEqual(['page>repo']);
+  });
+});

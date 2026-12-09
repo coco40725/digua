@@ -8,6 +8,7 @@ export interface Link {
   kind: string;
   pathKeys: Set<string>;
   indirect: boolean;
+  offChange: boolean;
 }
 
 export interface LinkRequest {
@@ -28,10 +29,16 @@ function addLink(links: Map<string, Link>, draft: Omit<Link, 'pathKeys'>, pathKe
   links.set(key, link);
 }
 
+export function isOffChange(report: ImpactReport, source: string, target: string): boolean {
+  const reached = report.change_reach?.[source];
+
+  return reached !== undefined && !reached.includes(target);
+}
+
 function addPathLinks(request: LinkRequest, links: Map<string, Link>): void {
   for (const path of request.paths) {
     for (const edge of path.edges ?? []) {
-      addLink(links, { source: edge.from, target: edge.to, kind: edge.kind, indirect: false }, [path.key]);
+      addLink(links, { source: edge.from, target: edge.to, kind: edge.kind, indirect: false, offChange: isOffChange(request.report, edge.from, edge.to) }, [path.key]);
     }
   }
 }
@@ -41,7 +48,7 @@ function addExternalLinks(request: LinkRequest, links: Map<string, Link>): void 
     const owners = request.paths.filter((path) => path.symbolIds.includes(call.from)).map((path) => path.key);
 
     if (owners.length > 0) {
-      addLink(links, { source: call.from, target: `external:${call.service}`, kind: 'external', indirect: false }, owners);
+      addLink(links, { source: call.from, target: `external:${call.service}`, kind: 'external', indirect: false, offChange: false }, owners);
     }
   }
 }

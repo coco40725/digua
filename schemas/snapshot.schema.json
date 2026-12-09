@@ -165,6 +165,14 @@
         "line": {
           "type": "integer",
           "minimum": 1
+        },
+        "touch_lines": {
+          "description": "改到這幾行就算碰到這條邊：呼叫或 JSX 開頭標籤佔的行，加上呼叫結果存成的變數被用到的行",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
         }
       }
     },

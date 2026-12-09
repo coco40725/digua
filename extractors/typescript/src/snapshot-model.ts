@@ -7,6 +7,7 @@ export interface SourceLocation {
 export interface Evidence {
   path: string;
   line: number;
+  touch_lines?: number[];
 }
 
 export type SymbolKind = 'function' | 'component' | 'method' | 'constructor' | 'accessor' | 'operation';

@@ -223,6 +223,7 @@ export interface ReportExtensions {
   column_access?: ColumnAccess[];
   external_calls?: ExternalCall[];
   diffs?: Record<string, string>;
+  change_reach?: Record<string, string[]>;
   source_url?: string;
   system_map?: SystemMap;
 }

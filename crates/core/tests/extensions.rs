@@ -5,9 +5,9 @@ use digua_core::extension::{
     compose_report_extensions,
 };
 use digua_core::schema::{
-    DbAccess, EdgeKind, EntrypointKind, ExternalCall, ExternalCallKind, OutboundRequest,
-    ProjectEntry, ProjectStatus, RequestTarget, SchemaTable, SchemaTableSource, Snapshot,
-    SourceLocation, Symbol, SymbolDoc, SymbolKind,
+    DbAccess, Edge, EdgeKind, EntrypointKind, Evidence, ExternalCall, ExternalCallKind,
+    OutboundRequest, ProjectEntry, ProjectStatus, RequestTarget, SchemaTable, SchemaTableSource,
+    Snapshot, SourceLocation, Symbol, SymbolDoc, SymbolKind,
 };
 use support::{build_db_access, build_edge, build_snapshot, build_typed_entrypoint};
 
@@ -331,6 +331,68 @@ fn diff_of_a_changed_symbol_keeps_only_its_own_lines() {
         )
     );
     assert_eq!(extensions.diffs.len(), 1);
+}
+
+const VALIDATE: &str = "cs:Shop.Api:M:Shop.Api.Orders.OrderService.Validate(System.Int32)";
+const AUDIT: &str = "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.Write(System.Int32)";
+
+fn build_touched_edge(to: &str, touch_lines: &[u32]) -> Edge {
+    Edge {
+        evidence: Some(Evidence {
+            path: "api/Orders/OrderService.cs".to_owned(),
+            line: touch_lines[0],
+            touch_lines: touch_lines.to_vec(),
+        }),
+        ..build_edge(SERVICE, to, EdgeKind::Calls)
+    }
+}
+
+fn compose_service_change(touched_edges: Vec<Edge>) -> ReportExtensions {
+    let base = build_shop_snapshot();
+    let mut head = build_shop_snapshot();
+
+    for service in head
+        .symbols
+        .iter_mut()
+        .filter(|symbol| symbol.id == SERVICE)
+    {
+        "changed".clone_into(&mut service.body_hash);
+        service.location.start_line = 7;
+        service.location.end_line = 11;
+    }
+
+    head.edges.retain(|edge| edge.from != SERVICE);
+    head.edges.extend(touched_edges);
+
+    compose_report_extensions(
+        &base,
+        &head,
+        ReportInputs {
+            repository_diff: ORDER_SERVICE_DIFF.to_owned(),
+            ..build_inputs()
+        },
+    )
+}
+
+#[test]
+fn change_reach_keeps_only_calls_whose_lines_the_diff_touches() {
+    let extensions = compose_service_change(vec![
+        build_touched_edge(VALIDATE, &[9]),
+        build_touched_edge(INTERFACE_SAVE, &[10]),
+        build_touched_edge(AUDIT, &[7]),
+    ]);
+
+    assert_eq!(
+        extensions.change_reach.get(SERVICE),
+        Some(&vec![INTERFACE_SAVE.to_owned(), VALIDATE.to_owned()])
+    );
+}
+
+#[test]
+fn change_reach_is_unknown_when_the_edges_carry_no_touch_lines() {
+    let extensions = compose_service_change(vec![build_edge(SERVICE, AUDIT, EdgeKind::Calls)]);
+
+    assert_eq!(extensions.change_reach.get(SERVICE), None);
 }
 
 #[test]

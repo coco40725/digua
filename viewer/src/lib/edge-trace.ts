@@ -86,7 +86,7 @@ export function collectTracedEdges(edges: readonly EdgeModel[], starts: readonly
   const downStarts = starts.filter((start) => start.direction === 'down' || start.direction === 'both');
 
   edges.filter((edge) => upStarts.some((start) => isTouching(edge, start.point, 'target'))).forEach((edge) => flowsById.set(edge.id, 'up'));
-  edges.filter((edge) => downStarts.some((start) => isTouching(edge, start.point, 'source'))).forEach((edge) => flowsById.set(edge.id, 'down'));
+  edges.filter((edge) => edge.offChange !== true && downStarts.some((start) => isTouching(edge, start.point, 'source'))).forEach((edge) => flowsById.set(edge.id, 'down'));
 
   return flowsById;
 }
