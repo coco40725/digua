@@ -34,6 +34,7 @@ pub const VERBS: &[&str] = &[
     "finish",
     "focus",
     "format",
+    "translate",
     "group",
     "has",
     "insert",

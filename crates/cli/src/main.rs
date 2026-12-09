@@ -34,6 +34,7 @@ mod schema_files;
 mod serve_command;
 mod start_session;
 mod start_state;
+mod ui_language;
 mod user_dirs;
 
 use std::process::ExitCode;

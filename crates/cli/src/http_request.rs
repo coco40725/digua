@@ -1,3 +1,5 @@
+use crate::ui_language::UiLanguage;
+
 /// 從 socket 讀到的一個 HTTP 請求：方法、路徑、Host、Content-Type、內容。
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HttpRequest {
@@ -7,6 +9,7 @@ pub struct HttpRequest {
     pub content_type: String,
     pub content_length: usize,
     pub body: Vec<u8>,
+    pub language: UiLanguage,
 }
 
 impl HttpRequest {
@@ -23,9 +26,16 @@ impl HttpRequest {
             ..Self::default()
         };
 
+        let mut language_headers = LanguageHeaders::default();
+
         for (name, header_value) in lines.filter_map(|line| line.split_once(':')) {
-            request.apply_header(&name.to_ascii_lowercase(), header_value.trim())?;
+            let header_name = name.to_ascii_lowercase();
+
+            language_headers.apply_header(&header_name, header_value.trim());
+            request.apply_header(&header_name, header_value.trim())?;
         }
+
+        request.language = language_headers.into_language();
 
         Ok(request)
     }
@@ -43,5 +53,25 @@ impl HttpRequest {
         }
 
         Ok(())
+    }
+}
+
+#[derive(Default)]
+struct LanguageHeaders {
+    cookie: Option<String>,
+    accept_language: Option<String>,
+}
+
+impl LanguageHeaders {
+    fn apply_header(&mut self, name: &str, header_value: &str) {
+        match name {
+            "cookie" => self.cookie = Some(header_value.to_owned()),
+            "accept-language" => self.accept_language = Some(header_value.to_owned()),
+            _ => {}
+        }
+    }
+
+    fn into_language(self) -> UiLanguage {
+        UiLanguage::parse_headers(self.cookie.as_deref(), self.accept_language.as_deref())
     }
 }

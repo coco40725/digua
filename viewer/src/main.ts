@@ -1,6 +1,9 @@
 import '@vue-flow/core/dist/style.css';
 import { createApp } from 'vue';
 import App from './App.vue';
+import { i18n } from './i18n-plugin';
+import { currentLocale } from './lib/i18n/locale';
+import { translate } from './lib/i18n/translate';
 import StartPage from './components/StartPage.vue';
 import { DRAWER_HASH } from './composables/useWindowSync';
 import { decodeReportText, parseReport } from './lib/parse-report';
@@ -31,7 +34,7 @@ async function readServedReportText(): Promise<string> {
   const response = await fetch('/api/report', { cache: 'no-store' });
 
   if (!response.ok) {
-    throw new Error(`digua serve 讀不到報告：${await response.text()}`);
+    throw new Error(translate('shell.main.reportUnreadable', { detail: await response.text() }));
   }
 
   return response.text();
@@ -56,10 +59,12 @@ async function readReportText(): Promise<string> {
   return decodeReportText(embedded, element?.getAttribute('data-encoding') ?? null);
 }
 
+document.documentElement.lang = currentLocale;
+
 const role = location.hash === DRAWER_HASH ? 'drawer' : 'main';
 
 if (role === 'drawer') {
-  document.title = 'digua 補充';
+  document.title = translate('shell.main.drawerTitle');
 }
 
 async function readServeSession(): Promise<ServeSession> {
@@ -77,13 +82,13 @@ async function startApp(): Promise<void> {
 
   if (role === 'main' && selectServedView(session, location.pathname) === 'start') {
     document.title = 'digua';
-    createApp(StartPage, { reportTitle: session.reportTitle }).mount('#app');
+    createApp(StartPage, { reportTitle: session.reportTitle }).use(i18n).mount('#app');
     return;
   }
 
   const text = await readReportText();
 
-  createApp(App, { report: parseReport(text), role, served: isServed(), startPage: session.startPage }).mount('#app');
+  createApp(App, { report: parseReport(text), role, served: isServed(), startPage: session.startPage }).use(i18n).mount('#app');
 }
 
 void startApp();

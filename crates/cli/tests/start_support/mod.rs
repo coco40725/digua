@@ -125,9 +125,19 @@ pub fn send_request(
     path: &str,
     body: Option<&Value>,
 ) -> TestResult<(u16, String)> {
+    send_request_headers(address, method, path, body, "")
+}
+
+pub fn send_request_headers(
+    address: &str,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+    extra_headers: &str,
+) -> TestResult<(u16, String)> {
     let body_text = body.map_or_else(String::new, Value::to_string);
     let request = format!(
-        "{method} {path} HTTP/1.1\r\nHost: {address}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body_text}",
+        "{method} {path} HTTP/1.1\r\nHost: {address}\r\nContent-Type: application/json\r\n{extra_headers}Content-Length: {}\r\n\r\n{body_text}",
         body_text.len()
     );
     let mut stream = TcpStream::connect(address)?;

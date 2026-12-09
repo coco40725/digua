@@ -17,6 +17,7 @@ use crate::report_cache::{
 use crate::report_source::ReportSource;
 use crate::report_summary::ReportSummary;
 use crate::start_state::StartState;
+use crate::ui_language::UiLanguage;
 
 /// 起始頁送來的一次分析：repo、兩端的 branch、MR 編號與標題；貼連結時帶 MR 的 ref，只看架構時只讀 head。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -30,6 +31,8 @@ pub struct AnalysisJob {
     pub remote_ref: Option<String>,
     #[serde(default)]
     pub architecture_only: bool,
+    #[serde(skip)]
+    pub language: UiLanguage,
 }
 
 impl AnalysisJob {
@@ -38,17 +41,22 @@ impl AnalysisJob {
         shared_state: &Arc<Mutex<StartState>>,
         cache_root: PathBuf,
         extractors: ExtractorPaths,
+        language: UiLanguage,
     ) -> Result<(), String> {
+        let job = Self { language, ..self };
         let mut state = lock_state(shared_state);
 
         if state.analysis.is_running() {
-            return Err("另一個分析還在跑，等它跑完再選".to_owned());
+            return Err(language.select(
+                "Another analysis is still running; wait for it to finish first".to_owned(),
+                "另一個分析還在跑，等它跑完再選".to_owned(),
+            ));
         }
 
         state.analysis = AnalysisStatus::Running {
-            title: self.title.clone(),
+            title: job.title.clone(),
             stage: AnalysisStage::Fetch,
-            architecture_only: self.architecture_only,
+            architecture_only: job.architecture_only,
         };
         drop(state);
 
@@ -56,9 +64,9 @@ impl AnalysisJob {
 
         std::thread::spawn(move || {
             let report_stage = |stage: AnalysisStage| mark_stage(&job_state, stage);
-            let outcome = self.run(&cache_root, &extractors, &report_stage);
+            let outcome = job.run(&cache_root, &extractors, &report_stage);
 
-            finish_job(&job_state, self.title, outcome);
+            finish_job(&job_state, job.title, outcome);
         });
 
         Ok(())
@@ -139,7 +147,7 @@ impl AnalysisJob {
 
         if has_origin && !branch_names.is_empty() {
             git::fetch_branches(&self.repository, &branch_names)
-                .map_err(|detail| format!("從 origin 抓 branch 失敗。git 的訊息：{detail}"))?;
+                .map_err(|detail| self.describe_fetch_failure(&detail))?;
         }
 
         match &self.remote_ref {
@@ -148,18 +156,34 @@ impl AnalysisJob {
         }
     }
 
+    fn describe_fetch_failure(&self, detail: &str) -> String {
+        self.language.select(
+            format!("Fetching branches from origin failed. git said: {detail}"),
+            format!("從 origin 抓 branch 失敗。git 的訊息：{detail}"),
+        )
+    }
+
     fn fetch_merge_request(&self, remote_ref: &str) -> Result<(), String> {
         let local_ref = compute_local_ref(remote_ref)
             .filter(|local_ref| *local_ref == self.head)
             .ok_or_else(|| {
-                format!(
-                    "{remote_ref} 不是 MR 的 ref，或跟 head {} 對不上",
-                    self.head
+                self.language.select(
+                    format!(
+                        "{remote_ref} is not a merge request ref, or it does not match head {}",
+                        self.head
+                    ),
+                    format!(
+                        "{remote_ref} 不是 MR 的 ref，或跟 head {} 對不上",
+                        self.head
+                    ),
                 )
             })?;
 
         git::fetch_merge_request(&self.repository, remote_ref, &local_ref).map_err(|detail| {
-            format!("從 origin 抓 {remote_ref} 失敗，MR 編號可能不對。git 的訊息：{detail}")
+            self.language.select(
+                format!("Fetching {remote_ref} from origin failed; the MR number may be wrong. git said: {detail}"),
+                format!("從 origin 抓 {remote_ref} 失敗，MR 編號可能不對。git 的訊息：{detail}"),
+            )
         })
     }
 
@@ -185,9 +209,15 @@ impl AnalysisJob {
 
     fn find_change_start(&self, base: &str, head_sha: &str) -> Result<String, String> {
         git::find_merge_base(&self.repository, base, head_sha).map_err(|detail| {
-            format!(
-                "{base} 和 {} 找不到共同的起點（merge base）。git 的訊息：{detail}",
-                self.head
+            self.language.select(
+                format!(
+                    "{base} and {} have no common starting point (merge base). git said: {detail}",
+                    self.head
+                ),
+                format!(
+                    "{base} 和 {} 找不到共同的起點（merge base）。git 的訊息：{detail}",
+                    self.head
+                ),
             )
         })
     }
@@ -195,9 +225,15 @@ impl AnalysisJob {
     fn find_merged_change_start(&self, head_sha: &str) -> Result<String, String> {
         let merging_commit = git::find_merging_commit(&self.repository, head_sha, &self.base)?
             .ok_or_else(|| {
-                format!(
-                    "{} 已經在 {} 裡，而且找不到把它合進去的 merge commit（可能是 rebase 後 fast-forward 合併）。請在「自己挑 branch」的 base 填這個 MR 開始前的 commit",
-                    self.head, self.base
+                self.language.select(
+                    format!(
+                        "{} is already in {} and no merge commit brings it in (perhaps it was rebased and fast-forwarded). Under \"Pick branches\", set base to the commit before this MR started",
+                        self.head, self.base
+                    ),
+                    format!(
+                        "{} 已經在 {} 裡，而且找不到把它合進去的 merge commit（可能是 rebase 後 fast-forward 合併）。請在「自己挑 branch」的 base 填這個 MR 開始前的 commit",
+                        self.head, self.base
+                    ),
                 )
             })?;
         let before_merge = format!("{merging_commit}^1");
@@ -207,7 +243,12 @@ impl AnalysisJob {
 
     fn resolve_revision(&self, revision: &str) -> Result<String, String> {
         git::resolve_commit(&self.repository, revision).map_err(|_| {
-            format!("repo 裡找不到 {revision}，請確認 branch 名稱或 commit 有沒有打錯")
+            self.language.select(
+                format!(
+                    "{revision} is not in the repository; check the branch name or commit for typos"
+                ),
+                format!("repo 裡找不到 {revision}，請確認 branch 名稱或 commit 有沒有打錯"),
+            )
         })
     }
 

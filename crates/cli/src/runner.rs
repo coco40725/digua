@@ -70,7 +70,7 @@ fn describe_start_failure(
     error: &std::io::Error,
 ) -> String {
     format!(
-        "{program} 跑不起來，沒辦法執行 {}：{error}。{program} 不在 PATH 上的話，用環境變數 {} 指定它的完整路徑",
+        "{program} could not start, so {} cannot run: {error}. If {program} is not on PATH, set {} to its full path",
         extractor.display(),
         runtime.variable()
     )
@@ -92,11 +92,11 @@ mod tests {
         );
 
         assert!(
-            message.starts_with("dotnet 跑不起來，沒辦法執行 /x/extractor.dll"),
+            message.starts_with("dotnet could not start, so /x/extractor.dll cannot run"),
             "{message}"
         );
         assert!(
-            message.ends_with("用環境變數 DIGUA_DOTNET 指定它的完整路徑"),
+            message.ends_with("set DIGUA_DOTNET to its full path"),
             "{message}"
         );
     }

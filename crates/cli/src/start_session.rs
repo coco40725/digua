@@ -20,6 +20,7 @@ use crate::repository_failure::{RepositoryFailure, find_repository, trust_reposi
 use crate::runner::ExtractorRuntime;
 use crate::saved_report::SavedReport;
 use crate::start_state::StartState;
+use crate::ui_language::UiLanguage;
 use crate::user_dirs::UserDirs;
 
 /// 沒給 `--report` 的 `digua serve`：起始頁選 repo、選 MR、跑分析，做好之後照常服務 viewer。
@@ -131,7 +132,7 @@ impl StartSession {
         };
         let repository = match find_repository(&project_request.path) {
             Ok(toplevel) => toplevel,
-            Err(failure) => return Ok(respond_repository_failure(&failure)),
+            Err(failure) => return Ok(respond_repository_failure(&failure, request.language)),
         };
 
         self.remember_project(&repository)
@@ -155,7 +156,7 @@ impl StartSession {
 
         match trust_repository(&project_request.path) {
             Ok(repository) => self.remember_project(&repository),
-            Err(failure) => Ok(respond_repository_failure(&failure)),
+            Err(failure) => Ok(respond_repository_failure(&failure, request.language)),
         }
     }
 
@@ -166,7 +167,7 @@ impl StartSession {
         };
         let recent = RecentProjects::load(&self.user_dirs.projects_file())?;
 
-        match MergeRequestLookup::load(&link_request.link, &recent.projects) {
+        match MergeRequestLookup::load(&link_request.link, &recent.projects, request.language) {
             Ok(lookup) => Ok(respond_json(200, &json!(lookup))),
             Err(message) => Ok(HttpResponse::new(400, TEXT, message)),
         }
@@ -178,7 +179,11 @@ impl StartSession {
             Err(response) => return response,
         };
 
-        match SavedReport::list(&self.user_dirs.cache, &project_request.path) {
+        match SavedReport::list(
+            &self.user_dirs.cache,
+            &project_request.path,
+            request.language,
+        ) {
             Ok(saved_reports) => respond_json(200, &json!(saved_reports)),
             Err(message) => HttpResponse::new(500, TEXT, message),
         }
@@ -193,18 +198,30 @@ impl StartSession {
             &self.user_dirs.cache,
             &report_request.path,
             &report_request.label,
+            request.language,
         );
         let saved_report = match found {
             Ok(Some(saved_report)) => saved_report,
             Ok(None) => {
-                return HttpResponse::new(404, TEXT, "這份報告已經不在快取裡，請重新分析一次");
+                let message = request.language.select(
+                    "This report is no longer in the cache; analyze it again".to_owned(),
+                    "這份報告已經不在快取裡，請重新分析一次".to_owned(),
+                );
+
+                return HttpResponse::new(404, TEXT, message);
             }
             Err(message) => return HttpResponse::new(500, TEXT, message),
         };
         let mut state = lock_state(&self.shared_state);
 
         if state.analysis.is_running() {
-            return HttpResponse::new(409, TEXT, "還有分析在跑，等它跑完再打開別的報告");
+            let message = request.language.select(
+                "An analysis is still running; wait for it to finish before opening another report"
+                    .to_owned(),
+                "還有分析在跑，等它跑完再打開別的報告".to_owned(),
+            );
+
+            return HttpResponse::new(409, TEXT, message);
         }
 
         state.opened_report = Some(saved_report.into_opened());
@@ -222,7 +239,7 @@ impl StartSession {
             .or_else(|| self.user_dirs.home.clone())
             .unwrap_or_else(|| PathBuf::from(FILESYSTEM_ROOT));
 
-        match FolderListing::load(&folder, self.user_dirs.home.as_deref()) {
+        match FolderListing::load(&folder, self.user_dirs.home.as_deref(), request.language) {
             Ok(folder_listing) => respond_json(200, &json!(folder_listing)),
             Err(message) => HttpResponse::new(400, TEXT, message),
         }
@@ -241,13 +258,19 @@ impl StartSession {
         };
 
         if self.extractors.is_empty() {
-            return HttpResponse::new(400, TEXT, "digua found no extractor to run");
+            let message = request.language.select(
+                "digua found no extractor to run".to_owned(),
+                "digua 找不到可以執行的 extractor".to_owned(),
+            );
+
+            return HttpResponse::new(400, TEXT, message);
         }
 
         let started = job.start(
             &self.shared_state,
             self.user_dirs.cache.clone(),
             self.extractors.clone(),
+            request.language,
         );
 
         match started {
@@ -271,7 +294,13 @@ impl StartSession {
         match report_folder {
             Some(folder) => route_request(request, &folder, now),
             None if request.path.starts_with("/api/") => {
-                HttpResponse::new(409, TEXT, "還沒有打開報告，請先在起始頁選一個 MR 或 branch")
+                let message = request.language.select(
+                    "No report is open yet; pick an MR or branch on the start page first"
+                        .to_owned(),
+                    "還沒有打開報告，請先在起始頁選一個 MR 或 branch".to_owned(),
+                );
+
+                HttpResponse::new(409, TEXT, message)
             }
             None => HttpResponse::new(404, TEXT, "not found"),
         }
@@ -284,7 +313,7 @@ fn list_changes(request: &HttpRequest) -> HttpResponse {
         Err(response) => return response,
     };
     let listing = find_repository(&project_request.path)
-        .map_err(|failure| failure.message())
+        .map_err(|failure| failure.describe(request.language))
         .and_then(|repository| ChangeListing::load(&repository));
 
     match listing {
@@ -293,13 +322,13 @@ fn list_changes(request: &HttpRequest) -> HttpResponse {
     }
 }
 
-fn respond_repository_failure(failure: &RepositoryFailure) -> HttpResponse {
+fn respond_repository_failure(failure: &RepositoryFailure, language: UiLanguage) -> HttpResponse {
     match failure {
         RepositoryFailure::Untrusted(repository) => respond_json(
             409,
-            &json!({ "untrusted_repository": repository, "message": failure.message() }),
+            &json!({ "untrusted_repository": repository, "message": failure.describe(language) }),
         ),
-        _ => HttpResponse::new(400, TEXT, failure.message()),
+        _ => HttpResponse::new(400, TEXT, failure.describe(language)),
     }
 }
 

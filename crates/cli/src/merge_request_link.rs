@@ -1,4 +1,5 @@
 use crate::forge_remote::ForgeRemote;
+use crate::ui_language::UiLanguage;
 
 const GITLAB_MARKER: &str = "/-/merge_requests/";
 const GITHUB_MARKER: &str = "/pull/";
@@ -13,10 +14,15 @@ pub struct MergeRequestLink {
 }
 
 impl MergeRequestLink {
-    pub fn parse(link: &str) -> Result<Self, String> {
+    pub fn parse(link: &str, language: UiLanguage) -> Result<Self, String> {
         let unreadable = || {
-            format!(
-                "{link} 不是認得的 MR 連結，要長得像 https://gitlab.example.com/group/project/-/merge_requests/12 或 https://github.com/owner/repo/pull/12"
+            language.select(
+                format!(
+                    "{link} is not a merge request link digua knows; it should look like https://gitlab.example.com/group/project/-/merge_requests/12 or https://github.com/owner/repo/pull/12"
+                ),
+                format!(
+                    "{link} 不是認得的 MR 連結，要長得像 https://gitlab.example.com/group/project/-/merge_requests/12 或 https://github.com/owner/repo/pull/12"
+                ),
             )
         };
         let address = strip_scheme_and_suffix(link.trim()).ok_or_else(unreadable)?;
@@ -123,6 +129,7 @@ mod tests {
     fn a_gitlab_link_keeps_nested_groups_and_ignores_tabs_and_anchors() {
         let link = MergeRequestLink::parse(
             "https://gitlab.example.com/shop/backend/api/-/merge_requests/123/diffs?commit_id=abc#note_1",
+            UiLanguage::English,
         )
         .unwrap();
 
@@ -137,7 +144,11 @@ mod tests {
 
     #[test]
     fn a_github_link_is_a_pull_request() {
-        let link = MergeRequestLink::parse("https://github.com/coco/digua/pull/7/files").unwrap();
+        let link = MergeRequestLink::parse(
+            "https://github.com/coco/digua/pull/7/files",
+            UiLanguage::English,
+        )
+        .unwrap();
 
         assert_eq!(link.remote.key(), "github");
         assert_eq!(link.remote_ref(), "refs/pull/7/head");
@@ -152,15 +163,20 @@ mod tests {
             "https://github.com/coco/digua/issues/7",
             "gitlab.example.com/shop/api/-/merge_requests/3",
         ] {
-            assert!(MergeRequestLink::parse(link).is_err(), "{link}");
+            assert!(
+                MergeRequestLink::parse(link, UiLanguage::English).is_err(),
+                "{link}"
+            );
         }
     }
 
     #[test]
     fn the_link_matches_an_origin_on_the_same_host_or_an_ssh_alias() {
-        let link =
-            MergeRequestLink::parse("https://gitlab.example.com/Shop/API/-/merge_requests/3")
-                .unwrap();
+        let link = MergeRequestLink::parse(
+            "https://gitlab.example.com/Shop/API/-/merge_requests/3",
+            UiLanguage::English,
+        )
+        .unwrap();
 
         assert!(link.is_same_project(&build_gitlab("gitlab.example.com", "shop/api")));
         assert!(link.is_same_project(&build_gitlab("gitlab-work", "shop/api")));

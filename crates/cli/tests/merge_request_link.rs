@@ -186,7 +186,7 @@ fn a_link_to_a_repo_that_is_not_remembered_says_to_add_it_first() {
 
     assert_eq!(status, 400);
     assert!(
-        message.starts_with("最近用過的專案裡沒有 gitlab.example.com/shop/api"),
+        message.starts_with("gitlab.example.com/shop/api is not one of your recent projects"),
         "{message}"
     );
 }

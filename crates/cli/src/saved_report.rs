@@ -7,6 +7,7 @@ use crate::opened_report::OpenedReport;
 use crate::report_cache::compute_project_folder;
 use crate::report_source::ReportSource;
 use crate::report_summary::ReportSummary;
+use crate::ui_language::UiLanguage;
 
 const MAX_LISTED_REPORTS: usize = 8;
 const SOURCE_FILE: &str = "source.json";
@@ -24,14 +25,18 @@ pub struct SavedReport {
 }
 
 impl SavedReport {
-    pub fn list(cache_root: &Path, repository: &Path) -> Result<Vec<Self>, String> {
+    pub fn list(
+        cache_root: &Path,
+        repository: &Path,
+        language: UiLanguage,
+    ) -> Result<Vec<Self>, String> {
         let project_folder = compute_project_folder(cache_root, repository);
 
         if !project_folder.is_dir() {
             return Ok(Vec::new());
         }
 
-        let mut saved_reports = load_saved_reports(&project_folder)?;
+        let mut saved_reports = load_saved_reports(&project_folder, language)?;
 
         saved_reports.sort_by_key(|saved_report| std::cmp::Reverse(saved_report.saved_at));
         saved_reports.truncate(MAX_LISTED_REPORTS);
@@ -39,14 +44,19 @@ impl SavedReport {
         Ok(saved_reports)
     }
 
-    pub fn find(cache_root: &Path, repository: &Path, label: &str) -> Result<Option<Self>, String> {
+    pub fn find(
+        cache_root: &Path,
+        repository: &Path,
+        label: &str,
+        language: UiLanguage,
+    ) -> Result<Option<Self>, String> {
         let project_folder = compute_project_folder(cache_root, repository);
 
         if !project_folder.is_dir() {
             return Ok(None);
         }
 
-        let saved_reports = load_saved_reports(&project_folder)?;
+        let saved_reports = load_saved_reports(&project_folder, language)?;
 
         Ok(saved_reports
             .into_iter()
@@ -61,9 +71,16 @@ impl SavedReport {
     }
 }
 
-fn load_saved_reports(project_folder: &Path) -> Result<Vec<SavedReport>, String> {
-    let read_failure =
-        |error: std::io::Error| format!("{} 打不開：{error}", project_folder.display());
+fn load_saved_reports(
+    project_folder: &Path,
+    language: UiLanguage,
+) -> Result<Vec<SavedReport>, String> {
+    let read_failure = |error: std::io::Error| {
+        language.select(
+            format!("{} could not be opened: {error}", project_folder.display()),
+            format!("{} 打不開：{error}", project_folder.display()),
+        )
+    };
     let report_entries = std::fs::read_dir(project_folder).map_err(read_failure)?;
     let mut saved_reports = Vec::new();
 
@@ -151,7 +168,8 @@ mod tests {
 
         std::fs::create_dir_all(half_done).unwrap();
 
-        let saved_reports = SavedReport::list(cache.path(), repository).unwrap();
+        let saved_reports =
+            SavedReport::list(cache.path(), repository, UiLanguage::English).unwrap();
         let mut labels: Vec<(&str, bool)> = saved_reports
             .iter()
             .map(|saved_report| (saved_report.label.as_str(), saved_report.architecture_only))
@@ -169,7 +187,8 @@ mod tests {
 
         save_report(cache.path(), repository, "mr-7", ("aaa", "bbb"));
 
-        let found = SavedReport::find(cache.path(), repository, "mr-7").unwrap();
+        let found =
+            SavedReport::find(cache.path(), repository, "mr-7", UiLanguage::English).unwrap();
 
         assert_eq!(
             found
@@ -178,11 +197,11 @@ mod tests {
             Some("title of mr-7".to_owned())
         );
         assert_eq!(
-            SavedReport::find(cache.path(), repository, "../mr-7").unwrap(),
+            SavedReport::find(cache.path(), repository, "../mr-7", UiLanguage::English).unwrap(),
             None
         );
         assert_eq!(
-            SavedReport::list(cache.path(), Path::new("/never/used")).unwrap(),
+            SavedReport::list(cache.path(), Path::new("/never/used"), UiLanguage::English).unwrap(),
             Vec::new()
         );
     }

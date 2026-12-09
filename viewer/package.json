@@ -34,8 +34,10 @@
     "vue-tsc": "3.4.1"
   },
   "dependencies": {
+    "@intlify/core-base": "11.4.27",
     "@vue-flow/core": "1.48.2",
     "elkjs": "0.12.2",
-    "vue": "3.5.47"
+    "vue": "3.5.47",
+    "vue-i18n": "11.4.27"
   }
 }

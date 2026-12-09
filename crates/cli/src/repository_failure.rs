@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::git;
+use crate::ui_language::UiLanguage;
 
 const DUBIOUS_OWNERSHIP: &str = "dubious ownership";
 const UNTRUSTED_REPOSITORY_MARKER: &str = "repository at '";
@@ -8,35 +9,50 @@ const UNTRUSTED_REPOSITORY_MARKER: &str = "repository at '";
 /// 從一個資料夾找不到 repo 根目錄的原因：路徑不對、git 不信任這個 repo、不在 repo 裡。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RepositoryFailure {
-    InvalidFolder(String),
+    NotAbsolute(PathBuf),
+    NotFolder(PathBuf),
+    TrustRefused(String),
     Untrusted(PathBuf),
     NotRepository(PathBuf),
 }
 
 impl RepositoryFailure {
-    pub fn message(&self) -> String {
+    pub fn describe(&self, language: UiLanguage) -> String {
         match self {
-            Self::InvalidFolder(message) => message.clone(),
-            Self::Untrusted(repository) => format!(
-                "{} 的擁有者不是你，git 為了安全不肯讀它（WSL 裡的 C 槽、D 槽常這樣）。信任這個 repo 之後才能分析",
-                repository.display()
+            Self::NotAbsolute(folder) => language.select(
+                format!("{} is not a full path; it must start with /", folder.display()),
+                format!("{} 不是完整路徑，要從 / 開頭", folder.display()),
             ),
-            Self::NotRepository(folder) => format!("{} 不在 git repo 裡", folder.display()),
+            Self::NotFolder(folder) => language.select(
+                format!("{} is not a folder, or it does not exist", folder.display()),
+                format!("{} 不是資料夾，或資料夾不存在", folder.display()),
+            ),
+            Self::TrustRefused(git_message) => git_message.clone(),
+            Self::Untrusted(repository) => language.select(
+                format!(
+                    "{} is owned by someone else, so git refuses to read it (common for the C: and D: drives in WSL). Trust this repository to analyze it",
+                    repository.display()
+                ),
+                format!(
+                    "{} 的擁有者不是你，git 為了安全不肯讀它（WSL 裡的 C 槽、D 槽常這樣）。信任這個 repo 之後才能分析",
+                    repository.display()
+                ),
+            ),
+            Self::NotRepository(folder) => language.select(
+                format!("{} is not inside a git repository", folder.display()),
+                format!("{} 不在 git repo 裡", folder.display()),
+            ),
         }
     }
 }
 
 pub fn find_repository(folder: &Path) -> Result<PathBuf, RepositoryFailure> {
     if !folder.is_absolute() {
-        let message = format!("{} 不是完整路徑，要從 / 開頭", folder.display());
-
-        return Err(RepositoryFailure::InvalidFolder(message));
+        return Err(RepositoryFailure::NotAbsolute(folder.to_path_buf()));
     }
 
     if !folder.is_dir() {
-        let message = format!("{} 不是資料夾，或資料夾不存在", folder.display());
-
-        return Err(RepositoryFailure::InvalidFolder(message));
+        return Err(RepositoryFailure::NotFolder(folder.to_path_buf()));
     }
 
     git::find_toplevel(folder)
@@ -46,7 +62,7 @@ pub fn find_repository(folder: &Path) -> Result<PathBuf, RepositoryFailure> {
 pub fn trust_repository(folder: &Path) -> Result<PathBuf, RepositoryFailure> {
     match find_repository(folder) {
         Err(RepositoryFailure::Untrusted(repository)) => {
-            git::add_safe_directory(&repository).map_err(RepositoryFailure::InvalidFolder)?;
+            git::add_safe_directory(&repository).map_err(RepositoryFailure::TrustRefused)?;
 
             find_repository(&repository)
         }
@@ -95,6 +111,13 @@ mod tests {
 
         let failure = classify_toplevel_failure(Path::new("/tmp"), git_message);
 
-        assert_eq!(failure.message(), "/tmp 不在 git repo 裡");
+        assert_eq!(
+            failure.describe(UiLanguage::Chinese),
+            "/tmp 不在 git repo 裡"
+        );
+        assert_eq!(
+            failure.describe(UiLanguage::English),
+            "/tmp is not inside a git repository"
+        );
     }
 }
