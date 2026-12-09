@@ -13,22 +13,40 @@ const state = useReviewContext();
 const SIDES: readonly NeighborSide[] = ['up', 'down'];
 const SIDE_LABELS: Record<NeighborSide, string> = { up: '上游', down: '下游' };
 
-const cards = computed(() => state.canvas.value?.cards ?? []);
+const isFocus = computed(() => state.mode.value === 'architecture');
+const sourceCanvas = computed(() => (isFocus.value ? state.focusCanvas.value : state.canvas.value));
+const cards = computed(() => sourceCanvas.value?.cards ?? []);
 const shownIds = computed(() => new Set(cards.value.map((card) => card.id)));
 const cardId = computed(() => locateTraceStart(cards.value, props.targetId)?.cardId);
-const neighbors = computed(() => (cardId.value === undefined ? undefined : state.canvas.value?.neighbors?.get(cardId.value)));
-const canToggle = computed(() => state.mode.value === 'review' && state.layout.changesOnly.value);
+const neighbors = computed(() => (cardId.value === undefined ? undefined : sourceCanvas.value?.neighbors?.get(cardId.value)));
+const canToggle = computed(() => (isFocus.value ? !state.isRouteView.value : state.mode.value === 'review' && state.layout.changesOnly.value));
 
 function listSide(side: NeighborSide): NeighborCard[] {
   return neighbors.value?.[side] ?? [];
 }
 
 function isShown(neighbor: NeighborCard): boolean {
-  return shownIds.value.has(neighbor.id);
+  return isFocus.value ? !state.hiddenFocusCards.value.has(neighbor.id) : shownIds.value.has(neighbor.id);
 }
 
 function isLocked(neighbor: NeighborCard): boolean {
-  return isShown(neighbor) && !state.cardPins.value.has(neighbor.id);
+  return !isFocus.value && isShown(neighbor) && !state.cardPins.value.has(neighbor.id);
+}
+
+function toggleNeighbor(neighbor: NeighborCard): void {
+  if (isFocus.value) {
+    state.toggleFocusCard(neighbor.id);
+  } else {
+    state.toggleCardPin(neighbor.id, props.targetId);
+  }
+}
+
+function addSideCards(side: NeighborSide): void {
+  if (isFocus.value) {
+    state.removeHiddenFocusCards(listHiddenIds(side));
+  } else {
+    state.addCardPins(listHiddenIds(side), props.targetId);
+  }
 }
 
 function listHiddenIds(side: NeighborSide): string[] {
@@ -50,7 +68,7 @@ function describeEye(neighbor: NeighborCard): string {
       <div class="side-head">
         <span class="side-label">{{ SIDE_LABELS[side] }} {{ listSide(side).length }}</span>
         <span v-if="listSide(side).length === 0" class="none">沒有</span>
-        <button v-if="canToggle && listHiddenIds(side).length >= 2" type="button" class="link" @click="state.addCardPins(listHiddenIds(side), targetId)">全部顯示</button>
+        <button v-if="canToggle && listHiddenIds(side).length >= 2" type="button" class="link" @click="addSideCards(side)">全部顯示</button>
       </div>
       <ul v-if="listSide(side).length > 0">
         <li v-for="neighbor in listSide(side)" :key="neighbor.id" :class="{ off: !isShown(neighbor) }">
@@ -62,7 +80,7 @@ function describeEye(neighbor: NeighborCard): string {
             :aria-pressed="isShown(neighbor)"
             :aria-label="describeEye(neighbor)"
             :title="describeEye(neighbor)"
-            @click="state.toggleCardPin(neighbor.id, targetId)"
+            @click="toggleNeighbor(neighbor)"
           >
             <UiIcon :name="isShown(neighbor) ? 'eye' : 'eye-off'" :size="14" />
           </button>

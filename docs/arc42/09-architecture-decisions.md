@@ -787,3 +787,11 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **為什麼**　系統架構的地圖用 rectpacking 把資料夾塞滿，沒有方向，路線畫在上面只會是橫跨好幾個框的長灰線；地圖回答「在哪裡」，分欄回答「怎麼走」。「頁面 → API → 後端 → 資料」是固定順序的流程，照流程圖的做法分欄、把次要的中間步驟收起來。系統地圖原本丟掉同一個檔案裡的呼叫，TS 一個檔就是一張卡，`reportCalls.loadMetrics` 經過同檔的 GraphQL 文件才打到後端、`summaryReading.load` 經過同檔的函式才往下走，這些都斷掉，頁面因此列不出它打的 API。
 
 **落點**　`viewer/src/lib/route-columns.ts` 的 `buildRouteColumns`、`splitRoute`，`route-map-marks.ts`，`composables/useFocusCanvas.ts`（`isRouteView`、`toggleRouteVia`），`useCanvasModel.ts`，`components/FocusPane.vue`、`MainCanvas.vue`；`crates/core/src/extension/system_map_builder.rs` 的 `add_call_uses`
+
+## 9.67 系統架構焦點區的鄰居也用眼睛控制，預設全部顯示
+
+**決定**　系統架構點卡片打開的自由焦點，左邊「畫布」分頁的每個選取也列出上下游鄰居和眼睛，跟 MR 審核共用同一個元件，但預設相反：焦點區本來就畫出所有直接鄰居，所以眼睛預設睜開，點了把那張卡和連到它的線從焦點區拿掉，再點放回來；一邊有兩張以上拿掉時有「全部顯示」。選取的卡本身拿不掉。鄰居名單用拿掉之前的完整焦點圖算，拿掉的卡才找得回來。路線模式（9.66）由左邊勾選的路線決定畫什麼，不出現眼睛。
+
+**為什麼**　選了幾張卡之後，焦點區的鄰居一起擠進來，線很難讀；讓人一張一張拿掉不想看的鄰居，比再加一種篩選條件直接。兩種模式用同一個眼睛、同一個意思（睜開就是在畫面上），只是起點不同。
+
+**落點**　`viewer/src/lib/focus-hidden.ts` 的 `removeFocusCards`，`composables/useFocusCanvas.ts`（`hiddenFocusCards`、`toggleFocusCard`、`removeHiddenFocusCards`、`focusNeighbors`），`components/PickNeighbors.vue`

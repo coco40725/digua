@@ -4,6 +4,8 @@ import type { TraceDirection } from '../lib/edge-trace';
 import { listFocusVariants } from '../lib/elk-variants';
 import { buildFocusStructure } from '../lib/focus-canvas';
 import { buildRouteColumns } from '../lib/route-columns';
+import { mapCardNeighbors } from '../lib/card-neighbors';
+import { removeFocusCards } from '../lib/focus-hidden';
 import type { ImpactPath } from '../lib/review-units';
 import type { ImpactReport } from '../lib/report-model';
 import { normalizeRegionSpans } from '../lib/review-canvas';
@@ -23,9 +25,10 @@ export interface FocusSources {
 export function useFocusCanvas(sources: FocusSources) {
   const focusPending = ref(false);
   const expandedRouteVias = ref(new Set<string>());
+  const hiddenFocusCards = ref(new Set<string>());
   const routePaths = computed(() => sources.catalogPaths.value.filter((path) => sources.architecturePathKeys.value.has(path.key)));
   const isRouteView = computed(() => sources.mode.value === 'architecture' && routePaths.value.length > 0);
-  const structure = computed(() => {
+  const fullStructure = computed(() => {
     if (isRouteView.value) {
       return buildRouteColumns(routePaths.value, sources.report, expandedRouteVias.value);
     }
@@ -33,6 +36,12 @@ export function useFocusCanvas(sources: FocusSources) {
     return sources.mode.value === 'architecture' && sources.traceStarts.value.size > 0
       ? buildFocusStructure({ report: sources.report, starts: sources.traceStarts.value, expandedCards: sources.expandedCards.value })
       : undefined;
+  });
+  const structure = computed(() => fullStructure.value && (isRouteView.value ? fullStructure.value : removeFocusCards(fullStructure.value, hiddenFocusCards.value, new Set(sources.traceStarts.value.keys()))));
+  const focusNeighbors = computed(() => {
+    const full = fullStructure.value;
+
+    return full && !isRouteView.value ? mapCardNeighbors(full.edges.map((edge) => [edge.source, edge.target] as const), new Map(full.cards.map((card) => [card.id, card]))) : undefined;
   });
   const laidOut = useElkLayout(structure, focusPending, { aspectRatio: 1, listVariants: (current) => listFocusVariants(current) });
   const focusCanvas = computed((): CanvasModel | undefined => {
@@ -43,7 +52,7 @@ export function useFocusCanvas(sources: FocusSources) {
       return undefined;
     }
 
-    return { cards: layout.cards, regions: normalizeRegionSpans(layout.regions, layout.arrangement), edges: resolveEdgeRoutes(current, layout).map((edge) => ({ ...edge, cardRoute: undefined })) };
+    return { cards: layout.cards, regions: normalizeRegionSpans(layout.regions, layout.arrangement), edges: resolveEdgeRoutes(current, layout).map((edge) => ({ ...edge, cardRoute: undefined })), neighbors: focusNeighbors.value };
   });
 
   function toggleRouteVia(viaId: string): void {
@@ -56,5 +65,19 @@ export function useFocusCanvas(sources: FocusSources) {
     expandedRouteVias.value = next;
   }
 
-  return { focusCanvas, focusPending, isRouteView, toggleRouteVia };
+  function toggleFocusCard(cardId: string): void {
+    const next = new Set(hiddenFocusCards.value);
+
+    if (!next.delete(cardId)) {
+      next.add(cardId);
+    }
+
+    hiddenFocusCards.value = next;
+  }
+
+  function removeHiddenFocusCards(cardIds: readonly string[]): void {
+    hiddenFocusCards.value = new Set([...hiddenFocusCards.value].filter((cardId) => !cardIds.includes(cardId)));
+  }
+
+  return { focusCanvas, focusPending, isRouteView, toggleRouteVia, hiddenFocusCards, toggleFocusCard, removeHiddenFocusCards };
 }
