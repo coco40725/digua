@@ -1,3 +1,13 @@
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+const DOTNET_INSTALL_FOLDER: &str = ".dotnet";
+const DOTNET_SYSTEM_FOLDERS: [&str; 3] = [
+    "/usr/share/dotnet",
+    "/usr/lib/dotnet",
+    "/usr/local/share/dotnet",
+];
+
 /// 跑 extractor 用的程式：C# 的 `.dll` 交給 dotnet，TypeScript 的 `.cjs` 交給 node。
 #[derive(Clone, Copy)]
 pub enum ExtractorRuntime {
@@ -7,11 +17,157 @@ pub enum ExtractorRuntime {
 
 impl ExtractorRuntime {
     pub fn program(self) -> String {
-        let (variable, default_program) = match self {
-            Self::Dotnet => ("DIGUA_DOTNET", "dotnet"),
-            Self::Node => ("DIGUA_NODE", "node"),
-        };
+        self.locate().map_or_else(
+            || self.program_name().to_owned(),
+            |program| program.display().to_string(),
+        )
+    }
 
-        std::env::var(variable).unwrap_or_else(|_| default_program.to_owned())
+    pub fn locate(self) -> Option<PathBuf> {
+        let home = std::env::var_os("HOME");
+        let dotnet_root = std::env::var_os("DOTNET_ROOT");
+        let install_folders = self.list_install_folders(home, dotnet_root);
+        let configured = std::env::var_os(self.variable());
+        let search_path = std::env::var_os("PATH");
+
+        self.find_program(configured, search_path, &install_folders)
+    }
+
+    pub fn variable(self) -> &'static str {
+        match self {
+            Self::Dotnet => "DIGUA_DOTNET",
+            Self::Node => "DIGUA_NODE",
+        }
+    }
+
+    pub fn find_root(self, program: &Path) -> Option<PathBuf> {
+        match self {
+            Self::Dotnet if program.is_absolute() => program.parent().map(Path::to_path_buf),
+            Self::Dotnet | Self::Node => None,
+        }
+    }
+
+    fn program_name(self) -> &'static str {
+        match self {
+            Self::Dotnet => "dotnet",
+            Self::Node => "node",
+        }
+    }
+
+    fn list_install_folders(
+        self,
+        home: Option<OsString>,
+        dotnet_root: Option<OsString>,
+    ) -> Vec<PathBuf> {
+        let Self::Dotnet = self else {
+            return Vec::new();
+        };
+        let root_folder = dotnet_root.map(PathBuf::from);
+        let home_folder =
+            home.map(|home_path| PathBuf::from(home_path).join(DOTNET_INSTALL_FOLDER));
+        let system_folders = DOTNET_SYSTEM_FOLDERS.iter().map(PathBuf::from);
+
+        root_folder
+            .into_iter()
+            .chain(home_folder)
+            .chain(system_folders)
+            .collect()
+    }
+
+    fn find_program(
+        self,
+        configured: Option<OsString>,
+        search_path: Option<OsString>,
+        install_folders: &[PathBuf],
+    ) -> Option<PathBuf> {
+        if let Some(configured_program) = configured {
+            return Some(PathBuf::from(configured_program));
+        }
+
+        let path_folders: Vec<PathBuf> = search_path.map_or_else(Vec::new, |path_value| {
+            std::env::split_paths(&path_value).collect()
+        });
+
+        path_folders
+            .iter()
+            .chain(install_folders)
+            .map(|folder| folder.join(self.program_name()))
+            .find(|candidate| candidate.is_file())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn create_program(folder: &Path, name: &str) -> PathBuf {
+        let program = folder.join(name);
+
+        std::fs::create_dir_all(folder).unwrap();
+        std::fs::write(&program, "").unwrap();
+
+        program
+    }
+
+    #[test]
+    fn dotnet_on_the_path_comes_before_the_install_folders() {
+        let root = tempfile::tempdir().unwrap();
+        let on_path = create_program(&root.path().join("bin"), "dotnet");
+
+        create_program(&root.path().join("home/.dotnet"), "dotnet");
+
+        let install_folders = ExtractorRuntime::Dotnet
+            .list_install_folders(Some(root.path().join("home").into()), None);
+        let found = ExtractorRuntime::Dotnet.find_program(
+            None,
+            Some(root.path().join("bin").into()),
+            &install_folders,
+        );
+
+        assert_eq!(found, Some(on_path));
+    }
+
+    #[test]
+    fn dotnet_installed_by_the_install_script_is_found_without_the_path() {
+        let root = tempfile::tempdir().unwrap();
+        let installed = create_program(&root.path().join("home/.dotnet"), "dotnet");
+        let install_folders = ExtractorRuntime::Dotnet
+            .list_install_folders(Some(root.path().join("home").into()), None);
+
+        let found = ExtractorRuntime::Dotnet.find_program(
+            None,
+            Some(root.path().join("empty").into()),
+            &install_folders,
+        );
+
+        assert_eq!(found, Some(installed.clone()));
+        assert_eq!(
+            ExtractorRuntime::Dotnet.find_root(&installed),
+            Some(root.path().join("home/.dotnet"))
+        );
+    }
+
+    #[test]
+    fn the_variable_wins_and_node_has_no_install_folders() {
+        let root = tempfile::tempdir().unwrap();
+        let configured = Some(OsString::from("/opt/dotnet/dotnet"));
+
+        create_program(&root.path().join("home/.dotnet"), "node");
+
+        let node_folders = ExtractorRuntime::Node
+            .list_install_folders(Some(root.path().join("home").into()), None);
+
+        assert_eq!(
+            ExtractorRuntime::Dotnet.find_program(configured, None, &[]),
+            Some(PathBuf::from("/opt/dotnet/dotnet"))
+        );
+        assert_eq!(
+            ExtractorRuntime::Node.find_program(None, None, &node_folders),
+            None
+        );
+        assert_eq!(
+            ExtractorRuntime::Node.find_root(Path::new("/usr/bin/node")),
+            None
+        );
     }
 }

@@ -17,6 +17,11 @@ export interface ExtractorPaths {
   typescript: string | null;
 }
 
+export interface RuntimePaths {
+  dotnet: string | null;
+  node: string | null;
+}
+
 export interface MergeRequest {
   number: number;
   title: string;
@@ -53,6 +58,23 @@ export interface AnalysisJob {
   head: string;
   merge_request: number | null;
   title: string;
+  remote_ref?: string;
+}
+
+export interface MergeRequestLookup {
+  repository: string;
+  name: string;
+  number: number;
+  title: string;
+  base: string | null;
+  baseNote: string | null;
+  remoteRef: string;
+  head: string;
+}
+
+export interface UntrustedRepository {
+  path: string;
+  message: string;
 }
 
 export interface StageStep {
@@ -164,4 +186,37 @@ export function findDefaultHead(branches: readonly string[], base: string | null
   const baseName = base === null ? null : stripRemote(base);
 
   return branches.find((branch) => stripRemote(branch) !== baseName) ?? '';
+}
+
+export function parseUntrustedRepository(text: string): UntrustedRepository | null {
+  const fields = JSON.parse(text) as { untrusted_repository?: unknown; message?: unknown };
+  const path = asText(fields.untrusted_repository);
+
+  return path === null ? null : { path, message: asText(fields.message) ?? '' };
+}
+
+export function parseMergeRequestLookup(text: string): MergeRequestLookup {
+  const fields = JSON.parse(text) as Record<string, unknown>;
+
+  return {
+    repository: String(fields.repository),
+    name: String(fields.name),
+    number: Number(fields.number),
+    title: String(fields.title),
+    base: asText(fields.base),
+    baseNote: asText(fields.base_note),
+    remoteRef: String(fields.remote_ref),
+    head: String(fields.head),
+  };
+}
+
+export function buildLinkJob(lookup: MergeRequestLookup, base: string): AnalysisJob {
+  return {
+    repository: lookup.repository,
+    base,
+    head: lookup.head,
+    merge_request: lookup.number,
+    title: lookup.title,
+    remote_ref: lookup.remoteRef,
+  };
 }

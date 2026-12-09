@@ -4,11 +4,12 @@ use std::path::{Path, PathBuf};
 const APPLICATION_FOLDER: &str = "digua";
 const PROJECTS_FILE: &str = "projects.json";
 
-/// 起始頁用到的兩個使用者資料夾：設定（記得的 repo）與快取（做好的報告）。
+/// 起始頁用到的使用者資料夾：設定（記得的 repo）、快取（做好的報告）、挑資料夾的起點。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserDirs {
     pub config: PathBuf,
     pub cache: PathBuf,
+    pub home: Option<PathBuf>,
 }
 
 impl UserDirs {
@@ -34,6 +35,7 @@ impl UserDirs {
         Ok(Self {
             config: config.join(APPLICATION_FOLDER),
             cache: cache.join(APPLICATION_FOLDER),
+            home: home_folder,
         })
     }
 
@@ -83,6 +85,19 @@ mod tests {
 
         assert_eq!(user_dirs.config, PathBuf::from("/home/coco/.config/digua"));
         assert_eq!(user_dirs.cache, PathBuf::from("/home/coco/.cache/digua"));
+        assert_eq!(user_dirs.home, Some(PathBuf::from("/home/coco")));
+    }
+
+    #[test]
+    fn a_relative_home_is_no_home() {
+        let user_dirs = UserDirs::resolve(
+            Some("/xdg".into()),
+            Some("/xdg".into()),
+            Some("home".into()),
+        )
+        .unwrap();
+
+        assert_eq!(user_dirs.home, None);
     }
 
     #[test]

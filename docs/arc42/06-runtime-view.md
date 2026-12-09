@@ -78,10 +78,25 @@ sequenceDiagram
     serve-->>Browser: start_page: true，還沒開報告時 report 是 null，畫面顯示起始頁
     Browser->>serve: GET /api/projects
     serve-->>Browser: projects.json 記的 repo，與找到的 extractor
-    opt 輸入新的 repo 路徑
+    opt 加入新的 repo
+        loop 點進一層資料夾，直到看到 repo
+            Browser->>serve: POST /api/folders（path，第一次是 null，從家目錄開始）
+            serve-->>Browser: 這一層、上一層、底下沒藏起來的子資料夾，有 .git 的標成 repo
+        end
         Browser->>serve: POST /api/projects
         serve->>Git: rev-parse --show-toplevel
+        opt git 因為擁有者不同拒絕讀它
+            serve-->>Browser: 409，要信任的 repo 根目錄
+            Browser->>serve: 使用者按「信任並加入」後 POST /api/trusted-repositories
+            serve->>Git: config --global --add safe.directory
+        end
         serve->>serve: 根目錄排到 projects.json 最前面，最多留 12 個
+    end
+    opt 貼 MR 連結
+        Browser->>serve: POST /api/merge-request-link
+        serve->>Git: 每個記住的專案的 origin，找出跟連結同一個 repo 的
+        serve->>Forge: gh pr view 或 glab mr view，查標題和目標 branch（沒裝就跳過）
+        serve-->>Browser: repo、MR 編號、origin 上的 ref、本機的 ref、base 或沒查到的原因
     end
     Browser->>serve: POST /api/changes
     serve->>Git: origin 的網址、origin 和本機的 branch、origin/HEAD
@@ -91,7 +106,13 @@ sequenceDiagram
     serve->>Job: 開一條執行緒，狀態改成 running（fetch）
     serve-->>Browser: 202；已經有一個在跑就回 409
     Job->>Git: git fetch origin 兩個 origin/ 開頭的 branch
+    opt 貼連結的 MR
+        Job->>Git: git fetch origin +refs/merge-requests/N/head:refs/digua/merge-requests/N/head
+    end
     Job->>Git: head 的 commit、跟 base 的 merge-base
+    opt merge-base 就是 head（MR 已經合併）
+        Job->>Git: rev-list --ancestry-path --merges 找出把 head 合進 base 的 merge commit，改用它的第一個 parent 算 merge-base
+    end
     alt source.json 記的兩個 commit 跟這次一樣
         Job->>Cache: 直接用舊的報告
     else 沒有舊報告，或有新的 commit

@@ -133,6 +133,50 @@ fn run_git_optional(repository: &Path, arguments: &[&str]) -> Result<Option<Stri
     Ok(Some(String::from_utf8_lossy(&output.stdout).into_owned()))
 }
 
+pub fn fetch_merge_request(
+    repository: &Path,
+    remote_ref: &str,
+    local_ref: &str,
+) -> Result<(), String> {
+    let refspec = format!("+{remote_ref}:{local_ref}");
+
+    run_git(repository, &["fetch", "--quiet", "origin", &refspec]).map(|_| ())
+}
+
+pub fn find_merging_commit(
+    repository: &Path,
+    head: &str,
+    base: &str,
+) -> Result<Option<String>, String> {
+    let range = format!("{head}..{base}");
+    let merge_commits = run_git(
+        repository,
+        &[
+            "rev-list",
+            "--ancestry-path",
+            "--merges",
+            "--reverse",
+            &range,
+        ],
+    )?;
+
+    Ok(merge_commits.lines().next().map(str::to_owned))
+}
+
+pub fn add_safe_directory(repository: &Path) -> Result<(), String> {
+    let output = Command::new("git")
+        .args(["config", "--global", "--add", "safe.directory"])
+        .arg(repository)
+        .output()
+        .map_err(|error| format!("git could not start: {error}"))?;
+
+    if output.status.success() {
+        return Ok(());
+    }
+
+    Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
+}
+
 fn run_git(repository: &Path, arguments: &[&str]) -> Result<String, String> {
     let output = Command::new("git")
         .env("GIT_TERMINAL_PROMPT", "0")

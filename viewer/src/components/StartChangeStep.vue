@@ -9,11 +9,22 @@ import {
   type AnalysisJob,
   type ChangeListing,
   type MergeRequest,
+  type MergeRequestLookup,
   type ProjectEntry,
 } from '../lib/start-page';
+import StartLinkForm from './StartLinkForm.vue';
 
-const props = defineProps<{ project: ProjectEntry | undefined; listing: ChangeListing | undefined; busy: boolean; error: string; locked: boolean }>();
-const emit = defineEmits<{ analyze: [job: AnalysisJob] }>();
+const props = defineProps<{
+  project: ProjectEntry | undefined;
+  listing: ChangeListing | undefined;
+  busy: boolean;
+  error: string;
+  locked: boolean;
+  linkTarget: MergeRequestLookup | undefined;
+  linkBusy: boolean;
+  linkError: string;
+}>();
+const emit = defineEmits<{ analyze: [job: AnalysisJob]; resolveLink: [link: string] }>();
 const head = ref('');
 const base = ref('');
 const notice = computed(() => (props.listing ? describeForgeNotice(props.listing) : ''));
@@ -39,8 +50,21 @@ function analyzeBranches(): void {
 
 <template>
   <section class="step" aria-labelledby="change-step">
-    <h2 id="change-step"><span class="step-number">2</span>選 MR</h2>
-    <p v-if="!project" class="hint">先在上面選一個專案。</p>
+    <header class="step-header">
+      <h2 id="change-step"><span class="step-number">2</span>選 MR</h2>
+      <span v-if="project" class="step-context code">{{ project.name }}</span>
+    </header>
+    <StartLinkForm
+      :target="linkTarget"
+      :default-base="listing?.defaultBase ?? null"
+      :busy="linkBusy"
+      :error="linkError"
+      :locked="locked"
+      @resolve="emit('resolveLink', $event)"
+      @analyze="emit('analyze', $event)"
+    />
+    <h3 class="list-heading">或從清單挑</h3>
+    <p v-if="!project" class="hint flush">先在上面選一個專案，就會列出它的 MR 和 branch。</p>
     <p v-else-if="busy" class="hint" role="status">正在讀 {{ project.name }} 的 MR 和 branch…</p>
     <p v-else-if="error" class="error" role="alert">讀不到 {{ project.name }}：{{ error }}</p>
     <template v-else-if="listing">

@@ -45,36 +45,54 @@ impl MergeRequest {
         let pull_requests: Vec<GitHubPullRequest> = serde_json::from_str(list_json)
             .map_err(|error| format!("gh returned a list digua cannot read: {error}"))?;
 
-        Ok(pull_requests
-            .into_iter()
-            .map(|pull_request| Self {
-                number: pull_request.number,
-                title: pull_request.title,
-                head: pull_request.head_ref_name,
-                base: pull_request.base_ref_name,
-                author: pull_request
-                    .author
-                    .map_or_else(String::new, |author| author.login),
-            })
-            .collect())
+        Ok(pull_requests.into_iter().map(Self::from).collect())
     }
 
     pub fn parse_gitlab_list(list_json: &str) -> Result<Vec<Self>, String> {
         let merge_requests: Vec<GitLabMergeRequest> = serde_json::from_str(list_json)
             .map_err(|error| format!("glab returned a list digua cannot read: {error}"))?;
 
-        Ok(merge_requests
-            .into_iter()
-            .map(|merge_request| Self {
-                number: merge_request.iid,
-                title: merge_request.title,
-                head: merge_request.source_branch,
-                base: merge_request.target_branch,
-                author: merge_request
-                    .author
-                    .map_or_else(String::new, |author| author.username),
-            })
-            .collect())
+        Ok(merge_requests.into_iter().map(Self::from).collect())
+    }
+
+    pub fn parse_github_view(view_json: &str) -> Result<Self, String> {
+        serde_json::from_str::<GitHubPullRequest>(view_json)
+            .map(Self::from)
+            .map_err(|error| format!("gh returned a pull request digua cannot read: {error}"))
+    }
+
+    pub fn parse_gitlab_view(view_json: &str) -> Result<Self, String> {
+        serde_json::from_str::<GitLabMergeRequest>(view_json)
+            .map(Self::from)
+            .map_err(|error| format!("glab returned a merge request digua cannot read: {error}"))
+    }
+}
+
+impl From<GitHubPullRequest> for MergeRequest {
+    fn from(pull_request: GitHubPullRequest) -> Self {
+        Self {
+            number: pull_request.number,
+            title: pull_request.title,
+            head: pull_request.head_ref_name,
+            base: pull_request.base_ref_name,
+            author: pull_request
+                .author
+                .map_or_else(String::new, |author| author.login),
+        }
+    }
+}
+
+impl From<GitLabMergeRequest> for MergeRequest {
+    fn from(merge_request: GitLabMergeRequest) -> Self {
+        Self {
+            number: merge_request.iid,
+            title: merge_request.title,
+            head: merge_request.source_branch,
+            base: merge_request.target_branch,
+            author: merge_request
+                .author
+                .map_or_else(String::new, |author| author.username),
+        }
     }
 }
 
@@ -126,5 +144,16 @@ mod tests {
     fn output_that_is_not_a_list_is_an_error() {
         assert!(MergeRequest::parse_github_list("no pull requests match your search").is_err());
         assert!(MergeRequest::parse_gitlab_list(r#"{"message":"401 Unauthorized"}"#).is_err());
+    }
+
+    #[test]
+    fn a_single_merge_request_view_reads_the_target_branch() {
+        let view_json = r#"{"iid":7,"title":"Add login","source_branch":"feature/login","target_branch":"main","state":"merged","author":{"username":"coco"}}"#;
+
+        assert_eq!(
+            MergeRequest::parse_gitlab_view(view_json).unwrap(),
+            build_expected(7, "coco")
+        );
+        assert!(MergeRequest::parse_github_view("[]").is_err());
     }
 }

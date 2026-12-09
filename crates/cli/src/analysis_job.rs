@@ -9,12 +9,13 @@ use crate::analyze_arguments::{AnalyzeArguments, run_analyze};
 use crate::extractor_paths::ExtractorPaths;
 use crate::forge_remote::ForgeRemote;
 use crate::git;
+use crate::merge_request_link::compute_local_ref;
 use crate::opened_report::OpenedReport;
 use crate::report_cache::{compute_report_folder, format_change_label, list_fetched_branches};
 use crate::report_source::ReportSource;
 use crate::start_state::StartState;
 
-/// 起始頁送來的一次分析：repo、兩端的 branch、MR 編號（自己挑 branch 時沒有）與標題。
+/// 起始頁送來的一次分析：repo、兩端的 branch、MR 編號與標題；貼連結時另帶 origin 上 MR 的 ref。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct AnalysisJob {
     pub repository: PathBuf,
@@ -22,6 +23,8 @@ pub struct AnalysisJob {
     pub head: String,
     pub merge_request: Option<u64>,
     pub title: String,
+    #[serde(default)]
+    pub remote_ref: Option<String>,
 }
 
 impl AnalysisJob {
@@ -116,12 +119,30 @@ impl AnalysisJob {
     fn fetch_branches(&self, has_origin: bool) -> Result<(), String> {
         let branch_names = list_fetched_branches(&[&self.base, &self.head]);
 
-        if !has_origin || branch_names.is_empty() {
-            return Ok(());
+        if has_origin && !branch_names.is_empty() {
+            git::fetch_branches(&self.repository, &branch_names)
+                .map_err(|detail| format!("從 origin 抓 branch 失敗。git 的訊息：{detail}"))?;
         }
 
-        git::fetch_branches(&self.repository, &branch_names)
-            .map_err(|detail| format!("從 origin 抓 branch 失敗。git 的訊息：{detail}"))
+        match &self.remote_ref {
+            Some(remote_ref) => self.fetch_merge_request(remote_ref),
+            None => Ok(()),
+        }
+    }
+
+    fn fetch_merge_request(&self, remote_ref: &str) -> Result<(), String> {
+        let local_ref = compute_local_ref(remote_ref)
+            .filter(|local_ref| *local_ref == self.head)
+            .ok_or_else(|| {
+                format!(
+                    "{remote_ref} 不是 MR 的 ref，或跟 head {} 對不上",
+                    self.head
+                )
+            })?;
+
+        git::fetch_merge_request(&self.repository, remote_ref, &local_ref).map_err(|detail| {
+            format!("從 origin 抓 {remote_ref} 失敗，MR 編號可能不對。git 的訊息：{detail}")
+        })
     }
 
     fn resolve_change(&self) -> Result<(String, String), String> {
@@ -129,15 +150,37 @@ impl AnalysisJob {
 
         self.resolve_revision(&self.base)?;
 
-        let base_sha =
-            git::find_merge_base(&self.repository, &self.base, &head_sha).map_err(|detail| {
+        let base_sha = self.find_change_start(&self.base, &head_sha)?;
+
+        if base_sha != head_sha {
+            return Ok((base_sha, head_sha));
+        }
+
+        let merged_base_sha = self.find_merged_change_start(&head_sha)?;
+
+        Ok((merged_base_sha, head_sha))
+    }
+
+    fn find_change_start(&self, base: &str, head_sha: &str) -> Result<String, String> {
+        git::find_merge_base(&self.repository, base, head_sha).map_err(|detail| {
+            format!(
+                "{base} 和 {} 找不到共同的起點（merge base）。git 的訊息：{detail}",
+                self.head
+            )
+        })
+    }
+
+    fn find_merged_change_start(&self, head_sha: &str) -> Result<String, String> {
+        let merging_commit = git::find_merging_commit(&self.repository, head_sha, &self.base)?
+            .ok_or_else(|| {
                 format!(
-                    "{} 和 {} 找不到共同的起點（merge base）。git 的訊息：{detail}",
-                    self.base, self.head
+                    "{} 已經在 {} 裡，而且找不到把它合進去的 merge commit（可能是 rebase 後 fast-forward 合併）。請在「自己挑 branch」的 base 填這個 MR 開始前的 commit",
+                    self.head, self.base
                 )
             })?;
+        let before_merge = format!("{merging_commit}^1");
 
-        Ok((base_sha, head_sha))
+        self.find_change_start(&before_merge, head_sha)
     }
 
     fn resolve_revision(&self, revision: &str) -> Result<String, String> {

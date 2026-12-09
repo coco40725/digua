@@ -19,13 +19,20 @@ pub fn run_extractor(
         "repository_root": tree_root,
         "revision": revision,
     });
-    let mut extractor_process = Command::new(runtime.program())
+    let program = runtime.program();
+    let mut command = Command::new(&program);
+
+    if let Some(root_folder) = find_missing_root(runtime, &program) {
+        command.env("DOTNET_ROOT", root_folder);
+    }
+
+    let mut extractor_process = command
         .arg(extractor)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
         .spawn()
-        .map_err(|error| format!("{} could not start: {error}", extractor.display()))?;
+        .map_err(|error| describe_start_failure(runtime, &program, extractor, &error))?;
     let mut request_input = extractor_process
         .stdin
         .take()
@@ -46,4 +53,51 @@ pub fn run_extractor(
 
     serde_json::from_slice(&output.stdout)
         .map_err(|error| format!("extractor output is not a snapshot: {error}"))
+}
+
+fn find_missing_root(runtime: ExtractorRuntime, program: &str) -> Option<std::path::PathBuf> {
+    if std::env::var_os("DOTNET_ROOT").is_some() {
+        return None;
+    }
+
+    runtime.find_root(Path::new(program))
+}
+
+fn describe_start_failure(
+    runtime: ExtractorRuntime,
+    program: &str,
+    extractor: &Path,
+    error: &std::io::Error,
+) -> String {
+    format!(
+        "{program} 跑不起來，沒辦法執行 {}：{error}。{program} 不在 PATH 上的話，用環境變數 {} 指定它的完整路徑",
+        extractor.display(),
+        runtime.variable()
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_missing_runtime_is_named_with_the_variable_that_points_at_it() {
+        let error = std::io::Error::from(std::io::ErrorKind::NotFound);
+
+        let message = describe_start_failure(
+            ExtractorRuntime::Dotnet,
+            "dotnet",
+            Path::new("/x/extractor.dll"),
+            &error,
+        );
+
+        assert!(
+            message.starts_with("dotnet 跑不起來，沒辦法執行 /x/extractor.dll"),
+            "{message}"
+        );
+        assert!(
+            message.ends_with("用環境變數 DIGUA_DOTNET 指定它的完整路徑"),
+            "{message}"
+        );
+    }
 }

@@ -1,3 +1,7 @@
+use std::io;
+use std::path::Path;
+use std::process::{Command, Output};
+
 const GITHUB_HOST: &str = "github.com";
 const LISTED_MERGE_REQUESTS: &str = "50";
 const GITHUB_FIELDS: &str = "number,title,headRefName,baseRefName,author";
@@ -28,6 +32,15 @@ impl ForgeRemote {
         Self::Other
     }
 
+    pub fn location(&self) -> Option<(&str, &str)> {
+        match self {
+            Self::GitHub { host, project_path } | Self::GitLab { host, project_path } => {
+                Some((host, project_path))
+            }
+            Self::Other => None,
+        }
+    }
+
     pub fn key(&self) -> &'static str {
         match self {
             Self::GitHub { .. } => "github",
@@ -43,6 +56,35 @@ impl ForgeRemote {
             }
             Self::GitLab { host, project_path } => {
                 Some(("glab", list_gitlab_arguments(host, project_path)))
+            }
+            Self::Other => None,
+        }
+    }
+
+    pub fn build_view_command(&self, number: u64) -> Option<(&'static str, Vec<String>)> {
+        let number_text = number.to_string();
+
+        match self {
+            Self::GitHub { host, project_path } => {
+                let mut arguments = ["pr", "view", &number_text, "--json", GITHUB_FIELDS]
+                    .map(str::to_owned)
+                    .to_vec();
+
+                arguments.extend([
+                    "--repo".to_owned(),
+                    compute_github_repository(host, project_path),
+                ]);
+
+                Some(("gh", arguments))
+            }
+            Self::GitLab { host, project_path } => {
+                let mut arguments = ["mr", "view", &number_text, "-F", "json"]
+                    .map(str::to_owned)
+                    .to_vec();
+
+                arguments.extend(compute_gitlab_repository_arguments(host, project_path));
+
+                Some(("glab", arguments))
             }
             Self::Other => None,
         }
@@ -91,12 +133,40 @@ fn is_alias_host(host: &str) -> bool {
     !host.contains('.')
 }
 
+pub fn run_forge_tool(
+    repository: &Path,
+    program: &str,
+    arguments: &[String],
+) -> io::Result<Output> {
+    Command::new(program)
+        .args(arguments)
+        .current_dir(repository)
+        .env("GH_PROMPT_DISABLED", "1")
+        .env("NO_PROMPT", "1")
+        .output()
+}
+
+fn compute_github_repository(host: &str, project_path: &str) -> String {
+    if is_alias_host(host) || host == GITHUB_HOST {
+        return project_path.to_owned();
+    }
+
+    format!("{host}/{project_path}")
+}
+
+fn compute_gitlab_repository_arguments(host: &str, project_path: &str) -> Vec<String> {
+    if is_alias_host(host) {
+        return Vec::new();
+    }
+
+    vec![
+        "--repo".to_owned(),
+        format!("https://{host}/{project_path}"),
+    ]
+}
+
 fn list_github_arguments(host: &str, project_path: &str) -> Vec<String> {
-    let repository = if is_alias_host(host) || host == GITHUB_HOST {
-        project_path.to_owned()
-    } else {
-        format!("{host}/{project_path}")
-    };
+    let repository = compute_github_repository(host, project_path);
 
     [
         "pr",
@@ -126,12 +196,7 @@ fn list_gitlab_arguments(host: &str, project_path: &str) -> Vec<String> {
     .map(str::to_owned)
     .to_vec();
 
-    if !is_alias_host(host) {
-        arguments.extend([
-            "--repo".to_owned(),
-            format!("https://{host}/{project_path}"),
-        ]);
-    }
+    arguments.extend(compute_gitlab_repository_arguments(host, project_path));
 
     arguments
 }
@@ -207,6 +272,36 @@ mod tests {
         assert_eq!(
             arguments.last().map(String::as_str),
             Some("github.example.com/coco/digua")
+        );
+    }
+
+    #[test]
+    fn viewing_one_merge_request_names_its_number_and_project() {
+        let gitlab = ForgeRemote::parse("git@gitlab.example.com:shop/api.git");
+        let (program, arguments) = gitlab.build_view_command(7).unwrap_or_default();
+
+        assert_eq!(program, "glab");
+        assert_eq!(
+            arguments,
+            [
+                "mr",
+                "view",
+                "7",
+                "-F",
+                "json",
+                "--repo",
+                "https://gitlab.example.com/shop/api"
+            ]
+        );
+
+        let (_, github_arguments) = build_github("github-personal", "coco/digua")
+            .build_view_command(12)
+            .unwrap_or_default();
+
+        assert_eq!(&github_arguments[..3], ["pr", "view", "12"]);
+        assert_eq!(
+            github_arguments.last().map(String::as_str),
+            Some("coco/digua")
         );
     }
 }

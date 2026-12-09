@@ -776,7 +776,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　不會用 agent、記不住 CLI 參數的人，也要能自己開一個 MR 來看。MR 清單交給使用者已經登入的 gh、glab，digua 不碰 token，也不連其他地方。直接呼叫 `run_analyze`，不另外起一個 digua 子行程，進度才回報得出跑到哪一步。多開的只有分析這一條執行緒，接請求的部分照 9.55 維持單執行緒，進度沿用輪詢。路徑雜湊用自己算的 FNV-1a，不用標準庫的 `DefaultHasher`：它不保證每個 Rust 版本算出一樣的值，換版之後快取會全部對不上。gh 一律帶 `--repo`：origin 用 SSH 別名（例如 `github-personal`）時，gh 認不出那是 GitHub。
 
-**代價**　fork 來的 PR 用 branch 名稱 fetch 不到，會分析失敗。同一時間只能跑一個分析。列 MR 清單時要等 gh、glab 跑完，這段時間伺服器不回其他請求。SSH 別名的 GitLab 主機不知道真正的網址，只能在 repo 裡直接跑 glab，原始碼連結也沒有。glab 寫的時候這台機器沒裝，JSON 欄位照 GitLab API 的 MR 格式（`iid`、`source_branch`、`target_branch`、`author.username`）寫，沒有實際跑過；gh 也沒裝，畫面上走的是改從 branch 挑的那條路。快取資料夾不會自己清。
+**代價**　fork 來的 PR 用 branch 名稱 fetch 不到，會分析失敗（貼連結的話改抓 MR 的 ref，見 9.69）。同一時間只能跑一個分析。列 MR 清單時要等 gh、glab 跑完，這段時間伺服器不回其他請求。SSH 別名的 GitLab 主機不知道真正的網址，只能在 repo 裡直接跑 glab，原始碼連結也沒有。glab 寫的時候這台機器沒裝，JSON 欄位照 GitLab API 的 MR 格式（`iid`、`source_branch`、`target_branch`、`author.username`）寫，沒有實際跑過；gh 也沒裝，畫面上走的是改從 branch 挑的那條路。快取資料夾不會自己清。
 
 **落點**　`crates/cli/src/start_session.rs` 的 `StartSession::route`、`analysis_job.rs` 的 `AnalysisJob::start`、`run`，`change_listing.rs` 的 `ChangeListing::load`、`find_default_base`，`forge_remote.rs` 的 `ForgeRemote`，`merge_request.rs` 的 `parse_github_list`、`parse_gitlab_list`，`report_cache.rs` 的 `compute_report_folder`、`format_change_label`、`list_fetched_branches`，`report_source.rs` 的 `ReportSource`，`recent_projects.rs`、`user_dirs.rs`、`extractor_paths.rs` 的 `ExtractorPaths::locate`，`analyze_arguments.rs` 的 `run_analyze`，`serve_command.rs` 的 `create_responder`；`viewer/src/lib/start-page.ts` 的 `selectServedView`、`components/StartPage.vue`、`StartPageLink.vue`、`composables/useStartPage.ts`、`main.ts` 的 `startApp`
 
@@ -795,3 +795,35 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **為什麼**　選了幾張卡之後，焦點區的鄰居一起擠進來，線很難讀；讓人一張一張拿掉不想看的鄰居，比再加一種篩選條件直接。兩種模式用同一個眼睛、同一個意思（睜開就是在畫面上），只是起點不同。
 
 **落點**　`viewer/src/lib/focus-hidden.ts` 的 `removeFocusCards`，`composables/useFocusCanvas.ts`（`hiddenFocusCards`、`toggleFocusCard`、`removeHiddenFocusCards`、`focusNeighbors`），`components/PickNeighbors.vue`
+
+## 9.68 起始頁用伺服器列資料夾讓人點選 repo，不用自己打路徑
+
+**決定**　起始頁加入新專案時，畫面列出一層資料夾讓人往下點，有 `.git` 的資料夾標成 repo、旁邊有「選這個」，點了照舊走 `POST /api/projects`。資料夾清單由伺服器的 `POST /api/folders` 給：帶 `path` 就列那一層，`path` 是 `null` 就從 `$HOME` 開始（沒有 `HOME` 就從 `/`）；名字開頭是 `.` 或 `$`（Windows 的 `$Recycle.Bin` 這類）的資料夾不列，依名字排序，不分大小寫。清單上方有一排捷徑：家目錄，加上 `/mnt` 底下名字只有一個英文字母的資料夾，標成「C 槽」「D 槽」，WSL 掛 Windows 磁碟就在那裡。還沒記住任何專案時直接攤開，有記住的專案時收在「加入其他專案」後面。貼路徑的輸入框留著，收在「直接貼路徑」裡。
+
+**為什麼**　瀏覽器的資料夾挑選（`<input webkitdirectory>`、File System Access API）只給相對路徑或一個 handle，拿不到伺服器要的完整路徑，所以只能由本機伺服器自己列。伺服器只聽 `127.0.0.1`、會擋外來的 Host（9.55），列出的只有資料夾名稱，不讀檔案內容。
+
+git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔案擁有者是 root），`POST /api/projects` 回 409 和 git 訊息裡的 repo 根目錄，畫面跳出確認視窗，寫出要信任的 repo 和會執行的 `git config --global --add safe.directory <repo 根目錄>`。使用者按「信任並加入」，畫面才送 `POST /api/trusted-repositories`；伺服器先確認 git 真的因為擁有者拒絕這個資料夾，才執行那行指令，再照常記住專案。
+
+**代價**　任何能連到這個 port 的本機程式都看得到使用者資料夾的名稱。Windows 磁碟上的 repo 要使用者按一次信任才加得進來；digua 不自動略過 git 的這道檢查，因為信不信任這個 repo 是使用者的決定。按下去改的是使用者的全域 git 設定，不只影響 digua；digua 不會替使用者拿掉這一行。藏起來的資料夾點不進去，repo 放在 `.` 開頭的資料夾底下時要用貼路徑。一層底下的資料夾很多時一次全列，沒有分頁。
+
+**落點**　`crates/cli/src/folder_listing.rs` 的 `FolderListing::load`，`FolderListing` 的 `load_places`、`describe_drive`，`start_session.rs` 的 `StartSession::list_folders`、`trust_project`、`respond_repository_failure`，`repository_failure.rs` 的 `RepositoryFailure`、`trust_repository`，`git.rs` 的 `add_safe_directory`，`user_dirs.rs` 的 `UserDirs::home`；`viewer/src/lib/folder-picker.ts` 的 `parseFolderListing`、`listFolderCrumbs`、`isInsidePlace`，`parseUntrustedRepository`（`start-page.ts`），`composables/useFolderPicker.ts`、`useStartPage.ts` 的 `trustRepository`，`components/StartFolderPicker.vue`、`StartProjectStep.vue`、`StartTrustDialog.vue`
+
+## 9.69 起始頁可以貼 MR 連結，head 從 origin 上 MR 的 ref 抓，已合併的 MR 拿合併前的 base 比
+
+**決定**　起始頁第 2 步最上面可以貼 MR 連結。網址裡有 `/-/merge_requests/<編號>` 當 GitLab，有 `/pull/<編號>` 當 GitHub，用網址的格式判斷，不看主機名稱。digua 讀每個記住的專案的 origin，找主機和專案路徑都對得上的（不分大小寫；origin 是沒有 `.` 的 SSH 別名時只比路徑），找不到就請使用者先在第 1 步加入那個 repo。有裝 glab 或 gh 就跑 `glab mr view <編號> -F json` 或 `gh pr view <編號> --json …` 查標題和目標 branch，base 填 `origin/<目標 branch>`；沒裝或查不到，base 先用 repo 的預設 branch，畫面寫出原因，使用者可以改。分析時 head 用 `git fetch origin +refs/merge-requests/<編號>/head:refs/digua/merge-requests/<編號>/head`（GitHub 是 `refs/pull/<編號>/head`）抓到本機的 `refs/digua/` 底下；伺服器只接受這兩種 ref，而且本機 ref 要跟送來的 head 一致。不論 MR 怎麼選來的，算出來的 merge-base 如果就是 head（head 已經在 base 裡，MR 已經合併），就用 `git rev-list --ancestry-path --merges --reverse <head>..<base>` 找最早一個把 head 帶進 base 的 merge commit，改拿它的第一個 parent 跟 head 算 merge-base。
+
+**為什麼**　這台電腦沒有 glab、gh，MR 清單列不出來，只能自己打 branch 名稱。MR 的 head ref 是 GitLab 和 GitHub 自己維護的，不用登入工具也抓得到，來源 branch 刪掉了、從 fork 開的 MR 也都在，補掉 9.65 說 fork 的 PR 抓不到的代價。想回頭測已經合併的 MR 時，原本的算法會得到空的差異：head 已經是 base 的祖先，merge-base 就是 head 自己。merge commit 的第一個 parent 就是合併前的 base，跟當時 MR 頁面上看到的差異一樣；squash 合併時原本的 commit 不在 base 裡，merge-base 本來就是開分支的位置，不用特別處理。
+
+**代價**　rebase 之後 fast-forward 合併的 MR 沒有 merge commit，git 看不出 MR 從哪裡開始，分析會失敗並請使用者自己填 base。沒裝 glab、gh 時，目標 branch 不是預設 branch 的 MR 要自己改 base，否則差異會多出目標 branch 跟預設 branch 之間的 commit。glab、gh 的 `view` 輸出沒有在這台電腦實際跑過，欄位照它們的 list 格式寫。`refs/digua/` 底下抓下來的 ref 不會自己清。
+
+**落點**　`crates/cli/src/merge_request_link.rs` 的 `MergeRequestLink::parse`、`is_same_project`、`remote_ref`、`compute_local_ref`，`merge_request_lookup.rs` 的 `MergeRequestLookup::load`、`load_forge_details`，`forge_remote.rs` 的 `ForgeRemote::build_view_command`、`run_forge_tool`，`merge_request.rs` 的 `parse_github_view`、`parse_gitlab_view`，`analysis_job.rs` 的 `AnalysisJob::fetch_merge_request`、`find_merged_change_start`，`git.rs` 的 `fetch_merge_request`、`find_merging_commit`，`start_session.rs` 的 `StartSession::load_link_target`；`viewer/src/lib/start-page.ts` 的 `parseMergeRequestLookup`、`buildLinkJob`，`composables/useStartPage.ts` 的 `loadLinkTarget`，`components/StartLinkForm.vue`、`StartChangeStep.vue`
+
+## 9.70 沒設 `DIGUA_DOTNET` 時，digua 自己找 dotnet
+
+**決定**　跑 C# extractor 用的 dotnet 依序找：環境變數 `DIGUA_DOTNET`，PATH，`$DOTNET_ROOT`，`~/.dotnet`，`/usr/share/dotnet`，`/usr/lib/dotnet`，`/usr/local/share/dotnet`，用第一個存在的檔案；node 只找 `DIGUA_NODE` 和 PATH。用的是一個完整路徑、而且環境裡沒有 `DOTNET_ROOT` 時，啟動 extractor 前把 `DOTNET_ROOT` 設成那個 dotnet 所在的資料夾。起始頁列出 dotnet、node 各找到哪一個；有 extractor 卻找不到對應的執行程式時，直接寫出要裝什麼、要設哪個環境變數。dotnet 跑不起來時，錯誤訊息寫的是 dotnet 和 `DIGUA_DOTNET`，不是 extractor 的 dll。
+
+**為什麼**　dotnet 官方的安裝腳本預設裝在 `~/.dotnet`，而且不會改 PATH；照著裝完的人，`digua serve` 一分析就失敗，錯誤訊息還說找不到 dll。要每個人自己去改 shell 設定才用得了，太難上手。extractor build repo 時跑的 `dotnet build` 沿用啟動它的那個 dotnet（`DotnetHost`），所以把 dotnet 找對、再補上 `DOTNET_ROOT`，裡面的 MSBuild 也找得到 SDK。
+
+**代價**　PATH 以外的位置是寫死的清單，裝在其他地方的還是要設 `DIGUA_DOTNET`。這台電腦只實際跑過 `~/.dotnet` 這個位置（不設任何環境變數，對 `fixtures/csharp/call-graph` 跑 `digua analyze`，build 和快照都正常），系統套件的那幾個位置沒有跑過。
+
+**落點**　`crates/cli/src/runner/extractor_runtime.rs` 的 `ExtractorRuntime::locate`、`find_program`、`list_install_folders`、`find_root`，`runner.rs` 的 `find_missing_root`、`describe_start_failure`，`start_session.rs` 的 `StartSession::list_projects`；`viewer/src/components/StartPage.vue` 的 `missingRuntimes`

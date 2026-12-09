@@ -2,24 +2,37 @@ import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 import {
   parseAnalysisStatus,
   parseChangeListing,
+  parseMergeRequestLookup,
+  parseUntrustedRepository,
   type AnalysisJob,
   type AnalysisStatus,
   type ChangeListing,
   type ExtractorPaths,
+  type MergeRequestLookup,
+  type RuntimePaths,
   type ProjectEntry,
+  type UntrustedRepository,
 } from '../lib/start-page';
 
 const ANALYSIS_POLL_MS = 1000;
+const UNTRUSTED_STATUS = 409;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 export interface StartPageState {
   projects: Ref<ProjectEntry[]>;
   extractors: Ref<ExtractorPaths | undefined>;
+  runtimes: Ref<RuntimePaths | undefined>;
   project: Ref<ProjectEntry | undefined>;
   projectError: Ref<string>;
+  untrusted: Ref<UntrustedRepository | undefined>;
+  trustError: Ref<string>;
+  trustBusy: Ref<boolean>;
   listing: Ref<ChangeListing | undefined>;
   listingError: Ref<string>;
   listingBusy: Ref<boolean>;
+  linkTarget: Ref<MergeRequestLookup | undefined>;
+  linkError: Ref<string>;
+  linkBusy: Ref<boolean>;
   analysis: Ref<AnalysisStatus | undefined>;
   analysisError: Ref<string>;
 }
@@ -42,11 +55,18 @@ function createState(): StartPageState {
   return {
     projects: ref([]),
     extractors: ref(),
+    runtimes: ref(),
     project: ref(),
     projectError: ref(''),
+    untrusted: ref(),
+    trustError: ref(''),
+    trustBusy: ref(false),
     listing: ref(),
     listingError: ref(''),
     listingBusy: ref(false),
+    linkTarget: ref(),
+    linkError: ref(''),
+    linkBusy: ref(false),
     analysis: ref(),
     analysisError: ref(''),
   };
@@ -54,10 +74,11 @@ function createState(): StartPageState {
 
 async function loadProjects(state: StartPageState): Promise<void> {
   const text = await readText(await fetch('/api/projects', { cache: 'no-store' }));
-  const fields = JSON.parse(text) as { projects: ProjectEntry[]; extractors: ExtractorPaths };
+  const fields = JSON.parse(text) as { projects: ProjectEntry[]; extractors: ExtractorPaths; runtimes?: RuntimePaths };
 
   state.projects.value = fields.projects;
   state.extractors.value = fields.extractors;
+  state.runtimes.value = fields.runtimes;
 }
 
 async function loadListing(state: StartPageState, project: ProjectEntry): Promise<void> {
@@ -75,16 +96,72 @@ async function loadListing(state: StartPageState, project: ProjectEntry): Promis
   }
 }
 
+function selectProject(state: StartPageState, project: ProjectEntry): Promise<void> {
+  if (state.linkTarget.value?.repository !== project.path) {
+    state.linkTarget.value = undefined;
+  }
+
+  return loadListing(state, project);
+}
+
+async function loadLinkTarget(state: StartPageState, link: string): Promise<void> {
+  state.linkError.value = '';
+  state.linkBusy.value = true;
+
+  try {
+    const lookup = parseMergeRequestLookup(await readText(await sendJson('/api/merge-request-link', { link })));
+
+    state.linkTarget.value = lookup;
+    await loadListing(state, { path: lookup.repository, name: lookup.name });
+  } catch (error) {
+    state.linkError.value = describeError(error);
+  } finally {
+    state.linkBusy.value = false;
+  }
+}
+
+async function openAddedProject(state: StartPageState, response: Response): Promise<void> {
+  const project = JSON.parse(await readText(response)) as ProjectEntry;
+
+  await loadProjects(state);
+  await selectProject(state, project);
+}
+
 async function addProject(state: StartPageState, path: string): Promise<void> {
   state.projectError.value = '';
 
   try {
-    const project = JSON.parse(await readText(await sendJson('/api/projects', { path }))) as ProjectEntry;
+    const response = await sendJson('/api/projects', { path });
 
-    await loadProjects(state);
-    await loadListing(state, project);
+    if (response.status === UNTRUSTED_STATUS) {
+      state.untrusted.value = parseUntrustedRepository(await response.text()) ?? undefined;
+      state.trustError.value = '';
+      return;
+    }
+
+    await openAddedProject(state, response);
   } catch (error) {
     state.projectError.value = describeError(error);
+  }
+}
+
+async function trustRepository(state: StartPageState): Promise<void> {
+  const untrusted = state.untrusted.value;
+
+  if (!untrusted) {
+    return;
+  }
+
+  state.trustError.value = '';
+  state.trustBusy.value = true;
+
+  try {
+    await openAddedProject(state, await sendJson('/api/trusted-repositories', { path: untrusted.path }));
+    state.untrusted.value = undefined;
+  } catch (error) {
+    state.trustError.value = describeError(error);
+  } finally {
+    state.trustBusy.value = false;
   }
 }
 
@@ -133,8 +210,11 @@ export function useStartPage(openReport: () => void) {
 
   return {
     state,
-    selectProject: (project: ProjectEntry) => loadListing(state, project),
+    selectProject: (project: ProjectEntry) => selectProject(state, project),
+    loadLinkTarget: (link: string) => loadLinkTarget(state, link),
     addProject: (path: string) => addProject(state, path),
+    trustRepository: () => trustRepository(state),
+    dismissTrust: () => (state.untrusted.value = undefined),
     startAnalysis,
   };
 }

@@ -9,12 +9,15 @@ use crate::analysis_job::{AnalysisJob, lock_state};
 use crate::analysis_status::AnalysisStatus;
 use crate::change_listing::ChangeListing;
 use crate::extractor_paths::ExtractorPaths;
-use crate::git;
+use crate::folder_listing::FolderListing;
 use crate::http_exchange::{HTML, JSON, TEXT, is_local_host, refuse_foreign_host, route_request};
 use crate::http_request::HttpRequest;
 use crate::http_response::HttpResponse;
+use crate::merge_request_lookup::MergeRequestLookup;
 use crate::recent_projects::RecentProjects;
 use crate::report::render_serve_page;
+use crate::repository_failure::{RepositoryFailure, find_repository, trust_repository};
+use crate::runner::ExtractorRuntime;
 use crate::start_state::StartState;
 use crate::user_dirs::UserDirs;
 
@@ -29,6 +32,18 @@ pub struct StartSession {
 struct ProjectRequest {
     path: PathBuf,
 }
+
+#[derive(Deserialize)]
+struct LinkRequest {
+    link: String,
+}
+
+#[derive(Deserialize)]
+struct FolderRequest {
+    path: Option<PathBuf>,
+}
+
+const FILESYSTEM_ROOT: &str = "/";
 
 impl StartSession {
     pub fn new(user_dirs: UserDirs, extractors: ExtractorPaths) -> Self {
@@ -56,6 +71,9 @@ impl StartSession {
             ("GET", "/api/session") => Ok(self.describe_session()),
             ("GET", "/api/projects") => self.list_projects(),
             ("POST", "/api/projects") => self.add_project(request),
+            ("POST", "/api/folders") => Ok(self.list_folders(request)),
+            ("POST", "/api/merge-request-link") => self.load_link_target(request),
+            ("POST", "/api/trusted-repositories") => self.trust_project(request),
             ("POST", "/api/changes") => Ok(list_changes(request)),
             ("GET", "/api/analysis") => Ok(self.describe_analysis()),
             ("POST", "/api/analysis") => Ok(self.start_analysis(request)),
@@ -86,10 +104,14 @@ impl StartSession {
             "csharp": self.extractors.csharp,
             "typescript": self.extractors.typescript,
         });
+        let runtimes = json!({
+            "dotnet": ExtractorRuntime::Dotnet.locate(),
+            "node": ExtractorRuntime::Node.locate(),
+        });
 
         Ok(respond_json(
             200,
-            &json!({ "projects": projects, "extractors": extractors }),
+            &json!({ "projects": projects, "extractors": extractors, "runtimes": runtimes }),
         ))
     }
 
@@ -100,15 +122,61 @@ impl StartSession {
         };
         let repository = match find_repository(&project_request.path) {
             Ok(toplevel) => toplevel,
-            Err(message) => return Ok(HttpResponse::new(400, TEXT, message)),
+            Err(failure) => return Ok(respond_repository_failure(&failure)),
         };
+
+        self.remember_project(&repository)
+    }
+
+    fn remember_project(&self, repository: &Path) -> Result<HttpResponse, String> {
         let projects_file = self.user_dirs.projects_file();
         let mut recent = RecentProjects::load(&projects_file)?;
 
-        recent.remember(&repository);
+        recent.remember(repository);
         recent.save(&projects_file)?;
 
-        Ok(respond_json(200, &describe_project(&repository)))
+        Ok(respond_json(200, &describe_project(repository)))
+    }
+
+    fn trust_project(&self, request: &HttpRequest) -> Result<HttpResponse, String> {
+        let project_request: ProjectRequest = match parse_json_body(request) {
+            Ok(parsed) => parsed,
+            Err(response) => return Ok(response),
+        };
+
+        match trust_repository(&project_request.path) {
+            Ok(repository) => self.remember_project(&repository),
+            Err(failure) => Ok(respond_repository_failure(&failure)),
+        }
+    }
+
+    fn load_link_target(&self, request: &HttpRequest) -> Result<HttpResponse, String> {
+        let link_request: LinkRequest = match parse_json_body(request) {
+            Ok(parsed) => parsed,
+            Err(response) => return Ok(response),
+        };
+        let recent = RecentProjects::load(&self.user_dirs.projects_file())?;
+
+        match MergeRequestLookup::load(&link_request.link, &recent.projects) {
+            Ok(lookup) => Ok(respond_json(200, &json!(lookup))),
+            Err(message) => Ok(HttpResponse::new(400, TEXT, message)),
+        }
+    }
+
+    fn list_folders(&self, request: &HttpRequest) -> HttpResponse {
+        let folder_request: FolderRequest = match parse_json_body(request) {
+            Ok(parsed) => parsed,
+            Err(response) => return response,
+        };
+        let folder = folder_request
+            .path
+            .or_else(|| self.user_dirs.home.clone())
+            .unwrap_or_else(|| PathBuf::from(FILESYSTEM_ROOT));
+
+        match FolderListing::load(&folder, self.user_dirs.home.as_deref()) {
+            Ok(folder_listing) => respond_json(200, &json!(folder_listing)),
+            Err(message) => HttpResponse::new(400, TEXT, message),
+        }
     }
 
     fn describe_analysis(&self) -> HttpResponse {
@@ -167,6 +235,7 @@ fn list_changes(request: &HttpRequest) -> HttpResponse {
         Err(response) => return response,
     };
     let listing = find_repository(&project_request.path)
+        .map_err(|failure| failure.message())
         .and_then(|repository| ChangeListing::load(&repository));
 
     match listing {
@@ -175,16 +244,14 @@ fn list_changes(request: &HttpRequest) -> HttpResponse {
     }
 }
 
-fn find_repository(folder: &Path) -> Result<PathBuf, String> {
-    if !folder.is_absolute() {
-        return Err(format!("{} 不是完整路徑，要從 / 開頭", folder.display()));
+fn respond_repository_failure(failure: &RepositoryFailure) -> HttpResponse {
+    match failure {
+        RepositoryFailure::Untrusted(repository) => respond_json(
+            409,
+            &json!({ "untrusted_repository": repository, "message": failure.message() }),
+        ),
+        _ => HttpResponse::new(400, TEXT, failure.message()),
     }
-
-    if !folder.is_dir() {
-        return Err(format!("{} 不是資料夾，或資料夾不存在", folder.display()));
-    }
-
-    git::find_toplevel(folder).map_err(|_| format!("{} 不在 git repo 裡", folder.display()))
 }
 
 fn describe_project(repository: &Path) -> Value {

@@ -1,10 +1,10 @@
 use std::io::ErrorKind;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use serde::Serialize;
 
-use crate::forge_remote::ForgeRemote;
+use crate::forge_remote::{ForgeRemote, run_forge_tool};
 use crate::git;
 use crate::merge_request::MergeRequest;
 
@@ -68,12 +68,7 @@ fn load_merge_requests(repository: &Path, forge: &ForgeRemote) -> ForgeListing {
     let Some((program, arguments)) = forge.list_command() else {
         return ForgeListing::new("unsupported", None);
     };
-    let output = Command::new(program)
-        .args(&arguments)
-        .current_dir(repository)
-        .env("GH_PROMPT_DISABLED", "1")
-        .env("NO_PROMPT", "1")
-        .output();
+    let output = run_forge_tool(repository, program, &arguments);
 
     match output {
         Err(error) if error.kind() == ErrorKind::NotFound => ForgeListing::new("missing", None),

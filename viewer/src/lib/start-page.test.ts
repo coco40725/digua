@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildBranchJob,
+  buildLinkJob,
   buildMergeRequestJob,
   selectServedView,
   describeForgeNotice,
@@ -9,6 +10,8 @@ import {
   parseAnalysisStatus,
   parseChangeListing,
   parseServeSession,
+  parseMergeRequestLookup,
+  parseUntrustedRepository,
   type ChangeListing,
 } from './start-page';
 
@@ -87,5 +90,49 @@ describe('提示與進度', () => {
     const status = parseAnalysisStatus('{"state":"failed","title":"broken","message":"no-such-branch is not a commit"}');
 
     expect(status).toEqual({ state: 'failed', title: 'broken', stage: null, message: 'no-such-branch is not a commit', reused: false });
+  });
+});
+
+describe('git 不信任的 repo', () => {
+  it('伺服器回的 repo 根目錄和原因都留著', () => {
+    const body = JSON.stringify({ untrusted_repository: '/mnt/d/shop', message: '擁有者不是你' });
+
+    expect(parseUntrustedRepository(body)).toEqual({ path: '/mnt/d/shop', message: '擁有者不是你' });
+  });
+
+  it('沒有 untrusted_repository 的回應不是信任問題', () => {
+    expect(parseUntrustedRepository('{"message":"x"}')).toBeNull();
+  });
+});
+
+describe('貼 MR 連結', () => {
+  const lookup = parseMergeRequestLookup(
+    JSON.stringify({
+      repository: '/home/me/api',
+      name: 'api',
+      number: 7,
+      title: '!7',
+      base: null,
+      base_note: '這台電腦沒有裝 glab',
+      remote_ref: 'refs/merge-requests/7/head',
+      head: 'refs/digua/merge-requests/7/head',
+    }),
+  );
+
+  it('伺服器回的欄位換成畫面用的名字，沒查到的 base 是 null', () => {
+    expect(lookup.base).toBeNull();
+    expect(lookup.baseNote).toBe('這台電腦沒有裝 glab');
+    expect(lookup.remoteRef).toBe('refs/merge-requests/7/head');
+  });
+
+  it('分析時 head 用抓下來的本機 ref，另外帶 origin 上的 ref 讓伺服器去抓', () => {
+    expect(buildLinkJob(lookup, 'origin/main')).toEqual({
+      repository: '/home/me/api',
+      base: 'origin/main',
+      head: 'refs/digua/merge-requests/7/head',
+      merge_request: 7,
+      title: '!7',
+      remote_ref: 'refs/merge-requests/7/head',
+    });
   });
 });

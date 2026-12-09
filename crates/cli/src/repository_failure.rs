@@ -1,0 +1,100 @@
+use std::path::{Path, PathBuf};
+
+use crate::git;
+
+const DUBIOUS_OWNERSHIP: &str = "dubious ownership";
+const UNTRUSTED_REPOSITORY_MARKER: &str = "repository at '";
+
+/// 從一個資料夾找不到 repo 根目錄的原因：路徑不對、git 不信任這個 repo、不在 repo 裡。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RepositoryFailure {
+    InvalidFolder(String),
+    Untrusted(PathBuf),
+    NotRepository(PathBuf),
+}
+
+impl RepositoryFailure {
+    pub fn message(&self) -> String {
+        match self {
+            Self::InvalidFolder(message) => message.clone(),
+            Self::Untrusted(repository) => format!(
+                "{} 的擁有者不是你，git 為了安全不肯讀它（WSL 裡的 C 槽、D 槽常這樣）。信任這個 repo 之後才能分析",
+                repository.display()
+            ),
+            Self::NotRepository(folder) => format!("{} 不在 git repo 裡", folder.display()),
+        }
+    }
+}
+
+pub fn find_repository(folder: &Path) -> Result<PathBuf, RepositoryFailure> {
+    if !folder.is_absolute() {
+        let message = format!("{} 不是完整路徑，要從 / 開頭", folder.display());
+
+        return Err(RepositoryFailure::InvalidFolder(message));
+    }
+
+    if !folder.is_dir() {
+        let message = format!("{} 不是資料夾，或資料夾不存在", folder.display());
+
+        return Err(RepositoryFailure::InvalidFolder(message));
+    }
+
+    git::find_toplevel(folder)
+        .map_err(|git_message| classify_toplevel_failure(folder, &git_message))
+}
+
+pub fn trust_repository(folder: &Path) -> Result<PathBuf, RepositoryFailure> {
+    match find_repository(folder) {
+        Err(RepositoryFailure::Untrusted(repository)) => {
+            git::add_safe_directory(&repository).map_err(RepositoryFailure::InvalidFolder)?;
+
+            find_repository(&repository)
+        }
+        lookup => lookup,
+    }
+}
+
+fn classify_toplevel_failure(folder: &Path, git_message: &str) -> RepositoryFailure {
+    if !git_message.contains(DUBIOUS_OWNERSHIP) {
+        return RepositoryFailure::NotRepository(folder.to_path_buf());
+    }
+
+    let repository =
+        find_untrusted_repository(git_message).map_or_else(|| folder.to_path_buf(), PathBuf::from);
+
+    RepositoryFailure::Untrusted(repository)
+}
+
+fn find_untrusted_repository(git_message: &str) -> Option<&str> {
+    let (_, after_marker) = git_message.split_once(UNTRUSTED_REPOSITORY_MARKER)?;
+
+    after_marker
+        .split_once('\'')
+        .map(|(repository, _)| repository)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_repo_git_refuses_to_trust_points_at_its_root_not_the_picked_subfolder() {
+        let git_message = "/repo is not a git repo: fatal: detected dubious ownership in repository at '/mnt/d/shop'";
+
+        let failure = classify_toplevel_failure(Path::new("/mnt/d/shop/src"), git_message);
+
+        assert_eq!(
+            failure,
+            RepositoryFailure::Untrusted(PathBuf::from("/mnt/d/shop"))
+        );
+    }
+
+    #[test]
+    fn any_other_git_failure_still_says_it_is_not_a_repo() {
+        let git_message = "/tmp is not a git repo: fatal: not a git repository";
+
+        let failure = classify_toplevel_failure(Path::new("/tmp"), git_message);
+
+        assert_eq!(failure.message(), "/tmp 不在 git repo 裡");
+    }
+}

@@ -1,157 +1,11 @@
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
-use std::io::{BufRead, BufReader, Read, Write};
-use std::net::TcpStream;
-use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+mod start_support;
+
+use std::path::Path;
 
 use serde_json::{Value, json};
-
-const EMPTY_SNAPSHOT: &str = r#"{"schema_version":1,"revision":"x","extractor":{"id":"fake","version":"0"},"projects":[],"symbols":[],"edges":[],"db_access":[],"unresolved":[]}"#;
-const ANALYSIS_TIMEOUT: Duration = Duration::from_secs(60);
-
-type TestResult<T> = Result<T, Box<dyn std::error::Error>>;
-
-struct RunningServer {
-    child: Child,
-    address: String,
-}
-
-impl Drop for RunningServer {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
-}
-
-struct StartPageFixture {
-    root: tempfile::TempDir,
-    repository: PathBuf,
-}
-
-impl StartPageFixture {
-    fn new() -> TestResult<Self> {
-        let root = tempfile::tempdir()?;
-        let repository = root.path().join("shop");
-
-        std::fs::create_dir_all(repository.join("src"))?;
-        run_git(&repository, &["init", "--quiet", "--initial-branch=main"])?;
-        std::fs::write(repository.join("src/order.ts"), "export const total = 1;\n")?;
-        run_git(&repository, &["add", "."])?;
-        run_git(&repository, &["commit", "--quiet", "-m", "base"])?;
-        run_git(&repository, &["checkout", "--quiet", "-b", "feature/login"])?;
-        std::fs::write(repository.join("src/order.ts"), "export const total = 2;\n")?;
-        run_git(&repository, &["commit", "--quiet", "-am", "head"])?;
-
-        Ok(Self { root, repository })
-    }
-
-    fn write_fake_extractor(&self) -> TestResult<(PathBuf, PathBuf)> {
-        let runtime = self.root.path().join("fake-node.sh");
-        let extractor = self.root.path().join("fake-extractor.cjs");
-        let script = format!("#!/bin/sh\ncat > /dev/null\nprintf '%s' '{EMPTY_SNAPSHOT}'\n");
-
-        std::fs::write(&runtime, script)?;
-        std::fs::set_permissions(&runtime, std::fs::Permissions::from_mode(0o755))?;
-        std::fs::write(&extractor, "")?;
-
-        Ok((runtime, extractor))
-    }
-
-    fn start_server(&self) -> TestResult<RunningServer> {
-        let (runtime, extractor) = self.write_fake_extractor()?;
-        let mut child = Command::new(env!("CARGO_BIN_EXE_digua"))
-            .args(["serve", "--port", "0"])
-            .env("XDG_CONFIG_HOME", self.root.path().join("config"))
-            .env("XDG_CACHE_HOME", self.root.path().join("cache"))
-            .env("DIGUA_NODE", &runtime)
-            .env("DIGUA_DOTNET", &runtime)
-            .env("DIGUA_TYPESCRIPT_EXTRACTOR", extractor)
-            .stdout(Stdio::piped())
-            .spawn()?;
-        let stdout = child.stdout.take().ok_or("the server has no stdout")?;
-        let mut first_line = String::new();
-
-        BufReader::new(stdout).read_line(&mut first_line)?;
-
-        let address = first_line
-            .trim()
-            .trim_start_matches("http://")
-            .trim_end_matches('/')
-            .to_owned();
-
-        Ok(RunningServer { child, address })
-    }
-}
-
-fn run_git(repository: &Path, arguments: &[&str]) -> TestResult<()> {
-    let status = Command::new("git")
-        .arg("-C")
-        .arg(repository)
-        .args([
-            "-c",
-            "user.name=digua",
-            "-c",
-            "user.email=digua@example.com",
-        ])
-        .args(arguments)
-        .status()?;
-
-    if status.success() {
-        return Ok(());
-    }
-
-    Err(format!("git {arguments:?} failed").into())
-}
-
-fn send_request(
-    address: &str,
-    method: &str,
-    path: &str,
-    body: Option<&Value>,
-) -> TestResult<(u16, String)> {
-    let body_text = body.map_or_else(String::new, Value::to_string);
-    let request = format!(
-        "{method} {path} HTTP/1.1\r\nHost: {address}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body_text}",
-        body_text.len()
-    );
-    let mut stream = TcpStream::connect(address)?;
-    let mut response = String::new();
-
-    stream.write_all(request.as_bytes())?;
-    stream.read_to_string(&mut response)?;
-
-    let (head, response_body) = response.split_once("\r\n\r\n").ok_or("no response head")?;
-    let status_text = head.split_whitespace().nth(1).ok_or("no status code")?;
-
-    Ok((status_text.parse()?, response_body.to_owned()))
-}
-
-fn read_json(address: &str, path: &str) -> TestResult<Value> {
-    let (status, body) = send_request(address, "GET", path, None)?;
-
-    if status != 200 {
-        return Err(format!("GET {path} answered {status}: {body}").into());
-    }
-
-    Ok(serde_json::from_str(&body)?)
-}
-
-fn load_settled_analysis(address: &str) -> TestResult<Value> {
-    let started = Instant::now();
-
-    loop {
-        let analysis = read_json(address, "/api/analysis")?;
-
-        if analysis["state"] != "running" || started.elapsed() > ANALYSIS_TIMEOUT {
-            return Ok(analysis);
-        }
-
-        std::thread::sleep(Duration::from_millis(100));
-    }
-}
+use start_support::{StartPageFixture, load_settled_analysis, read_json, send_request};
 
 #[test]
 fn a_project_is_checked_and_remembered() {
@@ -194,6 +48,101 @@ fn a_project_is_checked_and_remembered() {
             .is_file()
     );
     assert!(projects["extractors"]["typescript"].is_string());
+}
+
+#[test]
+fn folders_are_browsed_from_a_given_folder_and_a_relative_one_is_refused() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = fixture.start_server().unwrap();
+
+    let (listed, listed_body) = send_request(
+        &server.address,
+        "POST",
+        "/api/folders",
+        Some(&json!({ "path": fixture.root.path() })),
+    )
+    .unwrap();
+    let (refused, _) = send_request(
+        &server.address,
+        "POST",
+        "/api/folders",
+        Some(&json!({ "path": "shop" })),
+    )
+    .unwrap();
+    let listing: Value = serde_json::from_str(&listed_body).unwrap();
+    let shop = listing["folders"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|child_folder| child_folder["name"] == "shop")
+        .unwrap();
+
+    assert_eq!(listed, 200, "{listed_body}");
+    assert_eq!(listing["path"], json!(fixture.root.path()));
+    assert_eq!(shop["is_repository"], true);
+    assert_eq!(shop["path"], json!(fixture.repository));
+    assert_eq!(refused, 400);
+}
+
+#[test]
+fn a_repo_git_does_not_trust_is_offered_for_trust_and_added_once_trusted() {
+    let fixture = StartPageFixture::new().unwrap();
+    let home = fixture.root.path().join("home");
+
+    std::fs::create_dir_all(&home).unwrap();
+
+    let server = fixture
+        .start_server_using(&[
+            ("HOME", &home),
+            ("GIT_TEST_ASSUME_DIFFERENT_OWNER", Path::new("1")),
+        ])
+        .unwrap();
+    let picked = json!({ "path": fixture.repository.join("src") });
+
+    let (refused, refused_body) =
+        send_request(&server.address, "POST", "/api/projects", Some(&picked)).unwrap();
+    let (trusted, trusted_body) = send_request(
+        &server.address,
+        "POST",
+        "/api/trusted-repositories",
+        Some(&picked),
+    )
+    .unwrap();
+    let refusal: Value = serde_json::from_str(&refused_body).unwrap();
+    let git_config = std::fs::read_to_string(home.join(".gitconfig")).unwrap();
+    let projects = read_json(&server.address, "/api/projects").unwrap();
+
+    assert_eq!(refused, 409, "{refused_body}");
+    assert_eq!(refusal["untrusted_repository"], json!(fixture.repository));
+    assert_eq!(trusted, 200, "{trusted_body}");
+    assert!(
+        git_config.contains(&format!("directory = {}", fixture.repository.display())),
+        "{git_config}"
+    );
+    assert_eq!(projects["projects"][0]["path"], json!(fixture.repository));
+}
+
+#[test]
+fn a_folder_outside_any_repo_is_not_trusted() {
+    let fixture = StartPageFixture::new().unwrap();
+    let home = fixture.root.path().join("home");
+    let plain_folder = fixture.root.path().join("not-a-repo");
+
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::create_dir_all(&plain_folder).unwrap();
+
+    let server = fixture.start_server_using(&[("HOME", &home)]).unwrap();
+
+    let (refused, _) = send_request(
+        &server.address,
+        "POST",
+        "/api/trusted-repositories",
+        Some(&json!({ "path": plain_folder })),
+    )
+    .unwrap();
+
+    assert_eq!(refused, 400);
+    assert!(!home.join(".gitconfig").exists());
 }
 
 #[test]

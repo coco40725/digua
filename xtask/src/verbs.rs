@@ -90,6 +90,7 @@ pub const VERBS: &[&str] = &[
     "toggle",
     "trace",
     "truncate",
+    "trust",
     "validate",
     "walk",
     "wrap",
