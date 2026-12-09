@@ -81,6 +81,8 @@ function removeOnPane(): void {
   }
 }
 
+const hasChangedCard = computed(() => state.canvas.value?.cards.some((card) => card.changed) ?? false);
+
 function toggleFocus(targetId: string): void {
   state.toggleTraceStart(targetId);
 
@@ -195,6 +197,10 @@ function selectRow(rowId: string): void {
       <p v-if="!state.canvas.value || state.canvas.value.cards.length === 0" class="empty">
         {{ isReview ? '從左邊選一個項目，或在右邊勾選至少一條路徑' : '這份報告沒有這部分的資料' }}
       </p>
+      <div v-else-if="isReview && state.layout.changesOnly.value && !hasChangedCard" class="empty no-changes">
+        <p>勾選的路徑沒有改動，所以只剩頁面和入口</p>
+        <button type="button" @click="state.layout.changesOnly.value = false">看全部卡片</button>
+      </div>
       <CanvasLegend />
     </FlowCanvas>
     </div>
@@ -319,5 +325,28 @@ function selectRow(rowId: string): void {
   inset: 40% 0 auto;
   color: var(--muted);
   text-align: center;
+}
+
+.no-changes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.no-changes p {
+  margin: 0;
+}
+
+.no-changes button {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
 }
 </style>

@@ -7,12 +7,21 @@ export type CardEdge = readonly [string, string];
 
 export const DEFAULT_REGION_DEPTHS: RegionDepths = { frontend: 1, backend: 1 };
 
+export type RevealDirection = 'down' | 'up' | 'both' | 'hidden';
+
+export interface CardReveal {
+  key: string;
+  direction: RevealDirection;
+}
+
 export interface DepthRequest {
   cards: ReadonlyMap<string, CardModel>;
   cardEdges: readonly CardEdge[];
   depths: RegionDepths;
   overrides: ReadonlyMap<string, boolean>;
   unitKey: string;
+  changesOnly?: boolean;
+  reveals?: readonly CardReveal[];
 }
 
 export interface DepthView {
@@ -23,6 +32,7 @@ export interface DepthView {
   sharedOwners: ReadonlyMap<string, string[]>;
   depths: ReadonlyMap<string, number>;
   skipped: ReadonlyMap<string, SkippedRun>;
+  hiddenCount: number;
 }
 
 export interface SkippedRun {
@@ -123,8 +133,13 @@ function isOpen(key: string, request: DepthRequest, levels: DepthLevels): boolea
   }
 
   const isPassThrough = children?.size === 1 && request.cards.get(key)?.changed === false;
+  const override = request.overrides.get(formatDepthKey(region, request.unitKey, key));
 
-  return request.overrides.get(formatDepthKey(region, request.unitKey, key)) ?? (depth < request.depths[region] || isPassThrough);
+  if (request.changesOnly === true) {
+    return override ?? false;
+  }
+
+  return override ?? (depth < request.depths[region] || isPassThrough);
 }
 
 function listChangedCards(request: DepthRequest): string[] {
@@ -164,11 +179,40 @@ function mapSkippedRuns(found: VisibleCards, request: DepthRequest, levels: Dept
   return skipped;
 }
 
-function collectVisible(request: DepthRequest, levels: DepthLevels): VisibleCards {
+function listRevealNeighbors(reveal: CardReveal, request: DepthRequest): string[] {
+  const downstream = reveal.direction === 'down' || reveal.direction === 'both' ? request.cardEdges.filter(([source]) => source === reveal.key).map(([, target]) => target) : [];
+  const upstream = reveal.direction === 'up' || reveal.direction === 'both' ? request.cardEdges.filter(([, target]) => target === reveal.key).map(([source]) => source) : [];
+
+  return [...downstream, ...upstream].filter((neighbor) => neighbor !== reveal.key && request.cards.has(neighbor));
+}
+
+export function mapRevealedCards(request: DepthRequest): Map<string, string> {
+  const ownerByRevealed = new Map<string, string>();
+
+  if (request.changesOnly !== true) {
+    return ownerByRevealed;
+  }
+
+  for (const reveal of request.reveals ?? []) {
+    listRevealNeighbors(reveal, request).filter((neighbor) => !ownerByRevealed.has(neighbor)).forEach((neighbor) => ownerByRevealed.set(neighbor, reveal.key));
+  }
+
+  return ownerByRevealed;
+}
+
+function collectVisible(request: DepthRequest, levels: DepthLevels, revealed: ReadonlyMap<string, string>): VisibleCards {
   const visible = new Set([...request.cards.keys()].filter((key) => !isCounted(request.cards, key) || levels.depths.get(key) === 0));
+  const owners = new Map<string, string>();
 
   listChangedCards(request).forEach((key) => visible.add(key));
-  const owners = new Map<string, string>();
+  revealed.forEach((owner, key) => {
+    if (!visible.has(key) && readRegion(request.cards, key) === readRegion(request.cards, owner)) {
+      owners.set(key, owner);
+    }
+
+    visible.add(key);
+  });
+
   const queue = [...visible];
 
   while (queue.length > 0) {
@@ -274,10 +318,21 @@ function addSkippedTag(card: CardModel, request: DepthRequest, run: SkippedRun |
   return { ...card, skipped: { label: `中間經過 ${run.count} 個${HIDDEN_NOUNS[ownerRegion]}`, key: formatDepthKey(ownerRegion, request.unitKey, run.owner) } };
 }
 
+function countHiddenCards(request: DepthRequest, levels: DepthLevels, visible: ReadonlySet<string>): number {
+  if (request.changesOnly !== true) {
+    return 0;
+  }
+
+  const fullVisible = collectVisible({ ...request, changesOnly: false }, levels, new Map()).visible;
+
+  return [...fullVisible].filter((key) => !visible.has(key)).length;
+}
+
 export function applyDepth(request: DepthRequest): DepthView {
   const links = mapRegionLinks(request.cards, request.cardEdges);
   const levels: DepthLevels = { ...links, depths: measureDepths(request.cards, request.cardEdges) };
-  const found = collectVisible(request, levels);
+  const revealed = mapRevealedCards(request);
+  const found = collectVisible(request, levels, revealed);
   const { visible, owners } = found;
   const skipped = mapSkippedRuns(found, request, levels);
   const collapsed = [...visible].filter((key) => !isOpen(key, request, levels));
@@ -289,7 +344,11 @@ export function applyDepth(request: DepthRequest): DepthView {
 
     const toggled = togglable && levels.depths.has(card.id) ? addDepthToggle(card, request, hiddenCards, isOpen(card.id, request, levels)) : card;
 
-    return addSkippedTag(toggled, request, skipped.get(card.id));
+    const tagged = addSkippedTag(toggled, request, skipped.get(card.id));
+
+    const isAnchor = !isCounted(request.cards, card.id) || levels.depths.get(card.id) === 0 || card.changed;
+
+    return revealed.has(card.id) && !isAnchor ? { ...tagged, revealed: true } : tagged;
   });
 
   return {
@@ -300,5 +359,6 @@ export function applyDepth(request: DepthRequest): DepthView {
     sharedOwners: mapSharedOwners(found, request, levels),
     depths: levels.depths,
     skipped,
+    hiddenCount: countHiddenCards(request, levels, visible),
   };
 }

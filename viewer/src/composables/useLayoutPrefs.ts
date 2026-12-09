@@ -10,12 +10,13 @@ interface LayoutPrefs {
   canvasZoom: number | undefined;
   legendOpen: boolean;
   focusLayout: FocusLayout;
+  changesOnly: boolean;
 }
 
 const STORAGE_KEY = 'digua.layout.v3';
 
 function readPrefs(): LayoutPrefs {
-  const fallback: LayoutPrefs = { listCollapsed: false, leftTab: 'paths', detailWidth: 520, canvasZoom: undefined, legendOpen: false, focusLayout: 'split' };
+  const fallback: LayoutPrefs = { listCollapsed: false, leftTab: 'paths', detailWidth: 520, canvasZoom: undefined, legendOpen: false, focusLayout: 'split', changesOnly: true };
 
   try {
     return { ...fallback, ...(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<LayoutPrefs>) };
@@ -33,14 +34,15 @@ export function useLayoutPrefs() {
   const canvasZoom = ref<number | undefined>(saved.canvasZoom);
   const focusLayout = ref<FocusLayout>(saved.focusLayout === 'tabs' ? 'tabs' : 'split');
   const canvasTab = ref<CanvasTab>('map');
+  const changesOnly = ref(saved.changesOnly !== false);
 
   function toggleFullCanvas(): void {
     listCollapsed.value = !listCollapsed.value;
   }
 
-  watch([listCollapsed, leftTab, detailWidth, canvasZoom, legendOpen, focusLayout], () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ listCollapsed: listCollapsed.value, leftTab: leftTab.value, detailWidth: detailWidth.value, canvasZoom: canvasZoom.value, legendOpen: legendOpen.value, focusLayout: focusLayout.value }));
+  watch([listCollapsed, leftTab, detailWidth, canvasZoom, legendOpen, focusLayout, changesOnly], () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ listCollapsed: listCollapsed.value, leftTab: leftTab.value, detailWidth: detailWidth.value, canvasZoom: canvasZoom.value, legendOpen: legendOpen.value, focusLayout: focusLayout.value, changesOnly: changesOnly.value }));
   });
 
-  return { listCollapsed, leftTab, detailWidth, canvasZoom, legendOpen, focusLayout, canvasTab, toggleFullCanvas };
+  return { listCollapsed, leftTab, detailWidth, canvasZoom, legendOpen, focusLayout, canvasTab, changesOnly, toggleFullCanvas };
 }

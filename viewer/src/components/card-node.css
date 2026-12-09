@@ -283,6 +283,12 @@ ul {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+.card.revealed {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--ink-strong) 35%, transparent);
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+}
+
 .card.on-trace {
   border-color: color-mix(in srgb, var(--ink-strong) 45%, transparent);
 }

@@ -4,7 +4,7 @@ import type { LayoutGroup } from './layout-groups';
 import type { GraphNode, ImpactReport } from './report-model';
 import type { ReviewChange, ReviewChangeKind } from './review-changes';
 import { buildCard, groupCards, type CardContext, type CardDraft } from './review-cards';
-import { applyDepth, DEFAULT_REGION_DEPTHS, type CardEdge, type DepthView, type RegionDepths } from './review-depth';
+import { applyDepth, DEFAULT_REGION_DEPTHS, type CardEdge, type DepthView, type RegionDepths, type RevealDirection } from './review-depth';
 import { collectLinks, type Link } from './review-links';
 import type { ReviewUnit } from './review-units';
 import { markTableEdges } from './table-edges';
@@ -19,12 +19,15 @@ export interface ReviewCanvasRequest {
   expandedCards: ReadonlySet<string>;
   depthOverrides?: ReadonlyMap<string, boolean>;
   regionDepths?: RegionDepths;
+  changesOnly?: boolean;
+  reveals?: ReadonlyMap<string, RevealDirection>;
 }
 
 export interface ReviewStructure {
   groups: LayoutGroup[];
   cards: CardModel[];
   edges: EdgeModel[];
+  hiddenCount: number;
 }
 
 interface EdgeInput {
@@ -148,9 +151,10 @@ export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStruct
   const view = applyDepth({
     cards: builtCards, cardEdges: listCardEdges(links, findCard), depths: request.regionDepths ?? DEFAULT_REGION_DEPTHS,
     overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key,
+    changesOnly: request.changesOnly, reveals: [...(request.reveals ?? [])].map(([startId, direction]) => ({ key: findCard(startId), direction })),
   });
   const marked = markTableEdges([...view.cards.values()], buildEdges(links, { drafts, findCard, view }));
   const framed = buildDepthFrames({ cards: marked.cards, view, overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key, projectByCard: mapClassProjects(request.report) });
 
-  return { groups: framed.groups, cards: framed.cards, edges: marked.edges };
+  return { groups: framed.groups, cards: framed.cards, edges: marked.edges, hiddenCount: view.hiddenCount };
 }

@@ -176,3 +176,37 @@ describe('一層包一層的外殼', () => {
     expect(view.resolve('Inner')).toEqual(['Shell']);
   });
 });
+
+describe('只看改動：一開始只畫改動和入口，點了才長出上下游', () => {
+  const changesOnly = (reveals: { key: string; direction: 'down' | 'up' | 'both' | 'hidden' }[] = []) => applyDepth({ ...requestDepth(), changesOnly: true, reveals });
+
+  it('只留路由卡、第 0 層的入口和有改動的卡，其他都藏起來並算出藏了幾張', () => {
+    const view = changesOnly();
+
+    expect([...view.cards.keys()].sort()).toEqual(['Cell', 'Page', 'Query', 'Repository', 'Shared', 'route']);
+    expect(view.hiddenCount).toBe([...applyDepth(requestDepth()).cards.keys()].filter((key) => !view.cards.has(key)).length);
+  });
+
+  it('藏起來的卡把線轉接到看得到的卡，改動卡標出中間經過幾個', () => {
+    const view = changesOnly();
+
+    expect(view.resolve('Row')).toEqual(['Page']);
+    expect(view.cards.get('Cell')?.skipped?.label).toBe('中間經過 2 個檔案');
+  });
+
+  it('點一張卡，照方向長出它上下游一層的卡，標成點開的', () => {
+    const down = changesOnly([{ key: 'Page', direction: 'down' }]);
+    const up = changesOnly([{ key: 'Cell', direction: 'up' }]);
+
+    expect(['List', 'Table'].every((key) => down.cards.get(key)?.revealed === true)).toBe(true);
+    expect(down.cards.has('Row')).toBe(false);
+    expect(up.cards.get('Row')?.revealed).toBe(true);
+    expect(up.cards.has('List')).toBe(false);
+    expect(changesOnly([{ key: 'Page', direction: 'up' }]).cards.get('route')?.revealed).toBeUndefined();
+  });
+
+  it('隱藏的選取不長出任何卡；一般模式下點卡片不會多長卡', () => {
+    expect(changesOnly([{ key: 'Page', direction: 'hidden' }]).cards.has('List')).toBe(false);
+    expect(applyDepth({ ...requestDepth(), reveals: [{ key: 'Cell', direction: 'down' }] }).cards.get('Query')?.revealed).toBeUndefined();
+  });
+});

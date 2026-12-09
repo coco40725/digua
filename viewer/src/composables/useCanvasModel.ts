@@ -27,6 +27,7 @@ export interface CanvasSources {
   depthOverrides: Ref<Map<string, boolean>>;
   expandedModules: Ref<Set<string>>;
   traceStarts: Ref<Map<string, TraceDirection>>;
+  changesOnly: Ref<boolean>;
   architecturePathKeys: Ref<Set<string>>;
   openedTables: Ref<string[]>;
   layoutPending: Ref<boolean>;
@@ -58,6 +59,7 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
       report: sources.report, changes: sources.changes, unit, enabledPathKeys: new Set(sources.enabledPaths.value.map((path) => path.key)),
       expandedCards: sources.expandedCards.value,
       depthOverrides: sources.depthOverrides.value,
+      changesOnly: sources.changesOnly.value, reveals: sources.changesOnly.value ? sources.traceStarts.value : undefined,
     });
   });
   const architectureStructure = computed(() => (sources.mode.value === 'architecture' ? buildArchitectureStructure(architectureRequest.value) : undefined));
@@ -100,6 +102,6 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
     const compacted = current && compactColumns(layout, current.groups);
     const regions = compacted && normalizeRegionSpans(compacted.regions, layout.arrangement);
 
-    return current && compacted && regions && addStructureCards({ cards: compacted.cards, edges: resolveEdgeRoutes(current, compacted), regions }, sources.report, sources.openedTables.value);
+    return current && compacted && regions && { ...addStructureCards({ cards: compacted.cards, edges: resolveEdgeRoutes(current, compacted), regions }, sources.report, sources.openedTables.value), hiddenCount: current.hiddenCount };
   });
 }

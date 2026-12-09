@@ -52,6 +52,7 @@ export interface CardModel {
   moreLabel?: string;
   depthToggle?: DepthToggle;
   skipped?: SkippedTag;
+  revealed?: boolean;
   structure?: 'closed' | 'open' | 'panel';
   x: number;
   y: number;
@@ -100,6 +101,7 @@ export interface CanvasModel {
   cards: CardModel[];
   edges: EdgeModel[];
   regions: RegionBox[];
+  hiddenCount?: number;
 }
 
 export const CARD_WIDTH = 320;

@@ -33,7 +33,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
   <div
     v-if="card"
     class="card"
-    :class="[card.region, card.kind, card.changeTone ? `change-${card.changeTone}` : '', { panel: card.structure === 'panel', changed: card.changed, dimmed: card.dimmed, dashed: card.dashed, selected: selected === card.id || holdsSelection, 'trace-start': isTraceStart, hovered: context.hoveredId.value === card.id, flash: context.flashedId.value === card.id, 'on-trace': !isTraceStart && context.litIds.value.has(card.id), 'off-trace': context.tracedIds.value.size > 0 && !context.litIds.value.has(card.id) }]"
+    :class="[card.region, card.kind, card.changeTone ? `change-${card.changeTone}` : '', { panel: card.structure === 'panel', changed: card.changed, dimmed: card.dimmed, dashed: card.dashed, selected: selected === card.id || holdsSelection, 'trace-start': isTraceStart, hovered: context.hoveredId.value === card.id, flash: context.flashedId.value === card.id, revealed: card.revealed === true, 'on-trace': !isTraceStart && context.litIds.value.has(card.id), 'off-trace': context.tracedIds.value.size > 0 && !context.litIds.value.has(card.id) }]"
     :style="{ width: `${readCardWidth(card)}px`, height: `${card.height}px` }"
   >
     <Handle id="in" type="target" :position="Position.Left" :connectable="false" class="card-handle" />
