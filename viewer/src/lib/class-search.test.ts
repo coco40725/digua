@@ -19,7 +19,7 @@ describe('findClasses', () => {
     expect(findClasses(report, 'report').map((hit) => hit.name)).toEqual(['ReportQueries', 'ReportPage.tsx', 'useReport.ts']);
   });
 
-  it('結果帶專案和焦點圖用的 id', () => {
+  it('結果帶專案和局部圖用的 id', () => {
     expect(findClasses(report, 'query')[0]).toEqual({ id: 'class:cs:Ims.Api.GraphQL.Query', name: 'Query', project: 'Ims.Api', path: 'backend/Query.cs' });
   });
 

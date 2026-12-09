@@ -62,7 +62,7 @@ function isExpanded(unitKey: string): boolean {
     </p>
     <template v-if="unitGroups">
       <section v-for="group in unitGroups" :key="group.key" class="unit-group" :aria-label="`${group.label}，${group.units.length} 頁`">
-        <button v-if="group.units.length > 1" type="button" class="group-head" :aria-expanded="isGroupOpen(group)" :disabled="hasSelection(group)" :title="hasSelection(group) ? '選中的頁面在這一組，先維持展開' : undefined" @click="toggleCollapsedGroup(group.key)">
+        <button v-if="group.units.length > 1" type="button" class="group-head" :aria-expanded="isGroupOpen(group)" :disabled="hasSelection(group)" :title="hasSelection(group) ? '目前選的頁面在這一組，不能收起' : undefined" @click="toggleCollapsedGroup(group.key)">
           <svg class="chevron" :class="{ open: isGroupOpen(group) }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>
           <span class="group-label">{{ group.label }}</span>
           <span class="group-count">{{ group.units.length }}</span>

@@ -37,7 +37,7 @@ const isCurrentPlace = (place: FolderPlace) => (picker.listing.value ? isInsideP
           <button v-else type="button" class="crumb" @click="picker.openFolder(crumb.path)">{{ crumb.name }}</button>
         </template>
       </nav>
-      <button v-if="picker.listing.value?.isRepository" type="button" class="action" @click="emit('pick', picker.listing.value.path)">用這個 repo</button>
+      <button v-if="picker.listing.value?.isRepository" type="button" class="action" @click="emit('pick', picker.listing.value.path)">選這個 repo</button>
     </div>
     <p v-if="picker.error.value" class="error folder-message" role="alert">{{ picker.error.value }}</p>
     <ul v-else-if="picker.listing.value && picker.listing.value.folders.length > 0" class="folders">

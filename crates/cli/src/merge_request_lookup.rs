@@ -63,7 +63,7 @@ fn find_project(link: &MergeRequestLink, known_projects: &[PathBuf]) -> Result<P
         let (host, project_path) = link.remote.location().unwrap_or_default();
 
         format!(
-            "記住的專案裡沒有 {host}/{project_path}，先在第 1 步把這個 repo 加進來，再貼一次連結"
+            "最近用過的專案裡沒有 {host}/{project_path}，先用左邊的「從資料夾加入專案」把這個 repo 加進來，再貼一次連結"
         )
     })
 }

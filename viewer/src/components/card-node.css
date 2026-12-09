@@ -93,18 +93,6 @@ header + .footer {
   font-weight: 500;
 }
 
-.indirect-tag {
-  flex-shrink: 0;
-  margin-left: auto;
-  padding: 0 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 18px;
-  white-space: nowrap;
-}
-
 .depth-back {
   flex-shrink: 0;
   margin-left: auto;
@@ -151,13 +139,7 @@ header + .footer {
   color: var(--ink);
 }
 
-.skipped-tag + .note-count,
-.indirect-tag + .skipped-tag,
-.indirect-tag + .note-count {
-  margin-left: 0;
-}
-
-.indirect-tag + .depth-back {
+.skipped-tag + .note-count {
   margin-left: 0;
 }
 

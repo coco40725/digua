@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { describeSourceLink } from '../lib/source-links';
 import type { DetailTag } from '../lib/symbol-details';
 
 withDefaults(defineProps<{ trail?: string[]; title: string; tags?: DetailTag[]; summary?: string; sourceUrl?: string }>(), {
@@ -20,7 +21,7 @@ withDefaults(defineProps<{ trail?: string[]; title: string; tags?: DetailTag[]; 
     </p>
     <p v-if="summary" class="summary">{{ summary }}</p>
     <div v-if="sourceUrl || $slots.actions" class="actions">
-      <a v-if="sourceUrl" class="action" :href="sourceUrl" target="_blank" rel="noopener">在 GitLab 打開 ↗</a>
+      <a v-if="sourceUrl" class="action" :href="sourceUrl" target="_blank" rel="noopener">{{ describeSourceLink(sourceUrl) }} ↗</a>
       <slot name="actions" />
     </div>
   </header>

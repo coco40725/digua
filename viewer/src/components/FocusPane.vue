@@ -12,17 +12,17 @@ const fitKey = computed(() => (state.isRouteView.value ? `routes:${state.archite
 </script>
 
 <template>
-  <section class="focus-pane" aria-label="焦點圖">
+  <section class="focus-pane" aria-label="局部圖">
     <header class="focus-head">
       <div class="focus-title">
         <h2 v-if="state.isRouteView.value">路線：{{ state.architecturePathKeys.value.size }} 條</h2>
-        <h2 v-else>焦點：{{ title }}</h2>
-        <p v-if="state.isRouteView.value">勾選的路線依序排成頁面、API／排程、後端、資料四欄；點「經過 N 個方法」展開中間經過的方法</p>
-        <p v-else>只畫選取的東西，和直接用到它、它直接用到的類別；點卡片會再多一層</p>
+        <h2 v-else>局部圖：{{ title }}</h2>
+        <p v-if="state.isRouteView.value">勾選的路線依序排成頁面、API／排程、後端、資料表與外部服務四欄；點「經過 N 個方法」看中間走過哪些方法</p>
+        <p v-else>只畫你選的卡片或方法，加上它直接的上下游類別；點卡片再往外多畫一層</p>
       </div>
       <span v-if="state.focusPending.value" class="focus-pending">排版中…</span>
       <button v-if="state.isRouteView.value" type="button" class="focus-close" aria-label="清掉勾選的路線" title="清掉勾選的路線" @click="state.architecturePathKeys.value = new Set()"><UiIcon name="close" /></button>
-      <button v-else type="button" class="focus-close" aria-label="關閉焦點圖（Esc）" title="關閉焦點圖，取消所有選取（Esc）" @click="state.removeTraceStarts()"><UiIcon name="close" /></button>
+      <button v-else type="button" class="focus-close" aria-label="關閉局部圖（Esc）" title="關閉局部圖，取消所有選取（Esc）" @click="state.removeTraceStarts()"><UiIcon name="close" /></button>
     </header>
     <FlowCanvas
       flow-id="focus"

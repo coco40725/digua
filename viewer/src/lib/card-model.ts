@@ -44,8 +44,6 @@ export interface CardModel {
   footer: string[];
   changed: boolean;
   changeTone?: ChangeTone;
-  tagHint?: string;
-  indirect?: boolean;
   location?: string;
   dimmed: boolean;
   dashed: boolean;

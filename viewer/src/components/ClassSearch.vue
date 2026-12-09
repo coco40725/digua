@@ -41,7 +41,7 @@ function applyQuery(event: Event): void {
     <input
       type="search"
       role="combobox"
-      aria-label="找檔案或類別，直接開焦點圖"
+      aria-label="找檔案或類別，直接開局部圖"
       aria-controls="class-search-list"
       :aria-expanded="showList"
       :aria-activedescendant="showList && hits[activeIndex] ? `class-hit-${activeIndex}` : undefined"

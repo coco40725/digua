@@ -25,7 +25,7 @@ const diffCount = computed(() => countDiffChanges(splitDiffLines(details.value.d
     <DocBlock v-if="details.documentation" :documentation="details.documentation" scope="symbol" />
     <DetailSection v-if="details.diff" id="symbol.diff" title="這次的 diff" :count="diffCount">
       <template #aside>
-        <button type="button" class="wrap-toggle" :aria-pressed="sections.wrapCode.value" title="長的程式碼行要不要折到下一行" @click="sections.toggleWrap()">換行</button>
+        <button type="button" class="wrap-toggle" :aria-pressed="sections.wrapCode.value" title="太長的程式碼行折到下一行" @click="sections.toggleWrap()">換行</button>
       </template>
       <DetailCode :text="details.diff" diff />
     </DetailSection>

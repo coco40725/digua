@@ -160,7 +160,7 @@ export function listStageSteps(stage: string | null, architectureOnly = false): 
   });
 }
 
-const describeRequestKind = (listing: ChangeListing) => (listing.forge === 'github' ? 'PR' : 'MR');
+export const describeRequestKind = (listing: ChangeListing) => (listing.forge === 'github' ? 'PR' : 'MR');
 
 export const formatMergeRequestNumber = (listing: ChangeListing, number: number) => `${listing.forge === 'gitlab' ? '!' : '#'}${number}`;
 

@@ -9,8 +9,8 @@ import { describeUnitCaption } from '../lib/unit-summary';
 
 const state = useReviewContext();
 const FOCUS_LAYOUT_OPTIONS: readonly { value: FocusLayout; label: string; title: string }[] = [
-  { value: 'split', label: '並排', title: '焦點圖從右邊滑出，跟地圖並排' },
-  { value: 'tabs', label: '分頁', title: '地圖和焦點圖用分頁切換，各自佔滿整個畫布' },
+  { value: 'split', label: '並排', title: '局部圖從右邊滑出，跟地圖並排' },
+  { value: 'tabs', label: '分頁', title: '地圖和局部圖用分頁切換，各自佔滿整個畫布' },
 ];
 const CARD_SCOPE_OPTIONS: readonly { value: boolean; label: string; title: string }[] = [
   { value: true, label: '只看改動', title: '只畫頁面、入口和有改動的卡；點卡片才長出它上下游一層的卡' },
@@ -52,7 +52,7 @@ const caption = computed(() => {
     <div v-if="state.mode.value === 'architecture'" class="expand-all">
       <ClassSearch />
       <span v-if="state.layoutPending.value" class="pending" role="status">排版中…</span>
-      <div class="focus-layout" role="group" aria-label="焦點圖的位置">
+      <div class="focus-layout" role="group" aria-label="局部圖的位置">
         <button
           v-for="option in FOCUS_LAYOUT_OPTIONS"
           :key="option.value"
@@ -67,7 +67,7 @@ const caption = computed(() => {
       </div>
       <button
         :disabled="isAllOpen"
-        :title="`展開全部 ${folderKeys.length} 個資料夾；檔案還是收在「其他 N 個檔案」，點了才攤開（一次攤開 ${fileCount} 個檔案要排十幾秒）`"
+        :title="`展開全部 ${folderKeys.length} 個資料夾；檔案還是收在「其他 N 個檔案」，點了才攤開（一次攤開 ${fileCount} 個檔案，排版要十幾秒）`"
         @click="state.applyModules([...state.expandedModules.value, ...folderKeys])"
       >
         全部展開

@@ -29,7 +29,7 @@ const report = {
 const focus = (startIds: string[]) => buildFocusStructure({ report, starts: new Map(startIds.map((id) => [id, 'both'])), expandedCards: new Set() });
 const listFrames = (groups: readonly LayoutGroup[]): string[] => groups.flatMap((group) => [...(group.level > 0 ? [group.label] : []), ...listFrames(group.children.filter((child): child is LayoutGroup => typeof child !== 'string'))]);
 
-describe('系統架構的焦點圖：只畫選取的東西和直接相連的類別', () => {
+describe('系統架構的局部圖：只畫選取的東西和直接相連的類別', () => {
   it('選一張表，只畫這張表和直接讀寫它的類別，其他類別不畫', () => {
     const structure = focus(['table:orders']);
 

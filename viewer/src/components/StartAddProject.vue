@@ -20,7 +20,7 @@ function addTypedPath(): void {
     <header class="workspace-header">
       <div class="workspace-title">
         <h1 id="add-heading">加入專案</h1>
-        <p class="workspace-subtitle">點資料夾往下走，找到標著 git 的 repo 按「選這個」。C 槽、D 槽在上面的捷徑。</p>
+        <p class="workspace-subtitle">點資料夾往下走，找到標著 git 的 repo 按「選這個」。要找 C 槽、D 槽，用上面的捷徑。</p>
       </div>
       <button v-if="canCancel" type="button" class="secondary" @click="emit('cancel')">取消</button>
     </header>

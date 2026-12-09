@@ -4,6 +4,7 @@ import {
   buildBranchJob,
   buildMergeRequestJob,
   describeForgeNotice,
+  describeRequestKind,
   findDefaultHead,
   formatMergeRequestNumber,
   type AnalysisJob,
@@ -42,7 +43,7 @@ function analyzeBranches(): void {
 <template>
   <div class="panel-stack">
     <section class="panel" aria-labelledby="open-requests">
-      <h2 id="open-requests" class="panel-title">開著的 MR<span v-if="listing && listing.mergeRequests.length > 0" class="panel-note">{{ notice }}</span></h2>
+      <h2 id="open-requests" class="panel-title">開著的 {{ listing ? describeRequestKind(listing) : 'MR' }}<span v-if="listing && listing.mergeRequests.length > 0" class="panel-note">{{ notice }}</span></h2>
       <p v-if="busy" class="hint panel-body" role="status">正在讀 {{ project.name }} 的 MR 和 branch…</p>
       <p v-else-if="error" class="error panel-body" role="alert">讀不到 {{ project.name }}：{{ error }}</p>
       <template v-else-if="listing">

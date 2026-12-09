@@ -1,27 +1,30 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
+import { filterSections } from '../lib/catalog-groups';
 import { groupCatalogSections } from '../lib/entry-catalog';
-import EntryItem from './EntryItem.vue';
+import CatalogSection from './CatalogSection.vue';
 
 const state = useReviewContext();
 const sections = groupCatalogSections(state.catalog);
+const query = ref('');
+const shownSections = computed(() => filterSections(sections, query.value));
 const drawnCount = computed(() => state.architecturePathKeys.value.size);
 </script>
 
 <template>
   <div class="entry-catalog">
+    <label v-if="sections.length > 0" class="catalog-search">
+      <span class="sr-only">找入口</span>
+      <input v-model="query" type="search" placeholder="找入口，或輸入表名" autocomplete="off" spellcheck="false">
+    </label>
     <p class="tip">
       <span>勾選路徑，就會畫在架構圖上</span>
       <button v-if="drawnCount > 0" @click="state.architecturePathKeys.value = new Set()">清掉 {{ drawnCount }} 條</button>
     </p>
     <p v-if="sections.length === 0" class="empty">這個 repo 沒有認得的入口</p>
-    <section v-for="section in sections" :key="section.label">
-      <h3>{{ section.label }}<span>{{ section.entries.length }}</span></h3>
-      <ul>
-        <EntryItem v-for="entry in section.entries" :key="entry.key" :entry="entry" />
-      </ul>
-    </section>
+    <p v-else-if="shownSections.length === 0" class="empty">沒有符合「{{ query }}」的入口</p>
+    <CatalogSection v-for="section in shownSections" :key="section.label" :section="section" :searching="query.trim() !== ''" />
   </div>
 </template>
 
@@ -69,6 +72,30 @@ const drawnCount = computed(() => state.architecturePathKeys.value.size);
 
 .filter .active b {
   color: var(--accent);
+}
+
+.catalog-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  background: var(--surface);
+}
+
+.catalog-search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.catalog-search input:focus {
+  border-color: var(--accent);
+  outline: none;
 }
 
 .tip {

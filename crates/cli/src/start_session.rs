@@ -196,7 +196,9 @@ impl StartSession {
         );
         let saved_report = match found {
             Ok(Some(saved_report)) => saved_report,
-            Ok(None) => return HttpResponse::new(404, TEXT, "這份報告已經不在快取裡了"),
+            Ok(None) => {
+                return HttpResponse::new(404, TEXT, "這份報告已經不在快取裡，請重新分析一次");
+            }
             Err(message) => return HttpResponse::new(500, TEXT, message),
         };
         let mut state = lock_state(&self.shared_state);

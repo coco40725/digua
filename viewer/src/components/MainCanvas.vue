@@ -222,15 +222,15 @@ function describeEmptyCanvas(): string {
     return '排版中…';
   }
 
-  return isReview.value ? '從左邊選一個頁面，再勾選至少一個經過的入口' : '這份報告沒有這部分的資料';
+  return isReview.value ? '從左邊選一個頁面，再勾選至少一個經過的入口' : '這份報告沒有可以畫在架構圖上的東西';
 }
 </script>
 
 <template>
   <div v-if="showTabs" class="canvas-tabs" role="tablist" aria-label="畫布">
     <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="state.layout.canvasTab.value = 'map'">系統地圖</button>
-    <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="`焦點：${focusTitle}`" @click="state.layout.canvasTab.value = 'focus'">
-      <span class="tab-title">焦點圖</span>
+    <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="`局部圖：${focusTitle}`" @click="state.layout.canvasTab.value = 'focus'">
+      <span class="tab-title">局部圖</span>
       <span class="tab-count">{{ focusCount }}</span>
     </button>
   </div>
@@ -273,7 +273,7 @@ function describeEmptyCanvas(): string {
     </div>
     <Transition name="focus-slide">
       <div v-if="showFocus" class="focus-side" :class="{ 'is-hidden': isFocusHidden }" :aria-hidden="isFocusHidden" :style="isTabbed ? undefined : { width: `${focusWidth}px` }">
-        <SplitDivider v-if="!isTabbed" v-model="focusWidth" measure="trailing" :min="360" :max="1600" label="調整焦點圖的寬度" />
+        <SplitDivider v-if="!isTabbed" v-model="focusWidth" measure="trailing" :min="360" :max="1600" label="調整局部圖的寬度" />
         <FocusPane :title="focusTitle" :selected-id="selectedId" :details-for="(targetId, cardId) => describeDetails(targetId, cardId) !== undefined" @card="toggleFocus" @row="selectRow" @details="openDetails" />
       </div>
     </Transition>

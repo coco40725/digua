@@ -36,7 +36,7 @@ const picked = computed(() => {
   }
 
   if (total > view.value.selected.length) {
-    return `選了 ${describeSelection(first)} 等 ${total} 個，只送前 ${view.value.selected.length} 個`;
+    return `選了 ${describeSelection(first)} 等 ${total} 個，agent 只看得到前 ${view.value.selected.length} 個`;
   }
 
   return total > 1 ? `選了 ${describeSelection(first)} 等 ${total} 個` : `選了 ${describeSelection(first)}`;
