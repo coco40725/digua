@@ -34,7 +34,7 @@ impl AnalysisJob {
         let mut state = lock_state(shared_state);
 
         if state.analysis.is_running() {
-            return Err("another analysis is still running".to_owned());
+            return Err("另一個分析還在跑，等它跑完再選".to_owned());
         }
 
         state.analysis = AnalysisStatus::Running {
@@ -66,8 +66,7 @@ impl AnalysisJob {
         self.fetch_branches(origin_url.is_some())?;
         report_stage(AnalysisStage::Resolve);
 
-        let head_sha = git::resolve_commit(&self.repository, &self.head)?;
-        let base_sha = git::find_merge_base(&self.repository, &self.base, &head_sha)?;
+        let (base_sha, head_sha) = self.resolve_change()?;
         let change_label = format_change_label(self.merge_request, &self.head);
         let report_folder = compute_report_folder(cache_root, &self.repository, &change_label);
         let existing_source = ReportSource::find(&report_folder)?;
@@ -122,6 +121,29 @@ impl AnalysisJob {
         }
 
         git::fetch_branches(&self.repository, &branch_names)
+            .map_err(|detail| format!("從 origin 抓 branch 失敗。git 的訊息：{detail}"))
+    }
+
+    fn resolve_change(&self) -> Result<(String, String), String> {
+        let head_sha = self.resolve_revision(&self.head)?;
+
+        self.resolve_revision(&self.base)?;
+
+        let base_sha =
+            git::find_merge_base(&self.repository, &self.base, &head_sha).map_err(|detail| {
+                format!(
+                    "{} 和 {} 找不到共同的起點（merge base）。git 的訊息：{detail}",
+                    self.base, self.head
+                )
+            })?;
+
+        Ok((base_sha, head_sha))
+    }
+
+    fn resolve_revision(&self, revision: &str) -> Result<String, String> {
+        git::resolve_commit(&self.repository, revision).map_err(|_| {
+            format!("repo 裡找不到 {revision}，請確認 branch 名稱或 commit 有沒有打錯")
+        })
     }
 
     fn save_source(

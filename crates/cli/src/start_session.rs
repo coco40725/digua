@@ -153,11 +153,9 @@ impl StartSession {
 
         match report_folder {
             Some(folder) => route_request(request, &folder, now),
-            None if request.path.starts_with("/api/") => HttpResponse::new(
-                409,
-                TEXT,
-                "no report is open; pick a change on the start page",
-            ),
+            None if request.path.starts_with("/api/") => {
+                HttpResponse::new(409, TEXT, "還沒有打開報告，請先在起始頁選一個 MR 或 branch")
+            }
             None => HttpResponse::new(404, TEXT, "not found"),
         }
     }
@@ -179,14 +177,14 @@ fn list_changes(request: &HttpRequest) -> HttpResponse {
 
 fn find_repository(folder: &Path) -> Result<PathBuf, String> {
     if !folder.is_absolute() {
-        return Err(format!("{} is not an absolute path", folder.display()));
+        return Err(format!("{} 不是完整路徑，要從 / 開頭", folder.display()));
     }
 
     if !folder.is_dir() {
-        return Err(format!("{} is not a folder", folder.display()));
+        return Err(format!("{} 不是資料夾，或資料夾不存在", folder.display()));
     }
 
-    git::find_toplevel(folder)
+    git::find_toplevel(folder).map_err(|_| format!("{} 不在 git repo 裡", folder.display()))
 }
 
 fn describe_project(repository: &Path) -> Value {

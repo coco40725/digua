@@ -111,9 +111,7 @@ pub fn fetch_branches(repository: &Path, branch_names: &[String]) -> Result<(), 
         .chain(branch_names.iter().map(String::as_str))
         .collect();
 
-    run_git(repository, &fetch_arguments)
-        .map(|_| ())
-        .map_err(|message| format!("git fetch origin failed: {message}"))
+    run_git(repository, &fetch_arguments).map(|_| ())
 }
 
 fn run_git_optional(repository: &Path, arguments: &[&str]) -> Result<Option<String>, String> {

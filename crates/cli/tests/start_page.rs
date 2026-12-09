@@ -161,7 +161,7 @@ fn a_project_is_checked_and_remembered() {
 
     std::fs::create_dir_all(&plain_folder).unwrap();
 
-    let (refused, _) = send_request(
+    let (refused, refused_message) = send_request(
         &server.address,
         "POST",
         "/api/projects",
@@ -179,6 +179,10 @@ fn a_project_is_checked_and_remembered() {
     let added_project: Value = serde_json::from_str(&added_body).unwrap();
 
     assert_eq!(refused, 400);
+    assert!(
+        refused_message.ends_with("不在 git repo 裡"),
+        "{refused_message}"
+    );
     assert_eq!(added, 200, "{added_body}");
     assert_eq!(added_project["name"], "shop");
     assert_eq!(projects["projects"][0]["path"], json!(fixture.repository));
@@ -264,7 +268,7 @@ fn a_branch_that_does_not_exist_fails_with_the_git_message() {
         failed["message"]
             .as_str()
             .unwrap()
-            .contains("no-such-branch"),
+            .contains("repo 裡找不到 no-such-branch"),
         "{failed}"
     );
     assert_eq!(report_status, 409);
