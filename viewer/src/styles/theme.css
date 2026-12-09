@@ -62,7 +62,16 @@
   --radius-lg: 10px;
   --bar-height: 52px;
   --font-ui: "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-  --font-code: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", monospace;
+  --font-code: ui-monospace, "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei";
+  --syntax-keyword: #569cd6;
+  --syntax-control: #c586c0;
+  --syntax-type: #4ec9b0;
+  --syntax-function: #dcdcaa;
+  --syntax-string: #ce9178;
+  --syntax-number: #b5cea8;
+  --syntax-comment: #6a9955;
+  --syntax-variable: #9cdcfe;
+  --syntax-plain: #d4d4d4;
 }
 
 * {
@@ -118,3 +127,13 @@ input {
   color: var(--muted);
   opacity: 1;
 }
+
+.tok-keyword { color: var(--syntax-keyword); }
+.tok-control { color: var(--syntax-control); }
+.tok-type { color: var(--syntax-type); }
+.tok-function { color: var(--syntax-function); }
+.tok-string { color: var(--syntax-string); }
+.tok-number { color: var(--syntax-number); }
+.tok-comment { color: var(--syntax-comment); font-style: italic; }
+.tok-variable { color: var(--syntax-variable); }
+.tok-plain { color: var(--syntax-plain); }

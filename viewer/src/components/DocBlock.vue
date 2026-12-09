@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import type { SymbolDoc } from '../lib/report-model';
 import DetailCode from './DetailCode.vue';
+import CodeText from './CodeText.vue';
 import DetailSection from './DetailSection.vue';
 
 const props = defineProps<{ documentation: SymbolDoc; scope: string }>();
@@ -24,13 +25,13 @@ const hasTable = computed(() => params.value.length > 0 || props.documentation.r
       </thead>
       <tbody>
         <tr v-for="param in params" :key="param.name">
-          <td class="code name">{{ param.name }}</td>
-          <td class="code type">{{ param.type }}</td>
+          <td class="code name tok-variable">{{ param.name }}</td>
+          <td class="code type"><CodeText :text="param.type" /></td>
           <td>{{ param.description }}</td>
         </tr>
         <tr v-if="documentation.returns" class="returns">
           <td>回傳</td>
-          <td class="code type">{{ documentation.returns.type }}</td>
+          <td class="code type"><CodeText :text="documentation.returns.type" /></td>
           <td>{{ documentation.returns.description }}</td>
         </tr>
       </tbody>

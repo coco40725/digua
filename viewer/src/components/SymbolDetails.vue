@@ -6,6 +6,7 @@ import { CHANGE_LABELS } from '../lib/labels';
 import { buildSymbolDetails, countDiffChanges, describeChangeTag, EXTERNAL_KIND_LABELS, splitDiffLines } from '../lib/symbol-details';
 import { isWriteOperation } from '../lib/table-impacts';
 import DetailCode from './DetailCode.vue';
+import PathCrumbs from './PathCrumbs.vue';
 import DetailHeader from './DetailHeader.vue';
 import DetailSection from './DetailSection.vue';
 import DocBlock from './DocBlock.vue';
@@ -38,7 +39,7 @@ const diffCount = computed(() => countDiffChanges(splitDiffLines(details.value.d
           <p v-if="access.columns.length > 0" class="columns">
             <span v-for="column in access.columns" :key="column" class="column code" :class="{ write: isWriteOperation(access.operation) }">{{ column }}</span>
           </p>
-          <DetailCode :text="access.sql" />
+          <DetailCode :text="access.sql" language="sql" />
         </li>
       </ul>
     </DetailSection>
@@ -58,7 +59,7 @@ const diffCount = computed(() => countDiffChanges(splitDiffLines(details.value.d
       <dl class="facts">
         <template v-if="details.location">
           <dt>檔案</dt>
-          <dd>{{ details.location.path }}<span class="lines">:{{ details.location.start_line }}–{{ details.location.end_line }}</span></dd>
+          <dd><PathCrumbs :path="details.location.path" :suffix="`:${details.location.start_line}–${details.location.end_line}`" /></dd>
         </template>
         <template v-if="details.route">
           <dt>入口</dt>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-export type UiIconName = 'chevron-right' | 'chevron-down' | 'chevron-up' | 'chevron-left' | 'close' | 'arrow-right' | 'fit';
+export type UiIconName = 'chevron-right' | 'chevron-down' | 'chevron-up' | 'chevron-left' | 'close' | 'arrow-right' | 'fit' | 'copy';
 
 const STROKES: Record<UiIconName, string[]> = {
   'chevron-right': ['M6 3.5L10.5 8L6 12.5'],
@@ -9,6 +9,7 @@ const STROKES: Record<UiIconName, string[]> = {
   close: ['M4 4l8 8', 'M12 4l-8 8'],
   'arrow-right': ['M2.5 8h11', 'M9.5 4l4 4l-4 4'],
   fit: ['M2 6V2h4', 'M10 2h4v4', 'M14 10v4h-4', 'M6 14H2v-4'],
+  copy: ['M5.5 5.5h7v7h-7z', 'M3.5 10.5v-7h7'],
 };
 
 withDefaults(defineProps<{ name: UiIconName; size?: number }>(), { size: 14 });

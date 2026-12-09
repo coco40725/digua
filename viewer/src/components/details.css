@@ -167,19 +167,45 @@
 }
 
 .member {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 13px minmax(0, 1fr);
+  gap: 2px 6px;
+  align-items: baseline;
+  padding: 3px 0 3px var(--space-2);
+  border-left: 3px solid transparent;
+}
+
+.member.added {
+  border-left-color: var(--added);
+}
+
+.member.body,
+.member.signature {
+  border-left-color: var(--change);
+}
+
+.member.removed {
+  border-left-color: var(--write);
 }
 
 .members {
-  gap: var(--space-3);
+  gap: 2px;
+}
+
+.member-icon {
+  position: relative;
+  top: 2px;
+  color: var(--muted);
 }
 
 .member-code {
-  color: var(--ink);
   font-size: var(--code-size);
+  line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.member-summary {
+  grid-column: 2;
 }
 
 .member-summary {

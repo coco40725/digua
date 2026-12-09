@@ -98,8 +98,11 @@ describe('從改動往下追，只走改到的行碰到的線', () => {
 });
 
 describe('上下游只看這張卡自己的線，收在它底下的檔案的線不算', () => {
-  it('收起來的檔案畫出去、畫進來的線，點這張卡時都不畫；展開後由那個檔案自己的卡負責', () => {
-    const lines = [edge('page', 'out', 'api', 'in'), { ...edge('page', 'out', 'repo', 'in'), foldedSource: true }, { ...edge('table', 'out', 'page', 'in'), foldedTarget: true }, edge('repo', 'out', 'page', 'in')];
+  it('兩端只要有一端是收起來的檔案，線就不畫：起點收在這張卡底下、或終點收在別張卡底下都一樣', () => {
+    const lines = [
+      edge('page', 'out', 'api', 'in'), { ...edge('page', 'out', 'repo', 'in'), foldedSource: true }, { ...edge('page', 'out', 'table', 'in'), foldedTarget: true },
+      { ...edge('table', 'out', 'page', 'in'), foldedTarget: true }, { ...edge('api', 'out', 'page', 'in'), foldedSource: true }, edge('repo', 'out', 'page', 'in'),
+    ];
     const traceFrom = (cardId: string, direction: TraceDirection) => [...collectTracedEdges(lines, [{ point: { cardId }, direction }]).keys()].sort();
 
     expect(traceFrom('page', 'down')).toEqual(['page>api']);

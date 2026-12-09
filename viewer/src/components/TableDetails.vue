@@ -52,7 +52,7 @@ function describeColumnUse(column: string): string {
             <button class="link" @click="state.select({ kind: 'symbol', id: access.from })">{{ describeSymbolName(state.report, access.from) }}</button>
             <span class="tag" :class="{ write: isWriteOperation(access.operation) }">{{ access.operation }}</span>
           </p>
-          <DetailCode :text="access.sql" />
+          <DetailCode :text="access.sql" language="sql" />
         </li>
       </ul>
     </DetailSection>

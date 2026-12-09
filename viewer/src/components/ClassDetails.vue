@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
+import { classifyMember } from '../lib/card-icons';
+import { CHANGE_LABELS } from '../lib/labels';
+import { mapMemberChanges } from '../lib/member-changes';
+import type { ReviewChangeKind } from '../lib/review-changes';
 import { formatSourceUrl } from '../lib/symbol-details';
+import CodeText from './CodeText.vue';
 import DetailHeader from './DetailHeader.vue';
 import DetailSection from './DetailSection.vue';
 import DocBlock from './DocBlock.vue';
+import KindIcon from './KindIcon.vue';
+import PathCrumbs from './PathCrumbs.vue';
 
 const props = defineProps<{ classKey: string }>();
 const state = useReviewContext();
@@ -13,6 +20,17 @@ const found = computed(() => state.report.system_map?.projects
   .flatMap(({ project, module }) => module.classes.map((cls) => ({ project, module, cls })))
   .find(({ cls }) => cls.key === props.classKey));
 const documentation = computed(() => state.report.docs?.[props.classKey]);
+const memberChanges = computed(() => (found.value ? mapMemberChanges(found.value.cls, state.changes) : new Map<string, ReviewChangeKind>()));
+
+function describeMemberChange(member: string): string | undefined {
+  const kind = memberChanges.value.get(member);
+
+  return kind === undefined ? undefined : `這次${CHANGE_LABELS[kind]}`;
+}
+
+function findMemberIcon(member: string) {
+  return classifyMember({ name: member, region: found.value?.project.region ?? 'frontend', signature: found.value?.cls.member_signatures?.[member] });
+}
 const sourceUrl = computed(() => found.value && formatSourceUrl(state.report, { path: found.value.cls.path, start_line: 1, end_line: 1 }));
 </script>
 
@@ -22,8 +40,9 @@ const sourceUrl = computed(() => found.value && formatSourceUrl(state.report, { 
     <DocBlock v-if="documentation" :documentation="documentation" scope="class" />
     <DetailSection v-if="found.cls.members.length > 0" id="class.members" title="成員" :count="found.cls.members.length">
       <ul class="entries members">
-        <li v-for="member in found.cls.members" :key="member" class="member">
-          <span class="code member-code">{{ found.cls.member_signatures?.[member] ?? member }}</span>
+        <li v-for="member in found.cls.members" :key="member" class="member" :class="memberChanges.get(member)" :title="describeMemberChange(member)">
+          <KindIcon class="member-icon" :name="findMemberIcon(member)" :size="13" />
+          <CodeText class="code member-code" :text="found.cls.member_signatures?.[member] ?? member" />
           <span v-if="found.cls.member_summaries?.[member]" class="member-summary">{{ found.cls.member_summaries[member] }}</span>
         </li>
       </ul>
@@ -31,7 +50,7 @@ const sourceUrl = computed(() => found.value && formatSourceUrl(state.report, { 
     <DetailSection id="class.location" title="位置">
       <dl class="facts">
         <dt>檔案</dt>
-        <dd>{{ found.cls.path }}</dd>
+        <dd><PathCrumbs :path="found.cls.path" /></dd>
         <dt>class key</dt>
         <dd class="code faint">{{ classKey }}</dd>
       </dl>

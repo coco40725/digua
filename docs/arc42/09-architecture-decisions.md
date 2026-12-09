@@ -710,7 +710,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.58 從改動往下追，只走改到的行碰到的線
 
-**決定**　TS extractor 在每條呼叫、render、引用的邊上記 `touch_lines`：呼叫或 JSX 開頭標籤佔的每一行，加上呼叫結果存成變數（含解構）之後被用到的行；那個變數再被拿去組另一個變數（物件、條件運算）時，多追一層，連那個變數被用到的行也算；交給另一個呼叫當參數的不算，那個值屬於被呼叫的函式（`summary = useReportSummary(..., machines.machinesForUrl)` 不讓 `summary` 被用到的行算碰到 `machines` 的來源）。同一個函式重複呼叫同一個目標時，各處的行合在一起。core 從整個 repo 的 diff 算出 head 這邊改到的行（新增的行，以及刪除發生的位置），對每個內容改過（`ChangeKind::Body`）的 symbol，列出 `touch_lines` 和改到的行有交集的下游，寫進報告的 `change_reach`。viewer 從一張改動卡往下追線、往下長出卡片，以及「只看改動」找改動會經過的入口時，不走 `change_reach` 沒列到的線；往上追照舊。點一張卡追上下游時，只畫這張卡自己的線：收在它底下的檔案（「底下還有 N 個檔案」）畫出去、畫進來的線，雖然畫面上接在這張卡上，追的時候都不算，點開那些檔案後由它們自己的卡負責。原本這些線也算，一個元件往下會連到隔了 8 層呼叫的 `reportCalls`，違反「上下游只看一層」；第一版改成「改動碰得到那個檔案才算」，但碰得到是以整個檔案判斷，同一個檔案裡的其他函式也一起被算進去，`ClientLogEndpoints` 照樣漏進來。
+**決定**　TS extractor 在每條呼叫、render、引用的邊上記 `touch_lines`：呼叫或 JSX 開頭標籤佔的每一行，加上呼叫結果存成變數（含解構）之後被用到的行；那個變數再被拿去組另一個變數（物件、條件運算）時，多追一層，連那個變數被用到的行也算；交給另一個呼叫當參數的不算，那個值屬於被呼叫的函式（`summary = useReportSummary(..., machines.machinesForUrl)` 不讓 `summary` 被用到的行算碰到 `machines` 的來源）。同一個函式重複呼叫同一個目標時，各處的行合在一起。core 從整個 repo 的 diff 算出 head 這邊改到的行（新增的行，以及刪除發生的位置），對每個內容改過（`ChangeKind::Body`）的 symbol，列出 `touch_lines` 和改到的行有交集的下游，寫進報告的 `change_reach`。viewer 從一張改動卡往下追線、往下長出卡片，以及「只看改動」找改動會經過的入口時，不走 `change_reach` 沒列到的線；往上追照舊。點一張卡追上下游時，只畫兩端都是真正那張卡的線：起點收在這張卡底下（「底下還有 N 個檔案」），或終點收在別張卡底下的線，雖然畫面上接在卡上，追的時候都不算。終點收在別張卡底下時，線會接到收著它的卡上，例如 `ReportPage` 呼叫收在路由卡底下的工具函式，畫出來就像「下游」連回路由，看起來方向反了。這些卡要看，從左邊清單按「長出」。原本這些線也算，一個元件往下會連到隔了 8 層呼叫的 `reportCalls`，違反「上下游只看一層」；第一版改成「改動碰得到那個檔案才算」，但碰得到是以整個檔案判斷，同一個檔案裡的其他函式也一起被算進去，`ClientLogEndpoints` 照樣漏進來。
 
 **為什麼**　改動的最小單位是整個函式，一個元件只加了一行 `onRetry={summary.retry}`，它呼叫的每個 hook 都被當成下游，審的人會以為這一行影響那麼多東西。實際上這一行只碰到它所在的 JSX 元素，和 `summary` 的來源 hook。這些線沒被拿掉：它們是通往其他改動的路，從別張卡往上追、或看完整路徑時照樣看得到，只是不算「這個改動的下游」。
 
@@ -727,3 +727,13 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **為什麼**　原本點一下同時畫線又長出卡片：看一眼關係和改變畫布共用同一個動作，點幾張卡畫布就一直重排、視線被拉走，好幾張卡互相長出對方時還繞出圈讓排版當掉（9.58）。資料血緣與相依圖工具的常見做法是點一下選取並亮出相鄰的線，展開鄰居和看細節各自是另一個動作；展開放在明確的按鈕、事先寫出會多幾張，比雙擊這類看不到的手勢好找。
 
 **落點**　`viewer/src/lib/card-neighbors.ts` 的 `mapCardNeighbors`、`card-reveals.ts` 的 `toggleRevealSide`、`composables/useCardReveals.ts`、`useCanvasModel.ts`（`reveals` 改吃 `cardReveals`）、`components/PickNeighbors.vue`、`CanvasPanel.vue`
+
+## 9.60 詳情裡的程式碼照 IDE 的樣子排
+
+**決定**　詳情面板裡的簽章、diff、SQL、型別一律用等寬字，照 VS Code Dark+ 的慣例上色：宣告類關鍵字藍色、流程類關鍵字紫色、型別青綠、函式名黃色、字串橘色、數字淡綠、註解灰綠斜體、變數淡藍。上色用自己寫的小 tokenizer：只分關鍵字、字串、數字、註解，識別字後面接 `(`（含泛型）就是函式名，大寫開頭算型別，其餘算變數；SQL 只把關鍵字上色。類別的成員清單像 IDE 的大綱，一行一個成員、前面是種類圖示，這次改到的成員左邊有一條顏色（新增綠、修改橘、刪除紅）。檔案路徑改成麵包屑，在 `/` 之間斷行，旁邊有複製鈕。程式碼字型清單把等寬字型和 `monospace` 排在中文字型前面。
+
+**為什麼**　原本程式碼和說明文字看起來一樣：字型清單把中文字型排在 `monospace` 前面，電腦上沒有 Cascadia、Consolas 時，英數字落到中文字型的比例字；簽章、diff 也沒有顏色，看不出哪裡是名字、哪裡是型別。不用 highlight.js 這類套件：報告是一個檔，套件會多出約 60 KB，而這裡只需要分出幾種詞。
+
+**代價**　tokenizer 不認語法結構：C# 屬性名、TS 的大寫常數都會被當成型別上色，`const f = () =>` 的 `f` 算變數不算函式。成員和改動對照：TS 用檔案 key 加成員名，C# 用「.類別名.成員名」比對 symbol id，同名的巢狀類別可能對錯。
+
+**落點**　`viewer/src/lib/code-tokens.ts` 的 `splitCodeTokens`、`components/CodeText.vue`、`DetailCode.vue`、`DocBlock.vue`、`ClassDetails.vue`、`PathCrumbs.vue`、`lib/member-changes.ts` 的 `mapMemberChanges`、`styles/theme.css` 的 `--font-code`、`--syntax-*`

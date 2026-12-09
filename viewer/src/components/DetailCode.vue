@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useDetailSections } from '../composables/useDetailSections';
+import type { CodeLanguage } from '../lib/code-tokens';
 import { splitDiffLines } from '../lib/symbol-details';
+import CodeText from './CodeText.vue';
 
-const props = defineProps<{ text: string; diff?: boolean }>();
+const props = defineProps<{ text: string; diff?: boolean; language?: CodeLanguage }>();
 const lines = computed(() => (props.diff ? splitDiffLines(props.text) : []));
 const sections = useDetailSections();
 </script>
@@ -15,10 +17,10 @@ const sections = useDetailSections();
         <span class="number" aria-hidden="true">{{ line.number }}</span>
         <span class="marker">{{ line.marker }}</span>
       </template>
-      <span class="text" :style="{ '--hang': `${line.indent + 2}ch` }">{{ line.text }}</span>
+      <span class="text" :style="{ '--hang': `${line.indent + 2}ch` }"><CodeText v-if="line.kind !== 'hunk'" :text="line.text" :language="language" /><template v-else>{{ line.text }}</template></span>
     </div>
   </div>
-  <pre v-else class="code-block code">{{ text }}</pre>
+  <pre v-else class="code-block code"><CodeText :text="text" :language="language" /></pre>
 </template>
 
 <style scoped>
