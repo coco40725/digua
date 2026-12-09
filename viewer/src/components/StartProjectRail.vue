@@ -19,7 +19,7 @@ const shownProjects = computed(() => filterProjects(props.projects, query.value)
 <template>
   <aside class="rail" aria-label="專案">
     <div class="brand">
-      <span class="logo" aria-hidden="true">地</span>
+      <span class="logo" aria-hidden="true">D</span>
       <span class="brand-name">digua</span>
     </div>
     <label v-if="projects.length > 3" class="rail-search">

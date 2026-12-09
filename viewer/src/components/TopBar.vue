@@ -42,7 +42,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', runShortcut));
 
 <template>
   <header class="top-bar">
-    <span class="logo" aria-hidden="true">地</span>
+    <span class="logo" aria-hidden="true">D</span>
     <h1>digua</h1>
     <span v-if="isArchitectureOnly" class="revision">系統架構 <span class="code">{{ formatSha(state.report.head) }}</span></span>
     <span v-else class="revision"><span class="code">{{ formatSha(state.report.base) }}</span> → <span class="code">{{ formatSha(state.report.head) }}</span></span>
