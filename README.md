@@ -14,7 +14,7 @@ digua reads a repository on your machine and draws how the code runs from pages 
 - [What it is for](#what-it-is-for)
   - [Reviewing a merge request](#reviewing-a-merge-request)
   - [Seeing the architecture](#seeing-the-architecture)
-  - [Reviewing with an AI agent](#reviewing-with-an-ai-agent)
+  - [Reviewing with an AI agent](#reviewing-with-an-ai-agent) (coming soon)
 - [What is supported](#what-is-supported)
   - [What it cannot trace](#what-it-cannot-trace)
 - [Quick start](#quick-start)
@@ -25,11 +25,8 @@ digua reads a repository on your machine and draws how the code runs from pages 
 - [Advanced use](#advanced-use)
   - [Analyze from the command line](#analyze-from-the-command-line)
   - [Share a report](#share-a-report)
-  - [Commands for agents](#commands-for-agents)
+  - [Commands for agents](#commands-for-agents) (coming soon)
 - [Repository layout](#repository-layout)
-- [Development](#development)
-  - [Releases](#releases)
-- [The name](#the-name)
 
 ## What it is for
 
@@ -52,6 +49,9 @@ Check an entry point on the left and the focus pane lays that route out in four 
 ![Checking a route lays it out as page → API → back end → tables](docs/images/route.gif)
 
 ### Reviewing with an AI agent
+
+> [!NOTE]
+> **Coming soon.** This is still being built; the commands and how notes show up may change.
 
 You look at the page; the agent queries the same data from the terminal with `digua query` and `digua context`, and pins its conclusions back onto the page as notes. See [Commands for agents](#commands-for-agents).
 
@@ -167,6 +167,9 @@ Give the target branch as `--base`; digua compares its merge-base with `--head`,
 
 ### Commands for agents
 
+> [!NOTE]
+> **Coming soon.** Still being built; the commands may change.
+
 | Command | Purpose |
 |---|---|
 | `digua context --report <dir>` | What you are looking at on the page and what you selected |
@@ -188,40 +191,3 @@ The full guide is [`docs/agent-guide.md`](docs/agent-guide.md).
 | `schemas` | JSON Schemas for snapshots, notes and page selection |
 | `fixtures` | Small projects for tests and the demo |
 | `docs` | Architecture documentation, the agent guide, design plans |
-
-## Development
-
-Before sending changes, run:
-
-```bash
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo xtask lint
-cargo test --workspace
-cargo deny check
-```
-
-After changing `viewer/`, run `npm run check`, `npm run lint`, `npm test` and `npm run build` in `viewer/`, and commit the rebuilt `crates/cli/assets/report-template.html` with it; CI checks that the two match.
-
-The code has no comments; the reasons behind it are in [`docs/arc42/`](docs/arc42/README.md), with each decision's reasons and costs in chapter 9.
-
-### Releases
-
-Version numbers and releases are handled by [release-please](https://github.com/googleapis/release-please), based on the Conventional Commits prefixes:
-
-| Commit | Version (before 1.0) |
-|---|---|
-| `fix:` | `0.1.0` → `0.1.1` |
-| `feat:` | `0.1.0` → `0.2.0` |
-| `feat!:` or `BREAKING CHANGE` in the body | `0.1.0` → `0.2.0` |
-| `docs:`, `chore:`, `build:`, `test:` | no release |
-
-1. On every push to main, release-please opens a "chore(main): release x.y.z" pull request, or updates the open one. It holds the new version (`Cargo.toml`, `Cargo.lock`) and `CHANGELOG.md`.
-2. To release, merge that pull request.
-3. The merge tags `vx.y.z`, creates the GitHub release, then builds `digua-linux-x64.tar.gz` and attaches it.
-
-You never tag by hand. The setup is in `release-please-config.json` and `.github/workflows/release.yml`.
-
-## The name
-
-digua means sweet potato. The vine grows above ground and the tubers are buried; pull the vine and a whole string comes up with it. A merge request's diff is the vine you can see; the affected call chains, entry points and tables are the sweet potatoes underneath.

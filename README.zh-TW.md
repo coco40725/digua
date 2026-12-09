@@ -14,7 +14,7 @@ digua 在本機讀一個 repo，畫出程式從頁面、API 一路走到資料�
 - [用途](#用途)
   - [審 MR](#審-mr)
   - [看系統架構](#看系統架構)
-  - [跟 AI agent 一起審](#跟-ai-agent-一起審)
+  - [跟 AI agent 一起審](#跟-ai-agent-一起審)（coming soon）
 - [目前支援](#目前支援)
   - [追不到的地方](#追不到的地方)
 - [快速開始](#快速開始)
@@ -25,11 +25,8 @@ digua 在本機讀一個 repo，畫出程式從頁面、API 一路走到資料�
 - [進階用法](#進階用法)
   - [用指令分析](#用指令分析)
   - [分享報告](#分享報告)
-  - [給 agent 用的指令](#給-agent-用的指令)
+  - [給 agent 用的指令](#給-agent-用的指令)（coming soon）
 - [Repo 結構](#repo-結構)
-- [開發](#開發)
-  - [發版](#發版)
-- [名字的由來](#名字的由來)
 
 ## 用途
 
@@ -52,6 +49,9 @@ digua 讀 MR 的兩個版本，把每個改動往上追到會走到它的頁面�
 ![勾一條路線，局部圖排出頁面 → API → 後端 → 資料表](docs/images/route.gif)
 
 ### 跟 AI agent 一起審
+
+> [!NOTE]
+> **Coming soon**：還在做，指令和筆記在畫面上的樣子都可能再改。
 
 你看畫面，agent 在終端機用 `digua query`、`digua context` 查同一份資料，結論寫成筆記釘回畫面。指令見[給 agent 用的指令](#給-agent-用的指令)。
 
@@ -167,6 +167,9 @@ git -C ~/work/shop fetch origin
 
 ### 給 agent 用的指令
 
+> [!NOTE]
+> **Coming soon**：還在做，指令可能再改。
+
 | 指令 | 用途 |
 |---|---|
 | `digua context --report <dir>` | 你現在在畫面上看哪裡、選了什麼 |
@@ -188,40 +191,3 @@ git -C ~/work/shop fetch origin
 | `schemas` | 快照、筆記、畫面選取的 JSON Schema |
 | `fixtures` | 測試和示範用的小專案 |
 | `docs` | 架構文件、agent 說明、設計計畫 |
-
-## 開發
-
-送出前本機跑：
-
-```bash
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo xtask lint
-cargo test --workspace
-cargo deny check
-```
-
-改了 `viewer/` 之後，在 `viewer/` 跑 `npm run check`、`npm run lint`、`npm test`、`npm run build`，並把重新打包的 `crates/cli/assets/report-template.html` 一起 commit，CI 會比對兩邊是否一致。
-
-程式不寫註解，「為什麼這樣」都寫在 [`docs/arc42/`](docs/arc42/README.md)；每個決定的理由和代價在第 9 章。
-
-### 發版
-
-版本號和 release 交給 [release-please](https://github.com/googleapis/release-please)，照 commit 的 Conventional Commits 前綴決定：
-
-| commit | 版本（1.0 之前） |
-|---|---|
-| `fix:` | `0.1.0` → `0.1.1` |
-| `feat:` | `0.1.0` → `0.2.0` |
-| `feat!:` 或內文有 `BREAKING CHANGE` | `0.1.0` → `0.2.0` |
-| `docs:`、`chore:`、`build:`、`test:` | 不升版 |
-
-1. 每次 push main，release-please 會開一個「chore(main): release x.y.z」的 PR，或更新已經開著的那個。PR 裡是新的版本號（`Cargo.toml`、`Cargo.lock`）和 `CHANGELOG.md`。
-2. 要發版時 merge 這個 PR。
-3. merge 後自動打 `vx.y.z` tag、建立 GitHub release，再 build 出 `digua-linux-x64.tar.gz` 附上去。
-
-不用自己打 tag。設定在 `release-please-config.json` 和 `.github/workflows/release.yml`。
-
-## 名字的由來
-
-digua 是「地瓜」。藤長在地面上，地瓜埋在土裡，抓住藤一拉，底下一串跟著出來。MR 的 diff 是看得到的藤，受影響的呼叫鏈、入口和資料表是埋在下面的地瓜。
