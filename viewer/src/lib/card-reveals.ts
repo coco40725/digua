@@ -51,3 +51,21 @@ export function walkLinked(starts: readonly string[], cardEdges: readonly CardEd
 
   return reached;
 }
+
+export type ReachLookup = (cardKey: string) => ReadonlySet<string>;
+
+export function createReachLookup(cardEdges: readonly CardEdge[]): ReachLookup {
+  const reachByCard = new Map<string, Set<string>>();
+
+  return (cardKey) => {
+    const known = reachByCard.get(cardKey) ?? walkLinked([cardKey], cardEdges, 0);
+
+    reachByCard.set(cardKey, known);
+
+    return known;
+  };
+}
+
+export function isOutsideReach(shownSource: string, actualSource: string, findReach: ReachLookup): boolean {
+  return shownSource !== actualSource && !findReach(shownSource).has(actualSource);
+}
