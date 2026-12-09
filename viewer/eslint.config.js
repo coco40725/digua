@@ -46,7 +46,7 @@ export default [
     rules: { 'max-lines': 'off' },
   },
   {
-    files: ['**/*.test.ts', 'src/test/**', '*.config.ts', '*.config.js'],
+    files: ['**/*.test.ts', 'e2e/**', 'src/test/**', '*.config.ts', '*.config.js'],
     rules: {
       'max-lines-per-function': 'off',
       'max-statements': 'off',

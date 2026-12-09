@@ -1,3 +1,5 @@
 node_modules
 dist
 demo/local-report.json
+playwright-report
+test-results

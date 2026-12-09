@@ -877,3 +877,13 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 **代價**　repo 設定要打開「Allow GitHub Actions to create and approve pull requests」，release-please 才開得了 PR。用 `GITHUB_TOKEN` 開的 Release PR 不會觸發 CI，merge 前看不到那個 PR 的檢查結果，merge 後 main 上照常跑。extractor 的版本（`extractors/typescript/package.json`、快照裡的 `extractor.version`）不跟著升。
 
 **落點**　`release-please-config.json`、`.release-please-manifest.json`、`.github/workflows/release.yml`；`README.md`（英文，GitHub 預設顯示）、`README.zh-TW.md` 的「下載」「發版」
+
+## 9.76 畫面加一層瀏覽器端到端測試，照使用情境點一遍
+
+**決定**　`viewer/e2e/` 用 Playwright 開真的 `digua serve`（或直接打開 `report.html`），照使用者的步驟點：起始頁加專案、信任視窗、貼 MR 連結（含已合併的）、挑 branch、只看架構、最近的報告、分析失敗；MR 審核的只看改動、選方法、上下游切換、細節、檔案樹；系統架構的入口搜尋、勾路線、局部圖兩種版面、實作與覆寫的標示；`digua note`、`digua context` 跟畫面的往返。資料用 `fixtures/demo` 做的 git repo，extractor 換成重播 `viewer/e2e/fixtures/*-snapshot.json` 的假 extractor，不需要 .NET。CI 的 `browser` job 每次跑，失敗時上傳 Playwright 報告和 trace。
+
+**為什麼**　單元測試各自都對，組起來在畫面上才錯的問題一再出現：只看改動時資料庫區寫「沒碰到資料表」、局部圖的數字一直是 0、細節面板破版、說明視窗按 Esc 關不掉（全域快捷鍵把 Esc 吃掉了，這一層測試寫好才抓到）。有人發 PR 時，測試是第一道關卡，畫面這一層也要擋得住。
+
+**代價**　CI 多一個 job，要裝 Chromium，大約多一到兩分鐘。重播用的快照是錄好的，`fixtures/demo` 或 extractor 的輸出改了，要重新錄 `viewer/e2e/fixtures/base-snapshot.json`、`head-snapshot.json`。測試用畫面上的中文字找元素，改文字要一起改測試。
+
+**落點**　`viewer/e2e/`、`viewer/playwright.config.ts`、`viewer/tsconfig.e2e.json`、`.github/workflows/ci.yml` 的 `browser` job、`CONTRIBUTING.md`；`viewer/src/components/TopBar.vue` 的 `runShortcut`

@@ -55,11 +55,13 @@ npx playwright install chromium
 npm run e2e
 ```
 
+Set `DIGUA_BIN` to test another `digua` binary, and `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use a Chromium you already have. On failure, CI uploads the Playwright report and traces as the `playwright-report` artifact.
+
 | Spec | Covers |
 |---|---|
-| `start.e2e.ts` | Adding a project (folder picker, typed path, trust prompt, non-repository folder), project search, branch analysis, pasted and merged merge request links, architecture only, recent reports |
-| `review.e2e.ts` | MR review: changed cards and the tables they reach, changes-only versus all cards, selecting a method, details panel, switching pages |
-| `architecture.e2e.ts` | Entry catalog grouping and search, checking a route into the focus pane, implements/overrides labels |
+| `start.e2e.ts` | Adding a project (folder picker, typed path, trust prompt, non-repository folder), project search, branch analysis and its failure message, pasted and merged merge request links, architecture only, recent reports |
+| `review.e2e.ts` | MR review: changed cards and the tables they reach, changes-only versus all cards, selecting a method, upstream/downstream/hidden lines, Escape, method and table details, file tree, switching pages, help dialog |
+| `architecture.e2e.ts` | Entry catalog grouping and search, checking a route into the focus pane (side by side and tabbed), implements/overrides labels |
 | `agent.e2e.ts` | `digua note` appearing on the page, `digua context` reading the selection |
 | `standalone.e2e.ts` | `digua analyze` output opened as a plain file |
 

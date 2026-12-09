@@ -10,9 +10,12 @@
     "test": "vitest run",
     "lint": "eslint .",
     "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
-    "demo:data": "node scripts/build-demo-data.mjs"
+    "demo:data": "node scripts/build-demo-data.mjs",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@types/node": "24.19.4",
     "@vitejs/plugin-vue": "6.1.1",
     "@vue/test-utils": "2.6.0",
     "@vue/tsconfig": "0.9.1",

@@ -134,6 +134,44 @@ jobs:
           DIGUA_E2E_TYPESCRIPT_EXTRACTOR: ${{ github.workspace }}/extractors/typescript/dist/digua-extractor-typescript.cjs
         run: cargo test --package digua-cli --test monorepo -- --ignored
 
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安裝 rust-toolchain.toml 指定的版本
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: build digua
+        run: cargo build --package digua-cli
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+
+      - name: 安裝套件和瀏覽器
+        working-directory: viewer
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: 瀏覽器端到端測試
+        working-directory: viewer
+        run: npm run e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            viewer/playwright-report
+            viewer/test-results
+          retention-days: 7
+
   deny:
     runs-on: ubuntu-latest
     steps:

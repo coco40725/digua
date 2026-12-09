@@ -1,6 +1,6 @@
 {
-  "base": "dc2ca99fe7b0f4f4d740000dcba0874e97a92dfd",
-  "head": "77eae2e2390aa4bf80739e61d1dfb74d4a5b6e72",
+  "base": "dc8d0d3cc39c4fa1016645324d99bf7c5b124c1a",
+  "head": "ed78c0ceaf2e7b5fedb2449d66b1d50dad0a9135",
   "projects": [
     {
       "path": "backend/Shop.Api/Shop.Api.csproj",
@@ -1648,12 +1648,12 @@
       {
         "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
         "to": "ts:frontend/src/orders/queries.ts:ORDER",
-        "kind": "calls"
+        "kind": "references"
       },
       {
         "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
         "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
-        "kind": "calls"
+        "kind": "references"
       },
       {
         "from": "ts:frontend/src/test/TestRoutes.tsx:TestRoutes",
@@ -1698,7 +1698,7 @@
             {
               "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
               "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
-              "kind": "calls"
+              "kind": "references"
             },
             {
               "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
@@ -1761,7 +1761,7 @@
             {
               "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
               "to": "ts:frontend/src/orders/queries.ts:ORDER",
-              "kind": "calls"
+              "kind": "references"
             },
             {
               "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
@@ -1826,7 +1826,7 @@
             {
               "from": "ts:frontend/src/customers/CustomerPage.tsx:CustomerPage",
               "to": "ts:frontend/src/customers/CustomerPage.tsx:CUSTOMER",
-              "kind": "calls"
+              "kind": "references"
             }
           ]
         }
@@ -1866,7 +1866,7 @@
             {
               "from": "ts:frontend/src/orders/useOrders.ts:useOrders",
               "to": "ts:frontend/src/orders/queries.ts:ORDERS",
-              "kind": "calls"
+              "kind": "references"
             }
           ]
         }
@@ -1906,7 +1906,7 @@
             {
               "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
               "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
-              "kind": "calls"
+              "kind": "references"
             }
           ]
         },
@@ -1969,7 +1969,7 @@
             {
               "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
               "to": "ts:frontend/src/orders/queries.ts:ORDER",
-              "kind": "calls"
+              "kind": "references"
             }
           ]
         }
@@ -2283,7 +2283,7 @@
         {
           "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
           "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
-          "kind": "calls"
+          "kind": "references"
         }
       ],
       "from_base": false
@@ -2322,7 +2322,7 @@
         {
           "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
           "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
-          "kind": "calls"
+          "kind": "references"
         }
       ],
       "backend_edges": [
@@ -2559,7 +2559,7 @@
         {
           "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
           "to": "ts:frontend/src/orders/queries.ts:ORDER",
-          "kind": "calls"
+          "kind": "references"
         }
       ],
       "from_base": false
@@ -2598,7 +2598,7 @@
         {
           "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
           "to": "ts:frontend/src/orders/queries.ts:ORDER",
-          "kind": "calls"
+          "kind": "references"
         }
       ],
       "backend_edges": [
@@ -2668,7 +2668,7 @@
         {
           "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
           "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
-          "kind": "calls"
+          "kind": "references"
         },
         {
           "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
@@ -2707,7 +2707,7 @@
         {
           "from": "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
           "to": "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
-          "kind": "calls"
+          "kind": "references"
         },
         {
           "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
@@ -2944,7 +2944,7 @@
         {
           "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
           "to": "ts:frontend/src/orders/queries.ts:ORDER",
-          "kind": "calls"
+          "kind": "references"
         },
         {
           "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
@@ -2983,7 +2983,7 @@
         {
           "from": "ts:frontend/src/orders/useOrder.ts:useOrder",
           "to": "ts:frontend/src/orders/queries.ts:ORDER",
-          "kind": "calls"
+          "kind": "references"
         },
         {
           "from": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
@@ -3990,6 +3990,12 @@
                     "kind": "requests",
                     "member": "CUSTOMER",
                     "target_member": "customer"
+                  },
+                  {
+                    "target": "class:ts:frontend/src/customers/CustomerPage.tsx",
+                    "kind": "references",
+                    "member": "CustomerPage",
+                    "target_member": "CUSTOMER"
                   }
                 ]
               }
@@ -4141,7 +4147,7 @@
                 "uses": [
                   {
                     "target": "class:ts:frontend/src/orders/queries.ts",
-                    "kind": "calls",
+                    "kind": "references",
                     "member": "useOrder",
                     "target_member": "ORDER"
                   }
@@ -4163,7 +4169,7 @@
                 "uses": [
                   {
                     "target": "class:ts:frontend/src/orders/queries.ts",
-                    "kind": "calls",
+                    "kind": "references",
                     "member": "useOrders",
                     "target_member": "ORDERS"
                   }
@@ -4179,7 +4185,7 @@
                 "uses": [
                   {
                     "target": "class:ts:frontend/src/orders/queries.ts",
-                    "kind": "calls",
+                    "kind": "references",
                     "member": "useUpdateOrder",
                     "target_member": "UPDATE_ORDER"
                   }
@@ -4275,7 +4281,7 @@
                   },
                   {
                     "target": "class:cs:Shop.Api.Data.ShopDbContext",
-                    "kind": "calls",
+                    "kind": "overrides",
                     "member": "OnModelCreating",
                     "target_member": "OnModelCreating"
                   }
@@ -4300,7 +4306,7 @@
                 "uses": [
                   {
                     "target": "class:cs:Shop.Api.Checkout.PaymentConfiguration",
-                    "kind": "calls",
+                    "kind": "implements",
                     "member": "Configure",
                     "target_member": "Configure"
                   }
@@ -4696,19 +4702,19 @@
                 "uses": [
                   {
                     "target": "class:cs:Shop.Api.Orders.OrderRepository",
-                    "kind": "calls",
+                    "kind": "implements",
                     "member": "ListAsync",
                     "target_member": "ListAsync"
                   },
                   {
                     "target": "class:cs:Shop.Api.Orders.OrderRepository",
-                    "kind": "calls",
+                    "kind": "implements",
                     "member": "LoadAsync",
                     "target_member": "LoadAsync"
                   },
                   {
                     "target": "class:cs:Shop.Api.Orders.OrderRepository",
-                    "kind": "calls",
+                    "kind": "implements",
                     "member": "SaveAsync",
                     "target_member": "SaveAsync"
                   }
@@ -5109,35 +5115,65 @@
         "kind": "page",
         "label": "/*",
         "class": "ts:frontend/src/orders/EditOrderPage.tsx",
-        "member": "EditOrderPage"
+        "member": "EditOrderPage",
+        "renders": [
+          {
+            "class": "ts:frontend/src/orders/EditOrderPage.tsx",
+            "member": "EditOrderPage"
+          }
+        ]
       },
       {
         "id": "page:/checkout",
         "kind": "page",
         "label": "/checkout",
         "class": "ts:frontend/src/checkout/CheckoutPage.tsx",
-        "member": "CheckoutPage"
+        "member": "CheckoutPage",
+        "renders": [
+          {
+            "class": "ts:frontend/src/checkout/CheckoutPage.tsx",
+            "member": "CheckoutPage"
+          }
+        ]
       },
       {
         "id": "page:/customers/:id",
         "kind": "page",
         "label": "/customers/:id",
         "class": "ts:frontend/src/customers/CustomerPage.tsx",
-        "member": "CustomerPage"
+        "member": "CustomerPage",
+        "renders": [
+          {
+            "class": "ts:frontend/src/customers/CustomerPage.tsx",
+            "member": "CustomerPage"
+          }
+        ]
       },
       {
         "id": "page:/orders",
         "kind": "page",
         "label": "/orders",
         "class": "ts:frontend/src/orders/OrdersPage.tsx",
-        "member": "OrdersPage"
+        "member": "OrdersPage",
+        "renders": [
+          {
+            "class": "ts:frontend/src/orders/OrdersPage.tsx",
+            "member": "OrdersPage"
+          }
+        ]
       },
       {
         "id": "page:/orders/:id/edit",
         "kind": "page",
         "label": "/orders/:id/edit",
         "class": "ts:frontend/src/orders/EditOrderPage.tsx",
-        "member": "EditOrderPage"
+        "member": "EditOrderPage",
+        "renders": [
+          {
+            "class": "ts:frontend/src/orders/EditOrderPage.tsx",
+            "member": "EditOrderPage"
+          }
+        ]
       }
     ]
   }

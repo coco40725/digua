@@ -1,0 +1,63 @@
+import { test as base } from '@playwright/test';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fixtureRoot, viewerRoot } from './paths';
+import { startServe, type RunningServer } from './server';
+
+export interface Workspace {
+  root: string;
+  home: string;
+  env: NodeJS.ProcessEnv;
+  start: (extraEnv?: NodeJS.ProcessEnv) => Promise<RunningServer>;
+}
+
+export interface DemoReport {
+  folder: string;
+  server: RunningServer;
+}
+
+function createWorkspace(): Workspace {
+  const root = mkdtempSync(path.join(tmpdir(), 'digua-e2e-'));
+  const home = path.join(root, 'home');
+
+  mkdirSync(home, { recursive: true });
+
+  const env: NodeJS.ProcessEnv = {
+    HOME: home,
+    XDG_CONFIG_HOME: path.join(root, 'config'),
+    XDG_CACHE_HOME: path.join(root, 'cache'),
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: path.join(home, '.gitconfig'),
+    DIGUA_NODE: process.execPath,
+    DIGUA_DOTNET: process.execPath,
+    DIGUA_TYPESCRIPT_EXTRACTOR: path.join(fixtureRoot, 'replay-extractor.cjs'),
+    DIGUA_CSHARP_EXTRACTOR: path.join(fixtureRoot, 'empty-extractor.cjs'),
+  };
+
+  return { root, home, env, start: (extraEnv = {}) => startServe([], { ...env, ...extraEnv }) };
+}
+
+export const test = base.extend<{ workspace: Workspace; demo: DemoReport }>({
+  workspace: async ({}, use) => {
+    const workspace = createWorkspace();
+
+    await use(workspace);
+    rmSync(workspace.root, { recursive: true, force: true });
+  },
+  demo: async ({ workspace }, use) => {
+    const folder = path.join(workspace.root, 'report');
+
+    mkdirSync(folder, { recursive: true });
+    copyFileSync(path.join(viewerRoot, 'demo/report.json'), path.join(folder, 'impact.json'));
+    copyFileSync(path.join(fixtureRoot, 'base-snapshot.json'), path.join(folder, 'base-snapshot.json'));
+    copyFileSync(path.join(fixtureRoot, 'head-snapshot.json'), path.join(folder, 'head-snapshot.json'));
+
+    const server = await startServe(['--report', folder], workspace.env);
+
+    await use({ folder, server });
+    server.stop();
+  },
+});
+
+export { expect } from '@playwright/test';
