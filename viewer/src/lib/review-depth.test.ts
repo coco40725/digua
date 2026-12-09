@@ -178,7 +178,7 @@ describe('一層包一層的外殼', () => {
 });
 
 describe('只看改動：一開始只畫改動和入口，點了才長出上下游', () => {
-  const changesOnly = (reveals: { key: string; direction: 'down' | 'up' | 'both' | 'hidden' }[] = []) => applyDepth({ ...requestDepth(), changesOnly: true, reveals });
+  const changesOnly = (pins: { key: string; owner: string }[] = []) => applyDepth({ ...requestDepth(), changesOnly: true, pins });
 
   it('只留改動卡，和改動會經過的路由卡、後端 API 入口；路由底下的頁面元件只是路過，也藏起來', () => {
     const view = changesOnly();
@@ -193,29 +193,25 @@ describe('只看改動：一開始只畫改動和入口，點了才長出上下�
     expect(view.cards.get('Cell')?.skipped?.label).toBe('中間經過 3 個檔案');
   });
 
-  it('點一張卡，照方向長出它上下游一層的卡，標成點開的', () => {
-    const down = changesOnly([{ key: 'Page', direction: 'down' }]);
-    const up = changesOnly([{ key: 'Cell', direction: 'up' }]);
+  it('叫出來的卡畫在畫面上並標成點開的，沒叫的照舊藏著；本來就在畫面上的不標', () => {
+    const view = changesOnly([{ key: 'List', owner: 'Cell' }, { key: 'route', owner: 'Cell' }]);
 
-    expect(['List', 'Table'].every((key) => down.cards.get(key)?.revealed === true)).toBe(true);
-    expect(down.cards.has('Row')).toBe(false);
-    expect(up.cards.get('Row')?.revealed).toBe(true);
-    expect(up.cards.has('List')).toBe(false);
-    expect(changesOnly([{ key: 'Page', direction: 'up' }]).cards.get('route')?.revealed).toBeUndefined();
+    expect(view.cards.get('List')?.revealed).toBe(true);
+    expect(view.cards.has('Table')).toBe(false);
+    expect(view.cards.get('route')?.revealed).toBeUndefined();
   });
 
   it('資料表、外部服務不在改動路上的入口裡，也先藏起來，點了才長出來', () => {
     const withTable = mapCards([...cards.values(), createCard('orders', 'database')]);
     const chains = [...treeChains, ['Repository', 'orders']];
     const hidden = applyDepth({ ...requestDepth({}, chains, withTable), changesOnly: true });
-    const shown = applyDepth({ ...requestDepth({}, chains, withTable), changesOnly: true, reveals: [{ key: 'Repository', direction: 'down' }] });
+    const shown = applyDepth({ ...requestDepth({}, chains, withTable), changesOnly: true, pins: [{ key: 'orders', owner: 'Repository' }] });
 
     expect(hidden.cards.has('orders')).toBe(false);
     expect(shown.cards.get('orders')?.revealed).toBe(true);
   });
 
-  it('隱藏的選取不長出任何卡；一般模式下點卡片不會多長卡', () => {
-    expect(changesOnly([{ key: 'Page', direction: 'hidden' }]).cards.has('List')).toBe(false);
-    expect(applyDepth({ ...requestDepth(), reveals: [{ key: 'Cell', direction: 'down' }] }).cards.get('Query')?.revealed).toBeUndefined();
+  it('一般模式下叫卡片不會多標點開的', () => {
+    expect(applyDepth({ ...requestDepth(), pins: [{ key: 'Query', owner: 'Cell' }] }).cards.get('Query')?.revealed).toBeUndefined();
   });
 });

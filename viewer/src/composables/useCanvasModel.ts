@@ -7,7 +7,6 @@ import { listPackedVariants, listReviewVariants, type Arrangement } from '../lib
 import type { LayoutStructure } from '../lib/layout-groups';
 import type { ImpactReport } from '../lib/report-model';
 import { buildReviewStructure, normalizeRegionSpans, type ReviewStructure } from '../lib/review-canvas';
-import type { RevealDirection } from '../lib/review-depth';
 import { resolveRowRoute } from '../lib/row-routes';
 import type { ReviewChange } from '../lib/review-changes';
 import type { ImpactPath, ReviewUnit } from '../lib/review-units';
@@ -28,7 +27,7 @@ export interface CanvasSources {
   depthOverrides: Ref<Map<string, boolean>>;
   expandedModules: Ref<Set<string>>;
   traceStarts: Ref<Map<string, TraceDirection>>;
-  cardReveals: Ref<Map<string, RevealDirection>>;
+  cardPins: Ref<Map<string, string>>;
   changesOnly: Ref<boolean>;
   architecturePathKeys: Ref<Set<string>>;
   openedTables: Ref<string[]>;
@@ -61,7 +60,7 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
       report: sources.report, changes: sources.changes, unit, enabledPathKeys: new Set(sources.enabledPaths.value.map((path) => path.key)),
       expandedCards: sources.expandedCards.value,
       depthOverrides: sources.depthOverrides.value,
-      changesOnly: sources.changesOnly.value, reveals: sources.changesOnly.value ? sources.cardReveals.value : undefined,
+      changesOnly: sources.changesOnly.value, pins: sources.changesOnly.value ? sources.cardPins.value : undefined,
     });
   });
   const architectureStructure = computed(() => (sources.mode.value === 'architecture' ? buildArchitectureStructure(architectureRequest.value) : undefined));

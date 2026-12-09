@@ -2,25 +2,15 @@ import type { CardModel } from './card-model';
 
 export type CardEdge = readonly [source: string, target: string, offChange?: boolean];
 
-export type RevealDirection = 'down' | 'up' | 'both' | 'hidden';
-
-export interface CardReveal {
+export interface CardPin {
   key: string;
-  direction: RevealDirection;
+  owner: string;
 }
 
 interface RevealRequest {
   cards: ReadonlyMap<string, CardModel>;
-  cardEdges: readonly CardEdge[];
   changesOnly?: boolean;
-  reveals?: readonly CardReveal[];
-}
-
-function listRevealNeighbors(reveal: CardReveal, request: RevealRequest): string[] {
-  const downstream = reveal.direction === 'down' || reveal.direction === 'both' ? request.cardEdges.filter(([source, , offChange]) => source === reveal.key && offChange !== true).map(([, target]) => target) : [];
-  const upstream = reveal.direction === 'up' || reveal.direction === 'both' ? request.cardEdges.filter(([, target]) => target === reveal.key).map(([source]) => source) : [];
-
-  return [...downstream, ...upstream].filter((neighbor) => neighbor !== reveal.key && request.cards.has(neighbor));
+  pins?: readonly CardPin[];
 }
 
 export function mapRevealedCards(request: RevealRequest): Map<string, string> {
@@ -30,8 +20,10 @@ export function mapRevealedCards(request: RevealRequest): Map<string, string> {
     return ownerByRevealed;
   }
 
-  for (const reveal of request.reveals ?? []) {
-    listRevealNeighbors(reveal, request).filter((neighbor) => !ownerByRevealed.has(neighbor)).forEach((neighbor) => ownerByRevealed.set(neighbor, reveal.key));
+  for (const pin of request.pins ?? []) {
+    if (request.cards.has(pin.key) && pin.key !== pin.owner && !ownerByRevealed.has(pin.key)) {
+      ownerByRevealed.set(pin.key, pin.owner);
+    }
   }
 
   return ownerByRevealed;
@@ -50,21 +42,4 @@ export function walkLinked(starts: readonly string[], cardEdges: readonly CardEd
   }
 
   return reached;
-}
-
-export type RevealSide = 'up' | 'down';
-
-export function hasRevealSide(direction: RevealDirection | undefined, side: RevealSide): boolean {
-  return direction === 'both' || direction === side;
-}
-
-export function toggleRevealSide(direction: RevealDirection | undefined, side: RevealSide): RevealDirection | undefined {
-  const other: RevealSide = side === 'up' ? 'down' : 'up';
-  const keepsOther = hasRevealSide(direction, other);
-
-  if (hasRevealSide(direction, side)) {
-    return keepsOther ? other : undefined;
-  }
-
-  return keepsOther ? 'both' : side;
 }

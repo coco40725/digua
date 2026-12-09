@@ -1,30 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import type { CardModel } from './card-model';
-import { mapRevealedCards, toggleRevealSide, walkLinked, type CardEdge } from './card-reveals';
+import { mapRevealedCards, walkLinked, type CardEdge } from './card-reveals';
 
 const cards = new Map(['page', 'summary', 'tables', 'api'].map((id) => [id, { id } as CardModel]));
 const cardEdges: CardEdge[] = [['page', 'summary'], ['page', 'tables', true], ['tables', 'api']];
 
 describe('改動沒碰到的下游不算改動的下游', () => {
-  it('點改動卡往下長，只長出改動碰到的卡；往上長照舊', () => {
-    const down = mapRevealedCards({ cards, cardEdges, changesOnly: true, reveals: [{ key: 'page', direction: 'down' }] });
-    const up = mapRevealedCards({ cards, cardEdges, changesOnly: true, reveals: [{ key: 'tables', direction: 'up' }] });
-
-    expect([...down.keys()]).toEqual(['summary']);
-    expect([...up.keys()]).toEqual(['page']);
-  });
-
   it('從改動往下找會經過的入口，不穿過改動沒碰到的線', () => {
     expect([...walkLinked(['page'], cardEdges, 0)].sort()).toEqual(['page', 'summary']);
     expect([...walkLinked(['api'], cardEdges, 1)].sort()).toEqual(['api', 'page', 'tables']);
   });
 });
 
-describe('長出上游、長出下游各自開關', () => {
-  it('兩邊各自加上、各自收回', () => {
-    expect(toggleRevealSide(undefined, 'down')).toBe('down');
-    expect(toggleRevealSide('down', 'up')).toBe('both');
-    expect(toggleRevealSide('both', 'down')).toBe('up');
-    expect(toggleRevealSide('up', 'up')).toBeUndefined();
+describe('左邊清單點眼睛，一張一張叫出卡片', () => {
+  it('叫出來的卡記住是哪個選取叫出來的；同一張被叫兩次以先叫的為準；叫自己或不存在的卡不算', () => {
+    const pins = [{ key: 'summary', owner: 'page' }, { key: 'summary', owner: 'tables' }, { key: 'page', owner: 'page' }, { key: 'missing', owner: 'page' }];
+
+    expect([...mapRevealedCards({ cards, changesOnly: true, pins })]).toEqual([['summary', 'page']]);
+  });
+
+  it('一般模式本來就畫出全部的卡，不用叫', () => {
+    expect(mapRevealedCards({ cards, pins: [{ key: 'summary', owner: 'page' }] }).size).toBe(0);
   });
 });

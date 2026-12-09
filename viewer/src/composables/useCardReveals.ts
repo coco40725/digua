@@ -1,33 +1,29 @@
 import { ref } from 'vue';
-import { toggleRevealSide, type RevealSide } from '../lib/card-reveals';
-import type { RevealDirection } from '../lib/review-depth';
 
 export function useCardReveals() {
-  const cardReveals = ref(new Map<string, RevealDirection>());
+  const cardPins = ref(new Map<string, string>());
 
-  function toggleCardReveal(targetId: string, side: RevealSide): void {
-    const next = new Map(cardReveals.value);
-    const direction = toggleRevealSide(next.get(targetId), side);
+  function toggleCardPin(cardId: string, ownerId: string): void {
+    const next = new Map(cardPins.value);
 
-    if (direction === undefined) {
-      next.delete(targetId);
-    } else {
-      next.set(targetId, direction);
+    if (!next.delete(cardId)) {
+      next.set(cardId, ownerId);
     }
 
-    cardReveals.value = next;
+    cardPins.value = next;
   }
 
-  function removeCardReveal(targetId: string): void {
-    const next = new Map(cardReveals.value);
-
-    next.delete(targetId);
-    cardReveals.value = next;
+  function addCardPins(cardIds: readonly string[], ownerId: string): void {
+    cardPins.value = new Map([...cardPins.value, ...cardIds.map((cardId) => [cardId, ownerId] as const)]);
   }
 
-  function removeCardReveals(): void {
-    cardReveals.value = new Map();
+  function removeCardPins(ownerId: string): void {
+    cardPins.value = new Map([...cardPins.value].filter(([, owner]) => owner !== ownerId));
   }
 
-  return { cardReveals, toggleCardReveal, removeCardReveal, removeCardReveals };
+  function removeAllCardPins(): void {
+    cardPins.value = new Map();
+  }
+
+  return { cardPins, toggleCardPin, addCardPins, removeCardPins, removeAllCardPins };
 }

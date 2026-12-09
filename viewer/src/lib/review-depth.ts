@@ -1,10 +1,10 @@
 import { ROW_HEIGHT, type CardModel, type DepthToggle } from './card-model';
-import { mapRevealedCards, walkLinked, type CardEdge, type CardReveal } from './card-reveals';
+import { mapRevealedCards, walkLinked, type CardEdge, type CardPin } from './card-reveals';
 import type { Region } from './regions';
 
 export type DepthRegion = 'frontend' | 'backend';
 export type RegionDepths = Readonly<Record<DepthRegion, number>>;
-export type { CardEdge, CardReveal, RevealDirection } from './card-reveals';
+export type { CardEdge, CardPin } from './card-reveals';
 
 export const DEFAULT_REGION_DEPTHS: RegionDepths = { frontend: 1, backend: 1 };
 
@@ -15,7 +15,7 @@ export interface DepthRequest {
   overrides: ReadonlyMap<string, boolean>;
   unitKey: string;
   changesOnly?: boolean;
-  reveals?: readonly CardReveal[];
+  pins?: readonly CardPin[];
 }
 
 export interface DepthView {

@@ -44,12 +44,12 @@ export function useArchitectureFocus() {
 
     next.delete(targetId);
     traceStarts.value = next;
-    reveals.removeCardReveal(targetId);
+    reveals.removeCardPins(targetId);
   }
 
   function removeTraceStarts(): void {
     traceStarts.value = new Map();
-    reveals.removeCardReveals();
+    reveals.removeAllCardPins();
     architectureFocus.value = undefined;
   }
 
