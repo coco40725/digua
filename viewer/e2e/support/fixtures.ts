@@ -17,7 +17,7 @@ export interface DemoReport {
   server: RunningServer;
 }
 
-function createWorkspace(): Workspace {
+function createWorkspace(started: RunningServer[]): Workspace {
   const root = mkdtempSync(path.join(tmpdir(), 'digua-e2e-'));
   const home = path.join(root, 'home');
 
@@ -35,14 +35,24 @@ function createWorkspace(): Workspace {
     DIGUA_CSHARP_EXTRACTOR: path.join(fixtureRoot, 'empty-extractor.cjs'),
   };
 
-  return { root, home, env, start: (extraEnv = {}) => startServe([], { ...env, ...extraEnv }) };
+  const start = async (extraEnv: NodeJS.ProcessEnv = {}) => {
+    const server = await startServe([], { ...env, ...extraEnv });
+
+    started.push(server);
+
+    return server;
+  };
+
+  return { root, home, env, start };
 }
 
 export const test = base.extend<{ workspace: Workspace; demo: DemoReport }>({
   workspace: async ({}, use) => {
-    const workspace = createWorkspace();
+    const started: RunningServer[] = [];
+    const workspace = createWorkspace(started);
 
     await use(workspace);
+    started.forEach((server) => server.stop());
     rmSync(workspace.root, { recursive: true, force: true });
   },
   demo: async ({ workspace }, use) => {
