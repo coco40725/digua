@@ -61,10 +61,10 @@ interface Reach {
   requests: Map<string, PathHop[]>;
 }
 
-function walkReach(start: readonly PathHop[], classes: ReadonlyMap<string, SystemClass>, stopAtRequests: boolean): Reach {
+function walkReach(starts: readonly PathHop[][], classes: ReadonlyMap<string, SystemClass>, stopAtRequests: boolean): Reach {
   const reach: Reach = { ends: new Map(), requests: new Map() };
-  const visited = new Set([formatHopKey(start.at(-1)!)]);
-  const queue: PathHop[][] = [[...start]];
+  const visited = new Set(starts.map((start) => formatHopKey(start.at(-1)!)));
+  const queue: PathHop[][] = starts.map((start) => [...start]);
 
   while (queue.length > 0 && visited.size < VISIT_CAP) {
     const trail = queue.shift() ?? [];
@@ -135,16 +135,19 @@ function buildRoutePath(entry: SystemEntrypoint, trail: readonly PathHop[]): Imp
   return { key: `route:${entry.id}|${symbolIds.join('>')}`, changeKey: '', symbolIds, names, label: `${names.at(-2) ?? ''} → ${names.at(-1) ?? ''}`, hops: [...trail] };
 }
 
-function createStart(entry: SystemEntrypoint): PathHop {
-  return { target: `${CLASS_PREFIX}${entry.class}`, member: entry.member, name: entry.label, kind: 'entry' };
+function listStarts(entry: SystemEntrypoint): PathHop[][] {
+  const members = entry.renders !== undefined && entry.renders.length > 0 ? entry.renders : [{ class: entry.class, member: entry.member }];
+
+  return members.map((member) => [{ target: `${CLASS_PREFIX}${member.class}`, member: member.member, name: entry.label, kind: 'entry' }]);
 }
 
-function listApiRoutes(entry: SystemEntrypoint, classes: ReadonlyMap<string, SystemClass>, entryLabels: ReadonlyMap<string, string>): CatalogRoute[] {
-  const page = walkReach([createStart(entry)], classes, true);
+function listApiRoutes(entry: SystemEntrypoint, classes: ReadonlyMap<string, SystemClass>, apiLabels: ReadonlyMap<string, string>): CatalogRoute[] {
+  const page = walkReach(listStarts(entry), classes, true);
+  const apiRequests = [...page.requests].filter(([key]) => apiLabels.has(key));
 
-  return [...page.requests].map(([key, trail]) => {
-    const ends = sortEnds(walkReach(trail, classes, false).ends.values());
-    const label = entryLabels.get(key) ?? trail.at(-1)?.name ?? key;
+  return apiRequests.map(([key, trail]) => {
+    const ends = sortEnds(walkReach([trail], classes, false).ends.values());
+    const label = apiLabels.get(key) ?? key;
     const paths = ends.length > 0 ? ends.map((end) => buildRoutePath(entry, end.trail)) : [buildRoutePath(entry, trail)];
 
     return { key: `${entry.id}|${key}`, label, summary: describeRouteEnds(ends), writes: ends.some((end) => end.writes), paths };
@@ -152,13 +155,13 @@ function listApiRoutes(entry: SystemEntrypoint, classes: ReadonlyMap<string, Sys
 }
 
 function listEndRoutes(entry: SystemEntrypoint, classes: ReadonlyMap<string, SystemClass>): CatalogRoute[] {
-  const ends = sortEnds(walkReach([createStart(entry)], classes, false).ends.values());
+  const ends = sortEnds(walkReach(listStarts(entry), classes, false).ends.values());
 
   return ends.map((end) => ({ key: `${entry.id}|${end.target}`, label: describeEnd(end), summary: '', writes: end.writes, endKind: classifyEnd(end), paths: [buildRoutePath(entry, end.trail)] }));
 }
 
-export function listCatalogRoutes(map: SystemMap, entry: SystemEntrypoint, entryLabels: ReadonlyMap<string, string>): CatalogRoute[] {
+export function listCatalogRoutes(map: SystemMap, entry: SystemEntrypoint, apiLabels: ReadonlyMap<string, string>): CatalogRoute[] {
   const classes = mapSystemClasses(map);
 
-  return entry.kind === 'page' ? listApiRoutes(entry, classes, entryLabels) : listEndRoutes(entry, classes);
+  return entry.kind === 'page' ? listApiRoutes(entry, classes, apiLabels) : listEndRoutes(entry, classes);
 }

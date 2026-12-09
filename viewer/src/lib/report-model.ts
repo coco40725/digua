@@ -192,6 +192,7 @@ export interface SystemEntrypoint {
   label: string;
   class: string;
   member: string;
+  renders?: { class: string; member: string }[];
 }
 
 export interface SystemMap {

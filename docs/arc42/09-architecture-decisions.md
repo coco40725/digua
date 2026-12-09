@@ -761,3 +761,11 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **為什麼**　原本只取這次 MR 碰到的操作，系統架構看的卻是整個系統：一個只讀資料表的 MR，會讓地圖上每張表都只剩 SELECT，像整個系統都不寫入。驗證的 repo 有 20 張表在別處會被寫入，地圖上全部顯示成只有 SELECT。
 
 **落點**　`viewer/src/lib/system-cards.ts` 的 `mapTableOperations`、`buildTableRows`
+
+## 9.64 系統架構的路徑列到終點，分頁面、API、排程三塊
+
+**決定**　系統架構左邊的路徑只分三塊：頁面、API（HTTP、gRPC，加上 GraphQL 的 `Query.`／`Mutation.`／`Subscription.` 欄位）、排程（排程工作和背景服務）；GraphQL 型別底下的內部欄位不列。頁面點開列出它打的每支 API，每支後面寫它最後碰到什麼（寫入哪些表、讀幾張表、哪些外部服務），寫入的排前面；API 和排程點開列出它碰到的每張表和每個外部服務，寫入在前。頁面從路由 render 的每個元件一起往下走（系統地圖的頁面入口新增 `renders`），走到請求就停，只算打到 API 那一塊入口的請求；每支 API 再各自往下走，同一張表被兩支 API 碰到時兩支都列。走訪記住走過的方法，不列舉每一條呼叫鏈，最多走 4000 個方法。勾選一列，就把它的路線畫到地圖上（之後改成焦點區的分欄畫法）。
+
+**為什麼**　原本每個入口列舉呼叫鏈，只留 10 條、數到 500 條就停，頁面底下滿是「500 條路徑」，前幾條又多半是元件互相 render，跟這頁打了哪些 API、寫了哪些表無關。頁面入口原本只記路由 render 的第一個元件，像 `/insight/report` 只從 `HomePage` 開始走，真正的報表元件根本走不到，很多頁顯示 0 支 API。GraphQL 前端請求有八百多條打到型別底下的欄位，當成 API 會把清單洗掉。
+
+**落點**　`crates/core/src/extension/system_graph.rs` 的 `build_entrypoint`、`list_entrypoint_placements`，`system_member_ref.rs`，`system_entrypoint.rs` 的 `renders`；`viewer/src/lib/route-ends.ts` 的 `listCatalogRoutes`、`walkReach`、`describeRouteEnds`，`entry-catalog.ts` 的 `findSection`，`components/EntryItem.vue`、`RouteRow.vue`

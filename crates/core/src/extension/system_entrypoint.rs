@@ -1,8 +1,10 @@
 use serde::Serialize;
 
+use crate::extension::SystemMemberRef;
 use crate::schema::EntrypointKind;
 
-/// 系統裡的一個入口；`id` 是 `<kind>:<label>`，`class` 與 `member` 指到系統地圖上的卡和方法。
+/// 系統裡的一個入口；`id` 是 `<kind>:<label>`，`class` 與 `member` 指到系統地圖上的卡和方法；
+/// 頁面另外列出路由 render 的每個元件。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SystemEntrypoint {
     pub id: String,
@@ -10,4 +12,6 @@ pub struct SystemEntrypoint {
     pub label: String,
     pub class: String,
     pub member: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub renders: Vec<SystemMemberRef>,
 }

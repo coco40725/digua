@@ -179,7 +179,13 @@ expression: extensions.system_map
       "kind": "page",
       "label": "/orders/:id",
       "class": "ts:web/src/orders/OrderForm.tsx",
-      "member": "OrderForm"
+      "member": "OrderForm",
+      "renders": [
+        {
+          "class": "ts:web/src/orders/OrderForm.tsx",
+          "member": "OrderForm"
+        }
+      ]
     }
   ]
 }

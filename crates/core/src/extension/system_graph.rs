@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use crate::extension::{MemberPlacement, ProjectLookup, SystemEntrypoint};
+use crate::extension::{MemberPlacement, ProjectLookup, SystemEntrypoint, SystemMemberRef};
 use crate::link::LinkedRequests;
 use crate::schema::{Edge, EdgeKind, EntrypointKind, Snapshot, Symbol};
 
@@ -54,22 +54,7 @@ impl<'snapshot> SystemGraph<'snapshot> {
         let mut entrypoints: Vec<SystemEntrypoint> = self
             .symbols_by_id
             .values()
-            .filter_map(|symbol| {
-                let entrypoint = symbol.entrypoint.as_ref()?;
-                let placement = self.find_entrypoint_placement(symbol, entrypoint.kind)?;
-
-                Some(SystemEntrypoint {
-                    id: format!(
-                        "{}:{}",
-                        describe_entrypoint_kind(entrypoint.kind),
-                        entrypoint.route
-                    ),
-                    kind: entrypoint.kind,
-                    label: entrypoint.route.clone(),
-                    class: placement.class_key.clone(),
-                    member: placement.member.clone(),
-                })
-            })
+            .filter_map(|symbol| self.build_entrypoint(symbol))
             .collect();
 
         entrypoints.sort_by(|left, right| left.id.cmp(&right.id));
@@ -78,19 +63,60 @@ impl<'snapshot> SystemGraph<'snapshot> {
         entrypoints
     }
 
-    fn find_entrypoint_placement(
+    fn build_entrypoint(&self, symbol: &Symbol) -> Option<SystemEntrypoint> {
+        let entrypoint = symbol.entrypoint.as_ref()?;
+        let placements = self.list_entrypoint_placements(symbol, entrypoint.kind);
+        let placement = placements.first()?;
+
+        Some(SystemEntrypoint {
+            id: format!(
+                "{}:{}",
+                describe_entrypoint_kind(entrypoint.kind),
+                entrypoint.route
+            ),
+            kind: entrypoint.kind,
+            label: entrypoint.route.clone(),
+            class: placement.class_key.clone(),
+            member: placement.member.clone(),
+            renders: list_render_refs(entrypoint.kind, &placements),
+        })
+    }
+
+    fn list_entrypoint_placements(
         &self,
         symbol: &Symbol,
         kind: EntrypointKind,
-    ) -> Option<&MemberPlacement> {
+    ) -> Vec<&MemberPlacement> {
         if kind != EntrypointKind::Page {
-            return self.placements.get(&symbol.id);
+            return self.placements.get(&symbol.id).into_iter().collect();
         }
+
+        let mut seen: BTreeSet<(&str, &str)> = BTreeSet::new();
 
         self.edges
             .iter()
             .filter(|edge| edge.from == symbol.id && edge.kind == EdgeKind::Renders)
-            .find_map(|edge| self.placements.get(&edge.to))
+            .filter_map(|edge| self.placements.get(&edge.to))
+            .filter(|placement| seen.insert((&placement.class_key, &placement.member)))
+            .collect()
+    }
+}
+
+fn list_render_refs(kind: EntrypointKind, placements: &[&MemberPlacement]) -> Vec<SystemMemberRef> {
+    if kind != EntrypointKind::Page {
+        return Vec::new();
+    }
+
+    placements
+        .iter()
+        .map(|placement| to_member_ref(placement))
+        .collect()
+}
+
+fn to_member_ref(placement: &MemberPlacement) -> SystemMemberRef {
+    SystemMemberRef {
+        class: placement.class_key.clone(),
+        member: placement.member.clone(),
     }
 }
 

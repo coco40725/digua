@@ -247,6 +247,41 @@ fn system_map_groups_classes_by_namespace_and_frontend_folder() {
     insta::assert_json_snapshot!(extensions.system_map);
 }
 
+const ORDER_GATE: &str = "ts:web/src/orders/OrderGate.tsx:OrderGate";
+
+#[test]
+fn page_entrypoint_lists_every_component_the_route_renders() {
+    let mut snapshot = build_shop_snapshot();
+
+    snapshot.symbols.push(Symbol {
+        kind: SymbolKind::Component,
+        ..build_located_symbol(
+            ORDER_GATE,
+            "OrderGate",
+            "web/src/orders/OrderGate.tsx",
+            (1, 9),
+        )
+    });
+    snapshot
+        .edges
+        .push(build_edge(ORDER_ROUTE, ORDER_GATE, EdgeKind::Renders));
+
+    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
+    let system_map = extensions.system_map.unwrap();
+    let page = system_map
+        .entrypoints
+        .iter()
+        .find(|entry| entry.label == "/orders/:id")
+        .unwrap();
+    let rendered: Vec<&str> = page
+        .renders
+        .iter()
+        .map(|member| member.member.as_str())
+        .collect();
+
+    assert_eq!(rendered, ["OrderForm", "OrderGate"]);
+}
+
 #[test]
 fn system_map_uses_name_the_calling_member_and_the_called_member() {
     let snapshot = build_shop_snapshot();

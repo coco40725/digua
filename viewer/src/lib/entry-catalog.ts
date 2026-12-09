@@ -33,7 +33,7 @@ function findSection(entry: SystemEntrypoint): string | undefined {
 }
 
 interface WalkedContext {
-  entryLabels: ReadonlyMap<string, string>;
+  apiLabels: ReadonlyMap<string, string>;
   classPaths: ReadonlyMap<string, string>;
 }
 
@@ -49,7 +49,7 @@ function describeEntry(entry: SystemEntrypoint, routes: readonly CatalogRoute[])
 }
 
 function buildCatalogEntry(entry: SystemEntrypoint, report: ImpactReport, context: WalkedContext): CatalogEntry {
-  const routes = report.system_map ? listCatalogRoutes(report.system_map, entry, context.entryLabels) : [];
+  const routes = report.system_map ? listCatalogRoutes(report.system_map, entry, context.apiLabels) : [];
   const classPath = context.classPaths.get(entry.class);
 
   return {
@@ -64,10 +64,10 @@ function compareEntries(left: CatalogEntry, right: CatalogEntry): number {
 
 export function buildEntryCatalog(report: ImpactReport): CatalogEntry[] {
   const declared = report.system_map?.entrypoints ?? [];
-  const entryLabels = new Map(declared.map((entry) => [`class:${entry.class}#${entry.member}`, entry.label]));
+  const apiLabels = new Map(declared.filter((entry) => findSection(entry) === 'API').map((entry) => [`class:${entry.class}#${entry.member}`, entry.label]));
   const classPaths = new Map([...mapSystemClasses(report.system_map)].map(([key, cls]) => [key, cls.path]));
 
-  return declared.map((entry) => buildCatalogEntry(entry, report, { entryLabels, classPaths })).sort(compareEntries);
+  return declared.map((entry) => buildCatalogEntry(entry, report, { apiLabels, classPaths })).sort(compareEntries);
 }
 
 export function groupCatalogSections(entries: readonly CatalogEntry[]): CatalogSection[] {
