@@ -99,7 +99,7 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
       const overlay = current && buildArchitectureOverlay(current, architectureRequest.value, undefined, []);
       const cards = current && routes.length > 0 ? markOffRouteCards(layout.cards, listRouteMapCards(routes, current.anchors, sources.report)) : layout.cards;
 
-      return current && overlay && { cards, regions: layout.regions, edges: resolveEdgeRoutes({ ...current, edges: overlay }, layout) };
+      return current && overlay && { cards, regions: layout.regions, edges: resolveEdgeRoutes({ ...current, edges: overlay }, layout), anchors: current.anchors };
     }
 
     const current = reviewStructure.value;

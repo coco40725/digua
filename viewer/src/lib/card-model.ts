@@ -55,6 +55,7 @@ export interface CardModel {
   depthToggle?: DepthToggle;
   skipped?: SkippedTag;
   revealed?: boolean;
+  mapTarget?: string;
   structure?: 'closed' | 'open' | 'panel';
   x: number;
   y: number;
@@ -108,6 +109,7 @@ export interface CanvasModel {
   regions: RegionBox[];
   hiddenCount?: number;
   neighbors?: ReadonlyMap<string, CardNeighbors>;
+  anchors?: ReadonlyMap<string, string>;
 }
 
 export const CARD_WIDTH = 320;

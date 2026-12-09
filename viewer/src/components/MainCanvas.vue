@@ -9,6 +9,7 @@ import { describeTraceStart, type TraceDirection } from '../lib/edge-trace';
 import CanvasLegend from './CanvasLegend.vue';
 import FlowCanvas from './FlowCanvas.vue';
 import { ROUTE_VIA_PREFIX } from '../lib/route-columns';
+import { findMapCard } from '../lib/route-map-marks';
 import FocusPane from './FocusPane.vue';
 import SplitDivider from './SplitDivider.vue';
 
@@ -90,6 +91,16 @@ function removeOnPane(): void {
 const hasChangedCard = computed(() => state.canvas.value?.cards.some((card) => card.changed) ?? false);
 
 const FOLDED_GROUP_CARD = /^(module|rest):/;
+
+function locateRouteCard(cardId: string): void {
+  const target = state.focusCanvas.value?.cards.find((card) => card.id === cardId)?.mapTarget;
+  const anchors = state.canvas.value?.anchors;
+  const mapCardId = target === undefined || anchors === undefined ? undefined : findMapCard(target, anchors, state.report);
+
+  if (mapCardId !== undefined) {
+    state.locateCanvasCard(mapCardId);
+  }
+}
 const ROUTE_CARD = /^route-(page|api|hop|end):/;
 
 function toggleFocus(targetId: string): void {
@@ -106,6 +117,8 @@ function toggleFocus(targetId: string): void {
   }
 
   if (ROUTE_CARD.test(targetId)) {
+    locateRouteCard(targetId);
+
     return;
   }
 

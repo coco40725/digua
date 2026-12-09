@@ -52,12 +52,12 @@ function createCard(id: string, fields: Pick<CardModel, 'kind' | 'title' | 'tag'
 
 function buildEndCard(hop: PathHop, report: ImpactReport): CardModel {
   if (hop.target.startsWith('table:')) {
-    return createCard(`route-end:${hop.target}`, { kind: 'table', title: hop.name, tag: describeTableTag(report, hop.name), detail: hop.kind === 'writes' ? '寫入' : '讀取', region: 'database' });
+    return createCard(`route-end:${hop.target}`, { kind: 'table', title: hop.name, tag: describeTableTag(report, hop.name), detail: hop.kind === 'writes' ? '寫入' : '讀取', region: 'database', mapTarget: hop.target });
   }
 
   const call = (report.external_calls ?? []).find((candidate) => `external:${candidate.service}` === hop.target);
 
-  return createCard(`route-end:${hop.target}`, { kind: 'external', title: hop.name, tag: EXTERNAL_TAGS[call?.kind ?? 'http'], detail: '', region: call?.kind === 'search' ? 'database' : 'external' });
+  return createCard(`route-end:${hop.target}`, { kind: 'external', title: hop.name, tag: EXTERNAL_TAGS[call?.kind ?? 'http'], detail: '', region: call?.kind === 'search' ? 'database' : 'external', mapTarget: hop.target });
 }
 
 function buildBackendCards(parts: RouteParts, expandedVias: ReadonlySet<string>): ColumnCard[] {
@@ -70,10 +70,10 @@ function buildBackendCards(parts: RouteParts, expandedVias: ReadonlySet<string>)
   if (!expandedVias.has(viaId)) {
     const names = parts.backend.map((hop) => hop.name);
 
-    return [{ column: 'backend', card: createCard(viaId, { kind: 'module', title: `經過 ${names.length} 個類別`, titleHint: names.join(' → '), tag: '點了展開', detail: names.at(-1) ?? '', region: 'backend', expandable: true }) }];
+    return [{ column: 'backend', card: createCard(viaId, { kind: 'module', title: `經過 ${names.length} 個類別`, titleHint: names.join(' → '), tag: '點了展開', detail: names.at(-1) ?? '', region: 'backend', expandable: true, mapTarget: parts.backend[0]?.target }) }];
   }
 
-  return parts.backend.map((hop) => ({ column: 'backend', card: createCard(`route-hop:${formatHopKey(hop)}`, { kind: 'class', title: hop.name, tag: '後端', detail: hop.target.split('.').at(-1) ?? hop.target, region: 'backend' }) }));
+  return parts.backend.map((hop) => ({ column: 'backend', card: createCard(`route-hop:${formatHopKey(hop)}`, { kind: 'class', title: hop.name, tag: '後端', detail: hop.target.split('.').at(-1) ?? hop.target, region: 'backend', mapTarget: hop.target }) }));
 }
 
 function listRouteCards(path: ImpactPath, report: ImpactReport, expandedVias: ReadonlySet<string>): ColumnCard[] {
@@ -83,8 +83,8 @@ function listRouteCards(path: ImpactPath, report: ImpactReport, expandedVias: Re
     return [];
   }
 
-  const page: ColumnCard[] = parts.page ? [{ column: 'page', card: createCard(`route-page:${parts.page.name}`, { kind: 'page', title: parts.page.name, tag: '頁面', detail: '', region: 'frontend' }) }] : [];
-  const api: ColumnCard = { column: 'api', card: createCard(`route-api:${formatHopKey(parts.api)}`, { kind: 'class', title: parts.api.name, tag: parts.page ? 'API' : '入口', detail: '', region: 'backend' }) };
+  const page: ColumnCard[] = parts.page ? [{ column: 'page', card: createCard(`route-page:${parts.page.name}`, { kind: 'page', title: parts.page.name, tag: '頁面', detail: '', region: 'frontend', mapTarget: parts.page.target }) }] : [];
+  const api: ColumnCard = { column: 'api', card: createCard(`route-api:${formatHopKey(parts.api)}`, { kind: 'class', title: parts.api.name, tag: parts.page ? 'API' : '入口', detail: '', region: 'backend', mapTarget: parts.api.target }) };
   const end: ColumnCard[] = parts.end ? [{ column: 'store', card: buildEndCard(parts.end, report) }] : [];
 
   return [...page, api, ...buildBackendCards(parts, expandedVias), ...end];

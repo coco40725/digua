@@ -3,7 +3,7 @@ import type { ImpactReport } from './report-model';
 import type { ImpactPath } from './review-units';
 import { findDatabaseCardId } from './system-cards';
 
-function findMapCard(target: string, anchors: ReadonlyMap<string, string>, report: ImpactReport): string | undefined {
+export function findMapCard(target: string, anchors: ReadonlyMap<string, string>, report: ImpactReport): string | undefined {
   if (target.startsWith('class:')) {
     return anchors.get(target.slice('class:'.length));
   }
