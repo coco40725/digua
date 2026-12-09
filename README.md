@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-digua 在本機分析 C# 後端和 TypeScript／React 前端的程式，畫成可以在瀏覽器裡點的圖。
+digua 在本機讀一個 repo，畫出程式從頁面、API 一路走到資料表和外部服務的路線，在瀏覽器裡點開來看。用在審 MR，也用在搞懂一個陌生的專案。支援哪些語言，見[目前支援](#目前支援)。
 
 ![起始頁：左邊是用過的專案，右邊是選中專案的 MR、系統架構和最近開過的報告](docs/images/start-page.png)
 
@@ -13,11 +13,6 @@ digua 在本機分析 C# 後端和 TypeScript／React 前端的程式，畫成�
 ### 審 MR：這次改動會影響哪裡
 
 看 diff 只看得到改了哪幾行。改了 `OrderRepository.SaveAsync` 之後，哪些頁面和 API 會走到它、最後寫了哪張表，原本要自己一路 grep 回去。digua 讀 MR 的兩個版本，把每個改動往上追到會走到它的頁面、API 和排程，往下找出它讀寫的資料表和呼叫的外部服務。
-
-- **入口**：react-router 的頁面，ASP.NET Controller、Minimal API、GraphQL resolver、`BackgroundService` 這些後端入口。前後端在同一個 repo 時，前端的請求會接到後端，改了後端的 service 也追得到用到它的頁面。
-- **改動**：分新增、修改、刪除。只改排版或註解不算改動。
-- **資料表**：每張表標出 `SELECT`、`INSERT`、`UPDATE`、`DELETE`，SQL 從 Dapper、`*Command`、EF Core 的寫法還原。
-- **外部服務**：`HttpClient`、`fetch`、`axios` 打的網址、gRPC，以及 GCS、Azure Blob、Redis、Kafka、Elasticsearch 這些認得的 SDK。
 
 ![MR 審核：從頁面一路畫到後端，點一個改到的方法，畫出它的上下游](docs/images/trace.gif)
 
@@ -35,9 +30,22 @@ digua 在本機分析 C# 後端和 TypeScript／React 前端的程式，畫成�
 
 你看畫面，agent 在終端機用 `digua query`、`digua context` 查同一份資料，結論寫成筆記釘回畫面。
 
+## 目前支援
+
+| 語言 | 怎麼分析 | 認得的入口 |
+|---|---|---|
+| C#（.NET） | Roslyn；要能 `dotnet restore` 那個 repo | ASP.NET Controller、Minimal API、GraphQL resolver、`Main`、`BackgroundService` |
+| TypeScript／JavaScript（React） | TypeScript Compiler API；不需要那個 repo 的 `node_modules` | react-router 的頁面 |
+
+前端和後端在同一個 repo 時，前端打的請求會接到後端的入口，改了後端的 service 也追得到用到它的頁面。
+
+- **改動**：分新增、修改、刪除，只改排版或註解不算。
+- **資料表**：SQL 從 C# 的 Dapper、`*Command`、EF Core 寫法還原，每張表標出 `SELECT`、`INSERT`、`UPDATE`、`DELETE`。
+- **外部服務**：`HttpClient`、`fetch`、`axios` 打到寫死主機的網址、gRPC client，以及 GCS、Azure Blob、Redis、Kafka、Sentry、Stripe.js、Firebase Storage 這些認得的 SDK。Elasticsearch／OpenSearch 的索引跟資料表放在一起。
+
 ### 追得到、追不到的
 
-追蹤交給編譯器做（Roslyn、TypeScript Compiler API），同一個版本每次算出來都一樣。報告只列事實，不下「安全」「低風險」這種結論。靜態分析追不到 reflection、event、跨服務呼叫和動態註冊的 DI，這些不會出現在圖上；「追不到入口」只代表 digua 沒找到，不代表沒有影響。
+追蹤交給編譯器做（Roslyn、TypeScript Compiler API），同一個版本每次算出來都一樣。報告只列事實，不下「安全」「低風險」這種結論。靜態分析追不到 reflection、event、跨服務呼叫和動態註冊的 DI，這些不會出現在圖上。一個改動沒列出入口，只代表 digua 沒追到，不代表沒有影響。
 
 ## 怎麼啟動
 

@@ -2,7 +2,7 @@
 
 [繁體中文](README.md)
 
-digua analyzes a C# back end and a TypeScript/React front end on your machine and draws the result as a graph you can click through in the browser.
+digua reads a repository on your machine and draws how the code runs from pages and APIs down to tables and external services, as a graph you can click through in the browser. Use it to review merge requests, or to find your way around an unfamiliar project. See [What is supported](#what-is-supported) for the languages.
 
 ![Start page: remembered projects on the left; the selected project's merge requests, architecture and recent reports on the right](docs/images/start-page.png)
 
@@ -13,11 +13,6 @@ The projects, merge requests and tables in the screenshots and animations are th
 ### Reviewing a merge request: what does this change reach?
 
 A diff only shows the lines that changed. After a change to `OrderRepository.SaveAsync`, finding the pages and APIs that reach it and the tables it finally writes used to mean grepping your way back by hand. digua reads both versions of the merge request, traces every change up to the pages, APIs and jobs that reach it, and down to the tables it reads or writes and the external services it calls.
-
-- **Entry points**: react-router pages, and back-end entries such as ASP.NET controllers, Minimal APIs, GraphQL resolvers and `BackgroundService`. When front end and back end share a repository, front-end requests are joined to back-end entries, so a change to a back-end service is traced to the pages that use it.
-- **Changes**: added, modified or removed. Formatting-only and comment-only edits are not changes.
-- **Tables**: each table is marked `SELECT`, `INSERT`, `UPDATE` or `DELETE`; SQL is recovered from Dapper, `*Command` and EF Core code.
-- **External services**: URLs called through `HttpClient`, `fetch` and `axios`, gRPC, and known SDKs such as GCS, Azure Blob, Redis, Kafka and Elasticsearch.
 
 ![MR review: from the page down to the back end; clicking a changed method draws its callers and callees](docs/images/trace.gif)
 
@@ -35,9 +30,22 @@ Check an entry point on the left and the focus pane lays that route out in four 
 
 You look at the page; the agent queries the same data from the terminal with `digua query` and `digua context`, and pins its conclusions back onto the page as notes.
 
+## What is supported
+
+| Language | How it is analyzed | Entry points it recognizes |
+|---|---|---|
+| C# (.NET) | Roslyn; the repository must `dotnet restore` | ASP.NET controllers, Minimal APIs, GraphQL resolvers, `Main`, `BackgroundService` |
+| TypeScript/JavaScript (React) | TypeScript Compiler API; the repository's `node_modules` is not needed | react-router pages |
+
+When the front end and back end live in one repository, front-end requests are joined to back-end entry points, so a change to a back-end service is traced to the pages that use it.
+
+- **Changes**: added, modified or removed; formatting-only and comment-only edits are not changes.
+- **Tables**: SQL is recovered from C# Dapper, `*Command` and EF Core code, and each table is marked `SELECT`, `INSERT`, `UPDATE` or `DELETE`.
+- **External services**: URLs on fixed hosts called through `HttpClient`, `fetch` and `axios`, gRPC clients, and known SDKs such as GCS, Azure Blob, Redis, Kafka, Sentry, Stripe.js and Firebase Storage. Elasticsearch/OpenSearch indexes are shown with the tables.
+
 ### What it can and cannot trace
 
-Tracing is done by the compilers (Roslyn and the TypeScript Compiler API), so the same version always gives the same result. Reports state facts and never conclude "safe" or "low risk". Static analysis cannot follow reflection, events, calls between services or DI registered at run time, so those do not appear on the graph; "no entry point found" only means digua found none, not that nothing is affected.
+Tracing is done by the compilers (Roslyn and the TypeScript Compiler API), so the same version always gives the same result. Reports state facts and never conclude "safe" or "low risk". Static analysis cannot follow reflection, events, calls between services or DI registered at run time, so those do not appear on the graph. When a change lists no entry points, digua found none; that does not mean nothing is affected.
 
 ## How to start it
 
