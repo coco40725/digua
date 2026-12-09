@@ -12,6 +12,16 @@ test.describe('MR 審核', () => {
     await expect(page.locator('.vue-flow__node').filter({ has: page.locator('.kind-word', { hasText: /^table$/ }) })).not.toHaveCount(0);
   });
 
+  test('一打開，畫面裡就看得到改動的方法，不是一片空的區塊框', async ({ page }) => {
+    await page.waitForTimeout(800);
+
+    const pane = await page.locator('.vue-flow').first().boundingBox();
+    const changedRows = await page.locator('.vue-flow__node li.modified').evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect()).map((box) => ({ left: box.left, top: box.top })));
+    const inView = changedRows.filter((box) => pane !== null && box.left >= pane.x && box.left <= pane.x + pane.width && box.top >= pane.y && box.top <= pane.y + pane.height);
+
+    expect(inView.length).toBeGreaterThan(0);
+  });
+
   test('切到全部卡片會多出沒改動的卡，切回來照樣', async ({ page }) => {
     const cards = page.locator('.vue-flow__node');
     await expect(cards.first()).toBeVisible();

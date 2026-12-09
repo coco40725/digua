@@ -260,7 +260,7 @@ function describeEmptyCanvas(): string {
       @pane="removeOnPane"
       :hovered-id="state.hoveredCardId.value"
       :details-for="(targetId, cardId) => describeDetails(targetId, cardId) !== undefined"
-      :start-at-change="!isReview && isComparing"
+      :start-at-change="isComparing"
       :trace-starts="[...state.traceStarts.value]"
       @hover="(cardId) => { state.hoveredCardId.value = cardId; }"
     >

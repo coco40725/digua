@@ -111,6 +111,8 @@ const drawnCount = computed(() => state.architecturePathKeys.value.size);
 }
 
 .tip button {
+  flex-shrink: 0;
+  white-space: nowrap;
   height: 24px;
   padding: 0 var(--space-2);
   border: 1px solid var(--border-strong);
