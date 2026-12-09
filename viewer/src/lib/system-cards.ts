@@ -1,11 +1,11 @@
 import { measureCardHeight, type CardModel, type CardRow, type RowTone } from './card-model';
 import type { DatabaseKind, ExternalCall, ImpactReport } from './report-model';
+import { classifyExternalRegion, describeServiceDetail, EXTERNAL_TAGS } from './external-services';
 import { isWriteOperation } from './table-impacts';
 
 const DATABASE_KIND_LABELS: Record<DatabaseKind, string> = { mysql: 'MySQL', postgresql: 'PostgreSQL', 'sql-server': 'SQL Server', sqlite: 'SQLite', oracle: 'Oracle' };
 const UNKNOWN_DATABASE_KIND = '種類不明';
 
-const EXTERNAL_TAGS: Record<ExternalCall['kind'], string> = { http: 'HTTP 服務', grpc: 'gRPC 服務', storage: '雲端儲存', cache: '快取', queue: '訊息佇列', search: '搜尋' };
 
 function toTableTone(operations: readonly string[]): RowTone {
   if (operations.some(isWriteOperation)) {
@@ -100,8 +100,8 @@ export function buildExternalCards(report: ImpactReport): CardModel[] {
   }
 
   return [...services.entries()].map(([service, calls]) => ({
-    id: `external:${service}`, kind: 'external', title: service, tag: EXTERNAL_TAGS[calls[0]?.kind ?? 'http'], detail: calls[0]?.target ?? '',
-    region: 'external', members: [], footer: [], changed: false, dimmed: false,
+    id: `external:${service}`, kind: 'external', title: service, tag: EXTERNAL_TAGS[calls[0]?.kind ?? 'http'], detail: describeServiceDetail(calls),
+    region: classifyExternalRegion(calls[0]?.kind), members: [], footer: [], changed: false, dimmed: false,
     dashed: calls.every((call) => call.heuristic), expandable: false, expanded: false, x: 0, y: 0, height: measureCardHeight(0),
   }));
 }

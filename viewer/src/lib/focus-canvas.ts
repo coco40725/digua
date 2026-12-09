@@ -3,8 +3,9 @@ import { measureCardHeight, type CardModel, type CardRow, type EdgeModel } from 
 import type { LayoutGroup, LayoutStructure } from './layout-groups';
 import { extractFolder, formatSignature } from './member-text';
 import { REGION_LABELS, REGION_ORDER, type Region } from './regions';
-import type { ExternalCall, ImpactReport, SystemClass, SystemProject, SystemUse } from './report-model';
+import type { ImpactReport, SystemClass, SystemProject, SystemUse } from './report-model';
 import { describeTableTag } from './system-cards';
+import { classifyExternalRegion, describeServiceDetail, EXTERNAL_PREFIX, EXTERNAL_TAGS, listServiceCalls } from './external-services';
 import { listMapProjects } from './frontend-features';
 
 export interface FocusRequest {
@@ -31,8 +32,6 @@ interface FocusIndex {
 
 const CLASS_PREFIX = 'class:';
 const TABLE_PREFIX = 'table:';
-const EXTERNAL_PREFIX = 'external:';
-const EXTERNAL_TAGS: Record<ExternalCall['kind'], string> = { http: 'HTTP 服務', grpc: 'gRPC 服務', storage: '雲端儲存', cache: '快取', queue: '訊息佇列', search: '搜尋' };
 const indexCache = new WeakMap<ImpactReport, FocusIndex>();
 
 function describeFolder(project: SystemProject, moduleName: string, cls: SystemClass): string {
@@ -139,9 +138,9 @@ function buildTargetCard(target: string, report: ImpactReport): CardModel {
   }
 
   const service = target.slice(EXTERNAL_PREFIX.length);
-  const call = (report.external_calls ?? []).find((candidate) => candidate.service === service);
+  const calls = listServiceCalls(report, service);
 
-  return { id: target, kind: 'external', title: service, tag: EXTERNAL_TAGS[call?.kind ?? 'http'], detail: call?.target ?? '', region: 'external', members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: measureCardHeight(0) };
+  return { id: target, kind: 'external', title: service, tag: EXTERNAL_TAGS[calls[0]?.kind ?? 'http'], detail: describeServiceDetail(calls), region: classifyExternalRegion(calls[0]?.kind), members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: measureCardHeight(0) };
 }
 
 function buildUseEdge(entry: FocusUse, cards: ReadonlyMap<string, CardModel>): EdgeModel | undefined {

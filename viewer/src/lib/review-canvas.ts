@@ -7,6 +7,7 @@ import { buildCard, groupCards, type CardContext, type CardDraft } from './revie
 import { applyDepth, DEFAULT_REGION_DEPTHS, type CardEdge, type DepthView, type RegionDepths, type RevealDirection } from './review-depth';
 import { collectLinks, type Link } from './review-links';
 import type { ReviewUnit } from './review-units';
+import { mapServiceRegions } from './external-services';
 import { markTableEdges } from './table-edges';
 import { buildDepthFrames } from './depth-frames';
 import { mapClassProjects } from './folder-tree';
@@ -143,7 +144,7 @@ export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStruct
   const paths = request.unit.paths.filter((path) => request.enabledPathKeys.has(path.key));
   const links = collectLinks({ report: request.report, changes: request.changes, unit: request.unit, paths });
   const symbolIds = [...paths.flatMap((path) => path.symbolIds), ...[...links.values()].flatMap((link) => [link.source, link.target])];
-  const drafts = groupCards(symbolIds, nodes);
+  const drafts = groupCards(symbolIds, nodes, mapServiceRegions(request.report));
   const cardKeys = mapCardKeys(drafts);
   const findCard = (symbolId: string) => cardKeys.get(symbolId) ?? symbolId;
   const context: CardContext = { ...request, nodes, changeKinds: mapChangeKinds(request.changes), shownSymbols: new Set(symbolIds) };

@@ -4,12 +4,14 @@ import { EXTERNAL_KIND_LABELS } from './symbol-details';
 import { buildDatabaseCards, buildExternalCards, describeTableTag, findDatabaseCardId } from './system-cards';
 
 describe('外部服務的種類', () => {
-  it('Elasticsearch／OpenSearch 是「搜尋」：卡片標籤和細節面板都認得', () => {
+  it('Elasticsearch／OpenSearch 是「搜尋索引」，跟資料表一起放資料庫區；細節面板仍叫「搜尋」', () => {
     const report = { external_calls: [{ from: 'cs:Shop.Search#Find', service: 'opensearch', kind: 'search', target: 'Search orders', heuristic: false }] } as unknown as ImpactReport;
     const [card] = buildExternalCards(report);
 
-    expect(card?.tag).toBe('搜尋');
+    expect(card?.tag).toBe('搜尋索引');
     expect(card?.kind).toBe('external');
+    expect(card?.region).toBe('database');
+    expect(card?.detail).toBe('讀取');
     expect(EXTERNAL_KIND_LABELS.search).toBe('搜尋');
   });
 });

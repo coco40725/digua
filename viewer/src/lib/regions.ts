@@ -7,7 +7,7 @@ export const REGION_ORDER: readonly Region[] = ['frontend', 'backend', 'database
 export const REGION_LABELS: Record<Region, string> = {
   frontend: '前端',
   backend: '後端',
-  database: '資料庫',
+  database: '資料庫與索引',
   external: '外部服務',
 };
 

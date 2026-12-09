@@ -4,7 +4,7 @@ import { buildElkGraph } from './elk-graph';
 import { markTableEdges, TABLE_LAYOUT_EDGE_ID } from './table-edges';
 
 const card = (id: string, region: CardModel['region'], title = id): CardModel => ({
-  id, kind: 'class', title, tag: '', detail: '', region, members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: 120,
+  id, kind: region === 'database' ? 'table' : 'class', title, tag: '', detail: '', region, members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: 120,
 });
 
 const edge = (source: string, target: string, overrides: Partial<EdgeModel> = {}): EdgeModel => ({
@@ -35,5 +35,15 @@ describe('資料表的線不進排版，卡片上改列碰到的表', () => {
     const graphEdgeIds = (buildElkGraph(groups, marked.cards, marked.edges).edges ?? []).map((graphEdge) => graphEdge.id);
 
     expect(graphEdgeIds).toEqual(['page>service', 'service>repo', 't1>t2', TABLE_LAYOUT_EDGE_ID]);
+  });
+});
+
+describe('搜尋索引在資料庫區，但不算資料表', () => {
+  it('連到索引的線照常畫，卡片也不寫成「碰到 N 張表」', () => {
+    const index = { ...card('external:Elasticsearch', 'database'), kind: 'external' } as CardModel;
+    const marking = markTableEdges([card('repo', 'backend'), card('t1', 'database'), index], [edge('repo', 't1'), edge('repo', 'external:Elasticsearch', { kind: 'calls' })]);
+
+    expect(marking.edges.find((line) => line.target === 'external:Elasticsearch')?.onDemand).toBeUndefined();
+    expect(marking.cards.find((box) => box.id === 'repo')?.footer).toEqual(['碰到 1 張表：t1']);
   });
 });

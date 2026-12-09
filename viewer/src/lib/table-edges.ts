@@ -8,8 +8,8 @@ export interface TableMarking {
   edges: EdgeModel[];
 }
 
-function isTableEdge(edge: EdgeModel, regionById: ReadonlyMap<string, string>): boolean {
-  return regionById.get(edge.target) === 'database' && regionById.get(edge.source) !== 'database';
+function isTableEdge(edge: EdgeModel, regionById: ReadonlyMap<string, string>, tableIds: ReadonlySet<string>): boolean {
+  return tableIds.has(edge.target) && regionById.get(edge.source) !== 'database';
 }
 
 function groupTableTitles(edges: readonly EdgeModel[], titleById: ReadonlyMap<string, string>): Map<string, string[]> {
@@ -44,7 +44,8 @@ function addTableSummary(card: CardModel, titles: readonly string[] | undefined)
 export function markTableEdges(cards: readonly CardModel[], edges: readonly EdgeModel[]): TableMarking {
   const regionById = new Map(cards.map((card) => [card.id, card.region as string]));
   const titleById = new Map(cards.map((card) => [card.id, card.title]));
-  const marked = edges.map((edge) => (isTableEdge(edge, regionById) ? { ...edge, onDemand: true } : edge));
+  const tableIds = new Set(cards.filter((card) => card.kind === 'table').map((card) => card.id));
+  const marked = edges.map((edge) => (isTableEdge(edge, regionById, tableIds) ? { ...edge, onDemand: true } : edge));
   const titlesBySource = groupTableTitles(marked, titleById);
 
   return { cards: cards.map((card) => addTableSummary(card, titlesBySource.get(card.id))), edges: marked };

@@ -1,10 +1,11 @@
 import { classifyMember } from './card-icons';
 import { formatMemberName, resolveCard, type CardIdentity, type CardKind } from './card-keys';
 import { measureCardHeight, type CardModel, type CardRow, type ChangeTone, type RowTone } from './card-model';
+import { describeServiceDetail, EXTERNAL_TAGS, listServiceCalls } from './external-services';
 import { CHANGE_LABELS } from './labels';
 import { classifyRegion, type Region } from './regions';
 import { extractFolder, formatSignature } from './member-text';
-import type { ExternalKind, GraphNode, ImpactReport, SystemClass } from './report-model';
+import type { GraphNode, ImpactReport, SystemClass } from './report-model';
 import type { ReviewChangeKind } from './review-changes';
 import type { ReviewUnit } from './review-units';
 import { describeTableTag } from './system-cards';
@@ -26,16 +27,15 @@ export interface CardDraft {
 }
 
 const CARD_TAGS: Record<CardKind, string> = { page: '頁面', class: '類別', interface: '介面', file: '檔案', table: '資料表', external: '外部服務' };
-const EXTERNAL_TAGS: Record<ExternalKind, string> = { http: 'HTTP 服務', grpc: 'gRPC 服務', storage: '雲端儲存', cache: '快取', queue: '訊息佇列', search: '搜尋' };
 const GROUPED_KINDS: ReadonlySet<CardKind> = new Set(['class', 'interface', 'file']);
 
-export function groupCards(symbolIds: Iterable<string>, nodes: ReadonlyMap<string, GraphNode>): Map<string, CardDraft> {
+export function groupCards(symbolIds: Iterable<string>, nodes: ReadonlyMap<string, GraphNode>, serviceRegions: ReadonlyMap<string, Region>): Map<string, CardDraft> {
   const drafts = new Map<string, CardDraft>();
 
   for (const symbolId of symbolIds) {
     const node = nodes.get(symbolId);
     const identity = resolveCard(symbolId, node);
-    const draft = drafts.get(identity.key) ?? { identity, region: classifyRegion(node?.layer, symbolId), memberIds: [] };
+    const draft = drafts.get(identity.key) ?? { identity, region: serviceRegions.get(symbolId) ?? classifyRegion(node?.layer, symbolId), memberIds: [] };
 
     if (GROUPED_KINDS.has(identity.kind) && !draft.memberIds.includes(symbolId)) {
       draft.memberIds.push(symbolId);
@@ -131,7 +131,7 @@ function describeCardDetail(draft: CardDraft, context: CardContext): string {
   }
 
   if (draft.identity.kind === 'external') {
-    return context.report.external_calls?.find((call) => `external:${call.service}` === draft.identity.key)?.target ?? '';
+    return describeServiceDetail(listServiceCalls(context.report, draft.identity.title));
   }
 
   const location = context.nodes.get(draft.memberIds[0] ?? draft.identity.key)?.location;
