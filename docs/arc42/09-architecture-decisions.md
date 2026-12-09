@@ -844,9 +844,9 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **為什麼**　使用者說舊版像在填表單、東西擠在一欄、沒有特色，而且回到用過的專案、貼 MR 連結、看架構三種用法都常用。工作台讓專案常駐在左邊，右邊永遠是「這個專案現在能做什麼」，三種用法都在第一屏。最近開過的報告原本只能靠重選同一個 MR、等伺服器比對 commit 後重用，現在一點就開。樣式原本被十幾個元件各自 scoped 引入，報告範本因此多出 130 KB，只引入一次後比改之前還小。
 
-**代價**　舊的報告沒有 `summary`，要重新分析一次才會有規模和改動標籤。左欄佔掉 300 px，窄螢幕時改成疊在上面，第一屏看不到主要動作。最近開過的報告只看快取資料夾，快取被清掉就沒有了，也不知道報告做好之後 repo 有沒有新的 commit。
+**代價**　舊的報告沒有 `summary`；再分析同一組 commit、直接沿用舊報告時，從 `impact.json` 補算後寫回 `source.json`（`save_missing_summary`），不用整個重跑。只打開最近開過的報告不會補。左欄佔掉 300 px，窄螢幕時改成疊在上面，第一屏看不到主要動作。最近開過的報告只看快取資料夾，快取被清掉就沒有了，也不知道報告做好之後 repo 有沒有新的 commit。
 
-**落點**　`crates/cli/src/saved_report.rs` 的 `SavedReport::list`、`find`，`report_summary.rs` 的 `ReportSummary::compute`，`analysis_job.rs` 的 `AnalysisJob::save_source`，`report_cache.rs` 的 `compute_project_folder`，`start_session.rs` 的 `StartSession::list_saved_reports`、`open_saved_report`；`viewer/src/lib/saved-reports.ts` 的 `formatSavedAt`、`filterProjects`，`composables/useSavedReports.ts`、`useStartPage.ts` 的 `selectLatestProject`，`listChangeBadges`、`describeScale`、`findLatestArchitecture`，`components/StartPage.vue`、`StartProjectOverview.vue`、`StartProjectRail.vue`、`StartRuntimeStatus.vue`、`StartProjectWorkspace.vue`、`StartReviewPanel.vue`、`StartArchitecturePanel.vue`、`StartRecentReports.vue`、`StartLinkForm.vue`、`StartLinkTarget.vue`、`StartAddProject.vue`、`StartWelcome.vue`、`start-page.css`
+**落點**　`crates/cli/src/saved_report.rs` 的 `SavedReport::list`、`find`，`report_summary.rs` 的 `ReportSummary::compute`，`analysis_job.rs` 的 `AnalysisJob::save_source`、`save_missing_summary`，`report_cache.rs` 的 `compute_project_folder`，`start_session.rs` 的 `StartSession::list_saved_reports`、`open_saved_report`；`viewer/src/lib/saved-reports.ts` 的 `formatSavedAt`、`filterProjects`，`composables/useSavedReports.ts`、`useStartPage.ts` 的 `selectLatestProject`，`listChangeBadges`、`describeScale`、`findLatestArchitecture`，`components/StartPage.vue`、`StartProjectOverview.vue`、`StartProjectRail.vue`、`StartRuntimeStatus.vue`、`StartProjectWorkspace.vue`、`StartReviewPanel.vue`、`StartArchitecturePanel.vue`、`StartRecentReports.vue`、`StartLinkForm.vue`、`StartLinkTarget.vue`、`StartAddProject.vue`、`StartWelcome.vue`、`start-page.css`
 
 ## 9.73 畫面文字照「說人話」檢視過一輪，原始碼連結照主機寫 GitHub 或 GitLab
 
@@ -857,3 +857,13 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 **代價**　主機名稱不含 github、gitlab 的自架服務只會寫「打開原始碼」。
 
 **落點**　`viewer/src/components/HelpDialog.vue`、`FocusPane.vue`、`StartProjectOverview.vue`、`CanvasHeader.vue`、`MainCanvas.vue`、`StartAddProject.vue`、`StartFolderPicker.vue`、`StartTrustDialog.vue`、`StatusBar.vue`、`SymbolDetails.vue`、`UnitList.vue`、`StartReviewPanel.vue`、`DetailHeader.vue`，`viewer/src/lib/source-links.ts` 的 `describeSourceLink`，`start-page.ts` 的 `describeRequestKind`；`crates/cli/src/merge_request_lookup.rs` 的 `find_project`，`start_session.rs` 的 `StartSession::open_saved_report`
+
+## 9.74 系統地圖分開記覆寫與實作，畫面寫出繼承關係，不畫成互相呼叫
+
+**決定**　組系統地圖時，C# extractor 給的 `Overrides`（父類別方法到子類別的覆寫）和 `Implements`（介面方法到實作）不再併成 `calls`，各自記成 `overrides`、`implements`。畫面上：這兩種線用 MR 審核原本就有的點線畫，夠長的線中間寫「覆寫」「實作」（短於 64 px 不寫，字會擠成一團）；類別卡的資料夾後面接 `extends 父類別`、`implements 介面`，從這兩種線反推，泛型寫成 `<T>`；局部圖左邊的上下游清單在這種鄰居旁標「覆寫」「實作」（往下）或「父類別」「介面」（往上），同一張卡也有一般呼叫時不標；路線卡的類別寫成「`UserCache`（實作 `IUserCache`）」「`FacebookAdMapping<T>`（覆寫 `Mapping`，經過 `IMapping`）」。
+
+**為什麼**　使用者看到 `McpOperationHandler<T>` 和子類別 `UpdateAdGroupByDailyMaxCostHandler` 之間兩個方向都有呼叫線，以為是迴圈相依。實際上只有子類別依賴父類別；父類別的 `Split` 呼叫自己的抽象方法、執行時跑到子類別的覆寫，這條線是為了讓影響穿過抽象方法往下追，不是程式碼依賴。兩條都畫成實線呼叫，看起來就是互相依賴，會誤導人。
+
+**代價**　舊報告的系統地圖還是只有 `calls`，要重新分析才分得出來。`extends` 只寫得出有被覆寫的方法連到的父類別；子類別沒覆寫任何方法時，從系統地圖看不出它繼承誰。泛型的型別參數不知道實際填了什麼，一律寫 `<T>`。
+
+**落點**　`crates/core/src/extension/system_use_kind.rs` 的 `SystemUseKind`，`system_map_builder.rs` 的 `add_call_uses`；`viewer/src/lib/class-lineage.ts` 的 `mapClassLineage`，`dispatch-edges.ts` 的 `describeDispatchEdge`、`describeDispatchRelation`，`card-neighbors.ts` 的 `mapCardNeighbors`，`route-columns.ts` 的 `describeRunningClass`，`type-names.ts` 的 `formatTypeName`、`describeClassKey`，`route-path.ts` 的 `findRouteMidpoint`、`measureRouteLength`，`architecture-edges.ts`、`focus-canvas.ts`、`architecture-cards.ts`，`components/RoutedEdge.vue`、`FlowCanvas.vue`、`CardNode.vue`、`PickNeighbors.vue`

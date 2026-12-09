@@ -1,3 +1,4 @@
+import { mapClassLineage } from './class-lineage';
 import type { ArchitectureCardContext } from './architecture-cards';
 import { buildArchitectureEdges } from './architecture-edges';
 import type { CardModel, EdgeModel } from './card-model';
@@ -48,7 +49,7 @@ function buildLeafGroup(id: string, region: Region, label: string, cards: readon
 }
 
 export function buildArchitectureStructure(request: ArchitectureRequest): ArchitectureStructure {
-  const context: ArchitectureCardContext = { expandedCards: request.expandedCards };
+  const context: ArchitectureCardContext = { expandedCards: request.expandedCards, lineage: mapClassLineage(request.report.system_map) };
   const folders: FolderRequest = { expandedModules: request.expandedModules, context, anchors: new Map() };
   const frontendServices = listFrontendServices(request.report);
   const services = buildExternalCards(request.report);

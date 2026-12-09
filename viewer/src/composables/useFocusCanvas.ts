@@ -41,7 +41,7 @@ export function useFocusCanvas(sources: FocusSources) {
   const focusNeighbors = computed(() => {
     const full = fullStructure.value;
 
-    return full && !isRouteView.value ? mapCardNeighbors(full.edges.map((edge) => [edge.source, edge.target] as const), new Map(full.cards.map((card) => [card.id, card]))) : undefined;
+    return full && !isRouteView.value ? mapCardNeighbors(full.edges.map((edge) => [edge.source, edge.target, false, edge.kind] as const), new Map(full.cards.map((card) => [card.id, card]))) : undefined;
   });
   const laidOut = useElkLayout(structure, focusPending, { aspectRatio: 1, listVariants: (current) => listFocusVariants(current) });
   const focusCanvas = computed((): CanvasModel | undefined => {

@@ -1,5 +1,6 @@
 import { measureCardHeight, type CardModel, type EdgeModel } from './card-model';
 import { measureCardWidth } from './card-width';
+import { formatTypeName } from './type-names';
 import { formatHopKey } from './entry-walk';
 import { EXTERNAL_TAGS } from './external-services';
 import type { LayoutGroup, LayoutStructure } from './layout-groups';
@@ -63,20 +64,6 @@ function buildEndCard(hop: PathHop, report: ImpactReport): CardModel {
   return createCard(`route-end:${hop.target}`, { kind: 'external', title: hop.name, tag: EXTERNAL_TAGS[call?.kind ?? 'http'], detail: '', region: call?.kind === 'search' ? 'database' : 'external', mapTarget: hop.target });
 }
 
-const GENERIC_ARITY = /`(\d+)$/;
-
-export function formatTypeName(name: string): string {
-  const arity = Number(GENERIC_ARITY.exec(name)?.[1] ?? 0);
-
-  if (arity === 0) {
-    return name;
-  }
-
-  const parameters = arity === 1 ? ['T'] : Array.from({ length: arity }, (_, index) => `T${index + 1}`);
-
-  return `${name.replace(GENERIC_ARITY, '')}<${parameters.join(', ')}>`;
-}
-
 const describeClass = (hop: PathHop) => formatTypeName(hop.target.split('.').at(-1) ?? hop.target);
 
 export function groupSameMemberHops(hops: readonly PathHop[]): PathHop[][] {
@@ -94,12 +81,28 @@ export function groupSameMemberHops(hops: readonly PathHop[]): PathHop[][] {
   }, []);
 }
 
+const DISPATCH_VERBS: Partial<Record<string, string>> = { implements: '實作', overrides: '覆寫' };
+
+export function describeRunningClass(run: readonly PathHop[]): string {
+  const last = run.at(-1) as PathHop;
+  const parent = run.at(-2);
+
+  if (parent === undefined) {
+    return describeClass(last);
+  }
+
+  const verb = DISPATCH_VERBS[last.kind] ?? '經過';
+  const further = run.slice(0, -2).map(describeClass);
+  const furtherText = further.length > 0 ? `，經過 ${further.join('、')}` : '';
+
+  return `${describeClass(last)}（${verb} ${describeClass(parent)}${furtherText}）`;
+}
+
 function buildRunCard(run: readonly PathHop[]): ColumnCard {
   const first = run[0] as PathHop;
   const last = run.at(-1) as PathHop;
   const classChain = run.map(describeClass).join(' → ');
-  const passedClasses = run.slice(0, -1).map(describeClass);
-  const runningClass = passedClasses.length > 0 ? `${describeClass(last)}（經過 ${passedClasses.join('、')}）` : describeClass(last);
+  const runningClass = describeRunningClass(run);
 
   return { column: 'backend', card: createCard(`route-hop:${formatHopKey(first)}`, { kind: 'class', title: first.member ?? first.name, titleHint: `${classChain}.${first.member ?? first.name}`, tag: '後端', detail: runningClass, region: 'backend', kindIcon: first.member === undefined ? undefined : 'method', detailKind: 'class', mapTarget: last.target, mapMember: last.member }) };
 }

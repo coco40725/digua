@@ -1,3 +1,4 @@
+import { describeDispatchEdge } from './dispatch-edges';
 import type { EdgeModel } from './card-model';
 import { mapClassProjects, mapFolderChains } from './folder-tree';
 import { listPathHops } from './path-hops';
@@ -64,7 +65,7 @@ function createEdge(start: EdgeEnd, end: EdgeEnd, kind: string, affected: boolea
   const onCards = start.handle === start.anchor && end.handle === end.anchor;
   const id = onCards ? routeKey : `${start.card}|${start.handle}>${end.card}|${end.handle}`;
 
-  return { id, routeKey, source: start.card, target: end.card, sourceHandle: start.handle, targetHandle: end.handle, kind, focused: false, dimmed: false, indirect: false, affected };
+  return { id, routeKey, source: start.card, target: end.card, sourceHandle: start.handle, targetHandle: end.handle, kind, focused: false, dimmed: false, indirect: false, affected, label: describeDispatchEdge(kind) };
 }
 
 function buildHopEdge(previous: PathHop, hop: PathHop, context: AnchorContext): EdgeModel[] {

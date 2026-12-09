@@ -19,4 +19,13 @@ describe('每張卡直接相連的上下游，給左邊清單列名字和數量'
     expect(neighbors.get('page')?.down.map((card) => card.id)).toEqual(['summary']);
     expect(neighbors.get('tables')?.up.map((card) => card.id)).toEqual(['page']);
   });
+
+  it('覆寫和實作的鄰居標出關係；同一張卡也有一般呼叫時，關係不標', () => {
+    const dispatchCards = new Map(['base', 'handler', 'iface', 'impl'].map((id) => [id, { id, title: id } as CardModel]));
+    const neighbors = mapCardNeighbors([['base', 'handler', false, 'overrides'], ['iface', 'impl', false, 'implements'], ['impl', 'iface', false, 'calls'], ['iface', 'impl', false, 'calls']], dispatchCards);
+
+    expect(neighbors.get('base')?.down).toEqual([{ id: 'handler', title: 'handler', relation: '覆寫' }]);
+    expect(neighbors.get('handler')?.up).toEqual([{ id: 'base', title: 'base', relation: '父類別' }]);
+    expect(neighbors.get('iface')?.down).toEqual([{ id: 'impl', title: 'impl' }]);
+  });
 });

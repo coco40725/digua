@@ -578,3 +578,7 @@ ul {
   margin-right: 6px;
   color: var(--muted);
 }
+
+.lineage {
+  color: var(--text);
+}

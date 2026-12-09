@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ImpactReport } from './report-model';
 import type { ImpactPath, PathHop } from './review-units';
-import { buildRouteColumns, findRouteDetailTarget, formatTypeName, ROUTE_VIA_PREFIX } from './route-columns';
+import { buildRouteColumns, describeRunningClass, findRouteDetailTarget, ROUTE_VIA_PREFIX } from './route-columns';
+import { formatTypeName } from './type-names';
 
 const hop = (target: string, name: string, kind: string, member?: string): PathHop => ({ target, name, kind, member });
 const report = { schema: [{ name: 'shop.orders' }], database_kinds: ['mysql'] } as unknown as ImpactReport;
@@ -51,8 +52,8 @@ describe('勾選的路線排成四欄', () => {
         hop('class:cs:Ads.CronScheduler', 'DoWorkAsync', 'entry', 'DoWorkAsync'),
         hop('class:cs:Ads.DataSyncScheduler', 'DoWorkAsync', 'calls', 'DoWorkAsync'),
         hop('class:cs:Ads.IMapping', 'EnsureCompleteAsync', 'calls', 'EnsureCompleteAsync'),
-        hop('class:cs:Ads.Mapping', 'EnsureCompleteAsync', 'calls', 'EnsureCompleteAsync'),
-        hop('class:cs:Ads.FacebookAdMapping`1', 'EnsureCompleteAsync', 'calls', 'EnsureCompleteAsync'),
+        hop('class:cs:Ads.Mapping', 'EnsureCompleteAsync', 'implements', 'EnsureCompleteAsync'),
+        hop('class:cs:Ads.FacebookAdMapping`1', 'EnsureCompleteAsync', 'overrides', 'EnsureCompleteAsync'),
         hop('class:cs:Ads.FacebookAdMapping`1', 'GetByAdvertiserIdsAsync', 'calls', 'GetByAdvertiserIdsAsync'),
       ],
     };
@@ -60,7 +61,7 @@ describe('勾選的路線排成四欄', () => {
     const cards = buildRouteColumns([dispatch], report, new Set([viaId])).cards.filter((card) => card.id.startsWith('route-hop:'));
 
     expect(cards.map((card) => card.title)).toEqual(['DoWorkAsync', 'EnsureCompleteAsync', 'GetByAdvertiserIdsAsync']);
-    expect(cards[1]?.detail).toBe('FacebookAdMapping<T>（經過 IMapping、Mapping）');
+    expect(cards[1]?.detail).toBe('FacebookAdMapping<T>（覆寫 Mapping，經過 IMapping）');
     expect(cards.map((card) => [card.kindIcon, card.detailKind])).toEqual([['method', 'class'], ['method', 'class'], ['method', 'class']]);
     expect(findRouteDetailTarget(cards[1] ?? {})).toBe('cs:Ads.FacebookAdMapping`1#EnsureCompleteAsync');
   });
@@ -91,5 +92,11 @@ describe('勾選的路線排成四欄', () => {
 
     expect(long?.width).toBeGreaterThan(400);
     expect(short?.width).toBe(240);
+  });
+
+  it('真正執行的類別寫出它直接實作或覆寫誰，一般呼叫寫經過', () => {
+    expect(describeRunningClass([hop('class:cs:A.IUserCache', 'Get', 'calls', 'Get'), hop('class:cs:A.UserCache', 'Get', 'implements', 'Get')])).toBe('UserCache（實作 IUserCache）');
+    expect(describeRunningClass([hop('class:cs:A.CronScheduler', 'Run', 'calls', 'Run'), hop('class:cs:A.DataSync', 'Run', 'calls', 'Run')])).toBe('DataSync（經過 CronScheduler）');
+    expect(describeRunningClass([hop('class:cs:A.Only', 'Run', 'calls', 'Run')])).toBe('Only');
   });
 });

@@ -180,7 +180,7 @@ export interface SystemProject {
 export interface SystemLink {
   from: string;
   to: string;
-  kind: 'requests' | 'reads' | 'writes' | 'maps' | 'calls' | 'references';
+  kind: 'requests' | 'reads' | 'writes' | 'maps' | 'calls' | 'references' | 'implements' | 'overrides';
   count: number;
 }
 

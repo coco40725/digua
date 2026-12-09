@@ -261,7 +261,7 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
         <RegionNode :node-id="id" />
       </template>
       <template #edge-routed="edgeProps">
-        <RoutedEdge :id="edgeProps.id" :marker-end="edgeProps.markerEnd" :route="edgeProps.data?.route" :style="edgeProps.style" />
+        <RoutedEdge :id="edgeProps.id" :marker-end="edgeProps.markerEnd" :route="edgeProps.data?.route" :style="edgeProps.style" :label="typeof edgeProps.label === 'string' ? edgeProps.label : undefined" />
       </template>
     </VueFlow>
     <slot />

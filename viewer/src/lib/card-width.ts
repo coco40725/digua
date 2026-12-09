@@ -84,7 +84,9 @@ function measureSubline(card: CardModel): number {
   const subline = readSubline(card);
   const kindWord = card.detailKind && subline ? measureTextWidth(KIND_WORDS[card.detailKind], KIND_WORD_SIZE, 'code') + KIND_WORD_GAP : 0;
 
-  return measureNoteLine(subline) + kindWord;
+  const lineage = card.lineage ? measureTextWidth(` · ${card.lineage}`, NOTE_SIZE, 'code') : 0;
+
+  return measureNoteLine(subline) + kindWord + lineage;
 }
 
 export function measureCardWidth(card: CardModel, minimumWidth = CARD_WIDTH): number {

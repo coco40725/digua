@@ -55,6 +55,7 @@ export interface CardModel {
   revealed?: boolean;
   mapTarget?: string;
   kindIcon?: IconName | null;
+  lineage?: string;
   detailKind?: IconName;
   mapMember?: string;
   structure?: 'closed' | 'open' | 'panel';

@@ -77,7 +77,7 @@ expression: extensions.system_map
               "uses": [
                 {
                   "target": "class:cs:Shop.Api.Orders.OrderRepository",
-                  "kind": "calls",
+                  "kind": "implements",
                   "member": "SaveAsync",
                   "target_member": "SaveAsync"
                 }

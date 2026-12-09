@@ -6,6 +6,7 @@ import type { SystemClass, SystemProject } from './report-model';
 
 export interface ArchitectureCardContext {
   expandedCards: ReadonlySet<string>;
+  lineage: ReadonlyMap<string, string>;
 }
 
 const VISIBLE_MEMBERS = 4;
@@ -66,7 +67,7 @@ export function buildClassCard(project: SystemProject, cls: SystemClass, context
 
   return {
     id: `class:${cls.key}`, kind: KINDS_BY_TAG[tag] ?? 'class', title: cls.name, tag,
-    detail: cls.path.split('/').at(-1) ?? cls.path, location: extractFolder(cls.path), region: project.region, members, footer: [],
+    detail: cls.path.split('/').at(-1) ?? cls.path, location: extractFolder(cls.path), lineage: context.lineage.get(cls.key), region: project.region, members, footer: [],
     changed: false, dimmed: false, dashed: false,
     expandable: hidden > 0, expanded, moreLabel, x: 0, y: 0, height: measureCardHeight(members.length + (moreLabel ? 1 : 0)),
   };

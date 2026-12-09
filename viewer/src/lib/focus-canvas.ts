@@ -1,3 +1,5 @@
+import { mapClassLineage } from './class-lineage';
+import { describeDispatchEdge } from './dispatch-edges';
 import { classifyMember } from './card-icons';
 import { measureCardHeight, type CardModel, type CardRow, type EdgeModel } from './card-model';
 import type { LayoutGroup, LayoutStructure } from './layout-groups';
@@ -127,7 +129,7 @@ function buildClassCard(placed: PlacedClass, involved: ReadonlySet<string>, requ
 
   return {
     id, kind: KINDS_BY_TAG[tag], title: placed.cls.name, tag, detail: placed.cls.path.split('/').at(-1) ?? placed.cls.path,
-    location: extractFolder(placed.cls.path), region: placed.project.region, members: memberRows, footer: [], changed: false, dimmed: false, dashed: false,
+    location: extractFolder(placed.cls.path), lineage: mapClassLineage(request.report.system_map).get(placed.cls.key), region: placed.project.region, members: memberRows, footer: [], changed: false, dimmed: false, dashed: false,
     expandable: moreLabel !== undefined, expanded, moreLabel, x: 0, y: 0, height: measureCardHeight(memberRows.length + (moreLabel ? 1 : 0)),
   };
 }
@@ -158,7 +160,7 @@ function buildUseEdge(entry: FocusUse, cards: ReadonlyMap<string, CardModel>): E
   const targetHandle = hasRow(entry.use.target, targetRow) ? `in:${targetRow}` : 'in';
   const kind = entry.use.target.startsWith(EXTERNAL_PREFIX) ? 'external' : entry.use.kind;
 
-  return { id: `${source}|${sourceHandle}>${entry.use.target}|${targetHandle}|${kind}`, source, target: entry.use.target, sourceHandle, targetHandle, kind, focused: false, dimmed: false, indirect: false };
+  return { id: `${source}|${sourceHandle}>${entry.use.target}|${targetHandle}|${kind}`, source, target: entry.use.target, sourceHandle, targetHandle, kind, focused: false, dimmed: false, indirect: false, label: describeDispatchEdge(kind) };
 }
 
 function buildGroups(cards: readonly CardModel[], placedById: ReadonlyMap<string, PlacedClass>): LayoutGroup[] {

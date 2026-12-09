@@ -135,6 +135,8 @@ fn add_call_uses(drafts: &mut BTreeMap<String, ClassDraft>, graph: &SystemGraph)
         let kind = match edge.kind {
             EdgeKind::Requests => SystemUseKind::Requests,
             EdgeKind::References => SystemUseKind::References,
+            EdgeKind::Implements => SystemUseKind::Implements,
+            EdgeKind::Overrides => SystemUseKind::Overrides,
             _ => SystemUseKind::Calls,
         };
 

@@ -80,7 +80,11 @@ impl AnalysisJob {
         let report_folder = compute_report_folder(cache_root, &self.repository, &change_label);
         let existing_source = ReportSource::find(&report_folder)?;
 
-        if existing_source.is_some_and(|source| source.is_same_change(&base_sha, &head_sha)) {
+        if let Some(source) =
+            existing_source.filter(|known| known.is_same_change(&base_sha, &head_sha))
+        {
+            save_missing_summary(source, &report_folder)?;
+
             return Ok((report_folder, true));
         }
 
@@ -223,6 +227,20 @@ impl AnalysisJob {
 
         source.save(report_folder)
     }
+}
+
+fn save_missing_summary(source: ReportSource, report_folder: &Path) -> Result<(), String> {
+    if source.summary.is_some() {
+        return Ok(());
+    }
+
+    let summary = ReportSummary::load(report_folder)?;
+    let filled = ReportSource {
+        summary: Some(summary),
+        ..source
+    };
+
+    filled.save(report_folder)
 }
 
 pub fn lock_state(shared_state: &Mutex<StartState>) -> MutexGuard<'_, StartState> {

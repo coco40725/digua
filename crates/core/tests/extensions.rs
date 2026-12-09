@@ -346,6 +346,30 @@ fn system_map_uses_name_the_calling_member_and_the_called_member() {
     );
 }
 
+#[test]
+fn system_map_keeps_interface_dispatch_apart_from_calls() {
+    let snapshot = build_shop_snapshot();
+    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
+    let system_map = extensions.system_map.unwrap();
+    let interface_class = system_map
+        .projects
+        .iter()
+        .flat_map(|project| &project.modules)
+        .flat_map(|module| &module.classes)
+        .find(|class| class.key == "cs:Shop.Api.Orders.IOrderRepository")
+        .unwrap();
+
+    assert_eq!(
+        interface_class.uses,
+        [SystemUse {
+            target: "class:cs:Shop.Api.Orders.OrderRepository".to_owned(),
+            kind: SystemUseKind::Implements,
+            member: Some("SaveAsync".to_owned()),
+            target_member: Some("SaveAsync".to_owned()),
+        }]
+    );
+}
+
 const ORDER_SERVICE_DIFF: &str =
     "diff --git a/api/Orders/OrderService.cs b/api/Orders/OrderService.cs
 index 1111111..2222222 100644

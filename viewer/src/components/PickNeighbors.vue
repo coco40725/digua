@@ -85,6 +85,7 @@ function describeEye(neighbor: NeighborCard): string {
             <UiIcon :name="isShown(neighbor) ? 'eye' : 'eye-off'" :size="14" />
           </button>
           <span class="name" :title="neighbor.title">{{ neighbor.title }}</span>
+          <span v-if="neighbor.relation" class="relation" :title="`${neighbor.relation}：執行時才會跑到這裡，不是程式碼依賴`">{{ neighbor.relation }}</span>
         </li>
       </ul>
     </section>
@@ -92,6 +93,16 @@ function describeEye(neighbor: NeighborCard): string {
 </template>
 
 <style scoped>
+.relation {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
 .neighbors {
   display: flex;
   flex-direction: column;
