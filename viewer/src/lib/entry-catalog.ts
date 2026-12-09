@@ -8,7 +8,7 @@ export interface CatalogEntry {
   key: string;
   kind: string;
   label: string;
-  section: string;
+  section: string | undefined;
   isTest: boolean;
   paths: ImpactPath[];
   hiddenCount: number;
@@ -20,8 +20,17 @@ export interface CatalogSection {
   entries: CatalogEntry[];
 }
 
-const SECTION_LABELS: Record<string, string> = { page: '頁面', http: 'API', grpc: 'API', graphql: 'GraphQL', job: '排程', main: '排程' };
-const SECTION_ORDER = ['頁面', 'API', 'GraphQL', '排程'];
+const SECTION_LABELS: Partial<Record<string, string>> = { page: '頁面', http: 'API', grpc: 'API' };
+const SECTION_ORDER = ['頁面', 'API'];
+const GRAPHQL_ROOT = /^(?:Query|Mutation|Subscription)\./;
+
+function findSection(entry: SystemEntrypoint): string | undefined {
+  if (entry.kind === 'graphql') {
+    return GRAPHQL_ROOT.test(entry.label) ? 'API' : undefined;
+  }
+
+  return SECTION_LABELS[entry.kind];
+}
 const FRONTEND_ONLY = '只在前端';
 
 interface WalkedContext {
@@ -72,7 +81,7 @@ function buildCatalogEntry(entry: SystemEntrypoint, report: ImpactReport, contex
   const classPath = mapSystemClasses(report.system_map).get(entry.class)?.path;
 
   return {
-    key: `${entry.kind}:${entry.label}`, kind: entry.kind, label: entry.label, section: SECTION_LABELS[entry.kind] ?? 'API',
+    key: `${entry.kind}:${entry.label}`, kind: entry.kind, label: entry.label, section: findSection(entry),
     isTest: entry.kind === 'page' && isTestLocation(classPath), paths: walked.paths, hiddenCount: walked.total - walked.paths.length,
     groups: groupWalkedPaths(entry, walked.paths, context),
   };
