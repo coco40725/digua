@@ -49,7 +49,7 @@ function analyzeBranches(): void {
       <ul v-if="listing.mergeRequests.length > 0" class="choices">
         <li v-for="request in listing.mergeRequests" :key="request.number" class="change-row">
           <span class="choice-title">{{ formatMergeRequestNumber(listing, request.number) }} {{ request.title }}</span>
-          <span class="choice-detail"><span class="code">{{ request.head }} → {{ request.base }}</span>{{ request.author ? `・${request.author}` : '' }}</span>
+          <span class="choice-detail"><span class="code">{{ request.base }} → {{ request.head }}</span>{{ request.author ? `・${request.author}` : '' }}</span>
           <button type="button" class="action" :disabled="locked" @click="analyzeMergeRequest(listing, request)">分析</button>
         </li>
       </ul>

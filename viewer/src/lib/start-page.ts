@@ -155,7 +155,7 @@ export function buildMergeRequestJob(repository: string, listing: ChangeListing,
 }
 
 export function buildBranchJob(repository: string, head: string, base: string): AnalysisJob {
-  return { repository, base, head, merge_request: null, title: `${head} → ${base}` };
+  return { repository, base, head, merge_request: null, title: `${base} → ${head}` };
 }
 
 const stripRemote = (branch: string) => (branch.startsWith(REMOTE_PREFIX) ? branch.slice(REMOTE_PREFIX.length) : branch);

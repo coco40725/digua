@@ -57,7 +57,7 @@ describe('要分析的兩端', () => {
   });
 
   it('自己挑的 branch 沒有 MR 編號，照原樣送出', () => {
-    expect(buildBranchJob('/repo', 'feature-x', 'origin/main')).toEqual({ repository: '/repo', base: 'origin/main', head: 'feature-x', merge_request: null, title: 'feature-x → origin/main' });
+    expect(buildBranchJob('/repo', 'feature-x', 'origin/main')).toEqual({ repository: '/repo', base: 'origin/main', head: 'feature-x', merge_request: null, title: 'origin/main → feature-x' });
   });
 
   it('預設的 head 是最近的、跟 base 不同名的 branch', () => {

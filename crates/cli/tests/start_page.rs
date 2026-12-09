@@ -225,7 +225,7 @@ fn an_analysis_opens_its_report_and_the_same_commits_reuse_it() {
         "base": "main",
         "head": "feature/login",
         "merge_request": null,
-        "title": "feature/login → main",
+        "title": "main → feature/login",
     });
     let before = read_json(&server.address, "/api/session").unwrap();
     let (accepted, _) = send_request(&server.address, "POST", "/api/analysis", Some(&job)).unwrap();
@@ -241,7 +241,7 @@ fn an_analysis_opens_its_report_and_the_same_commits_reuse_it() {
     assert_eq!(accepted, 202);
     assert_eq!(first["state"], "finished", "{first}");
     assert_eq!(first["reused"], false);
-    assert_eq!(session["report"]["title"], "feature/login → main");
+    assert_eq!(session["report"]["title"], "main → feature/login");
     assert_eq!(report_status, 200);
     assert_eq!(second["reused"], true);
 }
