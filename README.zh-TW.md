@@ -4,7 +4,7 @@
 
 digua 把一個 repo 從頁面、API 一路到資料表和外部服務的路線畫成圖，在瀏覽器裡點開來看。可以看整個專案的架構，也可以打開一個 MR，看它的改動會走到哪裡。在本機跑，支援 C# 和 TypeScript／React。
 
-![起始頁：左邊是用過的專案，右邊是選中專案的 MR、系統架構和最近開過的報告](docs/images/start-page.png)
+![起始頁：左邊是用過的專案，右邊是選中專案的 MR、系統架構和最近開過的報告](docs/images/zh-TW/start-page.png)
 
 > [!NOTE]
 > 截圖和動畫裡的專案、MR、資料表都是 `fixtures/demo` 的虛構商店，不是真的系統。
@@ -36,17 +36,17 @@ digua 把一個 repo 從頁面、API 一路到資料表和外部服務的路線�
 
 digua 讀 MR 的兩個版本，把每個改動往上追到會走到它的頁面、API 和排程，往下找出它讀寫的資料表和呼叫的外部服務。
 
-![MR 審核：從頁面一路畫到後端，點一個改到的方法，畫出它的上下游](docs/images/trace.gif)
+![MR 審核：從頁面一路畫到後端，點一個改到的方法，畫出它的上下游](docs/images/zh-TW/trace.gif)
 
 ### 看系統架構
 
 不比對改動，只讀一個 branch，畫出專案、資料夾、類別，以及每個頁面和 API 一路走到哪些資料表、外部服務。接手陌生的專案，或想知道「改這個 service 會經過哪些頁面」時用。
 
-![系統架構：專案、資料夾、類別的地圖](docs/images/architecture.png)
+![系統架構：專案、資料夾、類別的地圖](docs/images/zh-TW/architecture.png)
 
 勾左邊的入口，局部圖會把那條路線排成頁面、API、後端、資料表四欄：
 
-![勾一條路線，局部圖排出頁面 → API → 後端 → 資料表](docs/images/route.gif)
+![勾一條路線，局部圖排出頁面 → API → 後端 → 資料表](docs/images/zh-TW/route.gif)
 
 ### 跟 AI agent 一起審
 
@@ -61,6 +61,8 @@ digua 讀 MR 的兩個版本，把每個改動往上追到會走到它的頁面�
 |---|---|---|
 | C#（.NET） | Roslyn；要能 `dotnet restore` 那個 repo | ASP.NET Controller、Minimal API、GraphQL resolver、`Main`、`BackgroundService` |
 | TypeScript／JavaScript（React） | TypeScript Compiler API；不需要那個 repo 的 `node_modules` | react-router 的頁面 |
+
+畫面有英文和繁體中文兩種，預設跟著瀏覽器的語言，右上角的按鈕可以切換。
 
 前端和後端在同一個 repo 時，前端打的請求會接到後端的入口，改了後端的 service 也追得到用到它的頁面。
 

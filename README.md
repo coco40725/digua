@@ -62,6 +62,8 @@ You look at the page; the agent queries the same data from the terminal with `di
 | C# (.NET) | Roslyn; the repository must `dotnet restore` | ASP.NET controllers, Minimal APIs, GraphQL resolvers, `Main`, `BackgroundService` |
 | TypeScript/JavaScript (React) | TypeScript Compiler API; the repository's `node_modules` is not needed | react-router pages |
 
+The interface is in English and Traditional Chinese. It follows your browser language, and the button at the top right switches it.
+
 When the front end and back end live in one repository, front-end requests are joined to back-end entry points, so a change to a back-end service is traced to the pages that use it.
 
 | On the graph | How it is recognized |
