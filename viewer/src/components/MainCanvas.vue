@@ -83,7 +83,15 @@ function removeOnPane(): void {
 
 const hasChangedCard = computed(() => state.canvas.value?.cards.some((card) => card.changed) ?? false);
 
+const FOLDED_GROUP_CARD = /^(module|rest):/;
+
 function toggleFocus(targetId: string): void {
+  if (FOLDED_GROUP_CARD.test(targetId)) {
+    state.toggleModule(targetId);
+
+    return;
+  }
+
   state.toggleTraceStart(targetId);
 
   if (state.traceStarts.value.has(targetId)) {
@@ -190,7 +198,7 @@ function describeEmptyCanvas(): string {
       @row="selectRow"
       @details="openDetails"
       @region="state.openSchema()"
-      @toggle="(cardId) => (/^(module|rest):/.test(cardId) ? state.toggleModule(cardId) : state.toggleCard(cardId))"
+      @toggle="(cardId) => (FOLDED_GROUP_CARD.test(cardId) ? state.toggleModule(cardId) : state.toggleCard(cardId))"
       @structure="(cardId) => state.toggleTable(cardId.slice(cardId.indexOf(':') + 1))"
       @card-depth="state.applyCardDepth"
       :reveal-card-id="revealCardId"
