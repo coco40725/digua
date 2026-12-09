@@ -132,3 +132,16 @@ describe('只擦到一點邊的兩張卡不算上下疊著', () => {
     expect(last.comesFromLeft).toBe(true);
   });
 });
+
+describe('主幹的轉彎點落在兩張卡之間', () => {
+  it('兩張卡只隔 30px 時，在中間轉彎，最後一段從左邊接進目標，不會折回去讓箭頭朝反方向', () => {
+    const cardsById = new Map([['a', buildCard('a', { x: 0, y: 0 })], ['b', buildCard('b', { x: 330, y: 40 })]]);
+
+    for (const busSide of ['source', 'target'] as const) {
+      const route = buildBusRoute(edge, cardsById, busSide) ?? [];
+
+      expect(readLastStep(route).comesFromLeft).toBe(true);
+      expect(route.every((point) => point.x >= 300 && point.x <= 330)).toBe(true);
+    }
+  });
+});

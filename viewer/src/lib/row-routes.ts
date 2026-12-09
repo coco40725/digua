@@ -108,7 +108,8 @@ export function buildBusRoute(edge: EdgeModel, cardsById: ReadonlyMap<string, Ca
 
   const start = { x: source.x + readCardWidth(source), y: ends.startY };
   const end = { x: target.x, y: ends.endY };
-  const busX = busSide === 'target' ? end.x - BUS_GAP : start.x + BUS_GAP;
+  const busOffset = Math.min(BUS_GAP, (end.x - start.x) / 2);
+  const busX = busSide === 'target' ? end.x - busOffset : start.x + busOffset;
 
   return routeAroundRow({ source, target }, ends, obstacles, [start, { x: busX, y: start.y }, { x: busX, y: end.y }, end]);
 }
