@@ -1,0 +1,217 @@
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+
+use crate::analysis_job::{AnalysisJob, lock_state};
+use crate::analysis_status::AnalysisStatus;
+use crate::change_listing::ChangeListing;
+use crate::extractor_paths::ExtractorPaths;
+use crate::git;
+use crate::http_exchange::{HTML, JSON, TEXT, is_local_host, refuse_foreign_host, route_request};
+use crate::http_request::HttpRequest;
+use crate::http_response::HttpResponse;
+use crate::recent_projects::RecentProjects;
+use crate::report::render_serve_page;
+use crate::start_state::StartState;
+use crate::user_dirs::UserDirs;
+
+/// 沒給 `--report` 的 `digua serve`：起始頁選 repo、選 MR、跑分析，做好之後照常服務 viewer。
+pub struct StartSession {
+    shared_state: Arc<Mutex<StartState>>,
+    user_dirs: UserDirs,
+    extractors: ExtractorPaths,
+}
+
+#[derive(Deserialize)]
+struct ProjectRequest {
+    path: PathBuf,
+}
+
+impl StartSession {
+    pub fn new(user_dirs: UserDirs, extractors: ExtractorPaths) -> Self {
+        let start_state = StartState {
+            analysis: AnalysisStatus::Idle,
+            opened_report: None,
+        };
+
+        Self {
+            shared_state: Arc::new(Mutex::new(start_state)),
+            user_dirs,
+            extractors,
+        }
+    }
+
+    pub fn route(&self, request: &HttpRequest, now: &str) -> HttpResponse {
+        if !is_local_host(&request.host) {
+            return refuse_foreign_host();
+        }
+
+        let outcome = match (request.method.as_str(), request.path.as_str()) {
+            ("GET", "/" | "/start") => {
+                render_serve_page().map(|page| HttpResponse::new(200, HTML, page))
+            }
+            ("GET", "/api/session") => Ok(self.describe_session()),
+            ("GET", "/api/projects") => self.list_projects(),
+            ("POST", "/api/projects") => self.add_project(request),
+            ("POST", "/api/changes") => Ok(list_changes(request)),
+            ("GET", "/api/analysis") => Ok(self.describe_analysis()),
+            ("POST", "/api/analysis") => Ok(self.start_analysis(request)),
+            _ => Ok(self.route_report_request(request, now)),
+        };
+
+        outcome.unwrap_or_else(|message| HttpResponse::new(500, TEXT, message))
+    }
+
+    fn describe_session(&self) -> HttpResponse {
+        let state = lock_state(&self.shared_state);
+        let opened_report = state
+            .opened_report
+            .as_ref()
+            .map(|report| json!({ "title": report.title }));
+
+        respond_json(200, &json!({ "start_page": true, "report": opened_report }))
+    }
+
+    fn list_projects(&self) -> Result<HttpResponse, String> {
+        let recent = RecentProjects::load(&self.user_dirs.projects_file())?;
+        let projects: Vec<Value> = recent
+            .projects
+            .iter()
+            .map(|project| describe_project(project))
+            .collect();
+        let extractors = json!({
+            "csharp": self.extractors.csharp,
+            "typescript": self.extractors.typescript,
+        });
+
+        Ok(respond_json(
+            200,
+            &json!({ "projects": projects, "extractors": extractors }),
+        ))
+    }
+
+    fn add_project(&self, request: &HttpRequest) -> Result<HttpResponse, String> {
+        let project_request: ProjectRequest = match parse_json_body(request) {
+            Ok(parsed) => parsed,
+            Err(response) => return Ok(response),
+        };
+        let repository = match find_repository(&project_request.path) {
+            Ok(toplevel) => toplevel,
+            Err(message) => return Ok(HttpResponse::new(400, TEXT, message)),
+        };
+        let projects_file = self.user_dirs.projects_file();
+        let mut recent = RecentProjects::load(&projects_file)?;
+
+        recent.remember(&repository);
+        recent.save(&projects_file)?;
+
+        Ok(respond_json(200, &describe_project(&repository)))
+    }
+
+    fn describe_analysis(&self) -> HttpResponse {
+        let state = lock_state(&self.shared_state);
+
+        respond_json(200, &state.analysis.to_json())
+    }
+
+    fn start_analysis(&self, request: &HttpRequest) -> HttpResponse {
+        let job: AnalysisJob = match parse_json_body(request) {
+            Ok(parsed) => parsed,
+            Err(response) => return response,
+        };
+
+        if self.extractors.is_empty() {
+            return HttpResponse::new(400, TEXT, "digua found no extractor to run");
+        }
+
+        let started = job.start(
+            &self.shared_state,
+            self.user_dirs.cache.clone(),
+            self.extractors.clone(),
+        );
+
+        match started {
+            Ok(()) => self.describe_analysis_accepted(),
+            Err(message) => HttpResponse::new(409, TEXT, message),
+        }
+    }
+
+    fn describe_analysis_accepted(&self) -> HttpResponse {
+        let state = lock_state(&self.shared_state);
+
+        respond_json(202, &state.analysis.to_json())
+    }
+
+    fn route_report_request(&self, request: &HttpRequest, now: &str) -> HttpResponse {
+        let report_folder = lock_state(&self.shared_state)
+            .opened_report
+            .as_ref()
+            .map(|report| report.folder.clone());
+
+        match report_folder {
+            Some(folder) => route_request(request, &folder, now),
+            None if request.path.starts_with("/api/") => HttpResponse::new(
+                409,
+                TEXT,
+                "no report is open; pick a change on the start page",
+            ),
+            None => HttpResponse::new(404, TEXT, "not found"),
+        }
+    }
+}
+
+fn list_changes(request: &HttpRequest) -> HttpResponse {
+    let project_request: ProjectRequest = match parse_json_body(request) {
+        Ok(parsed) => parsed,
+        Err(response) => return response,
+    };
+    let listing = find_repository(&project_request.path)
+        .and_then(|repository| ChangeListing::load(&repository));
+
+    match listing {
+        Ok(change_listing) => respond_json(200, &json!(change_listing)),
+        Err(message) => HttpResponse::new(400, TEXT, message),
+    }
+}
+
+fn find_repository(folder: &Path) -> Result<PathBuf, String> {
+    if !folder.is_absolute() {
+        return Err(format!("{} is not an absolute path", folder.display()));
+    }
+
+    if !folder.is_dir() {
+        return Err(format!("{} is not a folder", folder.display()));
+    }
+
+    git::find_toplevel(folder)
+}
+
+fn describe_project(repository: &Path) -> Value {
+    let name = repository.file_name().map_or_else(
+        || repository.display().to_string(),
+        |file_name| file_name.to_string_lossy().into_owned(),
+    );
+
+    json!({ "path": repository, "name": name })
+}
+
+fn parse_json_body<T: DeserializeOwned>(request: &HttpRequest) -> Result<T, HttpResponse> {
+    if !request.content_type.starts_with(JSON) {
+        return Err(HttpResponse::new(
+            415,
+            TEXT,
+            "send the request as application/json",
+        ));
+    }
+
+    serde_json::from_slice(&request.body).map_err(|error| {
+        HttpResponse::new(400, TEXT, format!("the body could not be read: {error}"))
+    })
+}
+
+fn respond_json(status: u16, body: &Value) -> HttpResponse {
+    HttpResponse::new(status, JSON, body.to_string())
+}

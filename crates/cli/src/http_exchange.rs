@@ -8,22 +8,19 @@ use crate::http_response::HttpResponse;
 use crate::report::render_serve_page;
 use crate::report_folder::{load_report_text, save_context};
 
-const HTML: &str = "text/html; charset=utf-8";
-const JSON: &str = "application/json";
-const TEXT: &str = "text/plain; charset=utf-8";
+pub const HTML: &str = "text/html; charset=utf-8";
+pub const JSON: &str = "application/json";
+pub const TEXT: &str = "text/plain; charset=utf-8";
 const LOCAL_HOSTS: [&str; 2] = ["127.0.0.1", "localhost"];
 
 pub fn route_request(request: &HttpRequest, report_directory: &Path, now: &str) -> HttpResponse {
     if !is_local_host(&request.host) {
-        return HttpResponse::new(
-            403,
-            TEXT,
-            "digua serve only answers 127.0.0.1 and localhost",
-        );
+        return refuse_foreign_host();
     }
 
     let outcome = match (request.method.as_str(), request.path.as_str()) {
         ("GET", "/") => render_serve_page().map(|page| HttpResponse::new(200, HTML, page)),
+        ("GET", "/api/session") => Ok(HttpResponse::new(200, JSON, r#"{"start_page":false}"#)),
         ("GET", "/api/report") => serve_report_file(report_directory, "impact.json", None),
         ("GET", "/api/notes") => serve_report_file(report_directory, "notes.json", Some("[]")),
         ("POST", "/api/context") => save_posted_context(request, report_directory, now),
@@ -33,7 +30,15 @@ pub fn route_request(request: &HttpRequest, report_directory: &Path, now: &str) 
     outcome.unwrap_or_else(|message| HttpResponse::new(500, TEXT, message))
 }
 
-fn is_local_host(host: &str) -> bool {
+pub fn refuse_foreign_host() -> HttpResponse {
+    HttpResponse::new(
+        403,
+        TEXT,
+        "digua serve only answers 127.0.0.1 and localhost",
+    )
+}
+
+pub fn is_local_host(host: &str) -> bool {
     let host_name = host.rsplit_once(':').map_or(host, |(name, _)| name);
 
     LOCAL_HOSTS.contains(&host_name)
@@ -158,6 +163,14 @@ mod tests {
 
         assert_eq!(route_request(&request, report.path(), NOW).status, 415);
         assert!(!report.path().join("context.json").exists());
+    }
+
+    #[test]
+    fn a_server_started_with_a_report_has_no_start_page() {
+        let report = tempfile::tempdir().unwrap();
+        let response = route_request(&build_request("GET", "/api/session"), report.path(), NOW);
+
+        assert_eq!(response.body, br#"{"start_page":false}"#);
     }
 
     #[test]

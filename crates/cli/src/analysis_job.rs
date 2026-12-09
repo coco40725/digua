@@ -1,0 +1,175 @@
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use serde::Deserialize;
+
+use crate::analysis_stage::AnalysisStage;
+use crate::analysis_status::AnalysisStatus;
+use crate::analyze_arguments::{AnalyzeArguments, run_analyze};
+use crate::extractor_paths::ExtractorPaths;
+use crate::forge_remote::ForgeRemote;
+use crate::git;
+use crate::opened_report::OpenedReport;
+use crate::report_cache::{compute_report_folder, format_change_label, list_fetched_branches};
+use crate::report_source::ReportSource;
+use crate::start_state::StartState;
+
+/// 起始頁送來的一次分析：repo、兩端的 branch、MR 編號（自己挑 branch 時沒有）與標題。
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct AnalysisJob {
+    pub repository: PathBuf,
+    pub base: String,
+    pub head: String,
+    pub merge_request: Option<u64>,
+    pub title: String,
+}
+
+impl AnalysisJob {
+    pub fn start(
+        self,
+        shared_state: &Arc<Mutex<StartState>>,
+        cache_root: PathBuf,
+        extractors: ExtractorPaths,
+    ) -> Result<(), String> {
+        let mut state = lock_state(shared_state);
+
+        if state.analysis.is_running() {
+            return Err("another analysis is still running".to_owned());
+        }
+
+        state.analysis = AnalysisStatus::Running {
+            title: self.title.clone(),
+            stage: AnalysisStage::Fetch,
+        };
+        drop(state);
+
+        let job_state = Arc::clone(shared_state);
+
+        std::thread::spawn(move || {
+            let report_stage = |stage: AnalysisStage| mark_stage(&job_state, stage);
+            let outcome = self.run(&cache_root, &extractors, &report_stage);
+
+            finish_job(&job_state, self.title, outcome);
+        });
+
+        Ok(())
+    }
+
+    fn run(
+        &self,
+        cache_root: &Path,
+        extractors: &ExtractorPaths,
+        report_stage: &dyn Fn(AnalysisStage),
+    ) -> Result<(PathBuf, bool), String> {
+        let origin_url = git::find_origin_url(&self.repository)?;
+
+        self.fetch_branches(origin_url.is_some())?;
+        report_stage(AnalysisStage::Resolve);
+
+        let head_sha = git::resolve_commit(&self.repository, &self.head)?;
+        let base_sha = git::find_merge_base(&self.repository, &self.base, &head_sha)?;
+        let change_label = format_change_label(self.merge_request, &self.head);
+        let report_folder = compute_report_folder(cache_root, &self.repository, &change_label);
+        let existing_source = ReportSource::find(&report_folder)?;
+
+        if existing_source.is_some_and(|source| source.is_same_change(&base_sha, &head_sha)) {
+            return Ok((report_folder, true));
+        }
+
+        ReportSource::remove(&report_folder)?;
+
+        let arguments = self.create_arguments(
+            &report_folder,
+            (&base_sha, &head_sha),
+            extractors,
+            origin_url.as_deref(),
+        );
+
+        run_analyze(&arguments, report_stage)?;
+        self.save_source(&report_folder, base_sha, head_sha)?;
+
+        Ok((report_folder, false))
+    }
+
+    fn create_arguments(
+        &self,
+        report_folder: &Path,
+        (base_sha, head_sha): (&str, &str),
+        extractors: &ExtractorPaths,
+        origin_url: Option<&str>,
+    ) -> AnalyzeArguments {
+        let source_url = origin_url
+            .map(ForgeRemote::parse)
+            .and_then(|forge| forge.source_url_template());
+
+        AnalyzeArguments {
+            repo: self.repository.clone(),
+            base: base_sha.to_owned(),
+            head: head_sha.to_owned(),
+            csharp_extractor: extractors.csharp.clone(),
+            typescript_extractor: extractors.typescript.clone(),
+            out: report_folder.to_path_buf(),
+            schema_dump: None,
+            source_url,
+        }
+    }
+
+    fn fetch_branches(&self, has_origin: bool) -> Result<(), String> {
+        let branch_names = list_fetched_branches(&[&self.base, &self.head]);
+
+        if !has_origin || branch_names.is_empty() {
+            return Ok(());
+        }
+
+        git::fetch_branches(&self.repository, &branch_names)
+    }
+
+    fn save_source(
+        &self,
+        report_folder: &Path,
+        base_sha: String,
+        head_sha: String,
+    ) -> Result<(), String> {
+        let source = ReportSource {
+            title: self.title.clone(),
+            base_sha,
+            head_sha,
+        };
+
+        source.save(report_folder)
+    }
+}
+
+pub fn lock_state(shared_state: &Mutex<StartState>) -> MutexGuard<'_, StartState> {
+    shared_state.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn mark_stage(shared_state: &Mutex<StartState>, next_stage: AnalysisStage) {
+    let mut start_state = lock_state(shared_state);
+
+    if let AnalysisStatus::Running { title, .. } = &start_state.analysis {
+        start_state.analysis = AnalysisStatus::Running {
+            title: title.clone(),
+            stage: next_stage,
+        };
+    }
+}
+
+fn finish_job(
+    shared_state: &Mutex<StartState>,
+    title: String,
+    outcome: Result<(PathBuf, bool), String>,
+) {
+    let mut state = lock_state(shared_state);
+
+    match outcome {
+        Ok((folder, reused)) => {
+            state.opened_report = Some(OpenedReport {
+                folder,
+                title: title.clone(),
+            });
+            state.analysis = AnalysisStatus::Finished { title, reused };
+        }
+        Err(message) => state.analysis = AnalysisStatus::Failed { title, message },
+    }
+}
