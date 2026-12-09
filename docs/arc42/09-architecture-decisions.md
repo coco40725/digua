@@ -779,3 +779,11 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **代價**　fork 來的 PR 用 branch 名稱 fetch 不到，會分析失敗。同一時間只能跑一個分析。列 MR 清單時要等 gh、glab 跑完，這段時間伺服器不回其他請求。SSH 別名的 GitLab 主機不知道真正的網址，只能在 repo 裡直接跑 glab，原始碼連結也沒有。glab 寫的時候這台機器沒裝，JSON 欄位照 GitLab API 的 MR 格式（`iid`、`source_branch`、`target_branch`、`author.username`）寫，沒有實際跑過；gh 也沒裝，畫面上走的是改從 branch 挑的那條路。快取資料夾不會自己清。
 
 **落點**　`crates/cli/src/start_session.rs` 的 `StartSession::route`、`analysis_job.rs` 的 `AnalysisJob::start`、`run`，`change_listing.rs` 的 `ChangeListing::load`、`find_default_base`，`forge_remote.rs` 的 `ForgeRemote`，`merge_request.rs` 的 `parse_github_list`、`parse_gitlab_list`，`report_cache.rs` 的 `compute_report_folder`、`format_change_label`、`list_fetched_branches`，`report_source.rs` 的 `ReportSource`，`recent_projects.rs`、`user_dirs.rs`、`extractor_paths.rs` 的 `ExtractorPaths::locate`，`analyze_arguments.rs` 的 `run_analyze`，`serve_command.rs` 的 `create_responder`；`viewer/src/lib/start-page.ts` 的 `selectServedView`、`components/StartPage.vue`、`StartPageLink.vue`、`composables/useStartPage.ts`、`main.ts` 的 `startApp`
+
+## 9.66 系統架構勾選路線時，焦點區排成四欄，地圖只標位置
+
+**決定**　系統架構左邊勾了路線（9.64），焦點區就換成路線模式：四欄依序是頁面、API／排程、後端、資料表與外部服務，每條路線一串卡，線一律畫出來。後端中間經過的類別先收成一張「經過 N 個類別」（滑過看名字），點了才一個類別一張卡展開；API 或排程本身就是入口時沒有頁面欄。路線卡比一般卡窄（240 px），打開路線模式時焦點區至少佔畫面寬度六成。大地圖在有勾路線時不再畫線，只把路線經過的卡留亮、其他卡變淡。焦點區標題寫「路線：N 條」，關閉鈕清掉勾選的路線；沒勾路線時焦點區照舊是點卡片的自由焦點。系統地圖連同一個檔案（或類別）裡方法之間的呼叫也記下來，只略過方法呼叫自己。
+
+**為什麼**　系統架構的地圖用 rectpacking 把資料夾塞滿，沒有方向，路線畫在上面只會是橫跨好幾個框的長灰線；地圖回答「在哪裡」，分欄回答「怎麼走」。「頁面 → API → 後端 → 資料」是固定順序的流程，照流程圖的做法分欄、把次要的中間步驟收起來。系統地圖原本丟掉同一個檔案裡的呼叫，TS 一個檔就是一張卡，`reportCalls.loadMetrics` 經過同檔的 GraphQL 文件才打到後端、`summaryReading.load` 經過同檔的函式才往下走，這些都斷掉，頁面因此列不出它打的 API。
+
+**落點**　`viewer/src/lib/route-columns.ts` 的 `buildRouteColumns`、`splitRoute`，`route-map-marks.ts`，`composables/useFocusCanvas.ts`（`isRouteView`、`toggleRouteVia`），`useCanvasModel.ts`，`components/FocusPane.vue`、`MainCanvas.vue`；`crates/core/src/extension/system_map_builder.rs` 的 `add_call_uses`

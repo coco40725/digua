@@ -8,6 +8,7 @@ import { selectCanvasTab } from '../lib/canvas-tabs';
 import { describeTraceStart, type TraceDirection } from '../lib/edge-trace';
 import CanvasLegend from './CanvasLegend.vue';
 import FlowCanvas from './FlowCanvas.vue';
+import { ROUTE_VIA_PREFIX } from '../lib/route-columns';
 import FocusPane from './FocusPane.vue';
 import SplitDivider from './SplitDivider.vue';
 
@@ -54,7 +55,7 @@ function openCanvasTab(): void {
   state.layout.listCollapsed.value = false;
 }
 
-const showFocus = computed(() => isArchitecture.value && state.traceStarts.value.size > 0);
+const showFocus = computed(() => isArchitecture.value && (state.traceStarts.value.size > 0 || state.isRouteView.value));
 const isTabbed = computed(() => state.layout.focusLayout.value === 'tabs');
 const showTabs = computed(() => isTabbed.value && showFocus.value);
 const isMapHidden = computed(() => showTabs.value && state.layout.canvasTab.value === 'focus');
@@ -67,6 +68,11 @@ watch(
   },
 );
 const focusWidth = ref(Math.round(window.innerWidth * 0.42));
+const ROUTE_FOCUS_SHARE = 0.6;
+
+watch(() => state.isRouteView.value, (isRoute) => {
+  focusWidth.value = isRoute ? Math.max(focusWidth.value, Math.round(window.innerWidth * ROUTE_FOCUS_SHARE)) : focusWidth.value;
+});
 const focusTitle = computed(() => {
   const names = [...state.traceStarts.value.keys()].map((targetId) => describeTraceStart(state.focusCanvas.value?.cards ?? state.canvas.value?.cards ?? [], targetId));
 
@@ -84,11 +90,22 @@ function removeOnPane(): void {
 const hasChangedCard = computed(() => state.canvas.value?.cards.some((card) => card.changed) ?? false);
 
 const FOLDED_GROUP_CARD = /^(module|rest):/;
+const ROUTE_CARD = /^route-(page|api|hop|end):/;
 
 function toggleFocus(targetId: string): void {
   if (FOLDED_GROUP_CARD.test(targetId)) {
     state.toggleModule(targetId);
 
+    return;
+  }
+
+  if (targetId.startsWith(ROUTE_VIA_PREFIX)) {
+    state.toggleRouteVia(targetId);
+
+    return;
+  }
+
+  if (ROUTE_CARD.test(targetId)) {
     return;
   }
 

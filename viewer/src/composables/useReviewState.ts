@@ -30,7 +30,7 @@ function createReviewState(report: ImpactReport) {
   const layoutPending = ref(false);
   const layout = useLayoutPrefs();
   const canvas = useCanvasModel({ report, changes, layoutPending, ...navigation, ...unitSelection, enabledPaths, catalogPaths: entryCatalog.catalogPaths, changesOnly: layout.changesOnly });
-  const focus = useFocusCanvas({ report, mode: navigation.mode, traceStarts: navigation.traceStarts, expandedCards: navigation.expandedCards });
+  const focus = useFocusCanvas({ report, mode: navigation.mode, traceStarts: navigation.traceStarts, expandedCards: navigation.expandedCards, catalogPaths: entryCatalog.catalogPaths, architecturePathKeys: navigation.architecturePathKeys });
 
   function selectUnit(key: string | undefined): void {
     unitSelection.selectedKey.value = key;

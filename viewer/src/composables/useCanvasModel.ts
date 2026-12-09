@@ -8,6 +8,7 @@ import type { LayoutStructure } from '../lib/layout-groups';
 import type { ImpactReport } from '../lib/report-model';
 import { buildReviewStructure, normalizeRegionSpans, type ReviewStructure } from '../lib/review-canvas';
 import { resolveRowRoute } from '../lib/row-routes';
+import { markOffRouteCards, listRouteMapCards } from '../lib/route-map-marks';
 import type { ReviewChange } from '../lib/review-changes';
 import type { ImpactPath, ReviewUnit } from '../lib/review-units';
 import { addStructureCards } from '../lib/structure-cards';
@@ -94,9 +95,11 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
 
     if (sources.mode.value === 'architecture') {
       const current = architectureStructure.value;
-      const overlay = current && buildArchitectureOverlay(current, architectureRequest.value, undefined, architecturePaths.value);
+      const routes = architecturePaths.value;
+      const overlay = current && buildArchitectureOverlay(current, architectureRequest.value, undefined, []);
+      const cards = current && routes.length > 0 ? markOffRouteCards(layout.cards, listRouteMapCards(routes, current.anchors, sources.report)) : layout.cards;
 
-      return current && overlay && { cards: layout.cards, regions: layout.regions, edges: resolveEdgeRoutes({ ...current, edges: overlay }, layout) };
+      return current && overlay && { cards, regions: layout.regions, edges: resolveEdgeRoutes({ ...current, edges: overlay }, layout) };
     }
 
     const current = reviewStructure.value;

@@ -145,9 +145,10 @@ function listApiRoutes(entry: SystemEntrypoint, classes: ReadonlyMap<string, Sys
   const page = walkReach(listStarts(entry), classes, true);
   const apiRequests = [...page.requests].filter(([key]) => apiLabels.has(key));
 
-  return apiRequests.map(([key, trail]) => {
-    const ends = sortEnds(walkReach([trail], classes, false).ends.values());
+  return apiRequests.map(([key, requestTrail]) => {
     const label = apiLabels.get(key) ?? key;
+    const trail = [...requestTrail.slice(0, -1), { ...requestTrail.at(-1)!, name: label }];
+    const ends = sortEnds(walkReach([trail], classes, false).ends.values());
     const paths = ends.length > 0 ? ends.map((end) => buildRoutePath(entry, end.trail)) : [buildRoutePath(entry, trail)];
 
     return { key: `${entry.id}|${key}`, label, summary: describeRouteEnds(ends), writes: ends.some((end) => end.writes), paths };

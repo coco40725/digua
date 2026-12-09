@@ -8,18 +8,21 @@ import UiIcon from './UiIcon.vue';
 defineProps<{ title: string; selectedId?: string; detailsFor: (targetId: string, cardId: string) => boolean }>();
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string] }>();
 const state = useReviewContext();
-const fitKey = computed(() => [...state.traceStarts.value.keys()][0] ?? '');
+const fitKey = computed(() => (state.isRouteView.value ? `routes:${state.architecturePathKeys.value.size}` : ([...state.traceStarts.value.keys()][0] ?? '')));
 </script>
 
 <template>
   <section class="focus-pane" aria-label="焦點圖">
     <header class="focus-head">
       <div class="focus-title">
-        <h2>焦點：{{ title }}</h2>
-        <p>只畫選取的東西，和直接用到它、它直接用到的類別；點卡片會再多一層</p>
+        <h2 v-if="state.isRouteView.value">路線：{{ state.architecturePathKeys.value.size }} 條</h2>
+        <h2 v-else>焦點：{{ title }}</h2>
+        <p v-if="state.isRouteView.value">勾選的路線依序排成頁面、API／排程、後端、資料四欄；點「經過 N 個類別」展開中間的類別</p>
+        <p v-else>只畫選取的東西，和直接用到它、它直接用到的類別；點卡片會再多一層</p>
       </div>
       <span v-if="state.focusPending.value" class="focus-pending">排版中…</span>
-      <button type="button" class="focus-close" aria-label="關閉焦點圖（Esc）" title="關閉焦點圖，取消所有選取（Esc）" @click="state.removeTraceStarts()"><UiIcon name="close" /></button>
+      <button v-if="state.isRouteView.value" type="button" class="focus-close" aria-label="清掉勾選的路線" title="清掉勾選的路線" @click="state.architecturePathKeys.value = new Set()"><UiIcon name="close" /></button>
+      <button v-else type="button" class="focus-close" aria-label="關閉焦點圖（Esc）" title="關閉焦點圖，取消所有選取（Esc）" @click="state.removeTraceStarts()"><UiIcon name="close" /></button>
     </header>
     <FlowCanvas
       flow-id="focus"

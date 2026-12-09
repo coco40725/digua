@@ -128,7 +128,7 @@ fn add_call_uses(drafts: &mut BTreeMap<String, ClassDraft>, graph: &SystemGraph)
             continue;
         };
 
-        if source.class_key == destination.class_key {
+        if source.class_key == destination.class_key && source.member == destination.member {
             continue;
         }
 

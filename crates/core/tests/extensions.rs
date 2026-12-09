@@ -282,6 +282,38 @@ fn page_entrypoint_lists_every_component_the_route_renders() {
     assert_eq!(rendered, ["OrderForm", "OrderGate"]);
 }
 
+const ORDER_FORM_VALIDATE: &str = "ts:web/src/orders/OrderForm.tsx:validateOrder";
+
+#[test]
+fn system_map_keeps_calls_between_members_of_the_same_file() {
+    let mut snapshot = build_shop_snapshot();
+
+    snapshot.symbols.push(build_located_symbol(
+        ORDER_FORM_VALIDATE,
+        "validateOrder",
+        "web/src/orders/OrderForm.tsx",
+        (20, 24),
+    ));
+    snapshot
+        .edges
+        .push(build_edge(ORDER_FORM, ORDER_FORM_VALIDATE, EdgeKind::Calls));
+
+    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
+    let system_map = extensions.system_map.unwrap();
+    let form = system_map
+        .projects
+        .iter()
+        .flat_map(|project| &project.modules)
+        .flat_map(|module| &module.classes)
+        .find(|class| class.key == "ts:web/src/orders/OrderForm.tsx")
+        .unwrap();
+
+    assert!(form.uses.iter().any(|class_use| {
+        class_use.member.as_deref() == Some("OrderForm")
+            && class_use.target_member.as_deref() == Some("validateOrder")
+    }));
+}
+
 #[test]
 fn system_map_uses_name_the_calling_member_and_the_called_member() {
     let snapshot = build_shop_snapshot();
