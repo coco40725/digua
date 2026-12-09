@@ -2,7 +2,7 @@
 
 [繁體中文](README.zh-TW.md) ・ [Quick start](#quick-start) ・ [What is supported](#what-is-supported)
 
-digua reads a repository on your machine and draws how the code runs from pages and APIs down to tables and external services, as a graph you can click through in the browser. Use it to review merge requests, or to find your way around an unfamiliar project.
+digua maps a codebase from pages and APIs down to database tables and external services, as a graph you can click through in the browser. Explore the whole architecture, or open a merge request to see what its changes reach. It runs on your machine and supports C# and TypeScript/React.
 
 ![Start page: remembered projects on the left; the selected project's merge requests, architecture and recent reports on the right](docs/images/start-page.png)
 
