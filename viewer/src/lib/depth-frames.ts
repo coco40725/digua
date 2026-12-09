@@ -43,13 +43,39 @@ function isFramed(owner: CardModel, ownedCount: number, request: FrameRequest): 
 }
 
 function findFramedAncestor(cardId: string | undefined, framed: ReadonlySet<string>, view: DepthView): string | undefined {
+  const passed = new Set<string>();
   let current = cardId;
 
-  while (current !== undefined && !framed.has(current)) {
+  while (current !== undefined && !framed.has(current) && !passed.has(current)) {
+    passed.add(current);
     current = view.owners.get(current);
   }
 
-  return current;
+  return current !== undefined && framed.has(current) ? current : undefined;
+}
+
+function isOnFrameLoop(owner: string, parentFrames: ReadonlyMap<string, string | undefined>): boolean {
+  const passed = new Set<string>([owner]);
+  let current = parentFrames.get(owner);
+
+  while (current !== undefined && !passed.has(current)) {
+    passed.add(current);
+    current = parentFrames.get(current);
+  }
+
+  return current === owner;
+}
+
+function mapParentFrames(framed: ReadonlySet<string>, view: DepthView): Map<string, string | undefined> {
+  const parentFrames = new Map([...framed].map((owner) => [owner, findFramedAncestor(view.owners.get(owner), framed, view)]));
+
+  for (const owner of framed) {
+    if (isOnFrameLoop(owner, parentFrames)) {
+      parentFrames.set(owner, undefined);
+    }
+  }
+
+  return parentFrames;
 }
 
 function createFrame(owner: CardModel, ownedCount: number): LayoutGroup {
@@ -134,8 +160,10 @@ export function buildDepthFrames(request: FrameRequest): FramePlan {
     findContainer(framed.has(card.id) ? card.id : request.view.owners.get(card.id), card.region, card.id)?.children.push(card.id);
   }
 
+  const parentFrames = mapParentFrames(framed, request.view);
+
   for (const [owner, frame] of frames) {
-    findContainer(request.view.owners.get(owner), frame.region, owner)?.children.push(frame);
+    (frames.get(parentFrames.get(owner) ?? '') ?? findContainer(undefined, frame.region, owner))?.children.push(frame);
   }
 
   const cards = request.cards.map((card) => {

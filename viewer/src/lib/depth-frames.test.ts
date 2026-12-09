@@ -77,3 +77,18 @@ describe('卡片依專案分群', () => {
     expect(listFrame?.level).toBe(2);
   });
 });
+
+describe('誰收著誰繞成圈時，卡片照樣放得進排版圖', () => {
+  it('兩個框互相收著對方時，在其中一個斷開，每張卡都還找得到放的地方', () => {
+    const cardIds = ['A', 'B', 'A1', 'A2', 'B1', 'B2'];
+    const owners = new Map([['A', 'B'], ['B', 'A'], ['A1', 'A'], ['A2', 'A'], ['B1', 'B'], ['B2', 'B']]);
+    const view = {
+      cards: new Map(cardIds.map((id) => [id, createCard(id)])), resolve: (key: string) => [key], isHidden: () => false,
+      owners, sharedOwners: new Map(), depths: new Map(cardIds.map((id) => [id, 1])), skipped: new Map(), hiddenCount: 0,
+    };
+    const plan = buildDepthFrames({ cards: [...view.cards.values()], view, overrides: new Map(), unitKey: 'unit', projectByCard: new Map() });
+    const listPlaced = (children: readonly (LayoutGroup | string)[]): string[] => children.flatMap((child) => (typeof child === 'string' ? [child] : listPlaced(child.children)));
+
+    expect(listPlaced(plan.groups).sort()).toEqual([...cardIds].sort());
+  });
+});

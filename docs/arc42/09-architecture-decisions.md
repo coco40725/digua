@@ -714,6 +714,8 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　改動的最小單位是整個函式，一個元件只加了一行 `onRetry={summary.retry}`，它呼叫的每個 hook 都被當成下游，審的人會以為這一行影響那麼多東西。實際上這一行只碰到它所在的 JSX 元素，和 `summary` 的來源 hook。這些線沒被拿掉：它們是通往其他改動的路，從別張卡往上追、或看完整路徑時照樣看得到，只是不算「這個改動的下游」。
 
+點了長出上下游時，「誰收著誰」可能繞成圈（A 從 B 長出來、B 的框又收在 A 的框裡），兩個框就都接不回區域群組，裡面的卡不會進排版圖，ELK 會因為線連到不存在的卡而丟例外、畫面停住。框和框之間的歸屬在排版前先檢查，繞成圈就在那個框斷開，改放回它的專案群組；往上找框的時候也記走過的卡，不會繞圈。落點：`viewer/src/lib/depth-frames.ts` 的 `findFramedAncestor`、`mapParentFrames`。
+
 **代價**　見 11.39。
 
 **落點**　`extractors/typescript/src/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`graph-buffer.ts` 的 `mergeTouchLines`；`crates/core/src/extension/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`viewer/src/lib/review-links.ts` 的 `isOffChange`、`edge-trace.ts` 的 `collectTracedEdges`、`card-reveals.ts` 的 `listRevealNeighbors`、`walkLinked`，`review-canvas.ts` 的 `buildLinkEdges`（`foldedSource`、`foldedTarget`）
