@@ -876,4 +876,4 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　repo 設定要打開「Allow GitHub Actions to create and approve pull requests」，release-please 才開得了 PR。用 `GITHUB_TOKEN` 開的 Release PR 不會觸發 CI，merge 前看不到那個 PR 的檢查結果，merge 後 main 上照常跑。extractor 的版本（`extractors/typescript/package.json`、快照裡的 `extractor.version`）不跟著升。
 
-**落點**　`release-please-config.json`、`.release-please-manifest.json`、`.github/workflows/release.yml`；`README.md`、`README.en.md` 的「下載」「發版」
+**落點**　`release-please-config.json`、`.release-please-manifest.json`、`.github/workflows/release.yml`；`README.md`（英文，GitHub 預設顯示）、`README.zh-TW.md` 的「下載」「發版」

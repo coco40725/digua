@@ -1,109 +1,109 @@
 # digua
 
-[English](README.en.md) ・ [快速開始](#快速開始) ・ [目前支援](#目前支援)
+[繁體中文](README.zh-TW.md) ・ [Quick start](#quick-start) ・ [What is supported](#what-is-supported)
 
-digua 在本機讀一個 repo，畫出程式從頁面、API 一路走到資料表和外部服務的路線，在瀏覽器裡點開來看。用在審 MR，也用在搞懂一個陌生的專案。
+digua reads a repository on your machine and draws how the code runs from pages and APIs down to tables and external services, as a graph you can click through in the browser. Use it to review merge requests, or to find your way around an unfamiliar project.
 
-![起始頁：左邊是用過的專案，右邊是選中專案的 MR、系統架構和最近開過的報告](docs/images/start-page.png)
+![Start page: remembered projects on the left; the selected project's merge requests, architecture and recent reports on the right](docs/images/start-page.png)
 
 > [!NOTE]
-> 截圖和動畫裡的專案、MR、資料表都是 `fixtures/demo` 的虛構商店，不是真的系統。
+> The projects, merge requests and tables in the screenshots and animations are the fictional shop in `fixtures/demo`, not a real system.
 
-## 目錄
+## Contents
 
-- [用途](#用途)
-  - [審 MR](#審-mr)
-  - [看系統架構](#看系統架構)
-  - [跟 AI agent 一起審](#跟-ai-agent-一起審)
-- [目前支援](#目前支援)
-  - [追不到的地方](#追不到的地方)
-- [快速開始](#快速開始)
-  - [準備](#準備)
-  - [下載](#下載)
-  - [啟動](#啟動)
-  - [第一次使用](#第一次使用)
-- [進階用法](#進階用法)
-  - [用指令分析](#用指令分析)
-  - [分享報告](#分享報告)
-  - [給 agent 用的指令](#給-agent-用的指令)
-- [Repo 結構](#repo-結構)
-- [開發](#開發)
-  - [發版](#發版)
-- [名字的由來](#名字的由來)
+- [What it is for](#what-it-is-for)
+  - [Reviewing a merge request](#reviewing-a-merge-request)
+  - [Seeing the architecture](#seeing-the-architecture)
+  - [Reviewing with an AI agent](#reviewing-with-an-ai-agent)
+- [What is supported](#what-is-supported)
+  - [What it cannot trace](#what-it-cannot-trace)
+- [Quick start](#quick-start)
+  - [Prerequisites](#prerequisites)
+  - [Download](#download)
+  - [Start it](#start-it)
+  - [First run](#first-run)
+- [Advanced use](#advanced-use)
+  - [Analyze from the command line](#analyze-from-the-command-line)
+  - [Share a report](#share-a-report)
+  - [Commands for agents](#commands-for-agents)
+- [Repository layout](#repository-layout)
+- [Development](#development)
+  - [Releases](#releases)
+- [The name](#the-name)
 
-## 用途
+## What it is for
 
-### 審 MR
+### Reviewing a merge request
 
-看 diff 只看得到改了哪幾行。改了 `OrderRepository.SaveAsync` 之後，哪些頁面和 API 會走到它、最後寫了哪張表，原本要自己一路 grep 回去。
+A diff only shows the lines that changed. After a change to `OrderRepository.SaveAsync`, finding the pages and APIs that reach it and the tables it finally writes used to mean grepping your way back by hand.
 
-digua 讀 MR 的兩個版本，把每個改動往上追到會走到它的頁面、API 和排程，往下找出它讀寫的資料表和呼叫的外部服務。
+digua reads both versions of the merge request, traces every change up to the pages, APIs and jobs that reach it, and down to the tables it reads or writes and the external services it calls.
 
-![MR 審核：從頁面一路畫到後端，點一個改到的方法，畫出它的上下游](docs/images/trace.gif)
+![MR review: from the page down to the back end; clicking a changed method draws its callers and callees](docs/images/trace.gif)
 
-### 看系統架構
+### Seeing the architecture
 
-不比對改動，只讀一個 branch，畫出專案、資料夾、類別，以及每個頁面和 API 一路走到哪些資料表、外部服務。接手陌生的專案，或想知道「改這個 service 會經過哪些頁面」時用。
+Without comparing anything, digua reads one branch and draws the projects, folders and classes, and how each page and API reaches tables and external services. Useful when you take over an unfamiliar project, or want to know which pages pass through the service you are about to change.
 
-![系統架構：專案、資料夾、類別的地圖](docs/images/architecture.png)
+![Architecture: a map of projects, folders and classes](docs/images/architecture.png)
 
-勾左邊的入口，局部圖會把那條路線排成頁面、API、後端、資料表四欄：
+Check an entry point on the left and the focus pane lays that route out in four columns: page, API, back end, tables:
 
-![勾一條路線，局部圖排出頁面 → API → 後端 → 資料表](docs/images/route.gif)
+![Checking a route lays it out as page → API → back end → tables](docs/images/route.gif)
 
-### 跟 AI agent 一起審
+### Reviewing with an AI agent
 
-你看畫面，agent 在終端機用 `digua query`、`digua context` 查同一份資料，結論寫成筆記釘回畫面。指令見[給 agent 用的指令](#給-agent-用的指令)。
+You look at the page; the agent queries the same data from the terminal with `digua query` and `digua context`, and pins its conclusions back onto the page as notes. See [Commands for agents](#commands-for-agents).
 
-## 目前支援
+## What is supported
 
-| 語言 | 怎麼分析 | 認得的入口 |
+| Language | How it is analyzed | Entry points it recognizes |
 |---|---|---|
-| C#（.NET） | Roslyn；要能 `dotnet restore` 那個 repo | ASP.NET Controller、Minimal API、GraphQL resolver、`Main`、`BackgroundService` |
-| TypeScript／JavaScript（React） | TypeScript Compiler API；不需要那個 repo 的 `node_modules` | react-router 的頁面 |
+| C# (.NET) | Roslyn; the repository must `dotnet restore` | ASP.NET controllers, Minimal APIs, GraphQL resolvers, `Main`, `BackgroundService` |
+| TypeScript/JavaScript (React) | TypeScript Compiler API; the repository's `node_modules` is not needed | react-router pages |
 
-前端和後端在同一個 repo 時，前端打的請求會接到後端的入口，改了後端的 service 也追得到用到它的頁面。
+When the front end and back end live in one repository, front-end requests are joined to back-end entry points, so a change to a back-end service is traced to the pages that use it.
 
-| 圖上的東西 | 怎麼認 |
+| On the graph | How it is recognized |
 |---|---|
-| 改動 | 分新增、修改、刪除，只改排版或註解不算 |
-| 資料表 | SQL 從 C# 的 Dapper、`*Command`、EF Core 寫法還原，每張表標出 `SELECT`、`INSERT`、`UPDATE`、`DELETE`；Elasticsearch／OpenSearch 的索引也放在這裡 |
-| 外部服務 | `HttpClient`、`fetch`、`axios` 打到寫死主機的網址、gRPC client，以及 GCS、Azure Blob、Redis、Kafka、Sentry、Stripe.js、Firebase Storage 這些認得的 SDK |
+| Changes | Added, modified or removed; formatting-only and comment-only edits are not changes |
+| Tables | SQL is recovered from C# Dapper, `*Command` and EF Core code, and each table is marked `SELECT`, `INSERT`, `UPDATE` or `DELETE`; Elasticsearch/OpenSearch indexes are shown here too |
+| External services | URLs on fixed hosts called through `HttpClient`, `fetch` and `axios`, gRPC clients, and known SDKs such as GCS, Azure Blob, Redis, Kafka, Sentry, Stripe.js and Firebase Storage |
 
-### 追不到的地方
+### What it cannot trace
 
-追蹤交給編譯器做（Roslyn、TypeScript Compiler API），同一個版本每次算出來都一樣。報告只列事實，不下「安全」「低風險」這種結論。
+Tracing is done by the compilers (Roslyn and the TypeScript Compiler API), so the same version always gives the same result. Reports state facts and never conclude "safe" or "low risk".
 
-靜態分析追不到 reflection、event、跨服務呼叫和動態註冊的 DI，這些不會出現在圖上。一個改動沒列出入口，只代表 digua 沒追到，不代表沒有影響。
+Static analysis cannot follow reflection, events, calls between services or DI registered at run time, so those do not appear on the graph. When a change lists no entry points, digua found none; that does not mean nothing is affected.
 
-## 快速開始
+## Quick start
 
-### 準備
+### Prerequisites
 
-| 要做的事 | 需要 |
+| To | You need |
 |---|---|
-| 跑 digua | Linux x64、git |
-| 分析 C# | .NET SDK 8.0.100 以上；`dotnet restore` 要連得到那個 repo 用的 NuGet feed |
-| 分析 TypeScript／JavaScript | Node 20 以上；不需要那個 repo 的 `node_modules` |
-| 列出 MR 清單（選用） | `glab` 或 `gh`，而且登入過 |
+| Run digua | Linux x64, git |
+| Analyze C# | .NET SDK 8.0.100 or later; `dotnet restore` must reach the NuGet feeds the repository uses |
+| Analyze TypeScript/JavaScript | Node 20 or later; the repository's `node_modules` is not needed |
+| List merge requests (optional) | `glab` or `gh`, logged in |
 
-dotnet 不在 PATH 上也沒關係，digua 會再找 `$DOTNET_ROOT`、`~/.dotnet`（官方安裝腳本的預設位置）、`/usr/share/dotnet`、`/usr/lib/dotnet`、`/usr/local/share/dotnet`。
+dotnet does not have to be on PATH: digua also looks in `$DOTNET_ROOT`, `~/.dotnet` (where the official install script puts it), `/usr/share/dotnet`, `/usr/lib/dotnet` and `/usr/local/share/dotnet`.
 
-### 下載
+### Download
 
-到 [Releases](https://github.com/coco40725/digua/releases/latest) 下載 `digua-linux-x64.tar.gz`，解開後有 `digua` 執行檔，和放兩個 extractor 的 `extractor/` 資料夾。
+Download `digua-linux-x64.tar.gz` from [Releases](https://github.com/coco40725/digua/releases/latest). It unpacks to the `digua` binary and an `extractor/` folder with both extractors.
 
 ```bash
 mkdir -p ~/tools/digua
 tar -xzf digua-linux-x64.tar.gz -C ~/tools/digua
 ```
 
-extractor 不用另外指定，digua 會在執行檔旁邊的 `extractor/` 找。
+You do not have to pass the extractors: digua looks in the `extractor/` folder next to the binary.
 
 <details>
-<summary>或從原始碼 build</summary>
+<summary>Or build from source</summary>
 
-需要 Rust（`rust-toolchain.toml` 會自動指定版本）、.NET SDK 10.0.100 以上、Node 22.18 以上。
+You need Rust (`rust-toolchain.toml` pins the version), .NET SDK 10.0.100 or later and Node 22.18 or later.
 
 ```bash
 cargo build --release
@@ -111,36 +111,36 @@ dotnet build extractors/csharp/Digua.Extractor.CSharp.sln -c Release
 npm ci --prefix extractors/typescript && npm run build --prefix extractors/typescript
 ```
 
-執行檔在 `./target/release/digua`，digua 會在這個 repo 的 build 輸出裡找 extractor。
+The binary is `./target/release/digua`; digua finds the extractors in this repository's build outputs.
 
 </details>
 
-### 啟動
+### Start it
 
 ```bash
-~/tools/digua/digua serve        # 從原始碼 build 的話：./target/release/digua serve
+~/tools/digua/digua serve        # built from source: ./target/release/digua serve
 ```
 
-第一行會印出網址，預設是 `http://127.0.0.1:5310/`，用瀏覽器打開。digua 只聽本機；port 被占用時加 `--port <號碼>`。
+The first line printed is the URL, `http://127.0.0.1:5310/` by default; open it in a browser. digua listens on the local machine only; if the port is taken, add `--port <number>`.
 
-### 第一次使用
+### First run
 
-1. **加入專案**：按左邊的「從資料夾加入專案」，點進資料夾找到標著 `git` 的 repo，按「選這個」。WSL 的 C 槽、D 槽在上面的捷徑。之後左邊會記住用過的專案。
-2. **選要看什麼**：
-   - **審 MR**：在右上角貼 MR 連結（GitLab 的 `…/-/merge_requests/12` 或 GitHub 的 `…/pull/12`），已經合併的也可以；或從 MR 清單挑，或自己填兩個 branch。
-   - **看系統架構**：切到「系統架構」，挑一個 branch，按「打開架構」。
-3. **等它跑完**：畫面會顯示跑到哪一步。C# 專案要先 build，第一次可能要幾分鐘。做好之後直接換成圖；做過的報告會列在「最近開過的報告」，下次點了就開，不用重跑。
+1. **Add a project**: press 「從資料夾加入專案」 on the left, click through folders to a repository marked `git`, and press 「選這個」. On WSL, the C: and D: drives are shortcuts at the top. The left column remembers projects after that.
+2. **Choose what to look at**:
+   - **Review a merge request**: paste its link at the top right (GitLab `…/-/merge_requests/12` or GitHub `…/pull/12`), merged ones included; or pick from the merge request list, or fill in two branches yourself.
+   - **See the architecture**: switch to 「系統架構」, pick a branch and press 「打開架構」.
+3. **Wait for it**: the page shows the current step. C# projects are built first, so the first run can take a few minutes. When it finishes the page turns into the graph; finished reports are listed under 「最近開過的報告」 and reopen with one click, without running again.
 
-圖怎麼看，按畫面右上角的「?」看說明。
+For how to read the graph, press the 「?」 at the top right of the page.
 
 > [!WARNING]
-> C# 分析會執行那個 repo 的 MSBuild 設定，只對你信任的 repo 用。
+> C# analysis runs the repository's MSBuild configuration, so only use it on repositories you trust.
 
-## 進階用法
+## Advanced use
 
-### 用指令分析
+### Analyze from the command line
 
-想自己指定參數，或讓 agent 跑，用 `analyze` 做報告，再用 `serve --report` 打開，不經過起始頁。
+To choose the options yourself, or let an agent run it, make a report with `analyze` and open it with `serve --report`, skipping the start page.
 
 ```bash
 git -C ~/work/shop fetch origin
@@ -156,42 +156,42 @@ git -C ~/work/shop fetch origin
 ~/tools/digua/digua serve --report ~/digua-reports/feature-xyz
 ```
 
-`--base` 填目標 branch 就好，digua 比的是它跟 `--head` 的 merge-base，結果跟 MR 頁面上的 diff 一致。兩個 extractor 至少給一個；從原始碼 build 的話，路徑換成 `extractors/csharp/src/Digua.Extractor.CSharp/bin/Release/net8.0/digua-extractor-csharp.dll` 和 `extractors/typescript/dist/digua-extractor-typescript.cjs`。
+Give the target branch as `--base`; digua compares its merge-base with `--head`, so the result matches the diff on the merge request page. Give at least one extractor; when built from source, the paths are `extractors/csharp/src/Digua.Extractor.CSharp/bin/Release/net8.0/digua-extractor-csharp.dll` and `extractors/typescript/dist/digua-extractor-typescript.cjs`.
 
-### 分享報告
+### Share a report
 
-報告資料夾裡的 `report.html` 單獨就能用瀏覽器打開，不用連網，對方不用裝 digua。
+`report.html` in the report folder opens on its own in a browser, offline; the other person does not need digua.
 
 > [!CAUTION]
-> `report.html` 裡有那個 repo 的程式碼片段和 SQL，只傳給本來就能看那個 repo 的人。
+> `report.html` contains code excerpts and SQL from the repository, so only send it to people who can already see that repository.
 
-### 給 agent 用的指令
+### Commands for agents
 
-| 指令 | 用途 |
+| Command | Purpose |
 |---|---|
-| `digua context --report <dir>` | 你現在在畫面上看哪裡、選了什麼 |
-| `digua query symbol\|impact\|table\|route <名稱> --report <dir>` | 查一個方法、改它的影響、誰讀寫某張表、某個頁面或 API 的路線 |
-| `digua note add --report <dir> --target <目標> --text "…"` | 把筆記釘到畫面上 |
+| `digua context --report <dir>` | What you are looking at on the page and what you selected |
+| `digua query symbol\|impact\|table\|route <name> --report <dir>` | A method, the impact of changing it, who reads or writes a table, the route of a page or API |
+| `digua note add --report <dir> --target <target> --text "…"` | Pin a note onto the page |
 
-完整說明在 [`docs/agent-guide.md`](docs/agent-guide.md)。
+The full guide is [`docs/agent-guide.md`](docs/agent-guide.md).
 
-## Repo 結構
+## Repository layout
 
-| 路徑 | 內容 |
+| Path | Contents |
 |---|---|
-| `crates/core` | 比對、往上追、SQL 解析、查詢，不做 IO |
-| `crates/cli` | `digua` 指令和 `serve` 的本機伺服器；`assets/report-template.html` 是打包好的 viewer |
-| `extractors/csharp` | C# extractor（Roslyn） |
-| `extractors/typescript` | TypeScript extractor（TypeScript Compiler API） |
-| `viewer` | 畫面（Vue 3、Vite），打包成單一 HTML |
-| `xtask` | `cargo xtask lint` 和模組分層表 |
-| `schemas` | 快照、筆記、畫面選取的 JSON Schema |
-| `fixtures` | 測試和示範用的小專案 |
-| `docs` | 架構文件、agent 說明、設計計畫 |
+| `crates/core` | Comparison, tracing, SQL parsing and queries, with no IO |
+| `crates/cli` | The `digua` command and the local `serve` server; `assets/report-template.html` is the bundled viewer |
+| `extractors/csharp` | C# extractor (Roslyn) |
+| `extractors/typescript` | TypeScript extractor (TypeScript Compiler API) |
+| `viewer` | The page (Vue 3, Vite), bundled into one HTML file |
+| `xtask` | `cargo xtask lint` and the module layer table |
+| `schemas` | JSON Schemas for snapshots, notes and page selection |
+| `fixtures` | Small projects for tests and the demo |
+| `docs` | Architecture documentation, the agent guide, design plans |
 
-## 開發
+## Development
 
-送出前本機跑：
+Before sending changes, run:
 
 ```bash
 cargo fmt --all --check
@@ -201,27 +201,27 @@ cargo test --workspace
 cargo deny check
 ```
 
-改了 `viewer/` 之後，在 `viewer/` 跑 `npm run check`、`npm run lint`、`npm test`、`npm run build`，並把重新打包的 `crates/cli/assets/report-template.html` 一起 commit，CI 會比對兩邊是否一致。
+After changing `viewer/`, run `npm run check`, `npm run lint`, `npm test` and `npm run build` in `viewer/`, and commit the rebuilt `crates/cli/assets/report-template.html` with it; CI checks that the two match.
 
-程式不寫註解，「為什麼這樣」都寫在 [`docs/arc42/`](docs/arc42/README.md)；每個決定的理由和代價在第 9 章。
+The code has no comments; the reasons behind it are in [`docs/arc42/`](docs/arc42/README.md), with each decision's reasons and costs in chapter 9.
 
-### 發版
+### Releases
 
-版本號和 release 交給 [release-please](https://github.com/googleapis/release-please)，照 commit 的 Conventional Commits 前綴決定：
+Version numbers and releases are handled by [release-please](https://github.com/googleapis/release-please), based on the Conventional Commits prefixes:
 
-| commit | 版本（1.0 之前） |
+| Commit | Version (before 1.0) |
 |---|---|
 | `fix:` | `0.1.0` → `0.1.1` |
 | `feat:` | `0.1.0` → `0.2.0` |
-| `feat!:` 或內文有 `BREAKING CHANGE` | `0.1.0` → `0.2.0` |
-| `docs:`、`chore:`、`build:`、`test:` | 不升版 |
+| `feat!:` or `BREAKING CHANGE` in the body | `0.1.0` → `0.2.0` |
+| `docs:`, `chore:`, `build:`, `test:` | no release |
 
-1. 每次 push main，release-please 會開一個「chore(main): release x.y.z」的 PR，或更新已經開著的那個。PR 裡是新的版本號（`Cargo.toml`、`Cargo.lock`）和 `CHANGELOG.md`。
-2. 要發版時 merge 這個 PR。
-3. merge 後自動打 `vx.y.z` tag、建立 GitHub release，再 build 出 `digua-linux-x64.tar.gz` 附上去。
+1. On every push to main, release-please opens a "chore(main): release x.y.z" pull request, or updates the open one. It holds the new version (`Cargo.toml`, `Cargo.lock`) and `CHANGELOG.md`.
+2. To release, merge that pull request.
+3. The merge tags `vx.y.z`, creates the GitHub release, then builds `digua-linux-x64.tar.gz` and attaches it.
 
-不用自己打 tag。設定在 `release-please-config.json` 和 `.github/workflows/release.yml`。
+You never tag by hand. The setup is in `release-please-config.json` and `.github/workflows/release.yml`.
 
-## 名字的由來
+## The name
 
-digua 是「地瓜」。藤長在地面上，地瓜埋在土裡，抓住藤一拉，底下一串跟著出來。MR 的 diff 是看得到的藤，受影響的呼叫鏈、入口和資料表是埋在下面的地瓜。
+digua means sweet potato. The vine grows above ground and the tubers are buried; pull the vine and a whole string comes up with it. A merge request's diff is the vine you can see; the affected call chains, entry points and tables are the sweet potatoes underneath.
