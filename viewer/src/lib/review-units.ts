@@ -45,7 +45,9 @@ interface UnitContext {
   reviewKeys: ReadonlyMap<string, string>;
 }
 
-export const SCREEN_PATH_LABEL = '沒接到已知 API 的前端改動';
+export const SCREEN_PATH_LABEL = '畫面改動';
+
+export const SCREEN_PATH_HINT = '這些改動沒落在任何已知的 API 路線上，例如純元件、樣式，或用動態字串組出來的查詢';
 const TABLE_PREFIX = 'table:';
 
 function deduplicateEdges(edges: readonly GraphEdge[]): GraphEdge[] {

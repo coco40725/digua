@@ -11,6 +11,17 @@ const unit = computed(() => state.selectedUnit.value);
 const groups = computed(() => (unit.value ? groupPaths(unit.value) : []));
 const enabledCount = computed(() => unit.value?.paths.filter((path) => toggles.isEnabled(path.key)).length ?? 0);
 const expandedGroups = ref(new Set<string>());
+const collapsedGroups = ref(new Set<string>());
+
+function toggleCollapsed(groupKey: string): void {
+  const next = new Set(collapsedGroups.value);
+
+  if (!next.delete(groupKey)) {
+    next.add(groupKey);
+  }
+
+  collapsedGroups.value = next;
+}
 
 function listGroup(group: PathGroup) {
   return listShownEntries(group.entries, toggles.isEnabled, expandedGroups.value.has(group.key));
@@ -39,12 +50,17 @@ function toggleGroup(groupKey: string): void {
     </div>
     <p v-if="unit.paths.length === 0" class="empty">digua 沒找到會走到這裡的入口；追不到不代表沒有影響。</p>
     <section v-for="group in groups" :key="group.key" class="path-group" :aria-label="`${group.label}，${group.entries.length} 條`">
-      <h4>{{ group.label }}<span class="group-count">{{ group.entries.length }}</span></h4>
-      <ul>
+      <h4>
+        <button type="button" class="group-toggle" :aria-expanded="!collapsedGroups.has(group.key)" @click="toggleCollapsed(group.key)">
+          <svg class="chevron" :class="{ open: !collapsedGroups.has(group.key) }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>
+          {{ group.label }}<span class="group-count">{{ group.entries.length }}</span>
+        </button>
+      </h4>
+      <ul v-if="!collapsedGroups.has(group.key)">
         <ReviewPathItem v-for="entry in listGroup(group).shown" :key="entry.path.key" :entry="entry" />
       </ul>
-      <button v-if="listGroup(group).hiddenCount > 0" type="button" class="more" @click="toggleGroup(group.key)">再顯示 {{ listGroup(group).hiddenCount }} 條</button>
-      <button v-else-if="expandedGroups.has(group.key)" type="button" class="more" @click="toggleGroup(group.key)">只顯示前 {{ SHOWN_PATH_LIMIT }} 條</button>
+      <button v-if="!collapsedGroups.has(group.key) && listGroup(group).hiddenCount > 0" type="button" class="more" @click="toggleGroup(group.key)">再顯示 {{ listGroup(group).hiddenCount }} 條</button>
+      <button v-else-if="!collapsedGroups.has(group.key) && expandedGroups.has(group.key)" type="button" class="more" @click="toggleGroup(group.key)">只顯示前 {{ SHOWN_PATH_LIMIT }} 條</button>
     </section>
   </div>
 </template>
@@ -122,6 +138,36 @@ h4 {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+.group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.group-toggle:hover {
+  color: var(--ink);
+}
+
+.chevron {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  transition: transform 0.15s ease;
+}
+
+.chevron.open {
+  transform: rotate(90deg);
 }
 
 .group-count {

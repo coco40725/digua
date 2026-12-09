@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { usePathToggles } from '../composables/usePathToggles';
 import { isRouteText } from '../lib/code-text';
+import { SCREEN_PATH_HINT } from '../lib/review-units';
 import type { PathEntry } from '../lib/path-groups';
 import BreakableText from './BreakableText.vue';
 
@@ -13,7 +14,7 @@ const changeCount = computed(() => props.entry.path.changeKeys?.length ?? 0);
 
 <template>
   <li class="path-item" :class="{ on: enabled }">
-    <label :title="entry.path.names.join(' → ')">
+    <label :title="entry.path.routeKind === 'screen' ? SCREEN_PATH_HINT : entry.path.names.join(' → ')">
       <input type="checkbox" :checked="enabled" @change="toggles.togglePathChoice(entry.path.key)">
       <span class="path-text">
         <BreakableText class="path-name" :class="{ code: isRouteText(entry.label) || entry.label.includes('.') }" :text="entry.label" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import PathList from './PathList.vue';
 import UnitRow from './UnitRow.vue';
@@ -8,6 +8,22 @@ const state = useReviewContext();
 const headings = { page: '受影響的頁面', api: '受影響的 API' };
 const countedUnits = computed(() => state.visibleUnits.value.filter((unit) => !unit.isTest));
 const testUnits = computed(() => state.visibleUnits.value.filter((unit) => unit.isTest));
+const collapsedKey = ref<string>();
+
+function toggleUnit(unitKey: string): void {
+  if (unitKey === state.selectedKey.value) {
+    collapsedKey.value = collapsedKey.value === unitKey ? undefined : unitKey;
+
+    return;
+  }
+
+  collapsedKey.value = undefined;
+  state.selectUnit(unitKey);
+}
+
+function isExpanded(unitKey: string): boolean {
+  return unitKey === state.selectedKey.value && collapsedKey.value !== unitKey;
+}
 </script>
 
 <template>
@@ -21,16 +37,16 @@ const testUnits = computed(() => state.visibleUnits.value.filter((unit) => unit.
     </p>
     <ul>
       <li v-for="unit in countedUnits" :key="unit.key">
-        <UnitRow :unit="unit" :selected="unit.key === state.selectedKey.value" @select="state.selectUnit(unit.key)" />
-        <PathList v-if="unit.key === state.selectedKey.value" />
+        <UnitRow :unit="unit" :selected="unit.key === state.selectedKey.value" :expanded="isExpanded(unit.key)" @select="toggleUnit(unit.key)" />
+        <PathList v-if="isExpanded(unit.key)" />
       </li>
     </ul>
     <template v-if="testUnits.length > 0">
       <hr>
       <ul class="tests">
         <li v-for="unit in testUnits" :key="unit.key">
-          <UnitRow :unit="unit" :selected="unit.key === state.selectedKey.value" @select="state.selectUnit(unit.key)" />
-          <PathList v-if="unit.key === state.selectedKey.value" />
+          <UnitRow :unit="unit" :selected="unit.key === state.selectedKey.value" :expanded="isExpanded(unit.key)" @select="toggleUnit(unit.key)" />
+          <PathList v-if="isExpanded(unit.key)" />
         </li>
       </ul>
     </template>

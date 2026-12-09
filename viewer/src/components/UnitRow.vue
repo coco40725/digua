@@ -5,16 +5,19 @@ import type { ReviewUnit } from '../lib/review-units';
 import { listUnitFacts } from '../lib/unit-summary';
 import BreakableText from './BreakableText.vue';
 
-const props = defineProps<{ unit: ReviewUnit; selected: boolean }>();
+const props = defineProps<{ unit: ReviewUnit; selected: boolean; expanded: boolean }>();
 const emit = defineEmits<{ select: [] }>();
 const facts = computed(() => listUnitFacts(props.unit));
 </script>
 
 <template>
-  <button type="button" :class="{ selected, test: unit.isTest }" :aria-current="selected ? 'true' : undefined" @click="emit('select')">
-    <BreakableText class="title" :class="{ code: isRouteText(unit.title) }" :text="unit.title" />
+  <button type="button" :class="{ selected, test: unit.isTest }" :aria-current="selected ? 'true' : undefined" :aria-expanded="expanded" :title="selected ? (expanded ? '收起這頁的路徑' : '展開這頁的路徑') : undefined" @click="emit('select')">
+    <span class="title-row">
+      <BreakableText class="title" :class="{ code: isRouteText(unit.title) }" :text="unit.title" />
+      <svg class="chevron" :class="{ open: expanded }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>
+    </span>
     <span class="facts">
-      <span v-for="fact in facts" :key="fact.text" class="fact" :class="fact.tone">{{ fact.text }}</span>
+      <span v-for="fact in facts" :key="fact.text" class="fact">{{ fact.text }}</span>
     </span>
   </button>
 </template>
@@ -43,6 +46,32 @@ button.selected {
   outline-offset: -1px;
 }
 
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.title-row .title {
+  flex: 1;
+  min-width: 0;
+}
+
+.chevron {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  transition: transform 0.15s ease;
+}
+
+.chevron.open {
+  transform: rotate(90deg);
+}
+
 .title {
   color: var(--ink);
   font-size: var(--text-base);
@@ -68,11 +97,6 @@ button.selected .title {
   color: var(--text);
   font-size: 12px;
   line-height: 20px;
-}
-
-.fact.write {
-  background: color-mix(in srgb, var(--write) 16%, transparent);
-  color: var(--write);
 }
 
 .title.code {

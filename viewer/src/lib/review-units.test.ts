@@ -41,7 +41,7 @@ describe('buildReviewUnits', () => {
     const [first] = units.page;
 
     expect(first?.title).toBe('/orders/:id/edit');
-    expect(first && listUnitFacts(first).map((fact) => fact.text)).toEqual([`${first?.changeKeys.length} 個改動`, '寫入 3 張表']);
+    expect(first && listUnitFacts(first).map((fact) => fact.text)).toEqual([`${first?.changeKeys.length} 個改動`]);
     expect(first && describeUnitCaption(first)).toContain(`會走到 ${first?.changeKeys.length} 個改動`);
   });
 

@@ -10,7 +10,7 @@ const makeRoutePath = (label: string, routeKind: TouchedPathKind, changeCount: n
 
 const unit: ReviewUnit = {
   key: 'page:/records/:id', kind: 'page', title: '/records/:id', isTest: false, changeKeys: [], tables: [],
-  paths: [makeRoutePath('Query.record', 'api', 3), makeRoutePath('Mutation.saveCells', 'api', 1), makeRoutePath('沒接到已知 API 的前端改動', 'screen', 2)],
+  paths: [makeRoutePath('Query.record', 'api', 3), makeRoutePath('Mutation.saveCells', 'api', 1), makeRoutePath('畫面改動', 'screen', 2)],
 };
 
 describe('groupPaths', () => {

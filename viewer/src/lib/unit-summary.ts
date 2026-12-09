@@ -17,7 +17,6 @@ export function describeUnitCaption(unit: ReviewUnit): string {
 
 export interface UnitFact {
   text: string;
-  tone?: 'write';
 }
 
 export function listUnitFacts(unit: ReviewUnit): UnitFact[] {
@@ -25,8 +24,5 @@ export function listUnitFacts(unit: ReviewUnit): UnitFact[] {
     return [{ text: '測試路由，不計入' }];
   }
 
-  const tableText = describeTables(unit);
-  const tableFact: UnitFact = unit.tables.some(isWrittenTable) ? { text: tableText, tone: 'write' } : { text: tableText };
-
-  return [{ text: `${unit.changeKeys.length} 個改動` }, tableFact];
+  return [{ text: `${unit.changeKeys.length} 個改動` }];
 }
