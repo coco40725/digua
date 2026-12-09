@@ -7,6 +7,7 @@ import LeftPanel from './components/LeftPanel.vue';
 import MainCanvas from './components/MainCanvas.vue';
 import SideDrawer from './components/SideDrawer.vue';
 import SplitDivider from './components/SplitDivider.vue';
+import StartPageLink from './components/StartPageLink.vue';
 import StatusBar from './components/StatusBar.vue';
 import TopBar from './components/TopBar.vue';
 import { useReviewState } from './composables/useReviewState';
@@ -14,7 +15,7 @@ import { useServeBridge } from './composables/useServeBridge';
 import { useWindowSync, type WindowRole } from './composables/useWindowSync';
 import type { ImpactReport } from './lib/report-model';
 
-const props = defineProps<{ report: ImpactReport; role: WindowRole; served?: boolean }>();
+const props = defineProps<{ report: ImpactReport; role: WindowRole; served?: boolean; startPage?: boolean }>();
 const state = useReviewState(props.report);
 
 useServeBridge(state, props.served === true && props.role === 'main');
@@ -28,6 +29,7 @@ const helpOpen = ref(false);
   </div>
   <div v-else class="app">
     <TopBar :detached="windows.detached.value" @help="helpOpen = true" @dock="windows.closeDrawerWindow()" />
+    <StartPageLink v-if="startPage" />
     <div class="body">
       <ActivityRail />
       <LeftPanel :style="{ width: `${state.layout.listWidth.value}px` }" />

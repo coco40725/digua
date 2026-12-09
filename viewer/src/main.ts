@@ -1,8 +1,10 @@
 import '@vue-flow/core/dist/style.css';
 import { createApp } from 'vue';
 import App from './App.vue';
+import StartPage from './components/StartPage.vue';
 import { DRAWER_HASH } from './composables/useWindowSync';
 import { decodeReportText, parseReport } from './lib/parse-report';
+import { selectServedView, parseServeSession, type ServeSession } from './lib/start-page';
 import './styles/theme.css';
 
 const PLACEHOLDER = '__DIGUA_DATA__';
@@ -60,4 +62,28 @@ if (role === 'drawer') {
   document.title = 'digua 補充';
 }
 
-void readReportText().then((text) => createApp(App, { report: parseReport(text), role, served: isServed() }).mount('#app'));
+async function readServeSession(): Promise<ServeSession> {
+  if (!isServed()) {
+    return { startPage: false, reportTitle: null };
+  }
+
+  const response = await fetch('/api/session', { cache: 'no-store' });
+
+  return response.ok ? parseServeSession(await response.text()) : { startPage: false, reportTitle: null };
+}
+
+async function startApp(): Promise<void> {
+  const session = await readServeSession();
+
+  if (role === 'main' && selectServedView(session, location.pathname) === 'start') {
+    document.title = 'digua';
+    createApp(StartPage, { reportTitle: session.reportTitle }).mount('#app');
+    return;
+  }
+
+  const text = await readReportText();
+
+  createApp(App, { report: parseReport(text), role, served: isServed(), startPage: session.startPage }).mount('#app');
+}
+
+void startApp();
