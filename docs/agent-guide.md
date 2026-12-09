@@ -11,6 +11,8 @@ digua analyze --repo <repo> --base origin/main --head HEAD \
   --csharp-extractor <dll> --typescript-extractor <cjs> --out <報告資料夾>
 ```
 
+兩個 extractor 至少給一個：C# 是 `digua-extractor-csharp.dll`，TypeScript 是 `digua-extractor-typescript.cjs`，release 的 tarball 放在 `extractor/` 底下。`--base` 可以填目標 branch，實際比的是它和 `--head` 的 merge-base。選用的參數有 `--schema-dump <檔案>`（匯出的資料表結構）和 `--source-url <網址樣板>`（畫面上原始碼連結的樣板），完整說明看 `digua analyze --help`。
+
 報告資料夾裡會有 `impact.json`、`summary.md`、`report.html`，和兩份完整快照 `base-snapshot.json`、`head-snapshot.json`。之後的查詢都讀 `head-snapshot.json`，所以不用重跑分析。
 
 先讀 `summary.md`，掌握這次改了什麼、影響到哪些頁面和 API。
@@ -23,7 +25,9 @@ digua serve --report <報告資料夾>
 
 第一行會印出網址（預設 `http://127.0.0.1:5310/`），把網址轉給使用者。這個指令會一直跑，請放在背景。digua 不會自己開瀏覽器。
 
-只聽 `127.0.0.1`。port 被占用時加 `--port <別的號碼>`。
+只聽 `127.0.0.1`。port 被占用時加 `--port <別的號碼>`，`--port 0` 由系統挑一個空的。
+
+使用者不需要筆記和選取時，也可以直接用瀏覽器打開報告資料夾裡的 `report.html`；單獨打開時畫面不會送出選取，也看不到筆記。
 
 ## 3. 使用者說「這裡」時，先看畫面
 
@@ -44,7 +48,7 @@ digua context --report <報告資料夾>
 - `unit`：MR 審核模式下正在看的頁面或 API
 - `selected`：使用者點選的卡片或方法，是完整的 symbol id，可以直接拿去查
 
-畫面沒開時會回 `{"mode": null}`。
+畫面還沒送過選取時（報告資料夾裡沒有 `context.json`）會回 `{"mode":null}`。關掉畫面後，`context.json` 留著的是最後一次的選取，看 `updated_at` 判斷新舊。加 `--format text` 是給人看的格式。
 
 ## 4. 回答問題
 
@@ -59,7 +63,7 @@ digua context --report <報告資料夾>
 
 名稱可以只寫方法名（`SaveAsync`）、類別加方法名（`OrderRepository.SaveAsync`），或完整 id。表名可以不帶 schema（`orders` 會對到 `shop.orders`）。
 
-`digua query impact OrderRepository.SaveAsync` 的輸出（入口只列第一個）：
+`digua query impact OrderRepository.SaveAsync` 的輸出（排版過，入口只列第一個）：
 
 ```json
 {
@@ -71,9 +75,10 @@ digua context --report <報告資料夾>
   },
   "entrypoints": [
     {
+      "id": "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
       "route": "POST /checkout",
       "kind": "http",
-      "names": ["CheckoutController.Place", "CheckoutService.PlaceAsync", "IOrderRepository.SaveAsync", "OrderRepository.SaveAsync"]
+      "names": ["CheckoutController.Place", "CheckoutService.PlaceAsync", "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)", "OrderRepository.SaveAsync"]
     }
   ],
   "tables": [
@@ -83,7 +88,9 @@ digua context --report <報告資料夾>
 }
 ```
 
-（`path` 欄位列出同一條路徑上每一步的完整 id，這裡省略。）
+（`path` 欄位列出同一條路徑上每一步的完整 id，這裡省略。`names` 裡找不到短名稱的那一步，例如上面的介面方法，會直接寫完整 id。）
+
+頁面也算入口：`kind` 是 `page`，`route` 是前端路由（例如 `/orders/:id/edit`），`names` 從 `route /orders/:id/edit` 開始，經過前端元件接到後端。
 
 ### 名稱對到好幾個時
 
@@ -114,13 +121,13 @@ digua note add --report <dir> --target <目標> --text "<內容>"
 | `card:cs:Shop.Api.Orders.OrderService` | 指定的卡片 |
 | `PUT /orders/{id}` | 那個頁面或 API |
 
-目標對到好幾個 symbol 時，跟 `query impact` 一樣回結束碼 2 和候選清單。
+目標對到好幾個 symbol 時，跟 `query impact` 一樣回結束碼 2 和候選清單。`--author` 可以寫上是誰留的，預設是 `agent`。
 
 ```json
 {"id":"n1","target":{"symbol":"cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"},"text":"這裡同時 UPDATE orders、DELETE order_items，沒有包在 transaction 裡。","author":"agent","created_at":"2026-12-08T13:46:56Z"}
 ```
 
-畫面每 2 秒讀一次筆記：卡片右上角會出現「筆記 n」，左欄「筆記」分頁會顯示未讀數。內容照純文字顯示，換行會保留。
+畫面每 2 秒讀一次筆記：卡片右上角會出現「筆記 n」，左邊圖示列的「筆記」按鈕掛上未讀數，底部狀態列顯示最新一則。內容照純文字顯示，換行會保留。
 
 其他指令：
 
