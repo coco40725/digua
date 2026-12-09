@@ -62,14 +62,7 @@ dotnet does not have to be on PATH: digua also looks in `$DOTNET_ROOT`, `~/.dotn
 
 ### 2. Get digua
 
-**Download a release**: `digua-linux-x64.tar.gz` on the GitHub release unpacks to the `digua` binary and an `extractor/` folder with both extractors.
-
-```bash
-mkdir -p ~/tools/digua
-tar -xzf digua-linux-x64.tar.gz -C ~/tools/digua
-```
-
-**Or build from source**: you need Rust (`rust-toolchain.toml` pins the version), .NET SDK 10.0.100 or later and Node 22.18 or later.
+Build it from source. You need Rust (`rust-toolchain.toml` pins the version), .NET SDK 10.0.100 or later and Node 22.18 or later. There is no prebuilt release yet.
 
 ```bash
 cargo build --release
@@ -77,12 +70,12 @@ dotnet build extractors/csharp/Digua.Extractor.CSharp.sln -c Release
 npm ci --prefix extractors/typescript && npm run build --prefix extractors/typescript
 ```
 
-The binary is `./target/release/digua`. You do not have to pass the extractors: digua looks in the `extractor/` folder next to the binary and in this repository's build outputs.
+The binary is `./target/release/digua`. You do not have to pass the extractors: digua looks in this repository's build outputs.
 
 ### 3. Start it
 
 ```bash
-~/tools/digua/digua serve        # built from source: ./target/release/digua serve
+./target/release/digua serve
 ```
 
 The first line printed is the URL, `http://127.0.0.1:5310/` by default; open it in a browser. digua listens on the local machine only; if the port is taken, add `--port <number>`.
@@ -106,15 +99,15 @@ C# analysis runs the repository's MSBuild configuration, so only use it on repos
 ```bash
 git -C ~/work/shop fetch origin
 
-~/tools/digua/digua analyze \
+./target/release/digua analyze \
   --repo ~/work/shop \
   --base origin/main \
   --head origin/feature/xyz \
-  --csharp-extractor ~/tools/digua/extractor/digua-extractor-csharp.dll \
-  --typescript-extractor ~/tools/digua/extractor/digua-extractor-typescript.cjs \
+  --csharp-extractor extractors/csharp/src/Digua.Extractor.CSharp/bin/Release/net8.0/digua-extractor-csharp.dll \
+  --typescript-extractor extractors/typescript/dist/digua-extractor-typescript.cjs \
   --out ~/digua-reports/feature-xyz
 
-~/tools/digua/digua serve --report ~/digua-reports/feature-xyz
+./target/release/digua serve --report ~/digua-reports/feature-xyz
 ```
 
 Give the target branch as `--base`; digua compares its merge-base with `--head`, so the result matches the diff on the merge request page. Give at least one extractor.

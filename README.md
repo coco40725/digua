@@ -62,14 +62,7 @@ dotnet 不在 PATH 上也沒關係，digua 會再找 `$DOTNET_ROOT`、`~/.dotnet
 
 ### 2. 取得 digua
 
-**下載 release**：GitHub release 裡的 `digua-linux-x64.tar.gz` 解開後，有 `digua` 執行檔和放兩個 extractor 的 `extractor/` 資料夾。
-
-```bash
-mkdir -p ~/tools/digua
-tar -xzf digua-linux-x64.tar.gz -C ~/tools/digua
-```
-
-**或從原始碼 build**：需要 Rust（`rust-toolchain.toml` 會自動指定版本）、.NET SDK 10.0.100 以上、Node 22.18 以上。
+從原始碼 build，需要 Rust（`rust-toolchain.toml` 會自動指定版本）、.NET SDK 10.0.100 以上、Node 22.18 以上。目前沒有發佈打包好的 release。
 
 ```bash
 cargo build --release
@@ -77,12 +70,12 @@ dotnet build extractors/csharp/Digua.Extractor.CSharp.sln -c Release
 npm ci --prefix extractors/typescript && npm run build --prefix extractors/typescript
 ```
 
-執行檔在 `./target/release/digua`。extractor 不用另外指定，digua 會在執行檔旁邊的 `extractor/` 和這個 repo 的 build 輸出裡找。
+執行檔在 `./target/release/digua`。extractor 不用另外指定，digua 會在這個 repo 的 build 輸出裡找。
 
 ### 3. 啟動
 
 ```bash
-~/tools/digua/digua serve        # 從原始碼 build 的話：./target/release/digua serve
+./target/release/digua serve
 ```
 
 第一行會印出網址，預設是 `http://127.0.0.1:5310/`，用瀏覽器打開。digua 只聽本機；port 被占用時加 `--port <號碼>`。
@@ -106,15 +99,15 @@ C# 分析會執行那個 repo 的 MSBuild 設定，只對你信任的 repo 用�
 ```bash
 git -C ~/work/shop fetch origin
 
-~/tools/digua/digua analyze \
+./target/release/digua analyze \
   --repo ~/work/shop \
   --base origin/main \
   --head origin/feature/xyz \
-  --csharp-extractor ~/tools/digua/extractor/digua-extractor-csharp.dll \
-  --typescript-extractor ~/tools/digua/extractor/digua-extractor-typescript.cjs \
+  --csharp-extractor extractors/csharp/src/Digua.Extractor.CSharp/bin/Release/net8.0/digua-extractor-csharp.dll \
+  --typescript-extractor extractors/typescript/dist/digua-extractor-typescript.cjs \
   --out ~/digua-reports/feature-xyz
 
-~/tools/digua/digua serve --report ~/digua-reports/feature-xyz
+./target/release/digua serve --report ~/digua-reports/feature-xyz
 ```
 
 `--base` 填目標 branch 就好，digua 比的是它跟 `--head` 的 merge-base，結果跟 MR 頁面上的 diff 一致。兩個 extractor 至少給一個。
