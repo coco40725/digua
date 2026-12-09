@@ -19,7 +19,7 @@ function selectMode(mode: ReportMode): void {
 }
 
 function runShortcut(event: KeyboardEvent): void {
-  if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey) {
+  if (event.target instanceof HTMLInputElement || (event.target instanceof Element && event.target.closest('dialog')) || event.metaKey || event.ctrlKey) {
     return;
   }
 
