@@ -13,12 +13,15 @@ const TITLES: Record<LeftTab, string> = { paths: '路徑', files: '檔案', canv
 const state = useReviewContext();
 const activeTab = computed(() => (state.layout.leftTab.value === 'notes' && !state.served.value ? 'paths' : state.layout.leftTab.value));
 const isArchitecture = computed(() => state.mode.value === 'architecture');
+const UNIT_TITLES = { page: '受影響的頁面', api: '受影響的 API' };
+const unitCount = computed(() => state.visibleUnits.value.filter((unit) => !unit.isTest).length);
+const title = computed(() => (activeTab.value === 'paths' && !isArchitecture.value ? `${UNIT_TITLES[state.unitKind.value]} ${unitCount.value}` : TITLES[activeTab.value]));
 </script>
 
 <template>
-  <aside v-if="!state.layout.listCollapsed.value" class="left-panel" :aria-label="TITLES[activeTab]">
+  <aside v-if="!state.layout.listCollapsed.value" class="left-panel" :aria-label="title">
     <header>
-      <h2>{{ TITLES[activeTab] }}</h2>
+      <h2 :title="activeTab === 'paths' && !isArchitecture ? '依走到的改動數排序' : undefined">{{ title }}</h2>
       <button type="button" class="collapse" title="收起側欄（再按一次左邊的圖示也可以）" aria-label="收起側欄" @click="state.layout.listCollapsed.value = true">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" /></svg>
       </button>

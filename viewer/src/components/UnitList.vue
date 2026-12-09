@@ -6,7 +6,6 @@ import PathList from './PathList.vue';
 import UnitRow from './UnitRow.vue';
 
 const state = useReviewContext();
-const headings = { page: '受影響的頁面', api: '受影響的 API' };
 const countedUnits = computed(() => state.visibleUnits.value.filter((unit) => !unit.isTest));
 const testUnits = computed(() => state.visibleUnits.value.filter((unit) => unit.isTest));
 const collapsedKey = ref<string>();
@@ -58,21 +57,17 @@ function isExpanded(unitKey: string): boolean {
 
 <template>
   <div class="unit-list">
-    <div class="heading">
-      <h2>{{ headings[state.unitKind.value] }} · {{ countedUnits.length }}</h2>
-      <p>依走到的改動數排序</p>
-    </div>
     <p v-if="state.visibleUnits.value.length === 0" class="empty">
       {{ state.query.value ? '找不到符合的項目' : '這次的改動沒有走到這一類入口' }}
     </p>
     <template v-if="unitGroups">
       <section v-for="group in unitGroups" :key="group.key" class="unit-group" :aria-label="`${group.label}，${group.units.length} 頁`">
-        <button type="button" class="group-head" :aria-expanded="isGroupOpen(group)" :disabled="hasSelection(group)" :title="hasSelection(group) ? '選中的頁面在這一組，先維持展開' : undefined" @click="toggleCollapsedGroup(group.key)">
+        <button v-if="group.units.length > 1" type="button" class="group-head" :aria-expanded="isGroupOpen(group)" :disabled="hasSelection(group)" :title="hasSelection(group) ? '選中的頁面在這一組，先維持展開' : undefined" @click="toggleCollapsedGroup(group.key)">
           <svg class="chevron" :class="{ open: isGroupOpen(group) }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>
           <span class="group-label">{{ group.label }}</span>
-          <span class="group-count">{{ group.units.length }} 頁</span>
+          <span class="group-count">{{ group.units.length }}</span>
         </button>
-        <ul v-if="isGroupOpen(group)">
+        <ul v-if="group.units.length === 1 || isGroupOpen(group)">
           <li v-for="unit in listShownUnits(group, expandedGroups.has(group.key), state.selectedKey.value)" :key="unit.key">
             <UnitRow :unit="unit" :selected="unit.key === state.selectedKey.value" :expanded="isExpanded(unit.key)" @select="toggleUnit(unit.key)" />
             <PathList v-if="isExpanded(unit.key)" />
@@ -109,24 +104,6 @@ function isExpanded(unitKey: string): boolean {
   padding: 0 0 var(--space-4);
 }
 
-.heading {
-  display: flex;
-  align-items: baseline;
-  padding: var(--space-3) var(--space-4) var(--space-2);
-}
-
-h2 {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: 500;
-}
-
-.heading p {
-  margin: 0 0 0 auto;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
 ul {
   margin: 0;
   padding: 0;
@@ -148,13 +125,13 @@ hr {
   align-items: center;
   gap: 6px;
   width: 100%;
-  padding: 8px var(--space-4);
+  padding: 10px var(--space-4) 4px;
   border: 0;
-  border-bottom: 1px solid var(--border);
-  background: var(--subtle);
+  background: transparent;
   color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font-family: var(--font-code);
+  font-size: 12px;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
 }

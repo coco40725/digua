@@ -11,7 +11,7 @@ const facts = computed(() => listUnitFacts(props.unit));
 </script>
 
 <template>
-  <button type="button" :class="{ selected, test: unit.isTest }" :aria-current="selected ? 'true' : undefined" :aria-expanded="expanded" :title="selected ? (expanded ? '收起這頁的路徑' : '展開這頁的路徑') : undefined" @click="emit('select')">
+  <button type="button" :class="{ selected, test: unit.isTest }" :aria-current="selected ? 'true' : undefined" :aria-expanded="expanded" :title="selected ? (expanded ? '收起這頁經過的入口' : '展開這頁經過的入口') : undefined" @click="emit('select')">
     <span class="title-row">
       <BreakableText class="title" :class="{ code: isRouteText(unit.title) }" :text="unit.title" />
       <svg class="chevron" :class="{ open: expanded }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>
@@ -28,7 +28,7 @@ button {
   flex-direction: column;
   gap: 2px;
   width: 100%;
-  padding: 12px var(--space-4);
+  padding: 10px var(--space-4);
   border: 0;
   border-bottom: 1px solid var(--border);
   background: transparent;
@@ -87,16 +87,12 @@ button.selected .title {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 4px;
 }
 
 .fact {
-  padding: 0 8px;
-  border-radius: 10px;
-  background: var(--subtle);
-  color: var(--text);
+  color: var(--muted);
   font-size: 12px;
-  line-height: 20px;
+  font-variant-numeric: tabular-nums;
 }
 
 .title.code {

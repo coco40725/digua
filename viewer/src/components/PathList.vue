@@ -41,7 +41,7 @@ function toggleGroup(groupKey: string): void {
 <template>
   <div v-if="unit" class="path-panel">
     <div class="panel-head">
-      <h3>這頁的路徑</h3>
+      <h3>這頁經過的入口</h3>
       <span class="drawn">已畫 {{ enabledCount }}／{{ unit.paths.length }}</span>
       <span v-if="unit.paths.length > 1" class="bulk">
         <button type="button" :disabled="enabledCount === unit.paths.length" @click="toggles.applyPathChoice(unit.paths, true)">全選</button>
