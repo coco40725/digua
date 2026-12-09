@@ -1,3 +1,4 @@
+import type { CardNeighbors } from './card-neighbors';
 import type { CardShape, IconName } from './card-icons';
 import type { Region } from './regions';
 
@@ -105,6 +106,7 @@ export interface CanvasModel {
   edges: EdgeModel[];
   regions: RegionBox[];
   hiddenCount?: number;
+  neighbors?: ReadonlyMap<string, CardNeighbors>;
 }
 
 export const CARD_WIDTH = 320;

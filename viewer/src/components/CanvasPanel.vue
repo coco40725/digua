@@ -4,6 +4,7 @@ import { useReviewContext } from '../composables/useReviewState';
 import TraceStartName from './TraceStartName.vue';
 import { describeTraceStart, findTraceStartParts, locateTraceStart, TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../lib/edge-trace';
 import IconButton from './IconButton.vue';
+import PickNeighbors from './PickNeighbors.vue';
 
 const state = useReviewContext();
 const cards = computed(() => state.canvas.value?.cards ?? []);
@@ -32,7 +33,7 @@ function locateStart(targetId: string): void {
         <h2 id="picked-heading">選取的卡片與方法</h2>
         <button v-if="state.traceStarts.value.size > 0" class="link" title="取消所有選取（Esc）" @click="state.removeTraceStarts()">全部清除</button>
       </div>
-      <p v-if="state.traceStarts.value.size === 0" class="empty">點畫布上的卡片或方法，就會列在這裡，並畫出它的上下游。</p>
+      <p v-if="state.traceStarts.value.size === 0" class="empty">點畫布上的卡片或方法，就會列在這裡，並畫出它的上下游；要把畫面上還沒有的卡長出來，按這裡的「長出」。</p>
       <ul v-else class="picks">
         <li v-for="[targetId, direction] in state.traceStarts.value" :key="targetId" class="pick">
           <div class="pick-head">
@@ -51,6 +52,7 @@ function locateStart(targetId: string): void {
               {{ TRACE_LABELS[option] }}
             </button>
           </div>
+          <PickNeighbors :target-id="targetId" />
         </li>
       </ul>
     </section>

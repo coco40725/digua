@@ -51,3 +51,20 @@ export function walkLinked(starts: readonly string[], cardEdges: readonly CardEd
 
   return reached;
 }
+
+export type RevealSide = 'up' | 'down';
+
+export function hasRevealSide(direction: RevealDirection | undefined, side: RevealSide): boolean {
+  return direction === 'both' || direction === side;
+}
+
+export function toggleRevealSide(direction: RevealDirection | undefined, side: RevealSide): RevealDirection | undefined {
+  const other: RevealSide = side === 'up' ? 'down' : 'up';
+  const keepsOther = hasRevealSide(direction, other);
+
+  if (hasRevealSide(direction, side)) {
+    return keepsOther ? other : undefined;
+  }
+
+  return keepsOther ? 'both' : side;
+}

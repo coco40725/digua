@@ -7,6 +7,7 @@ import { buildCard, groupCards, type CardContext, type CardDraft } from './revie
 import { applyDepth, DEFAULT_REGION_DEPTHS, type CardEdge, type DepthView, type RegionDepths, type RevealDirection } from './review-depth';
 import { collectLinks, type Link } from './review-links';
 import type { ReviewUnit } from './review-units';
+import { mapCardNeighbors, type CardNeighbors } from './card-neighbors';
 import { mapServiceRegions } from './external-services';
 import { markTableEdges } from './table-edges';
 import { buildDepthFrames } from './depth-frames';
@@ -29,6 +30,7 @@ export interface ReviewStructure {
   cards: CardModel[];
   edges: EdgeModel[];
   hiddenCount: number;
+  neighbors: Map<string, CardNeighbors>;
 }
 
 interface EdgeInput {
@@ -182,5 +184,5 @@ export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStruct
   const marked = markTableEdges([...view.cards.values()], buildEdges(links, { drafts, findCard, view }));
   const framed = buildDepthFrames({ cards: marked.cards, view, overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key, projectByCard: mapClassProjects(request.report) });
 
-  return { groups: framed.groups, cards: framed.cards, edges: marked.edges, hiddenCount: view.hiddenCount };
+  return { groups: framed.groups, cards: framed.cards, edges: marked.edges, hiddenCount: view.hiddenCount, neighbors: mapCardNeighbors(cardEdges, builtCards) };
 }

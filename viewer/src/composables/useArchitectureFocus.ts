@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import type { TraceDirection } from '../lib/edge-trace';
 import { useArchitecturePaths } from './useArchitecturePaths';
+import { useCardReveals } from './useCardReveals';
 
 export interface CardFocus {
   cardId: string;
@@ -11,6 +12,7 @@ export function useArchitectureFocus() {
   const architectureFocus = ref<string>();
   const cardFocus = ref<CardFocus>();
   const traceStarts = ref(new Map<string, TraceDirection>());
+  const reveals = useCardReveals();
 
   function locateCanvasCard(cardId: string): void {
     cardFocus.value = { cardId, tick: (cardFocus.value?.tick ?? 0) + 1 };
@@ -42,10 +44,12 @@ export function useArchitectureFocus() {
 
     next.delete(targetId);
     traceStarts.value = next;
+    reveals.removeCardReveal(targetId);
   }
 
   function removeTraceStarts(): void {
     traceStarts.value = new Map();
+    reveals.removeCardReveals();
     architectureFocus.value = undefined;
   }
 
@@ -55,5 +59,5 @@ export function useArchitectureFocus() {
   }
   const architecturePaths = useArchitecturePaths();
 
-  return { architectureFocus, cardFocus, focusCanvasCard, locateCanvasCard, traceStarts, toggleTraceStart, applyTraceDirection, removeTraceStart, removeTraceStarts, applyTraceStarts, ...architecturePaths };
+  return { architectureFocus, cardFocus, focusCanvasCard, locateCanvasCard, traceStarts, ...reveals, toggleTraceStart, applyTraceDirection, removeTraceStart, removeTraceStarts, applyTraceStarts, ...architecturePaths };
 }

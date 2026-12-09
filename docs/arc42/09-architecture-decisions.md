@@ -719,3 +719,11 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **代價**　見 11.39。
 
 **落點**　`extractors/typescript/src/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`graph-buffer.ts` 的 `mergeTouchLines`；`crates/core/src/extension/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`viewer/src/lib/review-links.ts` 的 `isOffChange`、`edge-trace.ts` 的 `collectTracedEdges`、`card-reveals.ts` 的 `listRevealNeighbors`、`walkLinked`，`review-canvas.ts` 的 `buildLinkEdges`（`foldedSource`、`foldedTarget`）
+
+## 9.59 點卡片只選取，長出卡片改成按鈕
+
+**決定**　MR 畫布上點一張卡或一個方法，只做選取：畫出一層上下游的線，列到左邊「畫布」分頁，不改動畫布上有哪些卡。每個選取底下列出它的上游、下游各幾張、叫什麼，「只看改動」時旁邊有「長出 N 張」按鈕（N 是畫面上還沒有的），按了才把那些卡長出來，再按一次收回；取消選取時，它長出來的卡一起收回。看細節照舊用卡片上的「詳情」按鈕。上下游的名單照畫線的規則算：改動卡往下只列改動碰到的。
+
+**為什麼**　原本點一下同時畫線又長出卡片：看一眼關係和改變畫布共用同一個動作，點幾張卡畫布就一直重排、視線被拉走，好幾張卡互相長出對方時還繞出圈讓排版當掉（9.58）。資料血緣與相依圖工具的常見做法是點一下選取並亮出相鄰的線，展開鄰居和看細節各自是另一個動作；展開放在明確的按鈕、事先寫出會多幾張，比雙擊這類看不到的手勢好找。
+
+**落點**　`viewer/src/lib/card-neighbors.ts` 的 `mapCardNeighbors`、`card-reveals.ts` 的 `toggleRevealSide`、`composables/useCardReveals.ts`、`useCanvasModel.ts`（`reveals` 改吃 `cardReveals`）、`components/PickNeighbors.vue`、`CanvasPanel.vue`
