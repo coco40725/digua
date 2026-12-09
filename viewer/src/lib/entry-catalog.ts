@@ -1,7 +1,7 @@
-import { formatHopKey, mapSystemClasses, walkEntrypoint } from './entry-walk';
-import { groupEntriesByEnd, type PathEnd, type PathGroup } from './path-groups';
+import { mapSystemClasses } from './entry-walk';
 import type { ImpactReport, SystemEntrypoint } from './report-model';
 import type { ImpactPath } from './review-units';
+import { listCatalogRoutes, type CatalogRoute } from './route-ends';
 import { isTestLocation } from './test-locations';
 
 export interface CatalogEntry {
@@ -11,8 +11,8 @@ export interface CatalogEntry {
   section: string | undefined;
   isTest: boolean;
   paths: ImpactPath[];
-  hiddenCount: number;
-  groups: PathGroup[];
+  routes: CatalogRoute[];
+  summary: string;
 }
 
 export interface CatalogSection {
@@ -20,8 +20,8 @@ export interface CatalogSection {
   entries: CatalogEntry[];
 }
 
-const SECTION_LABELS: Partial<Record<string, string>> = { page: '頁面', http: 'API', grpc: 'API' };
-const SECTION_ORDER = ['頁面', 'API'];
+const SECTION_LABELS: Partial<Record<string, string>> = { page: '頁面', http: 'API', grpc: 'API', job: '排程', main: '排程' };
+const SECTION_ORDER = ['頁面', 'API', '排程'];
 const GRAPHQL_ROOT = /^(?:Query|Mutation|Subscription)\./;
 
 function findSection(entry: SystemEntrypoint): string | undefined {
@@ -31,59 +31,30 @@ function findSection(entry: SystemEntrypoint): string | undefined {
 
   return SECTION_LABELS[entry.kind];
 }
-const FRONTEND_ONLY = '只在前端';
 
 interface WalkedContext {
   entryLabels: ReadonlyMap<string, string>;
   classPaths: ReadonlyMap<string, string>;
 }
 
-function describeWalkedGroup(entry: SystemEntrypoint, path: ImpactPath, entryLabels: ReadonlyMap<string, string>): string {
-  const hops = path.hops ?? [];
-
+function describeEntry(entry: SystemEntrypoint, routes: readonly CatalogRoute[]): string {
   if (entry.kind === 'page') {
-    const request = hops.find((hop) => hop.kind === 'requests');
-
-    return request === undefined ? FRONTEND_ONLY : (entryLabels.get(formatHopKey(request)) ?? request.name);
+    return `${routes.length} 支 API`;
   }
 
-  const leaf = hops.at(-1)?.target ?? '';
+  const count = (kind: string) => routes.filter((route) => route.endKind === kind).length;
+  const parts = [count('write') > 0 ? `寫入 ${count('write')} 張表` : '', count('read') > 0 ? `讀 ${count('read')} 張表` : '', count('service') > 0 ? `${count('service')} 個外部服務` : ''];
 
-  if (leaf.startsWith('table:')) {
-    return '資料表';
-  }
-
-  return leaf.startsWith('external:') ? '外部服務' : '方法';
-}
-
-function readWalkedEnd(path: ImpactPath, classPaths: ReadonlyMap<string, string>): PathEnd {
-  const target = path.hops?.at(-1)?.target ?? path.changeKey;
-
-  return { file: classPaths.get(target.replace(/^class:/, '')) ?? target.replace(/^(table|external):/, ''), symbol: target };
-}
-
-function groupWalkedPaths(entry: SystemEntrypoint, paths: readonly ImpactPath[], context: WalkedContext): PathGroup[] {
-  const groups = new Map<string, PathGroup>();
-
-  paths.forEach((path, index) => {
-    const label = describeWalkedGroup(entry, path, context.entryLabels);
-    const group = groups.get(label) ?? { key: `${entry.id}|${label}`, label, entries: [], clusters: [] };
-
-    group.entries.push({ path, number: index + 1, label: path.label });
-    groups.set(label, group);
-  });
-
-  return [...groups.values()].map((group) => ({ ...group, clusters: groupEntriesByEnd(group.key, group.entries, (path) => readWalkedEnd(path, context.classPaths)) }));
+  return parts.filter((part) => part !== '').join('，') || '沒碰到資料表';
 }
 
 function buildCatalogEntry(entry: SystemEntrypoint, report: ImpactReport, context: WalkedContext): CatalogEntry {
-  const walked = report.system_map ? walkEntrypoint(report.system_map, entry) : { paths: [], total: 0 };
-  const classPath = mapSystemClasses(report.system_map).get(entry.class)?.path;
+  const routes = report.system_map ? listCatalogRoutes(report.system_map, entry, context.entryLabels) : [];
+  const classPath = context.classPaths.get(entry.class);
 
   return {
     key: `${entry.kind}:${entry.label}`, kind: entry.kind, label: entry.label, section: findSection(entry),
-    isTest: entry.kind === 'page' && isTestLocation(classPath), paths: walked.paths, hiddenCount: walked.total - walked.paths.length,
-    groups: groupWalkedPaths(entry, walked.paths, context),
+    isTest: entry.kind === 'page' && isTestLocation(classPath), paths: routes.flatMap((route) => route.paths), routes, summary: describeEntry(entry, routes),
   };
 }
 

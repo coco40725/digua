@@ -4,20 +4,21 @@ import { usePathToggles } from '../composables/usePathToggles';
 import { useReviewContext } from '../composables/useReviewState';
 import { isRouteText } from '../lib/code-text';
 import type { CatalogEntry } from '../lib/entry-catalog';
-import PathGroupItem from './PathGroupItem.vue';
+import type { CatalogRoute } from '../lib/route-ends';
+import RouteRow from './RouteRow.vue';
 import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ entry: CatalogEntry }>();
 const state = useReviewContext();
 const toggles = usePathToggles();
 const open = computed(() => state.openEntryKeys.value.has(props.entry.key));
-const drawnCount = computed(() => props.entry.paths.filter((path) => toggles.isEnabled(path.key)).length);
-const summary = computed(() => {
-  const count = props.entry.paths.length + props.entry.hiddenCount;
-  const tags = props.entry.isTest ? ['測試路由'] : [];
+const drawnCount = computed(() => props.entry.routes.filter((route) => isDrawn(route)).length);
+const summary = computed(() => [...(props.entry.isTest ? ['測試路由'] : []), props.entry.summary].join(' · '));
+const emptyText = computed(() => (props.entry.kind === 'page' ? '這頁沒有打到後端 API' : '沒有走到資料表或外部服務'));
 
-  return [...tags, `${count} 條路徑`].join(' · ');
-});
+function isDrawn(route: CatalogRoute): boolean {
+  return route.paths.length > 0 && route.paths.every((path) => toggles.isEnabled(path.key));
+}
 </script>
 
 <template>
@@ -28,18 +29,13 @@ const summary = computed(() => {
         <span class="title" :class="{ code: isRouteText(entry.label) }">{{ entry.label }}</span>
         <span class="summary">{{ summary }}</span>
       </span>
-      <span v-if="drawnCount > 0" class="drawn" :title="`圖上畫了 ${drawnCount} 條`">{{ drawnCount }}</span>
+      <span v-if="drawnCount > 0" class="drawn" :title="`畫了 ${drawnCount} 條`">{{ drawnCount }}</span>
     </button>
     <div v-if="open" class="paths">
-      <div v-if="entry.paths.length > 1" class="bulk">
-        <button :disabled="drawnCount === entry.paths.length" @click="toggles.applyPathChoice(entry.paths, true)">全選</button>
-        <button :disabled="drawnCount === 0" @click="toggles.applyPathChoice(entry.paths, false)">全部取消</button>
-      </div>
-      <p v-if="entry.paths.length === 0" class="empty">從這個入口沒有往下走到別的地方。</p>
-      <ol class="groups">
-        <PathGroupItem v-for="group in entry.groups" :key="group.key" :group="group" />
-      </ol>
-      <p v-if="entry.hiddenCount > 0" class="more">還有 {{ entry.hiddenCount }} 條沒列出</p>
+      <p v-if="entry.routes.length === 0" class="empty">{{ emptyText }}</p>
+      <ul class="routes">
+        <RouteRow v-for="route in entry.routes" :key="route.key" :route="route" :code="entry.kind === 'page'" :drawn="isDrawn(route)" @toggle="toggles.applyPathChoice(route.paths, !isDrawn(route))" />
+      </ul>
     </div>
   </li>
 </template>

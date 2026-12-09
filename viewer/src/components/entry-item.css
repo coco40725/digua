@@ -75,47 +75,17 @@
 }
 
 .paths {
-  padding: 0 var(--space-3) var(--space-2) var(--space-4);
-  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+  padding: var(--space-1) var(--space-3) var(--space-2) 28px;
+  border-bottom: 1px solid var(--border);
 }
 
-.bulk {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-1);
-  padding-top: var(--space-2);
-}
-
-.bulk button {
-  height: 24px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.bulk button:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--ink);
-}
-
-.bulk button:disabled {
-  border-color: var(--border);
-  background: transparent;
-  color: var(--disabled);
-  cursor: default;
-}
-
-.groups {
+.routes {
   margin: 0;
-  padding: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.empty,
-.more {
+.empty {
   margin: var(--space-2) 0 0;
   color: var(--muted);
   font-size: var(--text-sm);

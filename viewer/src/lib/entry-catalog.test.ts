@@ -69,15 +69,15 @@ describe('buildEntryCatalog', () => {
     expect(catalog.every((entry) => entry.paths.every((path) => path.hops !== undefined))).toBe(true);
   });
 
-  it('只分頁面和 API 兩塊：GraphQL 的 Query／Mutation 算 API，排程與型別底下的內部欄位不列', () => {
+  it('分頁面、API、排程三塊：GraphQL 的 Query／Mutation 算 API，型別底下的內部欄位不列', () => {
     const nestedField = { id: 'graphql:Order.items', kind: 'graphql', label: 'Order.items', class: 'cs:Shop.Api.GraphQL.OrderType', member: 'Items' };
     const withNestedField = { ...report, system_map: { ...systemMap, entrypoints: [...(systemMap.entrypoints ?? []), nestedField] } } as ImpactReport;
     const sections = groupCatalogSections(buildEntryCatalog(withNestedField));
     const listed = sections.flatMap((section) => section.entries.map((entry) => entry.label));
 
-    expect(sections.map((section) => section.label)).toEqual(['頁面', 'API']);
+    expect(sections.map((section) => section.label)).toEqual(['頁面', 'API', '排程']);
     expect(listed).toEqual(expect.arrayContaining(['PUT /orders/{id}', 'Query.orders', 'Mutation.updateOrder']));
-    expect(listed).not.toContain('ReconcileJob.RunAsync');
+    expect(listed).toContain('ReconcileJob.RunAsync');
     expect(listed).not.toContain('Order.items');
   });
 });
