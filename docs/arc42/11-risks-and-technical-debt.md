@@ -120,7 +120,7 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 - `DefaultMappingFor<T>(m => m.IndexName("x"))` 這種依文件型別設的預設 index 不認。
 - `DefaultIndex` 是整個 repo 依 SDK 各記一個，不會追是哪一個 settings 建出哪一個 client；同一個 SDK 有兩個 client 各設不同的 `DefaultIndex` 時，兩邊都不用。
 
-另外，`Elasticsearch.Net` 的低階 client（`IElasticLowLevelClient`）、`Elastic.Clients.Elasticsearch.Serverless` 和 `OpenSearch.Net` 都不在表上。專案自己把 client 包成另一層（例如 IMS 的 `ReportIndexTransport`），外部呼叫只記在真正碰到 client 的那個方法，呼叫包裝層的地方要靠呼叫圖才看得到。
+另外，`Elasticsearch.Net` 的低階 client（`IElasticLowLevelClient`）、`Elastic.Clients.Elasticsearch.Serverless` 和 `OpenSearch.Net` 都不在表上。專案自己把 client 包成另一層（例如驗證的 repo 的 `ReportIndexTransport`），外部呼叫只記在真正碰到 client 的那個方法，呼叫包裝層的地方要靠呼叫圖才看得到。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HttpClientCalls.cs` 的 `FindTarget`、`HttpBaseAddresses.cs`、`ExternalSdkCalls.cs` 的 `KnownSdks`、`SearchIndexNames.cs` 的 `ReadQualifiers`、`StringValueEvaluator.cs`、`OptionsSections.cs`、`ConfigurationValues.cs`、`CallerIndex.cs`、`SearchDefaultIndexes.cs`
 

@@ -1,3 +1,5 @@
+> 2026-12-09：已過時。這份停在 CI 轉向之前，後續由 `2026-12-08-agent-cli.md` 和 `2026-12-09-handoff.md` 取代（見交接筆記第 7 項）。
+
 # 頁面與 API 路線 實作計畫
 
 > **執行指示：** 使用 executing-plans 技能逐任務執行此計畫。
@@ -176,7 +178,7 @@ pub struct TouchedPath {
 
 **步驟 2：** 端到端測試 `backend_change_reaches_the_frontend_pages_in_the_same_repository` 補一段：`touched_paths` 裡 `/orders/:id/edit` 有 `PUT /orders/{id}` 這條 API 路徑。
 
-**步驟 3：量大小。** 對 IMS 的 !1042、!1075、!1096 各跑一次，記下 `impact.json`、`report.html` 大小與分析時間；`report.html` 超過 5 MB 就把 `page_routes` 改成只帶 API 的 route 名稱，前端段留給 `touched_paths`。
+**步驟 3：量大小。** 對驗證的 repo 的三個歷史 MR（下面叫 MR A、B、C）各跑一次，記下 `impact.json`、`report.html` 大小與分析時間；`report.html` 超過 5 MB 就把 `page_routes` 改成只帶 API 的 route 名稱，前端段留給 `touched_paths`。
 
 **步驟 4：** 本機跑 CLAUDE.md 列的五個指令，提交 `feat(report): carry page routes, backend trees and touched paths`。
 
@@ -248,7 +250,7 @@ pub struct TouchedPath {
 
 - `npm run demo:data` 重產 demo、`npm run build` 重產 `report-template.html`。
 - arc42 9.34 依新的單位與排版改寫；11.35 檢查是否還成立。
-- 用 IMS 的 !1042、!1075、!1096 在 dev 模式截圖：!1075 的報表頁要畫得到後端與資料表；!1096 每頁一條畫面路徑；!1042 後端改動接回前端頁面。
+- 用驗證的 repo 的 MR A、B、C 在 dev 模式截圖：MR B 的報表頁要畫得到後端與資料表；MR C 每頁一條畫面路徑；MR A 後端改動接回前端頁面。
 
 ---
 
@@ -293,12 +295,12 @@ pub struct TouchedPath {
 1. **TypeScript extractor 的兩個斷點**：做完了（2026-12-08，arc42 9.22、9.25、11.16、11.17）。
    - 內建工具型別用內嵌的虛擬 `.d.ts` 補上（`utility-types.ts`），透過 `Pick`、`Partial`、`Readonly`、`Omit`、`Record` 呼叫介面方法接得到介面。
    - GraphQL 建構函式：`陣列.join(sep)`（含參數陣列由呼叫端代入）、參數預設值、數字常數都算得出來；有插值的 template 只看開頭的 operation 和大括號；引數值算不出來時補 `null` 再解析。
-   - IMS !1075 對照（改動前 → 改動後）：前端請求 69 → 87，沒有少掉任何一個；`unresolved` 12 → 13（多的那個是選取集整段由 `aliases.map(...).join` 組出來，算不出來是對的）；請求目標 70 → 88，對不上的維持 0；API 路徑 252 → 416；碰到的資料表 30 → 39；「API／排程」的入口路徑 40 → 30（10 個 mutation 接回前端頁面）。報表頁兩頁被碰到的 API 路徑，接到資料表的從 17 條變 23 條。
+   - 驗證的 repo 的 MR B 對照（改動前 → 改動後）：前端請求 69 → 87，沒有少掉任何一個；`unresolved` 12 → 13（多的那個是選取集整段由 `aliases.map(...).join` 組出來，算不出來是對的）；請求目標 70 → 88，對不上的維持 0；API 路徑 252 → 416；碰到的資料表 30 → 39；「API／排程」的入口路徑 40 → 30（10 個 mutation 接回前端頁面）。報表頁兩頁被碰到的 API 路徑，接到資料表的從 17 條變 23 條。
    - **要處理**：`report.html` 從 4.6 MB 變 6.3 MB、`impact.json` 從 35 MB 變 67 MB，超過任務 4 步驟 3 定的 5 MB。照當時的決定，下一步是把 `page_routes` 改成只帶 API 的 route 名稱，前端段留給 `touched_paths`；`touched_paths` 自己就從 16 MB 變 37 MB，也要看要不要再瘦。
 2. **ES 的 index 名稱**：驗證的 repo 的別名是「設定檔的別名」加上 index 定義類別的後綴，執行時才組出來，靜態讀不到。還沒決定要不要做、怎麼做（例如讓使用者給一份對照，或認 index 定義類別的常數）。
 3. **系統架構焦點圖的後續**：用到同一張表的類別很多時，左邊那一欄會很長；地圖展開到上千張卡還是慢，目前沒有上限保護。
 4. **實作、覆寫的線跟呼叫長得一樣**：改成不同樣式並加進圖例。線改成點了才畫之後，這件的急迫性降低了。
-5. **歷史紀錄裡的公司名稱**：這一輪加的已經清掉了：從 `e2f106a` 開始的 commit 訊息和每一版 arc42 都改成不點名的寫法，並 force push 了 `main` 和這個分支。更早就有的還在：設計文件寫「沿用 inspection-management-system 的 arc42、後端準則」，計畫文件寫驗證 repo 的 MR 編號，arc42 9.x 路由那幾節的例子，以及測試資料裡的頁面名、資料夾名。這些照 `2026-12-07-digua-next-steps.md` 的計畫，開源前再一起清。
+5. **歷史紀錄裡的公司名稱**：這一輪加的已經清掉了：從 `e2f106a` 開始的 commit 訊息和每一版 arc42 都改成不點名的寫法，並 force push 了 `main` 和這個分支。更早就有的還在：設計文件寫沿用了哪個公司專案的 arc42、後端準則，計畫文件寫驗證 repo 的 MR 編號，arc42 9.x 路由那幾節的例子，以及測試資料裡的頁面名、資料夾名。這些照 `2026-12-07-digua-next-steps.md` 的計畫，開源前再一起清。2026-12-09 已清掉 `docs/` 裡的公司名稱和 MR 編號；測試資料和 git 歷史沒有動。
 
 ### 換電腦接著做
 

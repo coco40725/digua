@@ -1,3 +1,5 @@
+> 2026-12-09：已完成。CI 整合（MR 留言、`digua publish`）後來由 `2026-12-08-agent-cli.md` 拿掉，改成本機 CLI 搭配 agent；目前的做法以 `docs/arc42/` 為準。
+
 # digua 設計文件
 
 日期：2026-12-06
@@ -123,15 +125,15 @@ Extractor 的輸出，跟語言無關。
   "revision": "<40 碼 commit sha>",
   "extractor": { "id": "csharp-roslyn", "version": "0.1.0" },
   "projects": [
-    { "path": "ControlPanelApi/ControlPanelApi.csproj", "status": "analyzed" },
-    { "path": "Legacy/RecCore.csproj", "status": "skipped", "reason": "net462 無法在 Linux build" }
+    { "path": "Shop.Api/Shop.Api.csproj", "status": "analyzed" },
+    { "path": "Legacy/Legacy.csproj", "status": "skipped", "reason": "net462 無法在 Linux build" }
   ],
   "symbols": [{
-    "id": "cs:ControlPanelApi:M:ControlPanelApi.Services.CampaignService.Update(System.Int32)",
+    "id": "cs:Shop.Api:M:Shop.Api.Services.CampaignService.Update(System.Int32)",
     "kind": "method",
     "name": "CampaignService.Update",
-    "container": "cs:ControlPanelApi:T:ControlPanelApi.Services.CampaignService",
-    "location": { "path": "ControlPanelApi/Services/CampaignService.cs", "start_line": 42, "end_line": 88 },
+    "container": "cs:Shop.Api:T:Shop.Api.Services.CampaignService",
+    "location": { "path": "Shop.Api/Services/CampaignService.cs", "start_line": 42, "end_line": 88 },
     "body_hash": "sha256:…",
     "entrypoint": null
   }],
@@ -266,7 +268,7 @@ Extractor 的輸出，跟語言無關。
 
 公司內 C# repo 的現況（2026-12-06 用 sourcebot 查詢）：
 
-- Dapper：50 個 repo 有使用，`bwdsp/controlpanelapi` 一個 repo 就有 238 個檔案
+- Dapper：50 個 repo 有使用，PoC 驗證用的 repo 一個就有 238 個檔案
 - EF Core：11 個 repo
 - 直接使用 `MySqlCommand`／`SqlCommand`：9 個 repo
 - 沒有找到 stored procedure
@@ -404,7 +406,7 @@ digua/
 
 `docs/plans/` 放的是某個時間點的設計和計畫，寫完就不再改；`docs/arc42/` 是隨程式一起更新的架構文件。格式採用 [arc42](https://arc42.org/) 的 12 章，圖表一律用 Mermaid。
 
-寫法沿用 inspection-management-system 的 arc42：
+寫法沿用作者在公司專案用的 arc42：
 
 - **README 的章節索引多一欄「什麼時候看」**，動手前只讀跟這次有關的章
 - **第 9 章是單一檔案**，每條決策四段：**決定 → 為什麼 → 代價 → 落點**。沒有代價那一段的決策不算寫完；落點寫檔名加型別或函式名，之後才 grep 得到
@@ -451,7 +453,7 @@ digua/
 
 #### 寫程式準則的來源
 
-規則沿用作者在 inspection-management-system 的後端準則（`.claude/skills/backend-coding/SKILL.md` 與 IMS0001～IMS0021 analyzer），**只沿用概念，在 digua 重新實作**。那是公司專案的程式碼，digua 放在個人 GitHub、之後可能開源，所以不複製任何程式碼。
+規則沿用作者在公司專案的後端準則（`.claude/skills/backend-coding/SKILL.md` 與 21 條自訂 analyzer 規則），**只沿用概念，在 digua 重新實作**。那是公司專案的程式碼，digua 放在個人 GitHub、之後可能開源，所以不複製任何程式碼。
 
 沿用的核心：
 
@@ -504,7 +506,7 @@ dotnet test extractors/csharp
 
 ### CLAUDE.md 和 skill
 
-CLAUDE.md 只指路，規則寫在各自的 skill，格式沿用 inspection-management-system：一張「什麼時候｜照哪一份」的表。
+CLAUDE.md 只指路，規則寫在各自的 skill，格式沿用作者的公司專案：一張「什麼時候｜照哪一份」的表。
 
 | 什麼時候 | 照哪一份 |
 |---|---|
@@ -535,7 +537,7 @@ CLAUDE.md 只指路，規則寫在各自的 skill，格式沿用 inspection-mana
 - C# 測試會用 schema 驗證產出的快照；Rust 測試會用 schema 驗證讀入的 fixture 和輸出的 impact.json
 - 審 AI 寫的程式時，主要確認 fixture 和預期結果是否正確
 
-測試的原則沿用 inspection-management-system：**程式寫錯時會紅，只是換個寫法時不會紅**。
+測試的原則沿用作者的公司專案：**程式寫錯時會紅，只是換個寫法時不會紅**。
 
 | 做法 | 工具 |
 |---|---|
@@ -557,11 +559,11 @@ CLAUDE.md 只指路，規則寫在各自的 skill，格式沿用 inspection-mana
 - HTML 報告的互動方式：收合、搜尋、點節點跳到原始碼，以及原始碼連結格式（GitLab 和 GitHub 的 blob URL 不同）
 - GitLab CI 和 GitHub Actions template 的細節：怎麼取得 merge-base、artifact 連結怎麼組
 - 從 schema 自動產生 Rust／C# 型別是否值得做（第一版先手寫）
-- 背景工作入口點的實際寫法，需要先看 `controlpanelapi/ScheduledJobs` 等 repo 確認
+- 背景工作入口點的實際寫法，需要先看 PoC 驗證用的 repo 的 `ScheduledJobs` 等寫法確認
 
 ## 9. PoC 驗收
 
-1. 挑一個 Dapper 為主、`net8.0` 以上的 C# repo（候選：`bwdsp/controlpanelapi`）
+1. 挑一個 Dapper 為主、`net8.0` 以上的 C# repo（候選：公司內部一個 Dapper 為主的後端）
 2. 確認 build 重播能在 CI 環境建出所有非測試專案的 Compilation
 3. 挑 3～5 個真實的歷史 MR，人工確認：
    - 改動的 method 判斷是否正確

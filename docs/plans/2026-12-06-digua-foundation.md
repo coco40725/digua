@@ -1,3 +1,5 @@
+> 2026-12-09：已完成。repo 骨架、規則設定、arc42 和 `cargo xtask lint` 都已經在 main 上。
+
 # digua 地基 實作計畫
 
 > **執行指示：** 使用 executing-plans 技能逐任務執行此計畫。
@@ -714,7 +716,7 @@ git commit -m "docs: CLAUDE.md 指路表與 rust-coding、csharp-extractor-codin
 **落點**　`Cargo.toml` 的 `[workspace.lints.clippy]`
 ```
 
-任務 2 步驟 7 最後定下的 `excessive-nesting-threshold` 值，補進 9.9 後面成為 9.10（決定：門檻值；為什麼：「`if` 疊 3 層紅、2 層不紅」的實測；代價：clippy 的算法跟 IMS analyzer 不完全相同；落點：`clippy.toml`）。
+任務 2 步驟 7 最後定下的 `excessive-nesting-threshold` 值，補進 9.9 後面成為 9.10（決定：門檻值；為什麼：「`if` 疊 3 層紅、2 層不紅」的實測；代價：clippy 的算法跟原本參考的 analyzer 不完全相同；落點：`clippy.toml`）。
 
 **步驟 3：`docs/arc42/11-risks-and-technical-debt.md`**
 
@@ -2581,4 +2583,4 @@ git push
 ## 完成之後
 
 - 地基完成的判斷：本機五個指令全過、GitHub Actions 綠燈、改壞的驗證（任務 2 步驟 7、任務 11 步驟 5）都看過紅。
-- 下一份計畫是 PoC：`docs/plans/<日期>-digua-poc.md`。寫之前先實際看 `bwdsp/controlpanelapi` 的專案結構、入口點寫法（Controller、`ScheduledJobs`）和 Dapper 的用法，計畫才寫得準。內容包含：安裝 .NET SDK、C# extractor 的 build 重播、呼叫邊、入口點、快照 schema 第一版、在 controlpanelapi 上追到 API 入口。
+- 下一份計畫是 PoC：`docs/plans/<日期>-digua-poc.md`。寫之前先實際看 PoC 驗證用的 repo 的專案結構、入口點寫法（Controller、`ScheduledJobs`）和 Dapper 的用法，計畫才寫得準。內容包含：安裝 .NET SDK、C# extractor 的 build 重播、呼叫邊、入口點、快照 schema 第一版、在那個 repo 上追到 API 入口。

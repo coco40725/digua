@@ -1,3 +1,5 @@
+> 2026-12-09：已完成（見 `2026-12-07-digua-next-steps.md` 開頭）。其中的 CI 整合後來由 `2026-12-08-agent-cli.md` 拿掉。
+
 # digua 下一輪：DB 影響、報告可讀性、CI 整合
 
 > **執行指示：** 使用 executing-plans 技能逐任務執行此計畫。

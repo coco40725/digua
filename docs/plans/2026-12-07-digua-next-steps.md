@@ -1,3 +1,5 @@
+> 2026-12-09：已被取代。TypeScript extractor 已完成；`publish` 和 CI 範本由 `2026-12-08-agent-cli.md` 拿掉；還沒處理的技術債以 `docs/arc42/11-risks-and-technical-debt.md` 為準，接下來要做的事看 `2026-12-09-handoff.md`。
+
 # digua 後續待辦（2026-12-07）
 
 上一輪做完了 DB 影響、報告可讀性、`digua publish` 與 CI 範本（見 `2026-12-06-digua-next.md`）。這份記錄接下來要做的事，照順序。
@@ -54,7 +56,7 @@
 - 確認 GitHub Actions 是綠的：https://github.com/coco40725/digua/actions
 - 在真的 GitLab 上試 `publish`：推 `v*` tag 產出 tarball，放到公司 CI 下載得到的地方（repo 是私人的，CI 沒辦法直接從 GitHub release 下載），建一個有 `api` 權限的 project access token 設成 `DIGUA_GITLAB_TOKEN`
 - 確認英文歷史沒問題後，刪掉本機的備份 branch `backup/pre-english-history`
-- 開源前：`docs/plans/` 裡有公司 repo 名稱（`controlpanelapi`、`inspection-management-system`），要決定改成匿名，或整個 `docs/plans/` 不公開
+- 開源前：`docs/plans/` 裡有公司 repo 名稱，要決定改成匿名，或整個 `docs/plans/` 不公開（2026-12-09 已改成匿名的寫法）
 
 ## 三、技術債裡優先處理的（見 `docs/arc42/11-risks-and-technical-debt.md`）
 
