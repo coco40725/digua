@@ -8,7 +8,7 @@ import UnitRow from './UnitRow.vue';
 const state = useReviewContext();
 const countedUnits = computed(() => state.visibleUnits.value.filter((unit) => !unit.isTest));
 const testUnits = computed(() => state.visibleUnits.value.filter((unit) => unit.isTest));
-const collapsedKey = ref<string>();
+const expandedKey = ref<string>();
 const unitGroups = computed(() => (state.unitKind.value === 'page' ? groupUnitsByRoute(countedUnits.value) : undefined));
 const collapsedGroups = ref(new Set<string>());
 const expandedGroups = ref(new Set<string>());
@@ -41,17 +41,17 @@ function isGroupOpen(group: UnitGroup): boolean {
 
 function toggleUnit(unitKey: string): void {
   if (unitKey === state.selectedKey.value) {
-    collapsedKey.value = collapsedKey.value === unitKey ? undefined : unitKey;
+    expandedKey.value = expandedKey.value === unitKey ? undefined : unitKey;
 
     return;
   }
 
-  collapsedKey.value = undefined;
+  expandedKey.value = undefined;
   state.selectUnit(unitKey);
 }
 
 function isExpanded(unitKey: string): boolean {
-  return unitKey === state.selectedKey.value && collapsedKey.value !== unitKey;
+  return unitKey === state.selectedKey.value && expandedKey.value === unitKey;
 }
 </script>
 

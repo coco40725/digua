@@ -42,7 +42,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', runShortcut));
 <template>
   <header class="top-bar">
     <span class="logo" aria-hidden="true">地</span>
-    <h1>digua 影響報告</h1>
+    <h1>digua</h1>
     <span class="revision"><span class="code">{{ formatSha(state.report.base) }}</span> → <span class="code">{{ formatSha(state.report.head) }}</span></span>
     <div class="segmented" role="tablist" aria-label="模式">
       <button v-for="option in modes" :key="option.mode" role="tab" :aria-selected="state.mode.value === option.mode" :class="{ active: state.mode.value === option.mode }" @click="selectMode(option.mode)">
