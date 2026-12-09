@@ -16,7 +16,7 @@ test.describe('MR 審核', () => {
     await page.waitForTimeout(800);
 
     const pane = await page.locator('.vue-flow').first().boundingBox();
-    const changedRows = await page.locator('.vue-flow__node li.modified').evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect()).map((box) => ({ left: box.left, top: box.top })));
+    const changedRows = await page.locator('.vue-flow__node li.modified').evaluateAll((methodRows) => methodRows.map((row) => row.getBoundingClientRect()).map((box) => ({ left: box.left, top: box.top })));
     const inView = changedRows.filter((box) => pane !== null && box.left >= pane.x && box.left <= pane.x + pane.width && box.top >= pane.y && box.top <= pane.y + pane.height);
 
     expect(inView.length).toBeGreaterThan(0);
