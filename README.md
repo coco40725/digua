@@ -19,7 +19,7 @@ digua 在本機讀一個 repo，畫出程式從頁面、API 一路走到資料�
   - [追不到的地方](#追不到的地方)
 - [快速開始](#快速開始)
   - [準備](#準備)
-  - [Build](#build)
+  - [下載](#下載)
   - [啟動](#啟動)
   - [第一次使用](#第一次使用)
 - [進階用法](#進階用法)
@@ -28,6 +28,7 @@ digua 在本機讀一個 repo，畫出程式從頁面、API 一路走到資料�
   - [給 agent 用的指令](#給-agent-用的指令)
 - [Repo 結構](#repo-結構)
 - [開發](#開發)
+  - [發版](#發版)
 - [名字的由來](#名字的由來)
 
 ## 用途
@@ -88,9 +89,21 @@ digua 讀 MR 的兩個版本，把每個改動往上追到會走到它的頁面�
 
 dotnet 不在 PATH 上也沒關係，digua 會再找 `$DOTNET_ROOT`、`~/.dotnet`（官方安裝腳本的預設位置）、`/usr/share/dotnet`、`/usr/lib/dotnet`、`/usr/local/share/dotnet`。
 
-### Build
+### 下載
 
-目前沒有發佈打包好的 release，要從原始碼 build。需要 Rust（`rust-toolchain.toml` 會自動指定版本）、.NET SDK 10.0.100 以上、Node 22.18 以上。
+到 [Releases](https://github.com/coco40725/digua/releases/latest) 下載 `digua-linux-x64.tar.gz`，解開後有 `digua` 執行檔，和放兩個 extractor 的 `extractor/` 資料夾。
+
+```bash
+mkdir -p ~/tools/digua
+tar -xzf digua-linux-x64.tar.gz -C ~/tools/digua
+```
+
+extractor 不用另外指定，digua 會在執行檔旁邊的 `extractor/` 找。
+
+<details>
+<summary>或從原始碼 build</summary>
+
+需要 Rust（`rust-toolchain.toml` 會自動指定版本）、.NET SDK 10.0.100 以上、Node 22.18 以上。
 
 ```bash
 cargo build --release
@@ -98,12 +111,14 @@ dotnet build extractors/csharp/Digua.Extractor.CSharp.sln -c Release
 npm ci --prefix extractors/typescript && npm run build --prefix extractors/typescript
 ```
 
-執行檔在 `./target/release/digua`。extractor 不用另外指定，digua 會在這個 repo 的 build 輸出裡找。
+執行檔在 `./target/release/digua`，digua 會在這個 repo 的 build 輸出裡找 extractor。
+
+</details>
 
 ### 啟動
 
 ```bash
-./target/release/digua serve
+~/tools/digua/digua serve        # 從原始碼 build 的話：./target/release/digua serve
 ```
 
 第一行會印出網址，預設是 `http://127.0.0.1:5310/`，用瀏覽器打開。digua 只聽本機；port 被占用時加 `--port <號碼>`。
@@ -130,18 +145,18 @@ npm ci --prefix extractors/typescript && npm run build --prefix extractors/types
 ```bash
 git -C ~/work/shop fetch origin
 
-./target/release/digua analyze \
+~/tools/digua/digua analyze \
   --repo ~/work/shop \
   --base origin/main \
   --head origin/feature/xyz \
-  --csharp-extractor extractors/csharp/src/Digua.Extractor.CSharp/bin/Release/net8.0/digua-extractor-csharp.dll \
-  --typescript-extractor extractors/typescript/dist/digua-extractor-typescript.cjs \
+  --csharp-extractor ~/tools/digua/extractor/digua-extractor-csharp.dll \
+  --typescript-extractor ~/tools/digua/extractor/digua-extractor-typescript.cjs \
   --out ~/digua-reports/feature-xyz
 
-./target/release/digua serve --report ~/digua-reports/feature-xyz
+~/tools/digua/digua serve --report ~/digua-reports/feature-xyz
 ```
 
-`--base` 填目標 branch 就好，digua 比的是它跟 `--head` 的 merge-base，結果跟 MR 頁面上的 diff 一致。兩個 extractor 至少給一個。
+`--base` 填目標 branch 就好，digua 比的是它跟 `--head` 的 merge-base，結果跟 MR 頁面上的 diff 一致。兩個 extractor 至少給一個；從原始碼 build 的話，路徑換成 `extractors/csharp/src/Digua.Extractor.CSharp/bin/Release/net8.0/digua-extractor-csharp.dll` 和 `extractors/typescript/dist/digua-extractor-typescript.cjs`。
 
 ### 分享報告
 
@@ -189,6 +204,23 @@ cargo deny check
 改了 `viewer/` 之後，在 `viewer/` 跑 `npm run check`、`npm run lint`、`npm test`、`npm run build`，並把重新打包的 `crates/cli/assets/report-template.html` 一起 commit，CI 會比對兩邊是否一致。
 
 程式不寫註解，「為什麼這樣」都寫在 [`docs/arc42/`](docs/arc42/README.md)；每個決定的理由和代價在第 9 章。
+
+### 發版
+
+版本號和 release 交給 [release-please](https://github.com/googleapis/release-please)，照 commit 的 Conventional Commits 前綴決定：
+
+| commit | 版本（1.0 之前） |
+|---|---|
+| `fix:` | `0.1.0` → `0.1.1` |
+| `feat:` | `0.1.0` → `0.2.0` |
+| `feat!:` 或內文有 `BREAKING CHANGE` | `0.1.0` → `0.2.0` |
+| `docs:`、`chore:`、`build:`、`test:` | 不升版 |
+
+1. 每次 push main，release-please 會開一個「chore(main): release x.y.z」的 PR，或更新已經開著的那個。PR 裡是新的版本號（`Cargo.toml`、`Cargo.lock`）和 `CHANGELOG.md`。
+2. 要發版時 merge 這個 PR。
+3. merge 後自動打 `vx.y.z` tag、建立 GitHub release，再 build 出 `digua-linux-x64.tar.gz` 附上去。
+
+不用自己打 tag。設定在 `release-please-config.json` 和 `.github/workflows/release.yml`。
 
 ## 名字的由來
 

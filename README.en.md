@@ -19,7 +19,7 @@ digua reads a repository on your machine and draws how the code runs from pages 
   - [What it cannot trace](#what-it-cannot-trace)
 - [Quick start](#quick-start)
   - [Prerequisites](#prerequisites)
-  - [Build](#build)
+  - [Download](#download)
   - [Start it](#start-it)
   - [First run](#first-run)
 - [Advanced use](#advanced-use)
@@ -28,6 +28,7 @@ digua reads a repository on your machine and draws how the code runs from pages 
   - [Commands for agents](#commands-for-agents)
 - [Repository layout](#repository-layout)
 - [Development](#development)
+  - [Releases](#releases)
 - [The name](#the-name)
 
 ## What it is for
@@ -88,9 +89,21 @@ Static analysis cannot follow reflection, events, calls between services or DI r
 
 dotnet does not have to be on PATH: digua also looks in `$DOTNET_ROOT`, `~/.dotnet` (where the official install script puts it), `/usr/share/dotnet`, `/usr/lib/dotnet` and `/usr/local/share/dotnet`.
 
-### Build
+### Download
 
-There is no prebuilt release yet, so build it from source. You need Rust (`rust-toolchain.toml` pins the version), .NET SDK 10.0.100 or later and Node 22.18 or later.
+Download `digua-linux-x64.tar.gz` from [Releases](https://github.com/coco40725/digua/releases/latest). It unpacks to the `digua` binary and an `extractor/` folder with both extractors.
+
+```bash
+mkdir -p ~/tools/digua
+tar -xzf digua-linux-x64.tar.gz -C ~/tools/digua
+```
+
+You do not have to pass the extractors: digua looks in the `extractor/` folder next to the binary.
+
+<details>
+<summary>Or build from source</summary>
+
+You need Rust (`rust-toolchain.toml` pins the version), .NET SDK 10.0.100 or later and Node 22.18 or later.
 
 ```bash
 cargo build --release
@@ -98,12 +111,14 @@ dotnet build extractors/csharp/Digua.Extractor.CSharp.sln -c Release
 npm ci --prefix extractors/typescript && npm run build --prefix extractors/typescript
 ```
 
-The binary is `./target/release/digua`. You do not have to pass the extractors: digua looks in this repository's build outputs.
+The binary is `./target/release/digua`; digua finds the extractors in this repository's build outputs.
+
+</details>
 
 ### Start it
 
 ```bash
-./target/release/digua serve
+~/tools/digua/digua serve        # built from source: ./target/release/digua serve
 ```
 
 The first line printed is the URL, `http://127.0.0.1:5310/` by default; open it in a browser. digua listens on the local machine only; if the port is taken, add `--port <number>`.
@@ -130,18 +145,18 @@ To choose the options yourself, or let an agent run it, make a report with `anal
 ```bash
 git -C ~/work/shop fetch origin
 
-./target/release/digua analyze \
+~/tools/digua/digua analyze \
   --repo ~/work/shop \
   --base origin/main \
   --head origin/feature/xyz \
-  --csharp-extractor extractors/csharp/src/Digua.Extractor.CSharp/bin/Release/net8.0/digua-extractor-csharp.dll \
-  --typescript-extractor extractors/typescript/dist/digua-extractor-typescript.cjs \
+  --csharp-extractor ~/tools/digua/extractor/digua-extractor-csharp.dll \
+  --typescript-extractor ~/tools/digua/extractor/digua-extractor-typescript.cjs \
   --out ~/digua-reports/feature-xyz
 
-./target/release/digua serve --report ~/digua-reports/feature-xyz
+~/tools/digua/digua serve --report ~/digua-reports/feature-xyz
 ```
 
-Give the target branch as `--base`; digua compares its merge-base with `--head`, so the result matches the diff on the merge request page. Give at least one extractor.
+Give the target branch as `--base`; digua compares its merge-base with `--head`, so the result matches the diff on the merge request page. Give at least one extractor; when built from source, the paths are `extractors/csharp/src/Digua.Extractor.CSharp/bin/Release/net8.0/digua-extractor-csharp.dll` and `extractors/typescript/dist/digua-extractor-typescript.cjs`.
 
 ### Share a report
 
@@ -189,6 +204,23 @@ cargo deny check
 After changing `viewer/`, run `npm run check`, `npm run lint`, `npm test` and `npm run build` in `viewer/`, and commit the rebuilt `crates/cli/assets/report-template.html` with it; CI checks that the two match.
 
 The code has no comments; the reasons behind it are in [`docs/arc42/`](docs/arc42/README.md), with each decision's reasons and costs in chapter 9.
+
+### Releases
+
+Version numbers and releases are handled by [release-please](https://github.com/googleapis/release-please), based on the Conventional Commits prefixes:
+
+| Commit | Version (before 1.0) |
+|---|---|
+| `fix:` | `0.1.0` → `0.1.1` |
+| `feat:` | `0.1.0` → `0.2.0` |
+| `feat!:` or `BREAKING CHANGE` in the body | `0.1.0` → `0.2.0` |
+| `docs:`, `chore:`, `build:`, `test:` | no release |
+
+1. On every push to main, release-please opens a "chore(main): release x.y.z" pull request, or updates the open one. It holds the new version (`Cargo.toml`, `Cargo.lock`) and `CHANGELOG.md`.
+2. To release, merge that pull request.
+3. The merge tags `vx.y.z`, creates the GitHub release, then builds `digua-linux-x64.tar.gz` and attaches it.
+
+You never tag by hand. The setup is in `release-please-config.json` and `.github/workflows/release.yml`.
 
 ## The name
 

@@ -867,3 +867,13 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 **代價**　舊報告的系統地圖還是只有 `calls`，要重新分析才分得出來。`extends` 只寫得出有被覆寫的方法連到的父類別；子類別沒覆寫任何方法時，從系統地圖看不出它繼承誰。泛型的型別參數不知道實際填了什麼，一律寫 `<T>`。
 
 **落點**　`crates/core/src/extension/system_use_kind.rs` 的 `SystemUseKind`，`system_map_builder.rs` 的 `add_call_uses`；`viewer/src/lib/class-lineage.ts` 的 `mapClassLineage`，`dispatch-edges.ts` 的 `describeDispatchEdge`、`describeDispatchRelation`，`card-neighbors.ts` 的 `mapCardNeighbors`，`route-columns.ts` 的 `describeRunningClass`，`type-names.ts` 的 `formatTypeName`、`describeClassKey`，`route-path.ts` 的 `findRouteMidpoint`、`measureRouteLength`，`architecture-edges.ts`、`focus-canvas.ts`、`architecture-cards.ts`，`components/RoutedEdge.vue`、`FlowCanvas.vue`、`CardNode.vue`、`PickNeighbors.vue`
+
+## 9.75 版本號和 release 交給 release-please，merge Release PR 才發版
+
+**決定**　push main 時，release-please 照 Conventional Commits 前綴算下一個版本，開或更新一個「chore(main): release x.y.z」PR，裡面改 `Cargo.toml` 的 `workspace.package.version`、`Cargo.lock` 裡 `digua-cli`、`digua-core` 的版本，和 `CHANGELOG.md`。merge 這個 PR 才打 `vx.y.z` tag、建 GitHub release，同一個 workflow 接著 build `digua-linux-x64.tar.gz` 附上去。1.0 之前，breaking change 只升 minor。原本 release workflow 要自己 push `v*` tag 才會跑，一直沒人打，所以一個 release 都沒有。
+
+**為什麼**　commit 本來就照 Conventional Commits 寫，版本號可以自動算。不選每次 push 就直接發版的 semantic-release：一天 push 好幾次就會發好幾版，什麼時候發版應該由人決定。build 放在同一個 workflow，是因為 GitHub 不讓 `GITHUB_TOKEN` 打的 tag 再觸發別的 workflow。
+
+**代價**　repo 設定要打開「Allow GitHub Actions to create and approve pull requests」，release-please 才開得了 PR。用 `GITHUB_TOKEN` 開的 Release PR 不會觸發 CI，merge 前看不到那個 PR 的檢查結果，merge 後 main 上照常跑。extractor 的版本（`extractors/typescript/package.json`、快照裡的 `extractor.version`）不跟著升。
+
+**落點**　`release-please-config.json`、`.release-please-manifest.json`、`.github/workflows/release.yml`；`README.md`、`README.en.md` 的「下載」「發版」
