@@ -17,6 +17,7 @@ import SplitDivider from './SplitDivider.vue';
 const state = useReviewContext();
 const { t } = useI18n();
 const isReview = computed(() => state.mode.value === 'review');
+const isComparing = state.report.base !== state.report.head;
 const isArchitecture = computed(() => state.mode.value === 'architecture');
 const viewKey = computed(() => (isReview.value ? `review|${state.selectedKey.value ?? ''}` : 'architecture'));
 const fitKey = computed(() => [state.mode.value, state.selectedKey.value, state.disabledPathKeys.value.size, state.canvas.value === undefined].join('|'));
@@ -259,7 +260,7 @@ function describeEmptyCanvas(): string {
       @pane="removeOnPane"
       :hovered-id="state.hoveredCardId.value"
       :details-for="(targetId, cardId) => describeDetails(targetId, cardId) !== undefined"
-      :start-at-change="!isReview"
+      :start-at-change="!isReview && isComparing"
       :trace-starts="[...state.traceStarts.value]"
       @hover="(cardId) => { state.hoveredCardId.value = cardId; }"
     >

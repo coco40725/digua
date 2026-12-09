@@ -97,6 +97,13 @@ test.describe('起始頁', () => {
     await page.getByRole('button', { name: '打開架構' }).click();
     await expect(page.getByRole('tab', { name: '系統架構', selected: true })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByPlaceholder('找入口，或輸入表名')).toBeVisible();
+    await expect(page.locator('.vue-flow__node').first()).toBeVisible();
+    await page.waitForTimeout(500);
+
+    const pane = await page.locator('.vue-flow').first().boundingBox();
+    const leftmost = await page.locator('.vue-flow__node').evaluateAll((nodes) => Math.min(...nodes.map((node) => node.getBoundingClientRect().left)));
+
+    expect(leftmost, '沒有改動卡時從整張圖的左上角開始，最左邊的卡片在畫面裡').toBeGreaterThanOrEqual((pane?.x ?? 0) - 1);
     await page.getByRole('link', { name: /回起始頁/ }).click();
     await expect(page.getByRole('list', { name: '架構圖上的四個區' })).toContainText('張表');
     await expect(page.getByText('舊版 digua 做的')).toHaveCount(0);

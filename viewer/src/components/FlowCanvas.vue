@@ -3,8 +3,9 @@ import { useI18n } from 'vue-i18n';
 import { MarkerType, VueFlow, useVueFlow, type Edge, type Node, type ViewportTransform } from '@vue-flow/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { provideCanvasContext } from '../composables/useCanvasContext';
-import type { CanvasModel, CardModel } from '../lib/card-model';
+import type { CanvasModel } from '../lib/card-model';
 import { readCardWidth } from '../lib/card-width';
+import { computeStartCorner, type ViewportCorner } from '../lib/start-corner';
 import { resolveEdgeSides } from '../lib/edge-sides';
 import { describeEdgeClass, describeEdgeStyle, findEdgeColor } from '../lib/edge-style';
 import { mergeCardEdges } from '../lib/edge-merge';
@@ -22,8 +23,6 @@ const { t } = useI18n();
 const { fitView, getViewport, setCenter, setViewport, zoomIn, zoomOut, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, viewport, dimensions } = useVueFlow(props.flowId);
 const DEFAULT_ZOOM = 1;
 const FIT_MIN_ZOOM = 0.85;
-const EDGE_GAP = 24;
-const CARD_GAP = 240;
 const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
 const ANCHOR_WINDOW = 3000;
 const FLASH_DURATION = 1600;
@@ -137,23 +136,11 @@ function isPaneFitting(zoom: number): boolean {
   return width * zoom <= dimensions.value.width && height * zoom <= dimensions.value.height;
 }
 
-function findTopmostCard(cards: readonly CardModel[]): CardModel | undefined {
-  return [...cards].sort((one, other) => one.y - other.y || one.x - other.x)[0];
-}
-
-function findStartCorner(zoom: number): { x: number; y: number } {
+function findStartCorner(zoom: number): ViewportCorner {
   const cards = props.canvas?.cards ?? [];
   const [firstChange] = props.startAtChange ? cards.filter((card) => card.changed).sort((one, other) => one.x + one.y - (other.x + other.y)) : [];
-  const target = firstChange ?? findTopmostCard(cards);
 
-  if (target === undefined) {
-    return { x: EDGE_GAP, y: EDGE_GAP };
-  }
-
-  const left = Math.min(...cards.map((card) => card.x));
-  const top = Math.min(...cards.map((card) => card.y));
-
-  return { x: EDGE_GAP - Math.max(left, target.x - CARD_GAP) * zoom, y: EDGE_GAP - Math.max(top, target.y - CARD_GAP) * zoom };
+  return computeStartCorner(cards, props.canvas?.regions ?? [], firstChange, zoom);
 }
 
 function saveZoom(zoom: number): void {
