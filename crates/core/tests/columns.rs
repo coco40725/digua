@@ -148,3 +148,15 @@ fn column_qualified_by_the_table_name_without_schema_belongs_to_that_table() {
         ]
     );
 }
+
+#[test]
+fn columns_of_database_system_views_are_not_listed() {
+    let usages = list_usages(
+        "SELECT o.id FROM shop.orders o WHERE EXISTS (SELECT 1 FROM information_schema.USER_PRIVILEGES p WHERE p.PRIVILEGE_TYPE = 'SUPER')",
+    );
+
+    assert_eq!(
+        usages,
+        [build_usage("shop.orders", SqlOperation::Select, &["id"])]
+    );
+}

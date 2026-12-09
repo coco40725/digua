@@ -44,3 +44,29 @@ test('a hook is touched by its call and by the lines using its result, one varia
 test('a line using another hook result does not touch an unrelated hook', () => {
   assert.deepEqual(readTouchLines('ts:src/useTables.ts:useTables'), [8, 12]);
 });
+
+const PASSED_ON = extractInlineProject({
+  'src/useMachines.ts': 'export function useMachines() { return { ids: [1] }; }\n',
+  'src/useReport.ts': 'export function useReport(ids: number[]) { return { retry: () => ids.length }; }\n',
+  'src/Panel.tsx': [
+    "import { useMachines } from './useMachines.ts';",
+    "import { useReport } from './useReport.ts';",
+    '',
+    'export function Panel() {',
+    '  const machines = useMachines();',
+    '  const report = useReport(machines.ids);',
+    '',
+    '  return (',
+    '    <button onClick={report.retry}>',
+    '      {machines.ids.length}',
+    '    </button>',
+    '  );',
+    '}',
+  ].join('\n'),
+});
+
+test('a value passed into another call belongs to that call, not to the hook it came from', () => {
+  const touchLines = PASSED_ON.edges.find((edge) => edge.from === 'ts:src/Panel.tsx:Panel' && edge.to === 'ts:src/useMachines.ts:useMachines')?.evidence?.touch_lines;
+
+  assert.deepEqual(touchLines, [5, 6, 10]);
+});

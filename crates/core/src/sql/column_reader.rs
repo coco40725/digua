@@ -7,7 +7,9 @@ use sqlparser::ast::{
 use sqlparser::dialect::MySqlDialect;
 use sqlparser::parser::Parser;
 
-use crate::sql::{ColumnUsage, SqlOperation, normalize_table_name, rewrite_list_parameters};
+use crate::sql::{
+    ColumnUsage, SqlOperation, is_system_table, normalize_table_name, rewrite_list_parameters,
+};
 
 const ALL_COLUMNS: &str = "*";
 const PARAMETER_PREFIXES: [char; 4] = ['@', ':', '$', '?'];
@@ -141,6 +143,7 @@ pub fn parse_column_usages(sql: &str) -> Vec<ColumnUsage> {
     statements
         .iter()
         .flat_map(collect_statement_usages)
+        .filter(|usage| !is_system_table(&usage.table))
         .collect()
 }
 

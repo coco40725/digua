@@ -67,7 +67,7 @@ function listVariableUses(declaration: ts.VariableDeclaration, checker: ts.TypeC
 function findEnclosingDeclaration(use: ts.Node): ts.VariableDeclaration | undefined {
   let current: ts.Node = use;
 
-  while (!ts.isVariableDeclaration(current) && !ts.isStatement(current) && !ts.isSourceFile(current)) {
+  while (!ts.isVariableDeclaration(current) && !ts.isStatement(current) && !ts.isSourceFile(current) && !ts.isCallLikeExpression(current)) {
     current = current.parent;
   }
 
