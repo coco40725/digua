@@ -112,15 +112,17 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 搜尋引擎（`search`）的 index 名稱還有這些情況讀不到，只能標 `heuristic: true`：
 
-- index 名稱從設定檔或 options 讀（Inspection Management System 就是這樣，報表索引的別名和前綴都在設定裡），或是插值字串、字串相加（例如 `$"{prefix}*"`）。
-- `client.Transport.RequestAsync(method, path, ...)` 送的原始請求，index 寫在 `path` 裡，不會去拆。
+- index 名稱來自執行時才知道的值：上一個請求的回應（例如先問別名指到哪個 index，再對那個 index 下指令）、環境變數、資料庫。這類參數往呼叫端追不到常數，只能標 `heuristic: true`；驗證的 repo 還有 6 處是這樣（`CountAsync`、`DeleteAsync`、`RefreshAsync` 這些對「目前別名指到的 index」下的指令）。
+- 推算只看 appsettings.json，不看 `appsettings.{環境}.json` 和環境變數；正式環境覆寫了索引名稱，畫面上還是設定檔裡的值。
+- 參數往呼叫端最多追 3 層；方法、屬性只看回傳的運算式，中間改過值（`name = name.ToLowerInvariant()`）不會跟著改。
 - request 物件從別的方法回傳、存在欄位，或區域變數之後才改 index；只會往回看區域變數的初始值一次。
+- 介面成員算出 repo 裡每個實作的值，不會追這次呼叫實際傳進來的是哪一個實作，所以會列出「可能是」的全部。
 - `DefaultMappingFor<T>(m => m.IndexName("x"))` 這種依文件型別設的預設 index 不認。
 - `DefaultIndex` 是整個 repo 依 SDK 各記一個，不會追是哪一個 settings 建出哪一個 client；同一個 SDK 有兩個 client 各設不同的 `DefaultIndex` 時，兩邊都不用。
 
 另外，`Elasticsearch.Net` 的低階 client（`IElasticLowLevelClient`）、`Elastic.Clients.Elasticsearch.Serverless` 和 `OpenSearch.Net` 都不在表上。專案自己把 client 包成另一層（例如 IMS 的 `ReportIndexTransport`），外部呼叫只記在真正碰到 client 的那個方法，呼叫包裝層的地方要靠呼叫圖才看得到。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HttpClientCalls.cs` 的 `FindTarget`、`HttpBaseAddresses.cs`、`ExternalSdkCalls.cs` 的 `KnownSdks`、`SearchIndexNames.cs` 的 `ReadQualifiers`、`SearchDefaultIndexes.cs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HttpClientCalls.cs` 的 `FindTarget`、`HttpBaseAddresses.cs`、`ExternalSdkCalls.cs` 的 `KnownSdks`、`SearchIndexNames.cs` 的 `ReadQualifiers`、`StringValueEvaluator.cs`、`OptionsSections.cs`、`ConfigurationValues.cs`、`CallerIndex.cs`、`SearchDefaultIndexes.cs`
 
 ### 11.25 EF Core 的資料表結構只認得常見寫法
 

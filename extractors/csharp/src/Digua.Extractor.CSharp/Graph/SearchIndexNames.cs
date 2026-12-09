@@ -4,22 +4,60 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Digua.Extractor.CSharp.Graph;
 
-/// <summary>搜尋引擎 client 呼叫打哪個 index：參數、descriptor lambda、request 建構子裡型別是 Indices 或 IndexName 的參數，都沒給時用 DefaultIndex。</summary>
+/// <summary>搜尋引擎 client 呼叫打哪些 index：參數、descriptor lambda、request 建構子裡型別是 Indices 或 IndexName 的參數、原始請求路徑的第一段，用字串推算讀出可能的值；都沒給時用 DefaultIndex。</summary>
 public static class SearchIndexNames
 {
+    private const string TransportNamespace = "Elastic.Transport";
+    private const string PathParameter = "path";
+    private const string AliasNamesType = "Names";
+
     private static readonly HashSet<string> IndexTypeNames = new(StringComparer.Ordinal) { "Indices", "IndexName" };
 
-    public static ExternalQualifiers ReadQualifiers(IInvocationOperation? operation, string sdkNamespace, SourceContext context)
+    public static IReadOnlyList<ExternalQualifiers> ReadQualifiers(IInvocationOperation? operation, string sdkNamespace, SourceContext context)
     {
-        var indexArgument = operation is null ? null : ListRequestParts(operation, context.Model).SelectMany(part => part.DescendantsAndSelf()).OfType<IArgumentOperation>().FirstOrDefault(argument => IsIndexArgument(argument, sdkNamespace));
-        var index = indexArgument is null ? context.SearchDefaultIndexes.FindDefaultIndex(sdkNamespace) : ReadIndexName(indexArgument.Value);
+        var indexArgument = operation is null ? null : FindIndexArgument(operation, sdkNamespace, context.Model);
 
-        return new ExternalQualifiers(index, index, index is null);
+        if (indexArgument is null)
+        {
+            var defaultIndex = context.SearchDefaultIndexes.FindDefaultIndex(sdkNamespace);
+
+            return [new ExternalQualifiers(defaultIndex, defaultIndex, defaultIndex is null)];
+        }
+
+        var candidates = context.StringValues.Evaluate(indexArgument.Value);
+        var names = (candidates?.Values ?? []).Select(value => ReadIndexName(value, sdkNamespace)).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        var isGuessed = candidates is not { IsExact: true } || names.Count != 1;
+
+        return names.Count == 0 ? [new ExternalQualifiers(null, null, true)] : names.Select(name => new ExternalQualifiers(name, name, isGuessed)).ToList();
     }
 
-    private static bool IsIndexType(ITypeSymbol? type, string sdkNamespace)
+    private static IArgumentOperation? FindIndexArgument(IInvocationOperation operation, string sdkNamespace, SemanticModel model)
     {
-        return type is not null && IndexTypeNames.Contains(type.Name) && type.ContainingNamespace?.ToDisplayString() == sdkNamespace;
+        if (sdkNamespace == TransportNamespace)
+        {
+            return operation.Arguments.FirstOrDefault(argument => argument.Parameter?.Name == PathParameter && !argument.IsImplicit);
+        }
+
+        return ListRequestParts(operation, model).SelectMany(part => part.DescendantsAndSelf()).OfType<IArgumentOperation>().FirstOrDefault(argument => IsIndexArgument(argument, sdkNamespace));
+    }
+
+    private static string? ReadIndexName(string value, string sdkNamespace)
+    {
+        var name = sdkNamespace == TransportNamespace ? value.TrimStart('/').Split('/')[0] : value;
+
+        return name.Length == 0 || name == StringCandidates.Hole || name.StartsWith('_') ? null : name;
+    }
+
+    private static bool IsIndexType(IParameterSymbol? parameter, string sdkNamespace)
+    {
+        var type = parameter?.Type;
+
+        if (type is null || type.ContainingNamespace?.ToDisplayString().StartsWith(sdkNamespace, StringComparison.Ordinal) != true)
+        {
+            return false;
+        }
+
+        return IndexTypeNames.Contains(type.Name) || (type.Name == AliasNamesType && parameter!.ContainingType.Name.Contains("Alias", StringComparison.Ordinal));
     }
 
     private static IEnumerable<IOperation> ListRequestParts(IInvocationOperation operation, SemanticModel model)
@@ -45,23 +83,6 @@ public static class SearchIndexNames
 
     private static bool IsIndexArgument(IArgumentOperation argument, string sdkNamespace)
     {
-        return !argument.IsImplicit && IsIndexType(argument.Parameter?.Type, sdkNamespace);
-    }
-
-    private static string? ReadIndexName(IOperation value)
-    {
-        var unwrapped = value;
-
-        while (unwrapped is IConversionOperation conversion)
-        {
-            unwrapped = conversion.Operand;
-        }
-
-        if (unwrapped.ConstantValue is { HasValue: true, Value: string name })
-        {
-            return name;
-        }
-
-        return unwrapped is IInvocationOperation { Arguments.Length: 1 } factory && IndexTypeNames.Contains(factory.TargetMethod.ContainingType.Name) ? ReadIndexName(factory.Arguments[0].Value) : null;
+        return !argument.IsImplicit && IsIndexType(argument.Parameter, sdkNamespace);
     }
 }

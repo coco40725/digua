@@ -11,19 +11,15 @@ public static class ExternalCallCollector
     {
         var receiverType = FindReceiverType(invocation, method, context.Model);
         var callerType = FindCallerType(invocation, context.Model);
-        var target = HttpClientCalls.FindTarget(invocation, method, receiverType, callerType, context)
-            ?? GrpcClientCalls.FindTarget(method)
-            ?? ExternalSdkCalls.FindTarget(invocation, method, receiverType, context);
-
-        if (target is null)
-        {
-            return;
-        }
-
+        var target = HttpClientCalls.FindTarget(invocation, method, receiverType, callerType, context) ?? GrpcClientCalls.FindTarget(method);
+        var targets = target is null ? ExternalSdkCalls.FindTargets(invocation, method, receiverType, context) : [target];
         var line = context.LocateLine(invocation);
         var location = new SourceLocation(context.RelativePath, line, line);
 
-        context.Buffer.AddExternalCall(new ExternalCallEntry(ownerId, target.Service, target.Kind, target.Target, target.Heuristic, location));
+        foreach (var found in targets)
+        {
+            context.Buffer.AddExternalCall(new ExternalCallEntry(ownerId, found.Service, found.Kind, found.Target, found.Heuristic, location));
+        }
     }
 
     private static ITypeSymbol? FindReceiverType(InvocationExpressionSyntax invocation, IMethodSymbol method, SemanticModel model)

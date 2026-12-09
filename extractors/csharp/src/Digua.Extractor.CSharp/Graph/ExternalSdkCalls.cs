@@ -29,19 +29,25 @@ public static class ExternalSdkCalls
 
     public static IReadOnlySet<string> SearchNamespaces { get; } = KnownSdks.Where(sdk => sdk.Kind == ExternalCallKind.Search).Select(sdk => sdk.Namespace).ToHashSet(StringComparer.Ordinal);
 
-    public static ExternalTarget? FindTarget(InvocationExpressionSyntax invocation, IMethodSymbol method, ITypeSymbol? receiverType, SourceContext context)
+    public static IReadOnlyList<ExternalTarget> FindTargets(InvocationExpressionSyntax invocation, IMethodSymbol method, ITypeSymbol? receiverType, SourceContext context)
     {
         var sdk = FindSdk(receiverType);
 
         if (sdk is null || method.ContainingNamespace?.ToDisplayString() == "System")
         {
-            return null;
+            return [];
         }
 
         var operation = context.Model.GetOperation(invocation) as IInvocationOperation;
         var qualifiers = sdk.Kind == ExternalCallKind.Search
             ? SearchIndexNames.ReadQualifiers(operation, sdk.Namespace, context)
-            : ReadParameterQualifiers(operation, sdk, context.Model);
+            : [ReadParameterQualifiers(operation, sdk, context.Model)];
+
+        return qualifiers.Select(qualifier => CreateTarget(sdk, method, qualifier)).ToList();
+    }
+
+    private static ExternalTarget CreateTarget(ExternalSdk sdk, IMethodSymbol method, ExternalQualifiers qualifiers)
+    {
         var service = qualifiers.Service is null ? sdk.Service : $"{sdk.Service} {qualifiers.Service}";
         var target = qualifiers.Target is null ? method.Name : $"{method.Name} {qualifiers.Target}";
 

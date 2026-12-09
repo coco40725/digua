@@ -181,6 +181,30 @@ public sealed class ExternalCallTests(ExtractedSnapshot snapshot)
     }
 
     [Fact]
+    public void SearchIndexFromAParameter_FollowsTheCallerToItsConstant()
+    {
+        var call = snapshot.ListExternalCalls("ReportIndexStore.RefreshAsync").Single();
+
+        Assert.Equal("Elasticsearch orders-live|search|RefreshAsync orders-live|False", Describe(call));
+    }
+
+    [Fact]
+    public void RawTransportPath_ListsEveryAliasTheOptionsAndIndexImplementationsCanBuild()
+    {
+        var calls = snapshot.ListExternalCalls("ReportIndexStore.SendJsonAsync").Select(Describe).Order(StringComparer.Ordinal);
+
+        Assert.Equal(["Elasticsearch shop-reports-items|search|RequestAsync shop-reports-items|True", "Elasticsearch shop-reports|search|RequestAsync shop-reports|True"], calls);
+    }
+
+    [Fact]
+    public void VersionedIndexPrefix_KeepsTheWildcardAndSkipsAnUnsetPrefix()
+    {
+        var calls = snapshot.ListExternalCalls("ReportIndexStore.RefreshVersionsAsync").Select(Describe).Order(StringComparer.Ordinal);
+
+        Assert.Equal(["Elasticsearch shop-reports-items-v*|search|RefreshAsync shop-reports-items-v*|True", "Elasticsearch shop-reports-v*|search|RefreshAsync shop-reports-v*|True"], calls);
+    }
+
+    [Fact]
     public void SearchAsyncOnAnOrdinaryClass_IsNotAnExternalCall()
     {
         Assert.Empty(snapshot.ListExternalCalls("OrderSearch.FindLocalAsync"));
