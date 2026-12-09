@@ -180,18 +180,17 @@ describe('一層包一層的外殼', () => {
 describe('只看改動：一開始只畫改動和入口，點了才長出上下游', () => {
   const changesOnly = (reveals: { key: string; direction: 'down' | 'up' | 'both' | 'hidden' }[] = []) => applyDepth({ ...requestDepth(), changesOnly: true, reveals });
 
-  it('只留路由卡、第 0 層的入口和有改動的卡，其他都藏起來並算出藏了幾張', () => {
+  it('只留改動卡，和改動會經過的路由卡、後端 API 入口；路由底下的頁面元件只是路過，也藏起來', () => {
     const view = changesOnly();
 
-    expect([...view.cards.keys()].sort()).toEqual(['Cell', 'Page', 'Query', 'Repository', 'Shared', 'route']);
+    expect([...view.cards.keys()].sort()).toEqual(['Cell', 'Query', 'Repository', 'route']);
     expect(view.hiddenCount).toBe([...applyDepth(requestDepth()).cards.keys()].filter((key) => !view.cards.has(key)).length);
   });
 
   it('藏起來的卡把線轉接到看得到的卡，改動卡標出中間經過幾個', () => {
     const view = changesOnly();
 
-    expect(view.resolve('Row')).toEqual(['Page']);
-    expect(view.cards.get('Cell')?.skipped?.label).toBe('中間經過 2 個檔案');
+    expect(view.cards.get('Cell')?.skipped?.label).toBe('中間經過 3 個檔案');
   });
 
   it('點一張卡，照方向長出它上下游一層的卡，標成點開的', () => {
@@ -203,6 +202,16 @@ describe('只看改動：一開始只畫改動和入口，點了才長出上下�
     expect(up.cards.get('Row')?.revealed).toBe(true);
     expect(up.cards.has('List')).toBe(false);
     expect(changesOnly([{ key: 'Page', direction: 'up' }]).cards.get('route')?.revealed).toBeUndefined();
+  });
+
+  it('資料表、外部服務不在改動路上的入口裡，也先藏起來，點了才長出來', () => {
+    const withTable = mapCards([...cards.values(), createCard('orders', 'database')]);
+    const chains = [...treeChains, ['Repository', 'orders']];
+    const hidden = applyDepth({ ...requestDepth({}, chains, withTable), changesOnly: true });
+    const shown = applyDepth({ ...requestDepth({}, chains, withTable), changesOnly: true, reveals: [{ key: 'Repository', direction: 'down' }] });
+
+    expect(hidden.cards.has('orders')).toBe(false);
+    expect(shown.cards.get('orders')?.revealed).toBe(true);
   });
 
   it('隱藏的選取不長出任何卡；一般模式下點卡片不會多長卡', () => {
