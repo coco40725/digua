@@ -37,7 +37,7 @@ function listHiddenIds(side: NeighborSide): string[] {
 
 function describeEye(neighbor: NeighborCard): string {
   if (isLocked(neighbor)) {
-    return `${neighbor.title} 一直在畫面上（有改動、是入口，或在改動的路上）`;
+    return `${neighbor.title} 一直在畫面上`;
   }
 
   return isShown(neighbor) ? `從畫面上拿掉 ${neighbor.title}` : `把 ${neighbor.title} 放到畫面上`;
@@ -90,7 +90,7 @@ function describeEye(neighbor: NeighborCard): string {
 
 .side-label {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .side.up .side-label {

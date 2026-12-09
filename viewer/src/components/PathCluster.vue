@@ -13,7 +13,7 @@ const open = ref(false);
 const paths = computed(() => props.cluster.entries.map((entry) => entry.path));
 const enabledCount = computed(() => paths.value.filter((path) => toggles.isEnabled(path.key)).length);
 const TONE_LABELS = { added: CHANGE_LABELS.added, modified: CHANGE_LABELS.body, removed: CHANGE_LABELS.removed };
-const TONE_MARKS = { added: '增', modified: '改', removed: '刪' };
+const TONE_MARKS = { added: 'A', modified: 'M', removed: 'D' };
 </script>
 
 <template>

@@ -67,9 +67,8 @@ function toggleGroup(groupKey: string): void {
 
 <style scoped>
 .path-panel {
-  padding: var(--space-2) var(--space-3) var(--space-3) var(--space-4);
-  border-top: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+  padding: var(--space-2) var(--space-3) var(--space-3) 28px;
+  border-bottom: 1px solid var(--border);
 }
 
 .panel-head {
@@ -82,9 +81,9 @@ function toggleGroup(groupKey: string): void {
 
 h3 {
   margin: 0;
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .drawn {
@@ -136,8 +135,7 @@ h4 {
   margin: 0 0 var(--space-1);
   color: var(--muted);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: 500;
 }
 
 .group-toggle {
@@ -171,12 +169,9 @@ h4 {
 }
 
 .group-count {
-  padding: 0 6px;
-  border-radius: 9px;
-  background: var(--subtle);
-  color: var(--text);
-  font-weight: 500;
-  line-height: 18px;
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 ul {

@@ -39,10 +39,6 @@ const changeCount = computed(() => props.entry.path.changeKeys?.length ?? 0);
   background: var(--card-hover);
 }
 
-.path-item.on label {
-  background: var(--accent-soft);
-}
-
 input {
   margin: 3px 0 0;
   accent-color: var(--accent);

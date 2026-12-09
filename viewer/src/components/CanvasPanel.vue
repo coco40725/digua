@@ -40,7 +40,7 @@ function locateStart(targetId: string): void {
         <h2 id="picked-heading">選取的卡片與方法</h2>
         <button v-if="state.traceStarts.value.size > 0" class="link" title="取消所有選取（Esc）" @click="state.removeTraceStarts()">全部清除</button>
       </div>
-      <p v-if="state.traceStarts.value.size === 0" class="empty">點畫布上的卡片或方法，就會列在這裡，並畫出它的上下游。號碼對應畫布上卡片左上角的號碼。</p>
+      <p v-if="state.traceStarts.value.size === 0" class="empty">點畫布上的卡片或方法，就會列在這裡，並畫出它的上下游。</p>
       <ul v-else class="picks">
         <PickItem v-for="entry in entries" :key="entry.targetId" :entry="entry" :open="openId === entry.targetId" @toggle="toggleOpen(entry.targetId)" @locate="locateStart(entry.targetId)" />
       </ul>
@@ -64,9 +64,9 @@ function locateStart(targetId: string): void {
 
 h2 {
   margin: 0;
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .link {

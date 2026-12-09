@@ -26,7 +26,7 @@ function describeFile(file: TreeFile): string {
   <li role="treeitem" :aria-expanded="open">
     <button class="row folder" :style="formatIndent(depth)" @click="state.toggleFolder(folder.key)">
       <span class="fold" aria-hidden="true"><UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="12" /></span>
-      <span class="name" :class="{ project: depth === 0 }">{{ folder.name }}</span>
+      <span class="name" :class="{ project: depth === 0 }" :title="folder.name">{{ folder.name }}</span>
       <span v-if="folder.changedCount > 0" class="count" :title="`${folder.changedCount} 個檔案有改動`">{{ folder.changedCount }}</span>
     </button>
     <ul v-if="open" role="group">

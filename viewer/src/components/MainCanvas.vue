@@ -157,6 +157,14 @@ function selectRow(rowId: string): void {
     toggleFocus(rowId);
   }
 }
+
+function describeEmptyCanvas(): string {
+  if (state.layoutPending.value) {
+    return '排版中…';
+  }
+
+  return isReview.value ? '從左邊選一個頁面，再勾選至少一個經過的入口' : '這份報告沒有這部分的資料';
+}
 </script>
 
 <template>
@@ -195,7 +203,7 @@ function selectRow(rowId: string): void {
       @hover="(cardId) => { state.hoveredCardId.value = cardId; }"
     >
       <p v-if="!state.canvas.value || state.canvas.value.cards.length === 0" class="empty">
-        {{ isReview ? '從左邊選一個項目，或在右邊勾選至少一條路徑' : '這份報告沒有這部分的資料' }}
+        {{ describeEmptyCanvas() }}
       </p>
       <div v-else-if="isReview && state.layout.changesOnly.value && !hasChangedCard" class="empty no-changes">
         <p>勾選的路徑沒有改動，所以只剩頁面和入口</p>

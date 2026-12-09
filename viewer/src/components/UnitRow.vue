@@ -96,7 +96,7 @@ button.selected .title {
 }
 
 .title.code {
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .test .title,

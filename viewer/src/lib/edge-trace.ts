@@ -9,10 +9,10 @@ export const TRACE_DIRECTIONS: readonly TraceDirection[] = ['down', 'up', 'both'
 export const TRACE_LABELS: Record<TraceDirection, string> = { down: '下游', up: '上游', both: '全部', hidden: '隱藏' };
 
 export const TRACE_HINTS: Record<TraceDirection, string> = {
-  down: '下游：選的卡片或方法直接呼叫到哪裡（藍色）；想再往下，點下一張卡',
-  up: '上游：誰直接呼叫選的卡片或方法（紫色）；想再往上，點上一張卡',
-  both: '上游加下游，各一層',
-  hidden: '先不畫它的線，選取留在清單裡，之後再切回來',
+  down: '只畫它直接呼叫到的（藍）',
+  up: '只畫直接呼叫它的（紫）',
+  both: '上下游各一層',
+  hidden: '先不畫線，選取留著',
 };
 
 interface TracePoint {

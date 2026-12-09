@@ -8,7 +8,7 @@ import FileTree from './FileTree.vue';
 import NotesPanel from './NotesPanel.vue';
 import UnitList from './UnitList.vue';
 
-const TITLES: Record<LeftTab, string> = { paths: '路徑', files: '檔案', canvas: '畫布', notes: 'agent 的筆記' };
+const TITLES: Record<LeftTab, string> = { paths: '路徑', files: '檔案', canvas: '畫布', notes: '筆記' };
 
 const state = useReviewContext();
 const activeTab = computed(() => (state.layout.leftTab.value === 'notes' && !state.served.value ? 'paths' : state.layout.leftTab.value));
@@ -22,7 +22,7 @@ const title = computed(() => (activeTab.value === 'paths' && !isArchitecture.val
   <aside v-if="!state.layout.listCollapsed.value" class="left-panel" :aria-label="title">
     <header>
       <h2 :title="activeTab === 'paths' && !isArchitecture ? '依走到的改動數排序' : undefined">{{ title }}</h2>
-      <button type="button" class="collapse" title="收起側欄（再按一次左邊的圖示也可以）" aria-label="收起側欄" @click="state.layout.listCollapsed.value = true">
+      <button type="button" class="collapse" title="收起側欄" aria-label="收起側欄" @click="state.layout.listCollapsed.value = true">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" /></svg>
       </button>
     </header>
