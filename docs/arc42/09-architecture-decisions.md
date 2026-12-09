@@ -753,3 +753,11 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **為什麼**　選了五張卡以上，清單每筆都展開成好幾行，要對應畫布只能一筆一筆讀檔名，`ReportPage.tsx` 和 `ReportPage` 這種又分不清。用號碼不用顏色：藍、紫已經代表下游、上游，而且不能只靠顏色。號碼像地圖搜尋結果的 A、B、C 圖釘。
 
 **落點**　`viewer/src/lib/pick-order.ts` 的 `listPickEntries`、`components/PickItem.vue`、`CanvasPanel.vue`、`CardNode.vue` 的 `.pick-number`、`FlowCanvas.vue` 的 `traceNumbers`、`SplitDivider.vue`（`leading`）、`App.vue`、`composables/useLayoutPrefs.ts` 的 `listWidth`
+
+## 9.63 系統架構的資料表寫整個程式碼對它的操作
+
+**決定**　系統架構地圖上，資料庫卡裡每張表後面的操作，合併這次 MR 碰到的操作（`tables`）和整個程式碼對這張表的所有操作（`column_access`），照 SELECT、INSERT、UPDATE、DELETE 的順序列，只要有寫入就標成寫入色。
+
+**為什麼**　原本只取這次 MR 碰到的操作，系統架構看的卻是整個系統：一個只讀資料表的 MR，會讓地圖上每張表都只剩 SELECT，像整個系統都不寫入。驗證的 repo 有 20 張表在別處會被寫入，地圖上全部顯示成只有 SELECT。
+
+**落點**　`viewer/src/lib/system-cards.ts` 的 `mapTableOperations`、`buildTableRows`

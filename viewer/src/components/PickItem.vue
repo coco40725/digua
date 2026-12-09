@@ -25,6 +25,7 @@ function markHover(hovered: boolean): void {
 <template>
   <li class="pick" :class="{ open, nested: entry.nested, hovered: isHovered }" @mouseenter="markHover(true)" @mouseleave="markHover(false)">
     <div class="pick-head">
+      <UiIcon v-if="entry.nested" class="nest-mark" name="level-down" :size="12" />
       <span class="pick-number" aria-hidden="true">{{ entry.number }}</span>
       <button type="button" class="pick-name" :title="`移到畫布上的 ${name}`" @click="emit('locate')">
         <span class="main">{{ parts.name }}</span>
@@ -68,11 +69,13 @@ function markHover(hovered: boolean): void {
 }
 
 .pick.hovered {
-  border-color: var(--accent);
+  background: var(--card-hover);
 }
 
-.pick.nested {
-  margin-left: 18px;
+.nest-mark {
+  flex-shrink: 0;
+  margin-right: -2px;
+  color: var(--muted);
 }
 
 .pick-head {

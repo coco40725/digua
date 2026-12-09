@@ -46,3 +46,17 @@ describe('資料表卡的標籤', () => {
     expect(describeTableTag(report, 'information_schema.USER_PRIVILEGES')).toBe('資料表');
   });
 });
+
+describe('系統架構的資料表寫整個程式碼對它的操作', () => {
+  it('不只這次 MR 碰到的讀取，程式碼裡其他地方的寫入也列出來', () => {
+    const report = {
+      schema: [{ name: 'form_instance' }], database_kinds: ['mysql'],
+      tables: [{ table: 'form_instance', operations: ['SELECT'] }],
+      column_access: [{ table: 'form_instance', operation: 'INSERT', columns: [] }, { table: 'form_instance', operation: 'DELETE', columns: [] }],
+    } as unknown as ImpactReport;
+    const row = buildDatabaseCards(report)[0]?.members[0];
+
+    expect(row?.note).toBe('SELECT／INSERT／DELETE');
+    expect(row?.tone).toBe('write');
+  });
+});

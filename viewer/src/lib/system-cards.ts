@@ -1,7 +1,7 @@
 import { measureCardHeight, type CardModel, type CardRow, type RowTone } from './card-model';
 import type { DatabaseKind, ExternalCall, ImpactReport } from './report-model';
 import { classifyExternalRegion, describeServiceDetail, EXTERNAL_TAGS } from './external-services';
-import { isWriteOperation } from './table-impacts';
+import { isWriteOperation, sortOperations } from './table-impacts';
 
 const DATABASE_KIND_LABELS: Record<DatabaseKind, string> = { mysql: 'MySQL', postgresql: 'PostgreSQL', 'sql-server': 'SQL Server', sqlite: 'SQLite', oracle: 'Oracle' };
 const UNKNOWN_DATABASE_KIND = '種類不明';
@@ -33,11 +33,22 @@ function listTableNames(report: ImpactReport): string[] {
   return [...new Set([...schemaNames, ...otherNames])];
 }
 
+function mapTableOperations(report: ImpactReport): Map<string, string[]> {
+  const operationsByTable = new Map<string, Set<string>>();
+  const accesses = [...(report.tables ?? []).flatMap((table) => table.operations.map((operation) => ({ table: table.table, operation }))), ...(report.column_access ?? [])];
+
+  for (const access of accesses) {
+    operationsByTable.set(access.table, (operationsByTable.get(access.table) ?? new Set()).add(access.operation));
+  }
+
+  return new Map([...operationsByTable].map(([table, operations]) => [table, sortOperations(operations)]));
+}
+
 function buildTableRows(report: ImpactReport): CardRow[] {
-  const touched = new Map((report.tables ?? []).map((table) => [table.table, table.operations]));
+  const operationsByTable = mapTableOperations(report);
 
   return listTableNames(report).map((name) => {
-    const operations = touched.get(name) ?? [];
+    const operations = operationsByTable.get(name) ?? [];
 
     return { id: `${TABLE_PREFIX}${name}`, label: name, note: operations.join('／'), tone: toTableTone(operations), dimmed: false };
   });
