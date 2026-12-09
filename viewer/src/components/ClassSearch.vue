@@ -77,7 +77,8 @@ function applyQuery(event: Event): void {
 <style scoped>
 .class-search {
   position: relative;
-  width: 260px;
+  flex: 0 1 260px;
+  min-width: 140px;
 }
 
 input {

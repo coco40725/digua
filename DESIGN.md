@@ -164,7 +164,7 @@ digua 的畫面是一張深色工作台，中間攤著整張影響圖，其餘�
 - 深色明度階梯：`bg` → `surface` → `card` → `card-hover`。
 - 分區色調只有 3–4% 的濃度，靠邊框線和標題色分辨區域。
 - 選取一律是淡藍底加完整外框。
-- 圖示是 16 單位 viewBox 的單線條 SVG。
+- 按鈕上的圖示是 16 單位 viewBox 的單線條 SVG；卡片和列的種類直接寫英文小寫字（`class`、`interface`、`namespace`、`method`、`function`、`field`），不用圖示。
 - 動態只用在定位與狀態，系統要求減少動態時全部關掉。
 
 ## Colors
@@ -309,7 +309,8 @@ agent 寫的筆記：`card` 底、`border` 框、8px 圓角、12px 內距。上�
 ### Do:
 - **Do** 選取時用 `accent-soft` 底加完整一圈亮藍外框。
 - **Do** 把新的語意狀態對應到現有語意色之一；真的需要新顏色，先加進 `theme.css`，同時更新 `lib/theme-tokens.ts`。
-- **Do** 圖示用 16 單位 viewBox 的單線條 SVG：`fill: none`、`stroke: currentColor`、線寬 1.3–1.5、圓頭圓角。
+- **Do** 卡片、方法列、群組框的種類寫成 11px 等寬小寫英文字（`class`、`interface`、`namespace`、`project`、`folder`、`file`、`page`、`table`、`column`、`external`、`method`、`function`、`component`、`hook`、`field`、`query`），方法列的種類字固定 60px 寬，名字才對得齊；旁邊不再重複寫「類別」「後端」這類中文。
+- **Do** 按鈕上的圖示用 16 單位 viewBox 的單線條 SVG：`fill: none`、`stroke: currentColor`、線寬 1.3–1.5、圓頭圓角。
 - **Do** 程式碼名稱、路由、表名、commit id 用 `--font-code`，字重 400。
 - **Do** 每個新動態都要在 `prefers-reduced-motion: reduce` 下關掉。
 - **Do** 狀態列講事實：agent 看得到的頁面與選取、連線狀態、最新筆記，不寫評語。

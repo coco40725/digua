@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import {
   parseAnalysisStatus,
   parseChangeListing,
@@ -10,15 +10,18 @@ import {
   type ExtractorPaths,
   type MergeRequestLookup,
   type RuntimePaths,
+  type StartView,
   type ProjectEntry,
   type UntrustedRepository,
 } from '../lib/start-page';
 
 const ANALYSIS_POLL_MS = 1000;
 const UNTRUSTED_STATUS = 409;
+const VIEW_STORAGE_KEY = 'digua.start-view';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 export interface StartPageState {
+  view: Ref<StartView>;
   projects: Ref<ProjectEntry[]>;
   extractors: Ref<ExtractorPaths | undefined>;
   runtimes: Ref<RuntimePaths | undefined>;
@@ -51,8 +54,13 @@ const sendJson = (path: string, body: unknown) => fetch(path, { method: 'POST', 
 
 const describeError = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+function loadView(): StartView {
+  return localStorage.getItem(VIEW_STORAGE_KEY) === 'architecture' ? 'architecture' : 'review';
+}
+
 function createState(): StartPageState {
   return {
+    view: ref(loadView()),
     projects: ref([]),
     extractors: ref(),
     runtimes: ref(),
@@ -102,6 +110,12 @@ function selectProject(state: StartPageState, project: ProjectEntry): Promise<vo
   }
 
   return loadListing(state, project);
+}
+
+function selectLatestProject(state: StartPageState): Promise<void> | undefined {
+  const latest = state.projects.value[0];
+
+  return state.project.value === undefined && latest !== undefined ? selectProject(state, latest) : undefined;
 }
 
 async function loadLinkTarget(state: StartPageState, link: string): Promise<void> {
@@ -175,6 +189,9 @@ async function loadAnalysis(state: StartPageState): Promise<AnalysisStatus> {
 
 export function useStartPage(openReport: () => void) {
   const state = createState();
+
+  watch(state.view, (view) => localStorage.setItem(VIEW_STORAGE_KEY, view));
+
   let pollTimer: number | undefined;
 
   async function readAnalysisProgress(): Promise<void> {
@@ -203,7 +220,9 @@ export function useStartPage(openReport: () => void) {
   }
 
   onMounted(() => {
-    void loadProjects(state).catch((error: unknown) => (state.projectError.value = describeError(error)));
+    void loadProjects(state)
+      .then(() => selectLatestProject(state))
+      .catch((error: unknown) => (state.projectError.value = describeError(error)));
     void loadAnalysis(state).then((status) => (status.state === 'running' ? readAnalysisProgress() : undefined), () => undefined);
   });
   onBeforeUnmount(() => window.clearTimeout(pollTimer));

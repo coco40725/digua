@@ -3,12 +3,12 @@ import { computed } from 'vue';
 import { listStageSteps, type AnalysisStatus } from '../lib/start-page';
 
 const props = defineProps<{ analysis: AnalysisStatus | undefined; error: string }>();
-const steps = computed(() => listStageSteps(props.analysis?.stage ?? null));
+const steps = computed(() => listStageSteps(props.analysis?.stage ?? null, props.analysis?.architectureOnly ?? false));
 </script>
 
 <template>
   <section v-if="analysis?.state === 'running'" class="step progress" aria-live="polite">
-    <h2>正在分析 {{ analysis.title }}</h2>
+    <h2>{{ analysis.architectureOnly ? '正在讀' : '正在分析' }} {{ analysis.title }}</h2>
     <ol class="stages">
       <li v-for="step in steps" :key="step.key" :class="step.state">
         <span class="stage-mark" aria-hidden="true" />{{ step.label }}
@@ -24,5 +24,3 @@ const steps = computed(() => listStageSteps(props.analysis?.stage ?? null));
   </section>
   <p v-if="error" class="error" role="alert">沒辦法開始分析：{{ error }}</p>
 </template>
-
-<style scoped src="./start-page.css"></style>

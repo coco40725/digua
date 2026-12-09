@@ -18,6 +18,7 @@ use crate::recent_projects::RecentProjects;
 use crate::report::render_serve_page;
 use crate::repository_failure::{RepositoryFailure, find_repository, trust_repository};
 use crate::runner::ExtractorRuntime;
+use crate::saved_report::SavedReport;
 use crate::start_state::StartState;
 use crate::user_dirs::UserDirs;
 
@@ -31,6 +32,12 @@ pub struct StartSession {
 #[derive(Deserialize)]
 struct ProjectRequest {
     path: PathBuf,
+}
+
+#[derive(Deserialize)]
+struct SavedReportRequest {
+    path: PathBuf,
+    label: String,
 }
 
 #[derive(Deserialize)]
@@ -73,6 +80,8 @@ impl StartSession {
             ("POST", "/api/projects") => self.add_project(request),
             ("POST", "/api/folders") => Ok(self.list_folders(request)),
             ("POST", "/api/merge-request-link") => self.load_link_target(request),
+            ("POST", "/api/reports") => Ok(self.list_saved_reports(request)),
+            ("POST", "/api/reports/open") => Ok(self.open_saved_report(request)),
             ("POST", "/api/trusted-repositories") => self.trust_project(request),
             ("POST", "/api/changes") => Ok(list_changes(request)),
             ("GET", "/api/analysis") => Ok(self.describe_analysis()),
@@ -161,6 +170,44 @@ impl StartSession {
             Ok(lookup) => Ok(respond_json(200, &json!(lookup))),
             Err(message) => Ok(HttpResponse::new(400, TEXT, message)),
         }
+    }
+
+    fn list_saved_reports(&self, request: &HttpRequest) -> HttpResponse {
+        let project_request: ProjectRequest = match parse_json_body(request) {
+            Ok(parsed) => parsed,
+            Err(response) => return response,
+        };
+
+        match SavedReport::list(&self.user_dirs.cache, &project_request.path) {
+            Ok(saved_reports) => respond_json(200, &json!(saved_reports)),
+            Err(message) => HttpResponse::new(500, TEXT, message),
+        }
+    }
+
+    fn open_saved_report(&self, request: &HttpRequest) -> HttpResponse {
+        let report_request: SavedReportRequest = match parse_json_body(request) {
+            Ok(parsed) => parsed,
+            Err(response) => return response,
+        };
+        let found = SavedReport::find(
+            &self.user_dirs.cache,
+            &report_request.path,
+            &report_request.label,
+        );
+        let saved_report = match found {
+            Ok(Some(saved_report)) => saved_report,
+            Ok(None) => return HttpResponse::new(404, TEXT, "這份報告已經不在快取裡了"),
+            Err(message) => return HttpResponse::new(500, TEXT, message),
+        };
+        let mut state = lock_state(&self.shared_state);
+
+        if state.analysis.is_running() {
+            return HttpResponse::new(409, TEXT, "還有分析在跑，等它跑完再打開別的報告");
+        }
+
+        state.opened_report = Some(saved_report.into_opened());
+
+        respond_json(200, &json!({ "opened": true }))
     }
 
     fn list_folders(&self, request: &HttpRequest) -> HttpResponse {

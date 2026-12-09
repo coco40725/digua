@@ -1,4 +1,5 @@
 import { measureCardHeight, type CardModel, type EdgeModel } from './card-model';
+import { measureCardWidth } from './card-width';
 import { formatHopKey } from './entry-walk';
 import { EXTERNAL_TAGS } from './external-services';
 import type { LayoutGroup, LayoutStructure } from './layout-groups';
@@ -47,7 +48,9 @@ export function splitRoute(path: ImpactPath): RouteParts | undefined {
 }
 
 function createCard(id: string, fields: Pick<CardModel, 'kind' | 'title' | 'tag' | 'detail' | 'region'> & Partial<CardModel>): CardModel {
-  return { id, members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, width: ROUTE_CARD_WIDTH, height: measureCardHeight(0), ...fields };
+  const card: CardModel = { id, members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, width: ROUTE_CARD_WIDTH, height: measureCardHeight(0), ...fields };
+
+  return { ...card, width: measureCardWidth(card, ROUTE_CARD_WIDTH) };
 }
 
 function buildEndCard(hop: PathHop, report: ImpactReport): CardModel {
@@ -60,20 +63,62 @@ function buildEndCard(hop: PathHop, report: ImpactReport): CardModel {
   return createCard(`route-end:${hop.target}`, { kind: 'external', title: hop.name, tag: EXTERNAL_TAGS[call?.kind ?? 'http'], detail: '', region: call?.kind === 'search' ? 'database' : 'external', mapTarget: hop.target });
 }
 
+const GENERIC_ARITY = /`(\d+)$/;
+
+export function formatTypeName(name: string): string {
+  const arity = Number(GENERIC_ARITY.exec(name)?.[1] ?? 0);
+
+  if (arity === 0) {
+    return name;
+  }
+
+  const parameters = arity === 1 ? ['T'] : Array.from({ length: arity }, (_, index) => `T${index + 1}`);
+
+  return `${name.replace(GENERIC_ARITY, '')}<${parameters.join(', ')}>`;
+}
+
+const describeClass = (hop: PathHop) => formatTypeName(hop.target.split('.').at(-1) ?? hop.target);
+
+export function groupSameMemberHops(hops: readonly PathHop[]): PathHop[][] {
+  return hops.reduce<PathHop[][]>((runs, hop) => {
+    const lastRun = runs.at(-1);
+    const previous = lastRun?.at(-1);
+
+    if (lastRun && previous && hop.member !== undefined && previous.member === hop.member) {
+      lastRun.push(hop);
+    } else {
+      runs.push([hop]);
+    }
+
+    return runs;
+  }, []);
+}
+
+function buildRunCard(run: readonly PathHop[]): ColumnCard {
+  const first = run[0] as PathHop;
+  const last = run.at(-1) as PathHop;
+  const classChain = run.map(describeClass).join(' → ');
+  const passedClasses = run.slice(0, -1).map(describeClass);
+  const runningClass = passedClasses.length > 0 ? `${describeClass(last)}（經過 ${passedClasses.join('、')}）` : describeClass(last);
+
+  return { column: 'backend', card: createCard(`route-hop:${formatHopKey(first)}`, { kind: 'class', title: first.member ?? first.name, titleHint: `${classChain}.${first.member ?? first.name}`, tag: '後端', detail: runningClass, region: 'backend', kindIcon: first.member === undefined ? undefined : 'method', detailKind: 'class', mapTarget: last.target, mapMember: last.member }) };
+}
+
 function buildBackendCards(parts: RouteParts, expandedVias: ReadonlySet<string>): ColumnCard[] {
   const viaId = `${ROUTE_VIA_PREFIX}${formatHopKey(parts.api)}>${parts.end?.target ?? 'end'}`;
+  const runs = groupSameMemberHops(parts.backend);
 
-  if (parts.backend.length === 0) {
+  if (runs.length === 0) {
     return [];
   }
 
   if (!expandedVias.has(viaId)) {
-    const names = parts.backend.map((hop) => hop.name);
+    const names = runs.map((run) => run[0]?.member ?? run[0]?.name ?? '');
 
-    return [{ column: 'backend', card: createCard(viaId, { kind: 'module', title: `經過 ${names.length} 個類別`, titleHint: names.join(' → '), tag: '點了展開', detail: names.at(-1) ?? '', region: 'backend', expandable: true, mapTarget: parts.backend[0]?.target }) }];
+    return [{ column: 'backend', card: createCard(viaId, { kind: 'module', title: `經過 ${names.length} 個方法`, titleHint: names.join(' → '), tag: '點了展開', detail: names.at(-1) ?? '', region: 'backend', expandable: true, kindIcon: null, mapTarget: parts.backend[0]?.target }) }];
   }
 
-  return parts.backend.map((hop) => ({ column: 'backend', card: createCard(`route-hop:${formatHopKey(hop)}`, { kind: 'class', title: hop.name, tag: '後端', detail: hop.target.split('.').at(-1) ?? hop.target, region: 'backend', mapTarget: hop.target }) }));
+  return runs.map(buildRunCard);
 }
 
 function listRouteCards(path: ImpactPath, report: ImpactReport, expandedVias: ReadonlySet<string>): ColumnCard[] {
@@ -84,7 +129,7 @@ function listRouteCards(path: ImpactPath, report: ImpactReport, expandedVias: Re
   }
 
   const page: ColumnCard[] = parts.page ? [{ column: 'page', card: createCard(`route-page:${parts.page.name}`, { kind: 'page', title: parts.page.name, tag: '頁面', detail: '', region: 'frontend', mapTarget: parts.page.target }) }] : [];
-  const api: ColumnCard = { column: 'api', card: createCard(`route-api:${formatHopKey(parts.api)}`, { kind: 'class', title: parts.api.name, tag: parts.page ? 'API' : '入口', detail: '', region: 'backend', mapTarget: parts.api.target }) };
+  const api: ColumnCard = { column: 'api', card: createCard(`route-api:${formatHopKey(parts.api)}`, { kind: 'class', title: parts.api.name, tag: parts.page ? 'API' : '入口', detail: '', region: 'backend', kindIcon: null, mapTarget: parts.api.target, mapMember: parts.api.member }) };
   const end: ColumnCard[] = parts.end ? [{ column: 'store', card: buildEndCard(parts.end, report) }] : [];
 
   return [...page, api, ...buildBackendCards(parts, expandedVias), ...end];
@@ -94,7 +139,7 @@ function linkChain(chain: readonly ColumnCard[]): EdgeModel[] {
   return chain.slice(1).map((current, index) => {
     const source = chain[index]?.card.id ?? '';
 
-    return { id: `${source}>${current.card.id}`, source, target: current.card.id, sourceHandle: 'out', targetHandle: 'in', kind: 'calls', focused: false, dimmed: false, indirect: false, affected: true };
+    return { id: `${source}>${current.card.id}`, source, target: current.card.id, sourceHandle: 'out', targetHandle: 'in', kind: 'calls', focused: true, dimmed: false, indirect: false, affected: true };
   });
 }
 
@@ -108,4 +153,12 @@ export function buildRouteColumns(paths: readonly ImpactPath[], report: ImpactRe
   })).filter((group) => group.children.length > 0);
 
   return { groups, cards: [...placed.values()].map((entry) => entry.card), edges };
+}
+
+export function findRouteDetailTarget(card: Pick<CardModel, 'mapTarget' | 'mapMember'>): string | undefined {
+  if (card.mapTarget === undefined) {
+    return undefined;
+  }
+
+  return card.mapMember !== undefined && card.mapTarget.startsWith('class:') ? `${card.mapTarget.slice('class:'.length)}#${card.mapMember}` : card.mapTarget;
 }

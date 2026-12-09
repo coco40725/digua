@@ -17,7 +17,7 @@ const fitKey = computed(() => (state.isRouteView.value ? `routes:${state.archite
       <div class="focus-title">
         <h2 v-if="state.isRouteView.value">路線：{{ state.architecturePathKeys.value.size }} 條</h2>
         <h2 v-else>焦點：{{ title }}</h2>
-        <p v-if="state.isRouteView.value">勾選的路線依序排成頁面、API／排程、後端、資料四欄；點「經過 N 個類別」展開中間的類別</p>
+        <p v-if="state.isRouteView.value">勾選的路線依序排成頁面、API／排程、後端、資料四欄；點「經過 N 個方法」展開中間經過的方法</p>
         <p v-else>只畫選取的東西，和直接用到它、它直接用到的類別；點卡片會再多一層</p>
       </div>
       <span v-if="state.focusPending.value" class="focus-pending">排版中…</span>

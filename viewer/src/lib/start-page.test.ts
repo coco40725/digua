@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildArchitectureJob,
   buildBranchJob,
   buildLinkJob,
   buildMergeRequestJob,
@@ -89,7 +90,7 @@ describe('提示與進度', () => {
   it('失敗的分析帶著訊息', () => {
     const status = parseAnalysisStatus('{"state":"failed","title":"broken","message":"no-such-branch is not a commit"}');
 
-    expect(status).toEqual({ state: 'failed', title: 'broken', stage: null, message: 'no-such-branch is not a commit', reused: false });
+    expect(status).toEqual({ state: 'failed', title: 'broken', stage: null, message: 'no-such-branch is not a commit', reused: false, architectureOnly: false });
   });
 });
 
@@ -134,5 +135,26 @@ describe('貼 MR 連結', () => {
       title: '!7',
       remote_ref: 'refs/merge-requests/7/head',
     });
+  });
+});
+
+describe('只看架構', () => {
+  it('同一個 branch 當 base 和 head，標成只看架構', () => {
+    expect(buildArchitectureJob('/home/me/api', 'origin/main')).toEqual({
+      repository: '/home/me/api',
+      base: 'origin/main',
+      head: 'origin/main',
+      merge_request: null,
+      title: '系統架構：origin/main',
+      architecture_only: true,
+    });
+  });
+
+  it('進度不列讀 base 那一步，讀到程式時前兩步算做完', () => {
+    const status = parseAnalysisStatus('{"state":"running","title":"系統架構：main","stage":"extract_head","architecture_only":true}');
+    const steps = listStageSteps(status.stage, status.architectureOnly);
+
+    expect(steps.map((step) => step.key)).toEqual(['fetch', 'resolve', 'extract_head', 'compose']);
+    expect(steps.map((step) => step.state)).toEqual(['done', 'done', 'current', 'waiting']);
   });
 });

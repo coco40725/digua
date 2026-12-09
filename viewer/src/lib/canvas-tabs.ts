@@ -9,3 +9,7 @@ export function selectCanvasTab(current: CanvasTab, previousCount: number, count
 
   return previousCount === 0 ? 'focus' : current;
 }
+
+export function countFocusItems(routeCount: number, traceStartCount: number): number {
+  return routeCount > 0 ? routeCount : traceStartCount;
+}

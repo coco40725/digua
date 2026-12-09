@@ -4,11 +4,11 @@ import { useReviewContext } from '../composables/useReviewState';
 import type { Selection } from '../composables/useCanvasNavigation';
 import { findMemberSymbol } from '../lib/card-keys';
 import type { Region } from '../lib/regions';
-import { selectCanvasTab } from '../lib/canvas-tabs';
+import { countFocusItems, selectCanvasTab } from '../lib/canvas-tabs';
 import { describeTraceStart, type TraceDirection } from '../lib/edge-trace';
 import CanvasLegend from './CanvasLegend.vue';
 import FlowCanvas from './FlowCanvas.vue';
-import { ROUTE_VIA_PREFIX } from '../lib/route-columns';
+import { findRouteDetailTarget, ROUTE_VIA_PREFIX } from '../lib/route-columns';
 import { findMapCard } from '../lib/route-map-marks';
 import FocusPane from './FocusPane.vue';
 import SplitDivider from './SplitDivider.vue';
@@ -62,8 +62,10 @@ const showTabs = computed(() => isTabbed.value && showFocus.value);
 const isMapHidden = computed(() => showTabs.value && state.layout.canvasTab.value === 'focus');
 const isFocusHidden = computed(() => isTabbed.value && state.layout.canvasTab.value === 'map');
 
+const focusCount = computed(() => countFocusItems(state.routeCount.value, state.traceStarts.value.size));
+
 watch(
-  () => state.traceStarts.value.size,
+  focusCount,
   (count, previousCount) => {
     state.layout.canvasTab.value = selectCanvasTab(state.layout.canvasTab.value, previousCount ?? 0, count);
   },
@@ -75,6 +77,10 @@ watch(() => state.isRouteView.value, (isRoute) => {
   focusWidth.value = isRoute ? Math.max(focusWidth.value, Math.round(window.innerWidth * ROUTE_FOCUS_SHARE)) : focusWidth.value;
 });
 const focusTitle = computed(() => {
+  if (state.routeCount.value > 0) {
+    return `${state.routeCount.value} 條路線`;
+  }
+
   const names = [...state.traceStarts.value.keys()].map((targetId) => describeTraceStart(state.focusCanvas.value?.cards ?? state.canvas.value?.cards ?? [], targetId));
 
   return names.length > 2 ? `${names.slice(0, 2).join('、')} 等 ${names.length} 個` : names.join('、');
@@ -158,7 +164,22 @@ function describeMemberDetails(rowId: string, cardId: string): Selection {
   return symbolId === undefined ? { kind: 'class', id: cardId.replace(/^class:/, '') } : { kind: 'symbol', id: symbolId };
 }
 
+function describeRouteDetails(cardId: string): Selection | 'schema' | undefined {
+  const card = state.focusCanvas.value?.cards.find((candidate) => candidate.id === cardId);
+  const detailTarget = card === undefined ? undefined : findRouteDetailTarget(card);
+
+  if (detailTarget === undefined || card?.mapTarget === undefined) {
+    return undefined;
+  }
+
+  return detailTarget.includes('#') ? describeMemberDetails(detailTarget, card.mapTarget) : describeCardDetails(detailTarget);
+}
+
 function describeDetails(targetId: string, cardId: string): Selection | 'schema' | undefined {
+  if (ROUTE_CARD.test(cardId)) {
+    return describeRouteDetails(cardId);
+  }
+
   if (targetId === cardId) {
     return describeCardDetails(cardId);
   }
@@ -210,7 +231,7 @@ function describeEmptyCanvas(): string {
     <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="state.layout.canvasTab.value = 'map'">系統地圖</button>
     <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="`焦點：${focusTitle}`" @click="state.layout.canvasTab.value = 'focus'">
       <span class="tab-title">焦點圖</span>
-      <span class="tab-count">{{ state.traceStarts.value.size }}</span>
+      <span class="tab-count">{{ focusCount }}</span>
     </button>
   </div>
   <div class="canvas-split" :class="{ tabbed: isTabbed }">

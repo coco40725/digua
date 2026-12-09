@@ -57,10 +57,10 @@ npm ci --prefix extractors/typescript && npm run build --prefix extractors/types
 
 第一行印出網址（預設 `http://127.0.0.1:5310/`），用瀏覽器打開。
 
-1. **選專案**：列出用過的 repo，最近用的排前面。第一次用就從家目錄一層一層點進去，標著 git 的資料夾就是 repo，按「選這個」加入；也可以展開「直接貼路徑」貼上完整路徑，資料夾要在 git repo 裡面。用過的 repo 記在 `~/.config/digua/projects.json`（有設 `XDG_CONFIG_HOME` 就放在那底下）。
-2. **選 MR**：最快的是直接貼 MR 連結（GitLab 的 `…/-/merge_requests/12` 或 GitHub 的 `…/pull/12`）。digua 從記住的專案裡找 origin 對得上的 repo，head 從 origin 的 `refs/merge-requests/12/head`（GitHub 是 `refs/pull/12/head`）抓，所以來源 branch 刪掉了、或是從 fork 開的都能分析；已經合併的 MR 會拿合併前的 base 來比。有裝 `glab` 或 `gh` 就順便查出標題和目標 branch，沒裝就先用預設 branch 當 base，畫面上可以改。不貼連結的話，origin 在 GitHub 時用 `gh` 列出開著的 PR，在 GitLab 時用 `glab` 列出 MR。沒裝、沒登入或列不出來，畫面會寫出原因，改成從 branch 挑。有沒有 MR 清單都可以自己挑 head 和 base 兩個 branch，base 預設是 `origin/HEAD` 指的 branch。
+1. **選專案**：起始頁左邊是用過的 repo，最近用的排前面，打開時自動選好最上面那個；專案多了可以用上面的「找專案」篩。左下角是分析環境，列出 C#、TypeScript 的 extractor 和 dotnet、node 有沒有找到。第一次用就按「從資料夾加入專案」，從家目錄一層一層點進去，標著 git 的資料夾就是 repo，按「選這個」加入；也可以展開「直接貼路徑」貼上完整路徑，資料夾要在 git repo 裡面。用過的 repo 記在 `~/.config/digua/projects.json`（有設 `XDG_CONFIG_HOME` 就放在那底下）。
+2. **要看什麼**：右邊是選中的專案。右邊欄「最近開過的報告」列出這個專案做過的報告，MR 報告標出新增、修改、刪除幾個，點了直接打開，不用重跑。左下的「專案概況」拿最近一份系統架構，畫出前端、後端、資料庫、外部服務各有多少。中間切「MR 審核」或「系統架構」，上次選的會記住。只想看專案長什麼樣子，切到系統架構、挑一個 branch（預設是 repo 的預設 branch）按「打開架構」：digua 只讀這個 branch 一次、不做比對，做好直接用系統架構模式打開。要審 MR 的話，最快的是在右上角直接貼 MR 連結（GitLab 的 `…/-/merge_requests/12` 或 GitHub 的 `…/pull/12`）。digua 從記住的專案裡找 origin 對得上的 repo，head 從 origin 的 `refs/merge-requests/12/head`（GitHub 是 `refs/pull/12/head`）抓，所以來源 branch 刪掉了、或是從 fork 開的都能分析；已經合併的 MR 會拿合併前的 base 來比。有裝 `glab` 或 `gh` 就順便查出標題和目標 branch，沒裝就先用預設 branch 當 base，畫面上可以改。不貼連結的話，origin 在 GitHub 時用 `gh` 列出開著的 PR，在 GitLab 時用 `glab` 列出 MR。沒裝、沒登入或列不出來，畫面會寫出原因，改成從 branch 挑。有沒有 MR 清單都可以自己挑 head 和 base 兩個 branch，base 預設是 `origin/HEAD` 指的 branch。
 3. **等分析跑完**：按「分析」之後，digua 先 `git fetch origin` 這兩個 branch，再在背景分析，畫面顯示跑到哪一步。報告存在 `~/.cache/digua/reports/` 底下（有設 `XDG_CACHE_HOME` 就放在那底下）。下次挑同一個 MR，base 和 head 都沒有新的 commit，就直接打開上次的報告。
-4. **看影響**：做好之後畫面換成影響圖，怎麼看見第 4 節。頂列左邊的「換一個 MR」回到起始頁。
+4. **看影響**：做好之後畫面換成影響圖，怎麼看見第 4 節。頂列左邊的「回起始頁」回到起始頁。
 
 要先準備的：
 

@@ -11,8 +11,8 @@ export interface Selection {
   id: string;
 }
 
-export function useCanvasNavigation() {
-  const mode = ref<ReportMode>('review');
+export function useCanvasNavigation(initialMode: ReportMode = 'review') {
+  const mode = ref<ReportMode>(initialMode);
   const schemaOpen = ref(false);
   const schemaFocus = ref<string>();
   const hoveredCardId = ref<string>();

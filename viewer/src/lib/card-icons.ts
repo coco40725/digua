@@ -25,6 +25,11 @@ export const ICON_PATHS: Record<IconName, readonly string[]> = {
   column: ['M5.2 2h5.6v12H5.2z', 'M5.2 5.4h5.6'],
 };
 
+export const KIND_WORDS: Record<IconName, string> = {
+  file: 'file', class: 'class', interface: 'interface', page: 'page', table: 'table', external: 'external', folder: 'folder', namespace: 'namespace',
+  project: 'project', database: 'database', method: 'method', function: 'function', component: 'component', hook: 'hook', graphql: 'query', field: 'field', column: 'column',
+};
+
 export const ICON_LABELS: Record<IconName, string> = {
   file: '檔案', class: '類別', interface: '介面', page: '頁面', table: '資料表', external: '外部服務', folder: '資料夾', namespace: '命名空間',
   project: '專案', database: '資料庫', method: '方法', function: '函式', component: '元件', hook: 'hook', graphql: 'GraphQL 文件', field: 'GraphQL 欄位', column: '欄位',

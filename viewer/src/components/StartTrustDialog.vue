@@ -35,5 +35,3 @@ onMounted(applyOpenState);
     </template>
   </dialog>
 </template>
-
-<style scoped src="./start-page.css"></style>

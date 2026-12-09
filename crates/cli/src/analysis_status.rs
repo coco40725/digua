@@ -6,9 +6,19 @@ use crate::analysis_stage::AnalysisStage;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AnalysisStatus {
     Idle,
-    Running { title: String, stage: AnalysisStage },
-    Finished { title: String, reused: bool },
-    Failed { title: String, message: String },
+    Running {
+        title: String,
+        stage: AnalysisStage,
+        architecture_only: bool,
+    },
+    Finished {
+        title: String,
+        reused: bool,
+    },
+    Failed {
+        title: String,
+        message: String,
+    },
 }
 
 impl AnalysisStatus {
@@ -19,9 +29,16 @@ impl AnalysisStatus {
     pub fn to_json(&self) -> Value {
         match self {
             Self::Idle => json!({ "state": "idle" }),
-            Self::Running { title, stage } => {
-                json!({ "state": "running", "title": title, "stage": stage.key() })
-            }
+            Self::Running {
+                title,
+                stage,
+                architecture_only,
+            } => json!({
+                "state": "running",
+                "title": title,
+                "stage": stage.key(),
+                "architecture_only": architecture_only,
+            }),
             Self::Finished { title, reused } => {
                 json!({ "state": "finished", "title": title, "reused": reused })
             }

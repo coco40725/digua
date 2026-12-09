@@ -56,6 +56,9 @@ export interface CardModel {
   skipped?: SkippedTag;
   revealed?: boolean;
   mapTarget?: string;
+  kindIcon?: IconName | null;
+  detailKind?: IconName;
+  mapMember?: string;
   structure?: 'closed' | 'open' | 'panel';
   x: number;
   y: number;

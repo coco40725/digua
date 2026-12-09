@@ -1,3 +1,4 @@
+import { KIND_WORDS } from './card-icons';
 import { CARD_WIDTH, type CardModel, type CardRow } from './card-model';
 import { isRouteText } from './code-text';
 
@@ -6,7 +7,7 @@ export type TextFont = 'ui' | 'code';
 const SIDE_PADDING = 14 * 2;
 const BORDER = 1 * 2;
 const GAP = 8;
-const ICON = 14;
+const ICON = 60;
 const DETAILS_BUTTON = 22;
 const SIGNATURE_PULL = 4;
 const TITLE_SIZE = 16;
@@ -76,10 +77,20 @@ function measureNoteLine(text: string): number {
   return SIDE_PADDING + measureTextWidth(text, NOTE_SIZE, isRouteText(text) ? 'code' : 'ui');
 }
 
-export function measureCardWidth(card: CardModel): number {
-  const widths = [measureTitleWidth(card), measureNoteLine(readSubline(card)), ...card.members.map(measureRowWidth), ...card.footer.map(measureNoteLine)];
+const KIND_WORD_SIZE = 11;
+const KIND_WORD_GAP = 6;
 
-  return Math.max(CARD_WIDTH, Math.ceil(Math.max(...widths) + BORDER));
+function measureSubline(card: CardModel): number {
+  const subline = readSubline(card);
+  const kindWord = card.detailKind && subline ? measureTextWidth(KIND_WORDS[card.detailKind], KIND_WORD_SIZE, 'code') + KIND_WORD_GAP : 0;
+
+  return measureNoteLine(subline) + kindWord;
+}
+
+export function measureCardWidth(card: CardModel, minimumWidth = CARD_WIDTH): number {
+  const widths = [measureTitleWidth(card), measureSubline(card), ...card.members.map(measureRowWidth), ...card.footer.map(measureNoteLine)];
+
+  return Math.max(minimumWidth, Math.ceil(Math.max(...widths) + BORDER));
 }
 
 export function readCardWidth(card: CardModel): number {

@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { ICON_PATHS, type IconName } from '../lib/card-icons';
+import { KIND_WORDS, type IconName } from '../lib/card-icons';
 
-const props = defineProps<{ name: IconName; size?: number }>();
-const paths = computed(() => ICON_PATHS[props.name]);
+defineProps<{ name: IconName; size?: number }>();
 </script>
 
 <template>
-  <svg class="kind-icon" viewBox="0 0 16 16" :width="size ?? 14" :height="size ?? 14" aria-hidden="true">
-    <path v-for="line in paths" :key="line" :d="line" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-  </svg>
+  <span class="kind-word" aria-hidden="true">{{ KIND_WORDS[name] }}</span>
 </template>
 
 <style scoped>
-.kind-icon {
+.kind-word {
   flex-shrink: 0;
+  font-family: var(--font-code);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: lowercase;
 }
 </style>

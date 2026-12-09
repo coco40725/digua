@@ -50,7 +50,10 @@ export interface AnalysisStatus {
   stage: string | null;
   message: string | null;
   reused: boolean;
+  architectureOnly: boolean;
 }
+
+export type StartView = 'review' | 'architecture';
 
 export interface AnalysisJob {
   repository: string;
@@ -59,6 +62,7 @@ export interface AnalysisJob {
   merge_request: number | null;
   title: string;
   remote_ref?: string;
+  architecture_only?: boolean;
 }
 
 export interface MergeRequestLookup {
@@ -132,13 +136,22 @@ export function parseAnalysisStatus(text: string): AnalysisStatus {
     stage: asText(fields.stage),
     message: asText(fields.message),
     reused: fields.reused === true,
+    architectureOnly: fields.architecture_only === true,
   };
 }
 
-export function listStageSteps(stage: string | null): StageStep[] {
-  const currentIndex = STAGES.findIndex((step) => step.key === stage);
+const ARCHITECTURE_STAGES: readonly { key: string; label: string }[] = [
+  { key: 'fetch', label: '抓 origin 上最新的 branch' },
+  { key: 'resolve', label: '找出 branch 的 commit' },
+  { key: 'extract_head', label: '讀這個 branch 的程式' },
+  { key: 'compose', label: '整理報告' },
+];
 
-  return STAGES.map((step, index) => {
+export function listStageSteps(stage: string | null, architectureOnly = false): StageStep[] {
+  const stages = architectureOnly ? ARCHITECTURE_STAGES : STAGES;
+  const currentIndex = stages.findIndex((step) => step.key === stage);
+
+  return stages.map((step, index) => {
     if (index < currentIndex) {
       return { ...step, state: 'done' };
     }
@@ -219,4 +232,8 @@ export function buildLinkJob(lookup: MergeRequestLookup, base: string): Analysis
     title: lookup.title,
     remote_ref: lookup.remoteRef,
   };
+}
+
+export function buildArchitectureJob(repository: string, branch: string): AnalysisJob {
+  return { repository, base: branch, head: branch, merge_request: null, title: `系統架構：${branch}`, architecture_only: true };
 }

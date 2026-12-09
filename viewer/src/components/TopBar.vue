@@ -11,6 +11,7 @@ const searchInput = ref<HTMLInputElement>();
 const modes: { mode: ReportMode; label: string }[] = [{ mode: 'review', label: 'MR 審核' }, { mode: 'architecture', label: '系統架構' }];
 const kinds: { kind: UnitKind; label: string }[] = [{ kind: 'page', label: '頁面' }, { kind: 'api', label: 'API' }];
 const formatSha = (sha: string) => sha.slice(0, 7);
+const isArchitectureOnly = state.report.base === state.report.head;
 
 function selectMode(mode: ReportMode): void {
   state.mode.value = mode;
@@ -43,8 +44,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', runShortcut));
   <header class="top-bar">
     <span class="logo" aria-hidden="true">地</span>
     <h1>digua</h1>
-    <span class="revision"><span class="code">{{ formatSha(state.report.base) }}</span> → <span class="code">{{ formatSha(state.report.head) }}</span></span>
-    <div class="segmented" role="tablist" aria-label="模式">
+    <span v-if="isArchitectureOnly" class="revision">系統架構 <span class="code">{{ formatSha(state.report.head) }}</span></span>
+    <span v-else class="revision"><span class="code">{{ formatSha(state.report.base) }}</span> → <span class="code">{{ formatSha(state.report.head) }}</span></span>
+    <div v-if="!isArchitectureOnly" class="segmented" role="tablist" aria-label="模式">
       <button v-for="option in modes" :key="option.mode" role="tab" :aria-selected="state.mode.value === option.mode" :class="{ active: state.mode.value === option.mode }" @click="selectMode(option.mode)">
         {{ option.label }}
       </button>

@@ -4,9 +4,9 @@ import { START_PATH } from '../lib/start-page';
 
 <template>
   <Teleport defer to=".top-bar">
-    <a class="start-link" :href="START_PATH" title="回到起始頁，選別的專案或 MR">
+    <a class="start-link" :href="START_PATH" title="回到起始頁，換專案、MR 或改看架構">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
-      換一個 MR
+      回起始頁
     </a>
   </Teleport>
 </template>

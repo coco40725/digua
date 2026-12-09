@@ -79,5 +79,7 @@ export function useFocusCanvas(sources: FocusSources) {
     hiddenFocusCards.value = new Set([...hiddenFocusCards.value].filter((cardId) => !cardIds.includes(cardId)));
   }
 
-  return { focusCanvas, focusPending, isRouteView, toggleRouteVia, hiddenFocusCards, toggleFocusCard, removeHiddenFocusCards };
+  const routeCount = computed(() => (isRouteView.value ? routePaths.value.length : 0));
+
+  return { focusCanvas, focusPending, isRouteView, routeCount, toggleRouteVia, hiddenFocusCards, toggleFocusCard, removeHiddenFocusCards };
 }

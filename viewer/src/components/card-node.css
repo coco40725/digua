@@ -309,7 +309,8 @@ ul {
 .row-icon {
   display: inline-flex;
   flex-shrink: 0;
-  color: var(--faint);
+  width: 60px;
+  color: var(--muted);
 }
 
 .label {
@@ -589,4 +590,9 @@ ul {
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
+}
+
+.subline-kind {
+  margin-right: 6px;
+  color: var(--muted);
 }

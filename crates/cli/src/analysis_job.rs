@@ -11,11 +11,14 @@ use crate::forge_remote::ForgeRemote;
 use crate::git;
 use crate::merge_request_link::compute_local_ref;
 use crate::opened_report::OpenedReport;
-use crate::report_cache::{compute_report_folder, format_change_label, list_fetched_branches};
+use crate::report_cache::{
+    compute_report_folder, format_architecture_label, format_change_label, list_fetched_branches,
+};
 use crate::report_source::ReportSource;
+use crate::report_summary::ReportSummary;
 use crate::start_state::StartState;
 
-/// 起始頁送來的一次分析：repo、兩端的 branch、MR 編號與標題；貼連結時另帶 origin 上 MR 的 ref。
+/// 起始頁送來的一次分析：repo、兩端的 branch、MR 編號與標題；貼連結時帶 MR 的 ref，只看架構時只讀 head。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct AnalysisJob {
     pub repository: PathBuf,
@@ -25,6 +28,8 @@ pub struct AnalysisJob {
     pub title: String,
     #[serde(default)]
     pub remote_ref: Option<String>,
+    #[serde(default)]
+    pub architecture_only: bool,
 }
 
 impl AnalysisJob {
@@ -43,6 +48,7 @@ impl AnalysisJob {
         state.analysis = AnalysisStatus::Running {
             title: self.title.clone(),
             stage: AnalysisStage::Fetch,
+            architecture_only: self.architecture_only,
         };
         drop(state);
 
@@ -70,7 +76,7 @@ impl AnalysisJob {
         report_stage(AnalysisStage::Resolve);
 
         let (base_sha, head_sha) = self.resolve_change()?;
-        let change_label = format_change_label(self.merge_request, &self.head);
+        let change_label = self.compute_change_label();
         let report_folder = compute_report_folder(cache_root, &self.repository, &change_label);
         let existing_source = ReportSource::find(&report_folder)?;
 
@@ -91,6 +97,14 @@ impl AnalysisJob {
         self.save_source(&report_folder, base_sha, head_sha)?;
 
         Ok((report_folder, false))
+    }
+
+    fn compute_change_label(&self) -> String {
+        if self.architecture_only {
+            return format_architecture_label(&self.head);
+        }
+
+        format_change_label(self.merge_request, &self.head)
     }
 
     fn create_arguments(
@@ -148,6 +162,10 @@ impl AnalysisJob {
     fn resolve_change(&self) -> Result<(String, String), String> {
         let head_sha = self.resolve_revision(&self.head)?;
 
+        if self.architecture_only {
+            return Ok((head_sha.clone(), head_sha));
+        }
+
         self.resolve_revision(&self.base)?;
 
         let base_sha = self.find_change_start(&self.base, &head_sha)?;
@@ -195,10 +213,12 @@ impl AnalysisJob {
         base_sha: String,
         head_sha: String,
     ) -> Result<(), String> {
+        let summary = ReportSummary::load(report_folder)?;
         let source = ReportSource {
             title: self.title.clone(),
             base_sha,
             head_sha,
+            summary: Some(summary),
         };
 
         source.save(report_folder)
@@ -212,10 +232,16 @@ pub fn lock_state(shared_state: &Mutex<StartState>) -> MutexGuard<'_, StartState
 fn mark_stage(shared_state: &Mutex<StartState>, next_stage: AnalysisStage) {
     let mut start_state = lock_state(shared_state);
 
-    if let AnalysisStatus::Running { title, .. } = &start_state.analysis {
+    if let AnalysisStatus::Running {
+        title,
+        architecture_only,
+        ..
+    } = &start_state.analysis
+    {
         start_state.analysis = AnalysisStatus::Running {
             title: title.clone(),
             stage: next_stage,
+            architecture_only: *architecture_only,
         };
     }
 }

@@ -5,7 +5,7 @@ mod start_support;
 use std::path::Path;
 
 use serde_json::{Value, json};
-use start_support::{StartPageFixture, load_settled_analysis, read_json, send_request};
+use start_support::{StartPageFixture, TestResult, load_settled_analysis, read_json, send_request};
 
 #[test]
 fn a_project_is_checked_and_remembered() {
@@ -221,4 +221,97 @@ fn a_branch_that_does_not_exist_fails_with_the_git_message() {
         "{failed}"
     );
     assert_eq!(report_status, 409);
+}
+
+#[test]
+fn an_architecture_view_reads_one_revision_once_and_compares_it_to_itself() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = fixture.start_server().unwrap();
+    let architecture_job = json!({
+        "repository": fixture.repository,
+        "base": "feature/login",
+        "head": "feature/login",
+        "merge_request": null,
+        "title": "系統架構：feature/login",
+        "architecture_only": true,
+    });
+    let review_job = json!({
+        "repository": fixture.repository,
+        "base": "main",
+        "head": "feature/login",
+        "merge_request": null,
+        "title": "main → feature/login",
+    });
+
+    let architecture_calls =
+        count_extractor_calls(&fixture, &server.address, &architecture_job).unwrap();
+    let (_, report_body) = send_request(&server.address, "GET", "/api/report", None).unwrap();
+    let report: Value = serde_json::from_str(&report_body).unwrap();
+    let review_calls = count_extractor_calls(&fixture, &server.address, &review_job).unwrap();
+
+    assert_eq!(report["base"], report["head"]);
+    assert!(architecture_calls > 0);
+    assert_eq!(review_calls, architecture_calls * 2);
+}
+
+fn count_extractor_calls(
+    fixture: &StartPageFixture,
+    address: &str,
+    job: &Value,
+) -> TestResult<usize> {
+    let calls_file = fixture.extractor_calls_file();
+
+    std::fs::write(&calls_file, "")?;
+    send_request(address, "POST", "/api/analysis", Some(job))?;
+
+    let finished = load_settled_analysis(address)?;
+
+    if finished["state"] != "finished" {
+        return Err(format!("the analysis did not finish: {finished}").into());
+    }
+
+    Ok(std::fs::read_to_string(calls_file)?.lines().count())
+}
+
+#[test]
+fn a_finished_report_is_listed_for_its_project_and_opens_again_by_label() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = fixture.start_server().unwrap();
+    let job = json!({
+        "repository": fixture.repository,
+        "base": "main",
+        "head": "feature/login",
+        "merge_request": null,
+        "title": "main → feature/login",
+    });
+
+    send_request(&server.address, "POST", "/api/analysis", Some(&job)).unwrap();
+    load_settled_analysis(&server.address).unwrap();
+
+    let project = json!({ "path": fixture.repository });
+    let (_, listed_body) =
+        send_request(&server.address, "POST", "/api/reports", Some(&project)).unwrap();
+    let listed: Value = serde_json::from_str(&listed_body).unwrap();
+    let label = listed[0]["label"].clone();
+    let (opened, _) = send_request(
+        &server.address,
+        "POST",
+        "/api/reports/open",
+        Some(&json!({ "path": fixture.repository, "label": label })),
+    )
+    .unwrap();
+    let (missing, _) = send_request(
+        &server.address,
+        "POST",
+        "/api/reports/open",
+        Some(&json!({ "path": fixture.repository, "label": "../elsewhere" })),
+    )
+    .unwrap();
+
+    assert_eq!(listed[0]["title"], "main → feature/login", "{listed}");
+    assert_eq!(listed[0]["architecture_only"], false);
+    assert_eq!(listed[0]["summary"]["added"], 0, "{listed}");
+    assert!(listed[0]["summary"]["tables"].is_u64(), "{listed}");
+    assert_eq!(opened, 200);
+    assert_eq!(missing, 404);
 }

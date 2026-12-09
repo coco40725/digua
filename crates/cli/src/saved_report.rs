@@ -1,0 +1,189 @@
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::Serialize;
+
+use crate::opened_report::OpenedReport;
+use crate::report_cache::compute_project_folder;
+use crate::report_source::ReportSource;
+use crate::report_summary::ReportSummary;
+
+const MAX_LISTED_REPORTS: usize = 8;
+const SOURCE_FILE: &str = "source.json";
+
+/// 快取裡一個專案做好的報告：資料夾名稱、標題、是不是只看架構、什麼時候做的。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SavedReport {
+    label: String,
+    title: String,
+    architecture_only: bool,
+    saved_at: u64,
+    summary: Option<ReportSummary>,
+    #[serde(skip)]
+    folder: PathBuf,
+}
+
+impl SavedReport {
+    pub fn list(cache_root: &Path, repository: &Path) -> Result<Vec<Self>, String> {
+        let project_folder = compute_project_folder(cache_root, repository);
+
+        if !project_folder.is_dir() {
+            return Ok(Vec::new());
+        }
+
+        let mut saved_reports = load_saved_reports(&project_folder)?;
+
+        saved_reports.sort_by_key(|saved_report| std::cmp::Reverse(saved_report.saved_at));
+        saved_reports.truncate(MAX_LISTED_REPORTS);
+
+        Ok(saved_reports)
+    }
+
+    pub fn find(cache_root: &Path, repository: &Path, label: &str) -> Result<Option<Self>, String> {
+        let project_folder = compute_project_folder(cache_root, repository);
+
+        if !project_folder.is_dir() {
+            return Ok(None);
+        }
+
+        let saved_reports = load_saved_reports(&project_folder)?;
+
+        Ok(saved_reports
+            .into_iter()
+            .find(|saved_report| saved_report.label == label))
+    }
+
+    pub fn into_opened(self) -> OpenedReport {
+        OpenedReport {
+            folder: self.folder,
+            title: self.title,
+        }
+    }
+}
+
+fn load_saved_reports(project_folder: &Path) -> Result<Vec<SavedReport>, String> {
+    let read_failure =
+        |error: std::io::Error| format!("{} 打不開：{error}", project_folder.display());
+    let report_entries = std::fs::read_dir(project_folder).map_err(read_failure)?;
+    let mut saved_reports = Vec::new();
+
+    for report_entry in report_entries {
+        let report_folder = report_entry.map_err(read_failure)?.path();
+
+        if let Some(saved_report) = describe_report(report_folder)? {
+            saved_reports.push(saved_report);
+        }
+    }
+
+    Ok(saved_reports)
+}
+
+fn describe_report(report_folder: PathBuf) -> Result<Option<SavedReport>, String> {
+    let Some(label) = report_folder
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+    else {
+        return Ok(None);
+    };
+    let Some(source) = ReportSource::find(&report_folder)? else {
+        return Ok(None);
+    };
+
+    Ok(Some(SavedReport {
+        label,
+        architecture_only: source.base_sha == source.head_sha,
+        saved_at: read_saved_at(&report_folder),
+        title: source.title,
+        summary: source.summary,
+        folder: report_folder,
+    }))
+}
+
+fn read_saved_at(report_folder: &Path) -> u64 {
+    let modified =
+        std::fs::metadata(report_folder.join(SOURCE_FILE)).and_then(|metadata| metadata.modified());
+
+    modified
+        .ok()
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .or_else(|| SystemTime::now().duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |elapsed| elapsed.as_secs())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::report_cache::compute_report_folder;
+
+    fn save_report(
+        cache_root: &Path,
+        repository: &Path,
+        label: &str,
+        (base_sha, head_sha): (&str, &str),
+    ) {
+        let report_folder = compute_report_folder(cache_root, repository, label);
+        let source = ReportSource {
+            title: format!("title of {label}"),
+            base_sha: base_sha.to_owned(),
+            head_sha: head_sha.to_owned(),
+            summary: None,
+        };
+
+        std::fs::create_dir_all(&report_folder).unwrap();
+        std::fs::write(report_folder.join("impact.json"), "{}").unwrap();
+        source.save(&report_folder).unwrap();
+    }
+
+    #[test]
+    fn finished_reports_are_listed_and_architecture_ones_are_marked() {
+        let cache = tempfile::tempdir().unwrap();
+        let repository = Path::new("/home/me/shop");
+
+        save_report(cache.path(), repository, "mr-7", ("aaa", "bbb"));
+        save_report(
+            cache.path(),
+            repository,
+            "architecture-main",
+            ("ccc", "ccc"),
+        );
+
+        let half_done = compute_report_folder(cache.path(), repository, "half-done");
+
+        std::fs::create_dir_all(half_done).unwrap();
+
+        let saved_reports = SavedReport::list(cache.path(), repository).unwrap();
+        let mut labels: Vec<(&str, bool)> = saved_reports
+            .iter()
+            .map(|saved_report| (saved_report.label.as_str(), saved_report.architecture_only))
+            .collect();
+
+        labels.sort_unstable();
+
+        assert_eq!(labels, [("architecture-main", true), ("mr-7", false)]);
+    }
+
+    #[test]
+    fn only_a_listed_label_can_be_found_so_paths_cannot_escape_the_project() {
+        let cache = tempfile::tempdir().unwrap();
+        let repository = Path::new("/home/me/shop");
+
+        save_report(cache.path(), repository, "mr-7", ("aaa", "bbb"));
+
+        let found = SavedReport::find(cache.path(), repository, "mr-7").unwrap();
+
+        assert_eq!(
+            found
+                .map(SavedReport::into_opened)
+                .map(|opened| opened.title),
+            Some("title of mr-7".to_owned())
+        );
+        assert_eq!(
+            SavedReport::find(cache.path(), repository, "../mr-7").unwrap(),
+            None
+        );
+        assert_eq!(
+            SavedReport::list(cache.path(), Path::new("/never/used")).unwrap(),
+            Vec::new()
+        );
+    }
+}

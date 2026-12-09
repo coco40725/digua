@@ -78,13 +78,13 @@ fn load_forge_details(repository: &Path, link: &MergeRequestLink) -> Result<Merg
     let (program, arguments) = link
         .remote
         .build_view_command(link.number)
-        .ok_or_else(|| "認不出這個 forge，先用 repo 的預設 branch 當 base".to_owned())?;
+        .ok_or_else(|| "認不出這個 forge，先用 repo 的預設 branch 當 base。".to_owned())?;
     let output = run_forge_tool(repository, program, &arguments).map_err(|error| {
         if error.kind() == ErrorKind::NotFound {
-            return format!("這台電腦沒有裝 {program}，查不到 MR 的標題和目標 branch，先用 repo 的預設 branch 當 base");
+            return format!("這台電腦沒有裝 {program}，查不到 MR 的標題和目標 branch，先用 repo 的預設 branch 當 base。");
         }
 
-        format!("{program} 跑不起來：{error}。先用 repo 的預設 branch 當 base")
+        format!("{program} 跑不起來：{error}。先用 repo 的預設 branch 當 base。")
     })?;
 
     if !output.status.success() {
@@ -96,7 +96,7 @@ fn load_forge_details(repository: &Path, link: &MergeRequestLink) -> Result<Merg
             .collect();
 
         return Err(format!(
-            "{program} 查不到這個 MR：{short_message}。先用 repo 的預設 branch 當 base"
+            "{program} 查不到這個 MR：{short_message}。先用 repo 的預設 branch 當 base。"
         ));
     }
 

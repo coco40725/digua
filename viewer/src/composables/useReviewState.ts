@@ -22,7 +22,7 @@ function createReviewState(report: ImpactReport) {
   const units = buildReviewUnits(report, changes);
   const unitSelection = useUnitSelection(units);
   const pathChoice = usePathChoice();
-  const navigation = useCanvasNavigation();
+  const navigation = useCanvasNavigation(report.base === report.head ? 'architecture' : 'review');
   const entryCatalog = useEntryCatalog(report);
   const enabledPaths = computed(() => unitSelection.selectedUnit.value?.paths.filter((path) => !pathChoice.disabledPathKeys.value.has(path.key)) ?? []);
   const schemaCanvas = computed(() => (navigation.schemaOpen.value ? buildSchemaCanvas(report, navigation.schemaFocus.value) : undefined));

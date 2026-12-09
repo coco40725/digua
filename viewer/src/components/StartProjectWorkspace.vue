@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { toRef } from 'vue';
+import { useSavedReports } from '../composables/useSavedReports';
+import type { AnalysisJob, ChangeListing, MergeRequestLookup, ProjectEntry, StartView } from '../lib/start-page';
+import StartArchitecturePanel from './StartArchitecturePanel.vue';
+import StartLinkForm from './StartLinkForm.vue';
+import StartLinkTarget from './StartLinkTarget.vue';
+import StartProjectOverview from './StartProjectOverview.vue';
+import StartRecentReports from './StartRecentReports.vue';
+import StartReviewPanel from './StartReviewPanel.vue';
+
+const props = defineProps<{
+  project: ProjectEntry;
+  listing: ChangeListing | undefined;
+  busy: boolean;
+  error: string;
+  locked: boolean;
+  linkTarget: MergeRequestLookup | undefined;
+  linkBusy: boolean;
+  linkError: string;
+  view: StartView;
+}>();
+const emit = defineEmits<{ analyze: [job: AnalysisJob]; resolveLink: [link: string]; dismissLink: []; 'update:view': [view: StartView] }>();
+const views: { view: StartView; label: string }[] = [{ view: 'review', label: 'MR 審核' }, { view: 'architecture', label: '系統架構' }];
+const saved = useSavedReports(toRef(props, 'project'), () => window.location.assign('/'));
+</script>
+
+<template>
+  <div class="project-workspace">
+    <header class="workspace-header">
+      <div class="workspace-title">
+        <h1>{{ project.name }}</h1>
+        <p class="workspace-path code">{{ project.path }}</p>
+      </div>
+      <StartLinkForm :busy="linkBusy" :error="linkError" @resolve="emit('resolveLink', $event)" />
+    </header>
+    <StartLinkTarget v-if="linkTarget" :target="linkTarget" :default-base="listing?.defaultBase ?? null" :locked="locked" @analyze="emit('analyze', $event)" @dismiss="emit('dismissLink')" />
+    <div class="segmented" role="tablist" aria-label="要看什麼">
+      <button v-for="option in views" :key="option.view" type="button" role="tab" :aria-selected="view === option.view" :class="{ active: view === option.view }" @click="emit('update:view', option.view)">
+        {{ option.label }}
+      </button>
+    </div>
+    <div class="workspace-body">
+      <div class="panel-stack">
+        <StartArchitecturePanel v-if="view === 'architecture'" :project="project" :listing="listing" :busy="busy" :error="error" :locked="locked" @analyze="emit('analyze', $event)" />
+        <StartReviewPanel v-else :project="project" :listing="listing" :busy="busy" :error="error" :locked="locked" @analyze="emit('analyze', $event)" />
+        <StartProjectOverview :view="view" :reports="saved.reports.value" :locked="locked" :opening="saved.opening.value" @open="saved.openSavedReport" @show-architecture="emit('update:view', 'architecture')" />
+      </div>
+      <StartRecentReports :reports="saved.reports.value" :error="saved.error.value" :opening="saved.opening.value" :locked="locked" @open="saved.openSavedReport" />
+    </div>
+  </div>
+</template>

@@ -7,6 +7,10 @@ const PATH_HASH_DIGITS: usize = 10;
 const MAX_SLUG_CHARS: usize = 80;
 
 pub fn compute_report_folder(cache_root: &Path, repository: &Path, change_label: &str) -> PathBuf {
+    compute_project_folder(cache_root, repository).join(change_label)
+}
+
+pub fn compute_project_folder(cache_root: &Path, repository: &Path) -> PathBuf {
     let repository_name = repository.file_name().map_or_else(
         || "repo".to_owned(),
         |name| name.to_string_lossy().into_owned(),
@@ -17,10 +21,7 @@ pub fn compute_report_folder(cache_root: &Path, repository: &Path, change_label:
         compute_path_hash(repository)
     );
 
-    cache_root
-        .join(REPORTS_FOLDER)
-        .join(repository_key)
-        .join(change_label)
+    cache_root.join(REPORTS_FOLDER).join(repository_key)
 }
 
 pub fn format_change_label(merge_request: Option<u64>, head: &str) -> String {
@@ -28,6 +29,10 @@ pub fn format_change_label(merge_request: Option<u64>, head: &str) -> String {
         Some(number) => format!("mr-{number}"),
         None => format!("branch-{}", format_slug(head)),
     }
+}
+
+pub fn format_architecture_label(head: &str) -> String {
+    format!("architecture-{}", format_slug(head))
 }
 
 pub fn list_fetched_branches(revisions: &[&str]) -> Vec<String> {

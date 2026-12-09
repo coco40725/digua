@@ -56,15 +56,14 @@ pub fn run_analyze(
     let workspace = tempfile::tempdir()
         .map_err(|error| format!("temporary directory could not be created: {error}"))?;
 
-    report_stage(AnalysisStage::ExtractBase);
-
-    let base_tree = workspace.path().join("base");
-    let base_snapshot = extract_revision(arguments, &extractors, &base, &base_tree)?;
-
-    report_stage(AnalysisStage::ExtractHead);
-
     let head_tree = workspace.path().join("head");
-    let head_snapshot = extract_revision(arguments, &extractors, &head, &head_tree)?;
+    let (base_snapshot, head_snapshot) = extract_revisions(
+        arguments,
+        &extractors,
+        (&base, &head),
+        workspace.path(),
+        report_stage,
+    )?;
     let mut impact_report = trace_impact(&base_snapshot, &head_snapshot);
 
     report_stage(AnalysisStage::Compose);
@@ -81,6 +80,34 @@ pub fn run_analyze(
         (&base_snapshot, &head_snapshot),
         &arguments.out,
     )
+}
+
+fn extract_revisions(
+    arguments: &AnalyzeArguments,
+    extractors: &[(ExtractorRuntime, PathBuf)],
+    (base, head): (&str, &str),
+    workspace: &Path,
+    report_stage: &dyn Fn(AnalysisStage),
+) -> Result<(Snapshot, Snapshot), String> {
+    let head_tree = workspace.join("head");
+
+    if base == head {
+        report_stage(AnalysisStage::ExtractHead);
+
+        let head_snapshot = extract_revision(arguments, extractors, head, &head_tree)?;
+
+        return Ok((head_snapshot.clone(), head_snapshot));
+    }
+
+    report_stage(AnalysisStage::ExtractBase);
+
+    let base_snapshot = extract_revision(arguments, extractors, base, &workspace.join("base"))?;
+
+    report_stage(AnalysisStage::ExtractHead);
+
+    let head_snapshot = extract_revision(arguments, extractors, head, &head_tree)?;
+
+    Ok((base_snapshot, head_snapshot))
 }
 
 fn compose_extensions(

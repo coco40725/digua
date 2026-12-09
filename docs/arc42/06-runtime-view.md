@@ -77,7 +77,14 @@ sequenceDiagram
     Browser->>serve: GET /api/session
     serve-->>Browser: start_page: true，還沒開報告時 report 是 null，畫面顯示起始頁
     Browser->>serve: GET /api/projects
-    serve-->>Browser: projects.json 記的 repo，與找到的 extractor
+    serve-->>Browser: projects.json 記的 repo，與找到的 extractor、dotnet、node
+    Browser->>serve: POST /api/reports（選中的 repo）
+    serve->>Cache: 這個 repo 的報告資料夾裡，有 source.json 和 impact.json 的
+    serve-->>Browser: 最近 8 份報告的資料夾名稱、標題、是不是只看架構、時間
+    opt 點最近開過的報告
+        Browser->>serve: POST /api/reports/open（repo、資料夾名稱）
+        serve->>serve: 名稱要是剛才列得出來的那幾個，改服務這份報告
+    end
     opt 加入新的 repo
         loop 點進一層資料夾，直到看到 repo
             Browser->>serve: POST /api/folders（path，第一次是 null，從家目錄開始）
@@ -102,7 +109,7 @@ sequenceDiagram
     serve->>Git: origin 的網址、origin 和本機的 branch、origin/HEAD
     serve->>Forge: gh pr list 或 glab mr list，等它跑完
     serve-->>Browser: MR 清單、branch、預設的 base、列 MR 的結果（listed、missing、failed、unsupported）
-    Browser->>serve: POST /api/analysis（repo、base、head、MR 編號、標題）
+    Browser->>serve: POST /api/analysis（repo、base、head、MR 編號、標題；只看架構時 base 和 head 是同一個 branch，帶 architecture_only）
     serve->>Job: 開一條執行緒，狀態改成 running（fetch）
     serve-->>Browser: 202；已經有一個在跑就回 409
     Job->>Git: git fetch origin 兩個 origin/ 開頭的 branch

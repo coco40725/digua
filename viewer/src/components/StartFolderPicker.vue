@@ -53,5 +53,3 @@ const isCurrentPlace = (place: FolderPlace) => (picker.listing.value ? isInsideP
     <p v-else-if="picker.listing.value" class="hint folder-message">這個資料夾底下沒有其他資料夾。</p>
   </div>
 </template>
-
-<style scoped src="./start-page.css"></style>

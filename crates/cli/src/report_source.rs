@@ -2,15 +2,19 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use crate::report_summary::ReportSummary;
+
 const SOURCE_FILE: &str = "source.json";
 const IMPACT_FILE: &str = "impact.json";
 
-/// 起始頁做出的報告是哪兩個 commit 比出來的，存在報告資料夾的 `source.json`。
+/// 起始頁做出的報告是哪兩個 commit 比出來的與它的規模，存在報告資料夾的 `source.json`。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReportSource {
     pub title: String,
     pub base_sha: String,
     pub head_sha: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<ReportSummary>,
 }
 
 impl ReportSource {
@@ -63,6 +67,7 @@ mod tests {
             title: "#12 Add login".to_owned(),
             base_sha: "aaa".to_owned(),
             head_sha: "bbb".to_owned(),
+            summary: None,
         }
     }
 

@@ -28,7 +28,7 @@ function openAllBelow(cardId: string, openKeys: readonly string[]): void {
 const notePreview = computed(() => cardNotes.value.map((note) => `${note.author}：${note.text}`).join('\n\n'));
 const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value ? resolveRowIcon(card.value.kind, card.value.region, icon) : 'method');
 
-const GENERIC_TAGS = new Set(['檔案', '類別', '介面', '頁面']);
+const GENERIC_TAGS = new Set(['檔案', '類別', '介面', '頁面', '前端', '後端', '資料夾', '命名空間', '專案']);
 const CHANGE_MARKS: Partial<Record<string, string>> = { added: 'A', modified: 'M', changed: 'M', removed: 'D' };
 </script>
 
@@ -43,7 +43,7 @@ const CHANGE_MARKS: Partial<Record<string, string>> = { added: 'A', modified: 'M
     <header @click="context.pressCard(card.id)">
       <div class="kind-bar">
         <span v-if="context.traceNumbers.value.has(card.id)" class="pick-number" :title="`左邊選取清單的第 ${context.traceNumbers.value.get(card.id)} 個`">{{ context.traceNumbers.value.get(card.id) }}</span>
-        <span class="kind" :title="card.tag"><KindIcon :name="resolveCardIcon(card.kind, card.region)" :size="13" /><span :class="{ 'sr-only': GENERIC_TAGS.has(card.tag) }">{{ card.tag }}</span></span>
+        <span class="kind" :title="card.tag"><KindIcon v-if="card.kindIcon !== null" :name="card.kindIcon ?? resolveCardIcon(card.kind, card.region)" :size="13" /><span :class="{ 'sr-only': GENERIC_TAGS.has(card.tag) }">{{ card.tag }}</span></span>
         <span v-if="card.indirect" class="indirect-tag" :title="card.tagHint">間接影響</span>
         <button v-if="card.skipped" type="button" class="skipped-tag" :title="`${card.skipped.label}，都沒有改動；點一下往下打開一層`" :aria-label="`${card.skipped.label}，打開一層`" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.skipped.key, true)"><UiIcon name="more" :size="12" />{{ card.skipped.count }}</button>
         <button v-if="cardNotes.length > 0" class="note-count" :title="notePreview" :aria-label="`${cardNotes.length} 則筆記，打開筆記分頁`" @click.stop="review.layout.leftTab.value = 'notes'; review.layout.listCollapsed.value = false">筆記 {{ cardNotes.length }}</button>
@@ -57,7 +57,7 @@ const CHANGE_MARKS: Partial<Record<string, string>> = { added: 'A', modified: 'M
           {{ card.structure === 'open' ? '收起' : '完整結構' }}<UiIcon v-if="card.structure !== 'open'" name="arrow-right" :size="12" />
         </button>
       </div>
-      <div class="subline" :class="{ code: isRouteText(subline) }" :title="subline">{{ subline }}</div>
+      <div class="subline" :class="{ code: isRouteText(subline) }" :title="subline"><KindIcon v-if="card.detailKind && subline" class="subline-kind" :name="card.detailKind" />{{ subline }}</div>
     </header>
     <ul v-if="card.members.length > 0" class="members">
       <li

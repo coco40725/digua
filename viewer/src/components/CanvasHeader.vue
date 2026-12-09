@@ -94,11 +94,15 @@ const caption = computed(() => {
 
 .expand-all {
   display: flex;
+  flex: 0 1 auto;
   gap: var(--space-2);
+  min-width: 0;
   margin-left: auto;
+  padding-left: var(--space-3);
 }
 
 .expand-all button {
+  flex: none;
   height: 32px;
   padding: 0 var(--space-3);
   border: 1px solid var(--border-strong);
@@ -111,6 +115,7 @@ const caption = computed(() => {
 
 .focus-layout {
   display: flex;
+  flex: none;
   margin-right: var(--space-2);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -155,8 +160,12 @@ const caption = computed(() => {
 }
 
 .caption {
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   font-size: var(--text-md);
   font-weight: 500;
+  text-overflow: ellipsis;
 }
 </style>
