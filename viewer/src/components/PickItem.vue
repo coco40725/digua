@@ -1,0 +1,197 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useReviewContext } from '../composables/useReviewState';
+import { describeTraceStart, findTraceStartParts, TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../lib/edge-trace';
+import type { PickEntry } from '../lib/pick-order';
+import IconButton from './IconButton.vue';
+import PickNeighbors from './PickNeighbors.vue';
+import UiIcon from './UiIcon.vue';
+
+const props = defineProps<{ entry: PickEntry; open: boolean }>();
+const emit = defineEmits<{ toggle: []; locate: [] }>();
+const state = useReviewContext();
+
+const cards = computed(() => state.canvas.value?.cards ?? []);
+const name = computed(() => describeTraceStart(cards.value, props.entry.targetId));
+const parts = computed(() => findTraceStartParts(cards.value, props.entry.targetId));
+const direction = computed(() => state.traceStarts.value.get(props.entry.targetId) ?? 'both');
+const isHovered = computed(() => props.entry.cardId !== undefined && state.hoveredCardId.value === props.entry.cardId);
+
+function markHover(hovered: boolean): void {
+  state.hoveredCardId.value = hovered ? props.entry.cardId : undefined;
+}
+</script>
+
+<template>
+  <li class="pick" :class="{ open, nested: entry.nested, hovered: isHovered }" @mouseenter="markHover(true)" @mouseleave="markHover(false)">
+    <div class="pick-head">
+      <span class="pick-number" aria-hidden="true">{{ entry.number }}</span>
+      <button type="button" class="pick-name" :title="`移到畫布上的 ${name}`" @click="emit('locate')">
+        <span class="main">{{ parts.name }}</span>
+        <span v-if="parts.owner && !entry.nested" class="owner">{{ parts.owner }}</span>
+      </button>
+      <span class="direction" :class="direction">{{ TRACE_LABELS[direction] }}</span>
+      <button type="button" class="fold" :aria-expanded="open" :aria-label="open ? `收起 ${name}` : `展開 ${name}`" :title="open ? '收起' : '展開方向與上下游'" @click="emit('toggle')">
+        <UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="12" />
+      </button>
+      <IconButton class="remove" icon="close" :label="`取消選取 ${name}`" title="取消這個選取" @click="state.removeTraceStart(entry.targetId)" />
+    </div>
+    <template v-if="open">
+      <div class="segmented" role="group" :aria-label="`${name} 的線`">
+        <button
+          v-for="option in TRACE_DIRECTIONS"
+          :key="option"
+          :class="[option, { active: direction === option }]"
+          :aria-pressed="direction === option"
+          :title="TRACE_HINTS[option]"
+          @click="state.applyTraceDirection(entry.targetId, option)"
+        >
+          {{ TRACE_LABELS[option] }}
+        </button>
+      </div>
+      <PickNeighbors :target-id="entry.targetId" />
+    </template>
+  </li>
+</template>
+
+<style scoped>
+.pick {
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.pick.open {
+  padding-bottom: 8px;
+  border-color: var(--border);
+  background: var(--card);
+}
+
+.pick.hovered {
+  border-color: var(--accent);
+}
+
+.pick.nested {
+  margin-left: 18px;
+}
+
+.pick-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.pick-number {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pick-name {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.main {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-code);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.owner {
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-code);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.direction {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.direction.down {
+  color: var(--accent);
+}
+
+.direction.up {
+  color: var(--upstream);
+}
+
+.fold,
+.remove {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.fold:hover,
+.remove:hover {
+  background: var(--card-hover);
+  color: var(--ink);
+}
+
+.segmented {
+  display: flex;
+  margin-top: 6px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--subtle);
+}
+
+.segmented button {
+  flex: 1;
+  height: 26px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.segmented button.active {
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 1px 2px var(--shadow);
+}
+
+.segmented button.up.active {
+  color: var(--upstream);
+}
+</style>

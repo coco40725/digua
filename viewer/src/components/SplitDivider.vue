@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-const props = defineProps<{ measure: 'ratio' | 'trailing'; min: number; max: number; label: string }>();
+const props = defineProps<{ measure: 'ratio' | 'trailing' | 'leading'; min: number; max: number; label: string }>();
 const size = defineModel<number>({ required: true });
 const divider = ref<HTMLElement>();
-const KEY_STEPS = { ratio: 0.05, trailing: 24 };
+const KEY_STEPS = { ratio: 0.05, trailing: 24, leading: 24 };
 
 function normalizeSize(value: number): number {
   return Math.min(props.max, Math.max(props.min, value));
 }
 
-function measurePointer(clientX: number, bounds: DOMRect): number {
+function measurePointer(clientX: number, bounds: DOMRect, leadingEdge: number): number {
+  if (props.measure === 'leading') {
+    return clientX - leadingEdge;
+  }
+
   return props.measure === 'ratio' ? (clientX - bounds.left) / bounds.width : bounds.right - clientX;
 }
 
@@ -22,8 +26,9 @@ function startDrag(event: PointerEvent): void {
   }
 
   const bounds = container.getBoundingClientRect();
+  const leadingEdge = divider.value?.previousElementSibling?.getBoundingClientRect().left ?? bounds.left;
   const applyPointer = (moveEvent: PointerEvent) => {
-    size.value = normalizeSize(measurePointer(moveEvent.clientX, bounds));
+    size.value = normalizeSize(measurePointer(moveEvent.clientX, bounds, leadingEdge));
   };
   const removeListeners = () => {
     window.removeEventListener('pointermove', applyPointer);

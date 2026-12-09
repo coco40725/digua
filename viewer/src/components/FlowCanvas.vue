@@ -26,6 +26,7 @@ const fixed = { draggable: false, connectable: false, selectable: false, focusab
 const ANCHOR_WINDOW = 3000;
 const FLASH_DURATION = 1600;
 const tracedIds = computed(() => new Set((props.traceStarts ?? []).map(([targetId]) => targetId)));
+const traceNumbers = computed(() => new Map((props.traceStarts ?? []).map(([targetId], index) => [targetId, index + 1])));
 const anchor = ref<ScreenAnchor>();
 const flashedId = ref<string>();
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
@@ -104,6 +105,7 @@ provideCanvasContext({
   markAnchor,
   flashedId,
   tracedIds,
+  traceNumbers,
   litIds,
 });
 

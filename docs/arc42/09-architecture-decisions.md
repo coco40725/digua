@@ -745,3 +745,11 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **為什麼**　同樣的字每張卡、每一列都重複，畫面滿是「檔案」「修改」「收起」，讀起來像機器產生的；IDE 和程式碼審查工具都用圖示和單字母表示這類狀態。改動不只靠顏色：字母本身就分得出來。
 
 **落點**　`viewer/src/components/CardNode.vue` 的 `GENERIC_TAGS`、`CHANGE_MARKS`、`card-node.css` 的 `.change-mark`、`RegionNode.vue`、`PickNeighbors.vue`、`UiIcon.vue`、`styles/theme.css` 的 `.sr-only`、`lib/review-depth.ts` 的 `addSkippedTag`
+
+## 9.62 選取清單用號碼對應畫布，一筆一行；左邊欄可以拉寬
+
+**決定**　選取依選的順序編號，清單每筆前面和畫布上那張卡（或那一列方法）的左上角掛同一個號碼。清單平常一筆一行：號碼、名稱、目前方向、展開鈕、取消鈕；同時只展開一筆，新選的那筆自動展開，展開後才看得到方向切換和上下游的眼睛清單。選了方法、也選了它所在的卡時，方法縮排排在卡底下，號碼不變。滑過清單的一筆，畫布上那張卡亮外框；滑過畫布上的卡，清單裡對應的那筆亮外框；只動外框，不動線（9.20）。左邊欄和右邊抽屜一樣，可以拖中間的分隔線調寬度（220 到 640 px），也可以用方向鍵，寬度記在版面偏好。
+
+**為什麼**　選了五張卡以上，清單每筆都展開成好幾行，要對應畫布只能一筆一筆讀檔名，`ReportPage.tsx` 和 `ReportPage` 這種又分不清。用號碼不用顏色：藍、紫已經代表下游、上游，而且不能只靠顏色。號碼像地圖搜尋結果的 A、B、C 圖釘。
+
+**落點**　`viewer/src/lib/pick-order.ts` 的 `listPickEntries`、`components/PickItem.vue`、`CanvasPanel.vue`、`CardNode.vue` 的 `.pick-number`、`FlowCanvas.vue` 的 `traceNumbers`、`SplitDivider.vue`（`leading`）、`App.vue`、`composables/useLayoutPrefs.ts` 的 `listWidth`

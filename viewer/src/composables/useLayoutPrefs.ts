@@ -7,6 +7,7 @@ interface LayoutPrefs {
   listCollapsed: boolean;
   leftTab: LeftTab;
   detailWidth: number;
+  listWidth: number;
   canvasZoom: number | undefined;
   legendOpen: boolean;
   focusLayout: FocusLayout;
@@ -16,7 +17,7 @@ interface LayoutPrefs {
 const STORAGE_KEY = 'digua.layout.v3';
 
 function readPrefs(): LayoutPrefs {
-  const fallback: LayoutPrefs = { listCollapsed: false, leftTab: 'paths', detailWidth: 520, canvasZoom: undefined, legendOpen: false, focusLayout: 'split', changesOnly: true };
+  const fallback: LayoutPrefs = { listCollapsed: false, leftTab: 'paths', detailWidth: 520, listWidth: 280, canvasZoom: undefined, legendOpen: false, focusLayout: 'split', changesOnly: true };
 
   try {
     return { ...fallback, ...(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<LayoutPrefs>) };
@@ -31,6 +32,7 @@ export function useLayoutPrefs() {
   const leftTab = ref<LeftTab>(saved.leftTab === 'files' || saved.leftTab === 'canvas' || saved.leftTab === 'notes' ? saved.leftTab : 'paths');
   const legendOpen = ref(saved.legendOpen);
   const detailWidth = ref(saved.detailWidth);
+  const listWidth = ref(typeof saved.listWidth === 'number' ? saved.listWidth : 280);
   const canvasZoom = ref<number | undefined>(saved.canvasZoom);
   const focusLayout = ref<FocusLayout>(saved.focusLayout === 'tabs' ? 'tabs' : 'split');
   const canvasTab = ref<CanvasTab>('map');
@@ -40,9 +42,9 @@ export function useLayoutPrefs() {
     listCollapsed.value = !listCollapsed.value;
   }
 
-  watch([listCollapsed, leftTab, detailWidth, canvasZoom, legendOpen, focusLayout, changesOnly], () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ listCollapsed: listCollapsed.value, leftTab: leftTab.value, detailWidth: detailWidth.value, canvasZoom: canvasZoom.value, legendOpen: legendOpen.value, focusLayout: focusLayout.value, changesOnly: changesOnly.value }));
+  watch([listCollapsed, leftTab, detailWidth, listWidth, canvasZoom, legendOpen, focusLayout, changesOnly], () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ listCollapsed: listCollapsed.value, leftTab: leftTab.value, detailWidth: detailWidth.value, listWidth: listWidth.value, canvasZoom: canvasZoom.value, legendOpen: legendOpen.value, focusLayout: focusLayout.value, changesOnly: changesOnly.value }));
   });
 
-  return { listCollapsed, leftTab, detailWidth, canvasZoom, legendOpen, focusLayout, canvasTab, changesOnly, toggleFullCanvas };
+  return { listCollapsed, leftTab, detailWidth, listWidth, canvasZoom, legendOpen, focusLayout, canvasTab, changesOnly, toggleFullCanvas };
 }

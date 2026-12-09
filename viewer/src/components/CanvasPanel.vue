@@ -1,24 +1,31 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
-import TraceStartName from './TraceStartName.vue';
-import { describeTraceStart, findTraceStartParts, locateTraceStart, TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../lib/edge-trace';
-import IconButton from './IconButton.vue';
-import PickNeighbors from './PickNeighbors.vue';
+import { locateTraceStart } from '../lib/edge-trace';
+import { listPickEntries } from '../lib/pick-order';
+import PickItem from './PickItem.vue';
 
 const state = useReviewContext();
 const cards = computed(() => state.canvas.value?.cards ?? []);
+const entries = computed(() => listPickEntries([...state.traceStarts.value.keys()], (targetId) => locateTraceStart(cards.value, targetId)?.cardId));
+const openId = ref<string>();
 
-function describeStart(targetId: string): string {
-  return describeTraceStart(cards.value, targetId);
-}
+watch(() => [...state.traceStarts.value.keys()], (keys, previous) => {
+  const added = keys.find((key) => !(previous ?? []).includes(key));
 
-function findStartParts(targetId: string) {
-  return findTraceStartParts(cards.value, targetId);
+  if (added !== undefined) {
+    openId.value = added;
+  }
+}, { immediate: true });
+
+function toggleOpen(targetId: string): void {
+  openId.value = openId.value === targetId ? undefined : targetId;
 }
 
 function locateStart(targetId: string): void {
   const point = locateTraceStart(cards.value, targetId);
+
+  openId.value = targetId;
 
   if (point !== undefined) {
     state.locateCanvasCard(point.cardId);
@@ -33,27 +40,9 @@ function locateStart(targetId: string): void {
         <h2 id="picked-heading">選取的卡片與方法</h2>
         <button v-if="state.traceStarts.value.size > 0" class="link" title="取消所有選取（Esc）" @click="state.removeTraceStarts()">全部清除</button>
       </div>
-      <p v-if="state.traceStarts.value.size === 0" class="empty">點畫布上的卡片或方法，就會列在這裡，並畫出它的上下游；要把畫面上還沒有的卡長出來，按這裡的「長出」。</p>
+      <p v-if="state.traceStarts.value.size === 0" class="empty">點畫布上的卡片或方法，就會列在這裡，並畫出它的上下游。號碼對應畫布上卡片左上角的號碼。</p>
       <ul v-else class="picks">
-        <li v-for="[targetId, direction] in state.traceStarts.value" :key="targetId" class="pick">
-          <div class="pick-head">
-            <TraceStartName :parts="findStartParts(targetId)" :title="`移到 ${describeStart(targetId)}`" @click="locateStart(targetId)" />
-            <IconButton class="pick-remove" icon="close" :label="`取消選取 ${describeStart(targetId)}`" title="取消這個選取" @click="state.removeTraceStart(targetId)" />
-          </div>
-          <div class="segmented" role="group" :aria-label="`${describeStart(targetId)} 的線`">
-            <button
-              v-for="option in TRACE_DIRECTIONS"
-              :key="option"
-              :class="[option, { active: direction === option }]"
-              :aria-pressed="direction === option"
-              :title="TRACE_HINTS[option]"
-              @click="state.applyTraceDirection(targetId, option)"
-            >
-              {{ TRACE_LABELS[option] }}
-            </button>
-          </div>
-          <PickNeighbors :target-id="targetId" />
-        </li>
+        <PickItem v-for="entry in entries" :key="entry.targetId" :entry="entry" :open="openId === entry.targetId" @toggle="toggleOpen(entry.targetId)" @locate="locateStart(entry.targetId)" />
       </ul>
     </section>
   </div>
@@ -105,65 +94,8 @@ ul {
 .picks {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 2px;
   padding: 0 var(--space-3) var(--space-3);
-}
-
-.pick {
-  padding: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-}
-
-.pick-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.pick-remove {
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.pick-remove:hover {
-  background: var(--card-hover);
-}
-
-.segmented {
-  display: flex;
-  margin-top: 6px;
-  padding: 2px;
-  border-radius: 6px;
-  background: var(--subtle);
-}
-
-.segmented button {
-  flex: 1;
-  height: 26px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.segmented button.active {
-  background: var(--surface);
-  color: var(--accent);
-  font-weight: 600;
-  box-shadow: 0 1px 2px var(--shadow);
-}
-
-.segmented button.up.active {
-  color: var(--upstream);
 }
 
 </style>

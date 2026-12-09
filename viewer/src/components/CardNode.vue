@@ -42,6 +42,7 @@ const CHANGE_MARKS: Partial<Record<string, string>> = { added: 'A', modified: 'M
     <Handle id="in" type="target" :position="Position.Left" :connectable="false" class="card-handle" />
     <header @click="context.pressCard(card.id)">
       <div class="kind-bar">
+        <span v-if="context.traceNumbers.value.has(card.id)" class="pick-number" :title="`左邊選取清單的第 ${context.traceNumbers.value.get(card.id)} 個`">{{ context.traceNumbers.value.get(card.id) }}</span>
         <span class="kind" :title="card.tag"><KindIcon :name="resolveCardIcon(card.kind, card.region)" :size="13" /><span :class="{ 'sr-only': GENERIC_TAGS.has(card.tag) }">{{ card.tag }}</span></span>
         <span v-if="card.indirect" class="indirect-tag" :title="card.tagHint">間接影響</span>
         <button v-if="card.skipped" type="button" class="skipped-tag" :title="`${card.skipped.label}，都沒有改動；點一下往下打開一層`" :aria-label="`${card.skipped.label}，打開一層`" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.skipped.key, true)"><UiIcon name="more" :size="12" />{{ card.skipped.count }}</button>
@@ -67,6 +68,7 @@ const CHANGE_MARKS: Partial<Record<string, string>> = { added: 'A', modified: 'M
         @click="context.pressRow(row.id, card.id)"
       >
         <Handle :id="`in:${row.id}`" type="target" :position="Position.Left" :connectable="false" />
+        <span v-if="context.traceNumbers.value.has(row.id)" class="pick-number" :title="`左邊選取清單的第 ${context.traceNumbers.value.get(row.id)} 個`">{{ context.traceNumbers.value.get(row.id) }}</span>
         <span class="row-icon" :title="ICON_LABELS[findRowIcon(row.icon)]"><KindIcon :name="findRowIcon(row.icon)" /></span>
         <span class="label">{{ row.label }}</span>
         <span v-if="row.signature" class="signature code">{{ row.signature }}</span>

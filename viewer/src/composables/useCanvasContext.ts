@@ -20,6 +20,7 @@ export interface CanvasContext {
   markAnchor: (targetId: string) => void;
   flashedId: Ref<string | undefined>;
   tracedIds: ComputedRef<ReadonlySet<string>>;
+  traceNumbers: ComputedRef<ReadonlyMap<string, number>>;
   litIds: ComputedRef<ReadonlySet<string>>;
 }
 

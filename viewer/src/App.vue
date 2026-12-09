@@ -30,7 +30,8 @@ const helpOpen = ref(false);
     <TopBar :detached="windows.detached.value" @help="helpOpen = true" @dock="windows.closeDrawerWindow()" />
     <div class="body">
       <ActivityRail />
-      <LeftPanel />
+      <LeftPanel :style="{ width: `${state.layout.listWidth.value}px` }" />
+      <SplitDivider v-if="!state.layout.listCollapsed.value" v-model="state.layout.listWidth.value" measure="leading" :min="220" :max="640" label="調整左邊清單的寬度" />
       <main>
         <CanvasHeader />
         <MainCanvas />
