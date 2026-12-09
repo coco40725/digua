@@ -49,9 +49,32 @@ npm ci --prefix extractors/typescript && npm run build --prefix extractors/types
 # extractors/typescript/dist/digua-extractor-typescript.cjs
 ```
 
-### 2. Analyze one merge request
+### 2. The easy way: pick a merge request on the start page
 
-Fetch both branches, then point `--repo` at the repository. You can run it from any directory:
+Run `digua serve` without `--report` and it opens a start page first. Pick a project and a merge request in the browser; digua fetches the branches, runs the analysis and opens the impact graph, so you do not need to remember the `analyze` flags:
+
+```bash
+~/tools/digua/digua serve
+```
+
+The first line printed is the URL (default `http://127.0.0.1:5310/`); open it in a browser.
+
+1. **Pick a project** (「選專案」): repositories you used before are listed, most recent first. The first time, paste the full path of the repository; the folder must be inside a git repository. Used repositories are remembered in `~/.config/digua/projects.json` (under `XDG_CONFIG_HOME` if it is set).
+2. **Pick a merge request** (「選 MR」): when origin is on GitHub, digua lists open pull requests with `gh`; on GitLab it lists merge requests with `glab`. If the tool is missing, not logged in or the listing fails, the page says why and you pick branches instead. With or without a list you can always pick the head and base branches yourself; base defaults to the branch `origin/HEAD` points to.
+3. **Wait for the analysis**: after you press analyze (「分析」), digua runs `git fetch origin` for the two branches and analyzes in the background while the page shows the current step. Reports are stored under `~/.cache/digua/reports/` (under `XDG_CACHE_HOME` if it is set). Picking the same merge request again reopens the previous report when neither base nor head has new commits.
+4. **Read the impact**: when the analysis finishes the page turns into the impact graph; section 4 explains how to read it. The 「換一個 MR」 link at the left of the top bar goes back to the start page.
+
+Before you start:
+
+- To see a merge request list, install `gh` or `glab` and log in (`gh auth login`, `glab auth login`). digua only calls these tools and never stores a token itself. Without them you can still pick branches.
+- You do not have to pass the extractors. digua looks for them in this order: the environment variables `DIGUA_CSHARP_EXTRACTOR` and `DIGUA_TYPESCRIPT_EXTRACTOR`, the `extractor/` folder next to the `digua` binary (where the release archive puts them), then the build outputs in the digua repository. The start page lists which ones it found; with none it cannot analyze.
+- Like `analyze`, this runs the C# extractor, which executes the repository's MSBuild configuration, so only use it on repositories you trust (see the next section).
+
+Current limits: pull requests from forks cannot be fetched by branch name and fail to analyze; only one analysis runs at a time; while `gh` or `glab` lists merge requests the server answers no other request; cached reports are never cleaned up, so delete folders under `~/.cache/digua/reports/` yourself.
+
+### 3. Analyze one merge request with `analyze`
+
+Use `analyze` directly when you want to set the flags yourself, keep the report somewhere else, or let an agent run it. Fetch both branches, then point `--repo` at the repository. You can run it from any directory:
 
 ```bash
 git -C ~/work/shop fetch origin
@@ -81,7 +104,9 @@ The `--out` folder contains:
 | `impact.json` | The same content for programs |
 | `base-snapshot.json`, `head-snapshot.json` | Full snapshots of both revisions, read by `digua query` and `digua note` |
 
-### 3. Open the viewer
+### 4. Open the viewer
+
+When you already have a report from `analyze`, point `--report` at its folder and the start page is skipped:
 
 ```bash
 ~/tools/digua/digua serve --report ~/digua-reports/feature-xyz
@@ -99,13 +124,13 @@ In the viewer (labels are in Chinese, given here in brackets):
 
 `/` searches, `F` hides both side panels, and the help button (「說明」) in the top bar explains every control.
 
-### 4. Share the report with people who install nothing
+### 5. Share the report with people who install nothing
 
 Send the single `report.html` file. It opens directly in a browser, with no network access and nothing to install. Opened this way it does not show the agent's notes and has no notes tab.
 
 The report contains method names, diffs and SQL from the analyzed repository, so only share it with people who may already read that repository.
 
-### 5. Review together with an AI agent
+### 6. Review together with an AI agent
 
 Let the agent run `analyze` and `serve` (keep `serve` in the background). You look at the viewer and ask the agent questions in the terminal. The agent answers with these commands and pins conclusions back onto the viewer as notes:
 

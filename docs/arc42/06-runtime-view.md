@@ -62,3 +62,51 @@ sequenceDiagram
 ```
 
 只聽 `127.0.0.1`，一次處理一個連線。Host 不是 `127.0.0.1` 或 `localhost` 的請求回 403；`/api/context` 只收 `application/json`（9.55）。
+
+## serve 的起始頁（沒給 `--report`）
+
+```mermaid
+sequenceDiagram
+    participant Browser as 瀏覽器
+    participant serve as digua serve
+    participant Git as git
+    participant Forge as gh 或 glab
+    participant Job as 分析執行緒
+    participant Cache as 快取資料夾
+    Browser->>serve: GET / 或 /start
+    Browser->>serve: GET /api/session
+    serve-->>Browser: start_page: true，還沒開報告時 report 是 null，畫面顯示起始頁
+    Browser->>serve: GET /api/projects
+    serve-->>Browser: projects.json 記的 repo，與找到的 extractor
+    opt 輸入新的 repo 路徑
+        Browser->>serve: POST /api/projects
+        serve->>Git: rev-parse --show-toplevel
+        serve->>serve: 根目錄排到 projects.json 最前面，最多留 12 個
+    end
+    Browser->>serve: POST /api/changes
+    serve->>Git: origin 的網址、origin 和本機的 branch、origin/HEAD
+    serve->>Forge: gh pr list 或 glab mr list，等它跑完
+    serve-->>Browser: MR 清單、branch、預設的 base、列 MR 的結果（listed、missing、failed、unsupported）
+    Browser->>serve: POST /api/analysis（repo、base、head、MR 編號、標題）
+    serve->>Job: 開一條執行緒，狀態改成 running（fetch）
+    serve-->>Browser: 202；已經有一個在跑就回 409
+    Job->>Git: git fetch origin 兩個 origin/ 開頭的 branch
+    Job->>Git: head 的 commit、跟 base 的 merge-base
+    alt source.json 記的兩個 commit 跟這次一樣
+        Job->>Cache: 直接用舊的報告
+    else 沒有舊報告，或有新的 commit
+        Job->>Cache: 刪掉 source.json，跑 run_analyze 寫報告，最後寫 source.json
+    end
+    Job->>serve: finished，伺服器改服務這份報告
+    loop 每秒，直到不是 running
+        Browser->>serve: GET /api/analysis
+        serve-->>Browser: state、stage，失敗時附 message
+    end
+    Browser->>serve: 轉到 /，畫面換成 viewer
+    Browser->>serve: GET /api/report、/api/notes、POST /api/context，都對到這份報告
+    Browser->>serve: 按「換一個 MR」回到 GET /start
+```
+
+起始頁和 viewer 是同一個伺服器、同一份範本：`/api/session` 回 `start_page: true` 時，路徑是 `/start` 或還沒開報告就顯示起始頁，否則顯示 viewer。接請求的部分照 9.55 維持單執行緒，所以列 MR 時伺服器要等 gh、glab 跑完才回其他請求；多開的只有分析那一條執行緒，它跟伺服器共用一份狀態（目前的分析、開著的報告），每換一步就更新 stage：`fetch`、`resolve`、`extract_base`、`extract_head`、`compose`。還沒開報告時，報告的 API 回 409。
+
+origin 主機名稱含 `github` 就用 gh，含 `gitlab` 就用 glab，都不是就不列 MR（`unsupported`）。base 預設是 `origin/HEAD` 指的 branch，沒設的話依序找 `origin/main`、`origin/master`、`main`、`master`。報告放在快取資料夾的 `reports/<repo 名稱>-<路徑雜湊>/<mr-編號 或 branch-名稱>/`，只有 `impact.json` 和 `source.json` 都在、兩個 commit 都沒變才直接重用。為什麼這樣設計，以及 fork 的 PR、一次只跑一個分析這些限制，見 9.65。

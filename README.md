@@ -47,9 +47,32 @@ npm ci --prefix extractors/typescript && npm run build --prefix extractors/types
 # extractors/typescript/dist/digua-extractor-typescript.cjs
 ```
 
-### 2. 分析一個 MR
+### 2. 最簡單的用法：在起始頁挑一個 MR
 
-先把兩個 branch 抓到本機，再用 `--repo` 指向被分析的 repo。在哪個目錄下跑都可以：
+不給 `--report` 直接跑 `digua serve`，會先開一個起始頁。在畫面上選專案和 MR，digua 自己抓 branch、跑分析、開影響圖，不用記 `analyze` 的參數：
+
+```bash
+~/tools/digua/digua serve
+```
+
+第一行印出網址（預設 `http://127.0.0.1:5310/`），用瀏覽器打開。
+
+1. **選專案**：列出用過的 repo，最近用的排前面。第一次用就貼上 repo 的完整路徑，資料夾要在 git repo 裡面。用過的 repo 記在 `~/.config/digua/projects.json`（有設 `XDG_CONFIG_HOME` 就放在那底下）。
+2. **選 MR**：origin 在 GitHub 時用 `gh` 列出開著的 PR，在 GitLab 時用 `glab` 列出 MR。沒裝、沒登入或列不出來，畫面會寫出原因，改成從 branch 挑。有沒有 MR 清單都可以自己挑 head 和 base 兩個 branch，base 預設是 `origin/HEAD` 指的 branch。
+3. **等分析跑完**：按「分析」之後，digua 先 `git fetch origin` 這兩個 branch，再在背景分析，畫面顯示跑到哪一步。報告存在 `~/.cache/digua/reports/` 底下（有設 `XDG_CACHE_HOME` 就放在那底下）。下次挑同一個 MR，base 和 head 都沒有新的 commit，就直接打開上次的報告。
+4. **看影響**：做好之後畫面換成影響圖，怎麼看見第 4 節。頂列左邊的「換一個 MR」回到起始頁。
+
+要先準備的：
+
+- 想看到 MR 清單，要先裝好 `gh` 或 `glab` 並登入（`gh auth login`、`glab auth login`）。digua 只呼叫這兩個工具，自己不存 token。沒有的話照樣能從 branch 挑。
+- extractor 不用自己指定。digua 依序找環境變數 `DIGUA_CSHARP_EXTRACTOR`、`DIGUA_TYPESCRIPT_EXTRACTOR`，`digua` 執行檔旁邊的 `extractor/`（release 解開就是這個位置），最後找 digua repo 裡的 build 輸出。起始頁會列出找到哪幾個，一個都沒找到就不能分析。
+- 跟 `analyze` 一樣會跑 C# extractor，等於執行那個 repo 的 MSBuild 設定，所以只對你信任的 repo 用（見下一節）。
+
+目前的限制：fork 來的 PR 抓不到 branch，會分析失敗；同一時間只能跑一個分析；`gh`、`glab` 列清單的時候，伺服器要等它們跑完才回其他請求；快取的報告不會自己清，要自己刪 `~/.cache/digua/reports/` 底下的資料夾。
+
+### 3. 自己跑 `analyze` 分析一個 MR
+
+想自己指定參數、把報告放在別的地方，或讓 agent 跑，就直接用 `analyze`。先把兩個 branch 抓到本機，再用 `--repo` 指向被分析的 repo。在哪個目錄下跑都可以：
 
 ```bash
 git -C ~/work/shop fetch origin
@@ -79,7 +102,9 @@ C# extractor 會對每個專案跑一次 `dotnet build`（只跑到產生編譯�
 | `impact.json` | 同樣的內容，給程式讀 |
 | `base-snapshot.json`、`head-snapshot.json` | 兩個版本的完整快照，`digua query` 和 `digua note` 讀這兩份 |
 
-### 3. 開畫面看影響
+### 4. 開畫面看影響
+
+已經用 `analyze` 做好報告時，用 `--report` 指定那個資料夾，就不會經過起始頁：
 
 ```bash
 ~/tools/digua/digua serve --report ~/digua-reports/feature-xyz
@@ -97,13 +122,13 @@ C# extractor 會對每個專案跑一次 `dotnet build`（只跑到產生編譯�
 
 `/` 搜尋，`F` 收起左右兩邊，頂列的「說明」有完整的操作說明。
 
-### 4. 把報告分享給沒裝 digua 的人
+### 5. 把報告分享給沒裝 digua 的人
 
 把 `report.html` 這一個檔案傳給對方，用瀏覽器直接打開就能看，不用連網、不用安裝任何東西。單獨打開的 `report.html` 看不到 agent 寫的筆記，也沒有「筆記」分頁。
 
 報告裡有被分析 repo 的方法名稱、diff 和 SQL，只傳給本來就能看那個 repo 的人。
 
-### 5. 跟 AI agent 一起審
+### 6. 跟 AI agent 一起審
 
 讓 agent 跑 `analyze` 和 `serve`（`serve` 放背景），你看畫面、在終端機問 agent。agent 用這些指令查資料，結論寫成筆記釘回畫面：
 
