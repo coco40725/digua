@@ -544,3 +544,33 @@ ul {
 .more .ui-icon {
   margin: 0 4px;
 }
+
+.change-mark {
+  flex-shrink: 0;
+  width: 14px;
+  font-family: var(--font-code);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.change-mark.added {
+  color: var(--added);
+}
+
+.change-mark.modified,
+.change-mark.changed {
+  color: var(--change);
+}
+
+.change-mark.removed {
+  color: var(--write);
+}
+
+.skipped-tag,
+.depth-back,
+.depth-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}

@@ -4,6 +4,7 @@ import { useReviewContext } from '../composables/useReviewState';
 import { hasRevealSide, type RevealSide } from '../lib/card-reveals';
 import type { NeighborCard } from '../lib/card-neighbors';
 import { locateTraceStart } from '../lib/edge-trace';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ targetId: string }>();
 const state = useReviewContext();
@@ -36,12 +37,12 @@ function describeNames(side: RevealSide): string {
   return rest > 0 ? `${names.slice(0, SHOWN_NAMES).join('、')} 等 ${names.length} 張` : names.join('、');
 }
 
-function describeGrowLabel(side: RevealSide): string {
+function describeGrowAction(side: RevealSide): string {
   if (isGrown(side)) {
-    return `收回${SIDE_LABELS[side]}`;
+    return `收回長出來的${SIDE_LABELS[side]}卡片`;
   }
 
-  return countHidden(side) > 0 ? `長出 ${countHidden(side)} 張` : '都在畫面上';
+  return countHidden(side) > 0 ? `長出 ${countHidden(side)} 張畫面上還沒有的${SIDE_LABELS[side]}卡片` : `${SIDE_LABELS[side]}都在畫面上`;
 }
 </script>
 
@@ -57,10 +58,11 @@ function describeGrowLabel(side: RevealSide): string {
         :class="{ grown: isGrown(side) }"
         :disabled="!isGrown(side) && countHidden(side) === 0"
         :aria-pressed="isGrown(side)"
-        :title="isGrown(side) ? `把長出來的${SIDE_LABELS[side]}卡片收回去` : `把畫面上還沒有的${SIDE_LABELS[side]}卡片長出來`"
+        :title="describeGrowAction(side)"
+        :aria-label="describeGrowAction(side)"
         @click="state.toggleCardReveal(targetId, side)"
       >
-        {{ describeGrowLabel(side) }}
+        <UiIcon :name="isGrown(side) ? 'minus' : 'plus'" :size="12" /><span v-if="!isGrown(side) && countHidden(side) > 0">{{ countHidden(side) }}</span>
       </button>
     </div>
   </dl>
@@ -101,8 +103,12 @@ dd {
 }
 
 .grow {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 28px;
   height: 24px;
-  padding: 0 8px;
+  padding: 0 6px;
   border: 1px solid var(--border);
   border-radius: 5px;
   background: var(--surface);

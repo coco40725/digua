@@ -310,7 +310,7 @@ function addSkippedTag(card: CardModel, request: DepthRequest, run: SkippedRun |
     return card;
   }
 
-  return { ...card, skipped: { label: `中間經過 ${run.count} 個${HIDDEN_NOUNS[ownerRegion]}`, key: formatDepthKey(ownerRegion, request.unitKey, run.owner) } };
+  return { ...card, skipped: { label: `中間經過 ${run.count} 個${HIDDEN_NOUNS[ownerRegion]}`, key: formatDepthKey(ownerRegion, request.unitKey, run.owner), count: run.count } };
 }
 
 function countHiddenCards(request: DepthRequest, levels: DepthLevels, visible: ReadonlySet<string>): number {

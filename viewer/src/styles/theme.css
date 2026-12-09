@@ -137,3 +137,15 @@ input {
 .tok-comment { color: var(--syntax-comment); font-style: italic; }
 .tok-variable { color: var(--syntax-variable); }
 .tok-plain { color: var(--syntax-plain); }
+
+.sr-only {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

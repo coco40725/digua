@@ -29,6 +29,7 @@ export interface DepthToggle {
 export interface SkippedTag {
   label: string;
   key: string;
+  count: number;
 }
 
 export interface CardModel {

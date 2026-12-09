@@ -737,3 +737,11 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **代價**　tokenizer 不認語法結構：C# 屬性名、TS 的大寫常數都會被當成型別上色，`const f = () =>` 的 `f` 算變數不算函式。成員和改動對照：TS 用檔案 key 加成員名，C# 用「.類別名.成員名」比對 symbol id，同名的巢狀類別可能對錯。
 
 **落點**　`viewer/src/lib/code-tokens.ts` 的 `splitCodeTokens`、`components/CodeText.vue`、`DetailCode.vue`、`DocBlock.vue`、`ClassDetails.vue`、`PathCrumbs.vue`、`lib/member-changes.ts` 的 `mapMemberChanges`、`styles/theme.css` 的 `--font-code`、`--syntax-*`
+
+## 9.61 卡片上的標籤和收合按鈕改成圖示
+
+**決定**　卡片左上的種類只留圖示，「檔案」「類別」「介面」「頁面」這幾個每張卡都一樣的字放進滑過說明和螢幕閱讀器文字；資料表的資料庫種類、外部服務的種類（「搜尋索引」「HTTP 服務」）照舊寫字，因為那是圖示分不出來的資訊。成員的改動照 VS Code 原始碼控制的慣例寫成 **A**（新增）、**M**（修改）、**D**（刪除）並上色。「中間經過 N 個檔案」改成「⋯ N」，「收起」改成向上的箭頭，「只開一層」改成 ↳，左邊清單的「長出 N 張」「收回」改成「＋N」「－」。每個圖示都有滑過說明和 `aria-label`，寫出完整的意思。「底下還有 N 個檔案」和上下游的切換鈕維持文字。
+
+**為什麼**　同樣的字每張卡、每一列都重複，畫面滿是「檔案」「修改」「收起」，讀起來像機器產生的；IDE 和程式碼審查工具都用圖示和單字母表示這類狀態。改動不只靠顏色：字母本身就分得出來。
+
+**落點**　`viewer/src/components/CardNode.vue` 的 `GENERIC_TAGS`、`CHANGE_MARKS`、`card-node.css` 的 `.change-mark`、`RegionNode.vue`、`PickNeighbors.vue`、`UiIcon.vue`、`styles/theme.css` 的 `.sr-only`、`lib/review-depth.ts` 的 `addSkippedTag`

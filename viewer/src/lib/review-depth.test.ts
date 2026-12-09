@@ -69,7 +69,7 @@ describe('applyDepth', () => {
     expect(view.owners.get('Cell')).toBe('List');
     expect(view.skipped.get('Cell')).toEqual({ owner: 'List', count: 1 });
     expect(view.cards.get('List')?.depthToggle?.label).toBe('底下還有 3 個檔案');
-    expect(view.cards.get('Cell')?.skipped).toEqual({ label: '中間經過 1 個檔案', key: formatDepthKey('frontend', 'unit', 'List') });
+    expect(view.cards.get('Cell')?.skipped).toEqual({ label: '中間經過 1 個檔案', key: formatDepthKey('frontend', 'unit', 'List'), count: 1 });
     expect(view.cards.get('Repository')?.skipped).toBeUndefined();
   });
 

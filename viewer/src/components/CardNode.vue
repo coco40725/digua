@@ -27,6 +27,9 @@ function openAllBelow(cardId: string, openKeys: readonly string[]): void {
 
 const notePreview = computed(() => cardNotes.value.map((note) => `${note.author}：${note.text}`).join('\n\n'));
 const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value ? resolveRowIcon(card.value.kind, card.value.region, icon) : 'method');
+
+const GENERIC_TAGS = new Set(['檔案', '類別', '介面', '頁面']);
+const CHANGE_MARKS: Partial<Record<string, string>> = { added: 'A', modified: 'M', changed: 'M', removed: 'D' };
 </script>
 
 <template>
@@ -39,11 +42,11 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
     <Handle id="in" type="target" :position="Position.Left" :connectable="false" class="card-handle" />
     <header @click="context.pressCard(card.id)">
       <div class="kind-bar">
-        <span class="kind"><KindIcon :name="resolveCardIcon(card.kind, card.region)" :size="13" />{{ card.tag }}</span>
+        <span class="kind" :title="card.tag"><KindIcon :name="resolveCardIcon(card.kind, card.region)" :size="13" /><span :class="{ 'sr-only': GENERIC_TAGS.has(card.tag) }">{{ card.tag }}</span></span>
         <span v-if="card.indirect" class="indirect-tag" :title="card.tagHint">間接影響</span>
-        <button v-if="card.skipped" type="button" class="skipped-tag" title="中間沒改動的類別收起來了，點一下往下打開一層" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.skipped.key, true)">{{ card.skipped.label }}</button>
+        <button v-if="card.skipped" type="button" class="skipped-tag" :title="`${card.skipped.label}，都沒有改動；點一下往下打開一層`" :aria-label="`${card.skipped.label}，打開一層`" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.skipped.key, true)"><UiIcon name="more" :size="12" />{{ card.skipped.count }}</button>
         <button v-if="cardNotes.length > 0" class="note-count" :title="notePreview" :aria-label="`${cardNotes.length} 則筆記，打開筆記分頁`" @click.stop="review.layout.leftTab.value = 'notes'; review.layout.listCollapsed.value = false">筆記 {{ cardNotes.length }}</button>
-        <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="card.depthToggle.hint" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, false)">{{ card.depthToggle.label }}</button>
+        <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="`${card.depthToggle.label}：${card.depthToggle.hint}`" :aria-label="card.depthToggle.label" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, false)"><UiIcon name="chevron-up" :size="12" /></button>
         <button v-if="card.structure === 'panel'" class="close" title="關閉" aria-label="關閉完整結構" @click.stop="context.toggleStructure(card.id)"><UiIcon name="close" :size="12" /></button>
       </div>
       <div class="title-row" :class="{ focused: selected === card.id }">
@@ -67,7 +70,8 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
         <span class="row-icon" :title="ICON_LABELS[findRowIcon(row.icon)]"><KindIcon :name="findRowIcon(row.icon)" /></span>
         <span class="label">{{ row.label }}</span>
         <span v-if="row.signature" class="signature code">{{ row.signature }}</span>
-        <span v-if="row.note" class="note">{{ row.note }}</span>
+        <span v-if="row.note && CHANGE_MARKS[row.tone]" class="change-mark" :class="row.tone" :title="`這次${row.note}`" :aria-label="row.note">{{ CHANGE_MARKS[row.tone] }}</span>
+        <span v-else-if="row.note" class="note">{{ row.note }}</span>
         <DetailsButton v-if="context.hasDetails(row.id, card.id)" @press="context.pressDetails(row.id, card.id)" />
         <Handle :id="`out:${row.id}`" type="source" :position="Position.Right" :connectable="false" />
       </li>
@@ -83,7 +87,7 @@ const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value 
       >
         <UiIcon name="chevron-down" :size="12" />{{ card.depthToggle.label }}
       </button>
-      <button type="button" class="depth-step" title="只打開下一層" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, true)">只開一層</button>
+      <button type="button" class="depth-step" title="只打開下一層" aria-label="只打開下一層" @click.stop="context.markAnchor(card.id); context.applyCardDepth(card.depthToggle.key, true)"><UiIcon name="level-down" :size="13" /></button>
     </div>
     <ul v-if="card.footer.length > 0" class="footer">
       <li v-for="line in card.footer" :key="line" :title="line">{{ line }}</li>
