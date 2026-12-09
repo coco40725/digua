@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { MarkerType, VueFlow, useVueFlow, type Edge, type Node, type ViewportTransform } from '@vue-flow/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { provideCanvasContext } from '../composables/useCanvasContext';
@@ -17,6 +18,7 @@ import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; viewKey?: string; startAtChange?: boolean; traceStarts?: [string, TraceDirection][] }>();
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string]; region: [region: Region]; toggle: [cardId: string]; structure: [cardId: string]; cardDepth: [key: string, open: boolean]; hover: [cardId: string | undefined]; zoom: [zoom: number | undefined]; pane: [] }>();
+const { t } = useI18n();
 const { fitView, getViewport, setCenter, setViewport, zoomIn, zoomOut, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, viewport, dimensions } = useVueFlow(props.flowId);
 const DEFAULT_ZOOM = 1;
 const FIT_MIN_ZOOM = 0.85;
@@ -265,11 +267,11 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
       </template>
     </VueFlow>
     <slot />
-    <div class="zoom" role="group" aria-label="縮放">
-      <button aria-label="放大" title="放大" @click="void applyZoomStep(zoomIn)">＋</button>
-      <button aria-label="縮小" title="縮小" @click="void applyZoomStep(zoomOut)">－</button>
-      <button class="percent" title="回到 100%" aria-label="目前縮放比例，按一下回到 100%" @click="void applyDefaultZoom()">{{ Math.round(viewport.zoom * 100) }}%</button>
-      <button aria-label="整張圖放進畫面" title="整張圖放進畫面" @click="void placeWholeCanvas()"><UiIcon name="fit" /></button>
+    <div class="zoom" role="group" :aria-label="t('canvas.zoom.group')">
+      <button :aria-label="t('canvas.zoom.zoomIn')" :title="t('canvas.zoom.zoomIn')" @click="void applyZoomStep(zoomIn)">＋</button>
+      <button :aria-label="t('canvas.zoom.zoomOut')" :title="t('canvas.zoom.zoomOut')" @click="void applyZoomStep(zoomOut)">－</button>
+      <button class="percent" :title="t('canvas.zoom.resetTitle')" :aria-label="t('canvas.zoom.reset')" @click="void applyDefaultZoom()">{{ Math.round(viewport.zoom * 100) }}%</button>
+      <button :aria-label="t('canvas.zoom.fit')" :title="t('canvas.zoom.fit')" @click="void placeWholeCanvas()"><UiIcon name="fit" /></button>
     </div>
   </div>
 </template>

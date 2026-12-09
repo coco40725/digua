@@ -1,9 +1,17 @@
+import { translate } from './i18n/translate';
 import type { ExternalCall, ExternalKind, ImpactReport } from './report-model';
 import type { Region } from './regions';
 
 export const EXTERNAL_PREFIX = 'external:';
 
-export const EXTERNAL_TAGS: Record<ExternalKind, string> = { http: 'HTTP 服務', grpc: 'gRPC 服務', storage: '雲端儲存', cache: '快取', queue: '訊息佇列', search: '搜尋索引' };
+export const EXTERNAL_TAGS: Record<ExternalKind, string> = {
+  http: translate('canvas.externalTag.http'),
+  grpc: translate('canvas.externalTag.grpc'),
+  storage: translate('canvas.externalTag.storage'),
+  cache: translate('canvas.externalTag.cache'),
+  queue: translate('canvas.externalTag.queue'),
+  search: translate('canvas.externalTag.search'),
+};
 
 const INDEX_WRITE_CALL = /^(Bulk|Create|Delete|Index|Put|Refresh|Reindex|Update)/;
 
@@ -23,7 +31,7 @@ function describeIndexAccess(calls: readonly ExternalCall[]): string {
   const writes = calls.some((call) => INDEX_WRITE_CALL.test(call.target));
   const reads = calls.some((call) => !INDEX_WRITE_CALL.test(call.target));
 
-  return [reads ? '讀取' : '', writes ? '寫入' : ''].filter((label) => label !== '').join('、');
+  return [reads ? translate('common.edge.reads') : '', writes ? translate('common.edge.writes') : ''].filter((label) => label !== '').join(translate('canvas.listSeparator'));
 }
 
 export function describeServiceDetail(calls: readonly ExternalCall[]): string {

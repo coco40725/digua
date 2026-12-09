@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed, ref, watch } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import type { Selection } from '../composables/useCanvasNavigation';
@@ -14,6 +15,7 @@ import FocusPane from './FocusPane.vue';
 import SplitDivider from './SplitDivider.vue';
 
 const state = useReviewContext();
+const { t } = useI18n();
 const isReview = computed(() => state.mode.value === 'review');
 const isArchitecture = computed(() => state.mode.value === 'architecture');
 const viewKey = computed(() => (isReview.value ? `review|${state.selectedKey.value ?? ''}` : 'architecture'));
@@ -78,12 +80,12 @@ watch(() => state.isRouteView.value, (isRoute) => {
 });
 const focusTitle = computed(() => {
   if (state.routeCount.value > 0) {
-    return `${state.routeCount.value} 條路線`;
+    return t('canvas.main.routeCount', { count: state.routeCount.value }, state.routeCount.value);
   }
 
   const names = [...state.traceStarts.value.keys()].map((targetId) => describeTraceStart(state.focusCanvas.value?.cards ?? state.canvas.value?.cards ?? [], targetId));
 
-  return names.length > 2 ? `${names.slice(0, 2).join('、')} 等 ${names.length} 個` : names.join('、');
+  return names.length > 2 ? t('canvas.namesAndMore', { names: names.slice(0, 2).join(t('canvas.listSeparator')), count: names.length }) : names.join(t('canvas.listSeparator'));
 });
 
 function removeOnPane(): void {
@@ -219,18 +221,18 @@ function selectRow(rowId: string): void {
 
 function describeEmptyCanvas(): string {
   if (state.layoutPending.value) {
-    return '排版中…';
+    return t('canvas.layoutPending');
   }
 
-  return isReview.value ? '從左邊選一個頁面，再勾選至少一個經過的入口' : '這份報告沒有可以畫在架構圖上的東西';
+  return t(isReview.value ? 'canvas.main.emptyReview' : 'canvas.main.emptyArchitecture');
 }
 </script>
 
 <template>
-  <div v-if="showTabs" class="canvas-tabs" role="tablist" aria-label="畫布">
-    <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="state.layout.canvasTab.value = 'map'">系統地圖</button>
-    <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="`局部圖：${focusTitle}`" @click="state.layout.canvasTab.value = 'focus'">
-      <span class="tab-title">局部圖</span>
+  <div v-if="showTabs" class="canvas-tabs" role="tablist" :aria-label="t('canvas.main.tabs')">
+    <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="state.layout.canvasTab.value = 'map'">{{ t('canvas.main.map') }}</button>
+    <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="t('canvas.focus.title', { title: focusTitle })" @click="state.layout.canvasTab.value = 'focus'">
+      <span class="tab-title">{{ t('canvas.focus.label') }}</span>
       <span class="tab-count">{{ focusCount }}</span>
     </button>
   </div>
@@ -265,15 +267,15 @@ function describeEmptyCanvas(): string {
         {{ describeEmptyCanvas() }}
       </p>
       <div v-else-if="isReview && state.layout.changesOnly.value && !hasChangedCard" class="empty no-changes">
-        <p>勾選的路徑沒有改動，所以只剩頁面和入口</p>
-        <button type="button" @click="state.layout.changesOnly.value = false">看全部卡片</button>
+        <p>{{ t('canvas.main.noChanges') }}</p>
+        <button type="button" @click="state.layout.changesOnly.value = false">{{ t('canvas.main.showAllCards') }}</button>
       </div>
       <CanvasLegend />
     </FlowCanvas>
     </div>
     <Transition name="focus-slide">
       <div v-if="showFocus" class="focus-side" :class="{ 'is-hidden': isFocusHidden }" :aria-hidden="isFocusHidden" :style="isTabbed ? undefined : { width: `${focusWidth}px` }">
-        <SplitDivider v-if="!isTabbed" v-model="focusWidth" measure="trailing" :min="360" :max="1600" label="調整局部圖的寬度" />
+        <SplitDivider v-if="!isTabbed" v-model="focusWidth" measure="trailing" :min="360" :max="1600" :label="t('canvas.main.resizeFocus')" />
         <FocusPane :title="focusTitle" :selected-id="selectedId" :details-for="(targetId, cardId) => describeDetails(targetId, cardId) !== undefined" @card="toggleFocus" @row="selectRow" @details="openDetails" />
       </div>
     </Transition>

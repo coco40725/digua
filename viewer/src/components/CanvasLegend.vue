@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import { listLegendGroups } from '../lib/legend-entries';
@@ -6,12 +7,13 @@ import LegendSample from './LegendSample.vue';
 import UiIcon from './UiIcon.vue';
 
 const state = useReviewContext();
+const { t } = useI18n();
 const groups = computed(() => listLegendGroups(state.mode.value));
 </script>
 
 <template>
   <div class="legend">
-    <section v-if="state.layout.legendOpen.value" class="panel" aria-label="圖例">
+    <section v-if="state.layout.legendOpen.value" class="panel" :aria-label="t('canvas.legend.title')">
       <div v-for="group in groups" :key="group.title" class="group">
         <h3>{{ group.title }}</h3>
         <ul>
@@ -21,11 +23,11 @@ const groups = computed(() => listLegendGroups(state.mode.value));
           </li>
         </ul>
       </div>
-      <p v-if="state.mode.value === 'architecture'" class="hint">勾選左邊的路徑，或點類別、方法，就會畫線；按 ⓘ 看細節</p>
-      <p v-else class="hint">平常只畫卡片；點卡片或方法才畫線，可以複選；按 ⓘ 看細節</p>
+      <p v-if="state.mode.value === 'architecture'" class="hint">{{ t('canvas.legend.hintArchitecture') }}</p>
+      <p v-else class="hint">{{ t('canvas.legend.hintReview') }}</p>
     </section>
     <button class="toggle" :aria-expanded="state.layout.legendOpen.value" @click="state.layout.legendOpen.value = !state.layout.legendOpen.value">
-      圖例 <UiIcon :name="state.layout.legendOpen.value ? 'chevron-down' : 'chevron-up'" :size="12" />
+      {{ t('canvas.legend.title') }} <UiIcon :name="state.layout.legendOpen.value ? 'chevron-down' : 'chevron-up'" :size="12" />
     </button>
   </div>
 </template>

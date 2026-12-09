@@ -1,9 +1,11 @@
+import { translate } from './i18n/translate';
+
 export function describeSourceLink(url: string): string {
   const host = URL.canParse(url) ? new URL(url).hostname.toLowerCase() : '';
 
   if (host.includes('github')) {
-    return '在 GitHub 打開';
+    return translate('details.sourceLink.github');
   }
 
-  return host.includes('gitlab') ? '在 GitLab 打開' : '打開原始碼';
+  return host.includes('gitlab') ? translate('details.sourceLink.gitlab') : translate('details.sourceLink.other');
 }

@@ -1,3 +1,4 @@
+import { translate } from './i18n/translate';
 import { mapClassLineage } from './class-lineage';
 import { describeDispatchEdge } from './dispatch-edges';
 import { classifyMember } from './card-icons';
@@ -104,31 +105,31 @@ function listMemberRows(placed: PlacedClass, involved: ReadonlySet<string>, expa
 
 function describeMoreLabel(placed: PlacedClass, involved: ReadonlySet<string>, expanded: boolean, hidden: number): string | undefined {
   if (expanded) {
-    return placed.cls.members.length > involved.size ? '－ 只看用到的' : undefined;
+    return placed.cls.members.length > involved.size ? translate('canvas.more.showUsed') : undefined;
   }
 
-  return hidden > 0 ? `＋ 其他 ${hidden} 個` : undefined;
+  return hidden > 0 ? translate('canvas.more.others', { count: hidden }) : undefined;
 }
 
-function describeClassTag(placed: PlacedClass): '檔案' | '介面' | '類別' {
+function classifyClassKind(placed: PlacedClass): 'file' | 'interface' | 'class' {
   if (placed.project.region === 'frontend') {
-    return '檔案';
+    return 'file';
   }
 
-  return /^I[A-Z]/.test(placed.cls.name) ? '介面' : '類別';
+  return /^I[A-Z]/.test(placed.cls.name) ? 'interface' : 'class';
 }
 
-const KINDS_BY_TAG = { 檔案: 'file', 介面: 'interface', 類別: 'class' } as const;
+const TAGS_BY_KIND = { file: translate('canvas.tag.file'), interface: translate('canvas.tag.interface'), class: translate('canvas.tag.class') };
 
 function buildClassCard(placed: PlacedClass, involved: ReadonlySet<string>, request: FocusRequest): CardModel {
   const id = `${CLASS_PREFIX}${placed.cls.key}`;
   const expanded = request.expandedCards.has(id);
   const { memberRows, hidden } = listMemberRows(placed, involved, expanded);
   const moreLabel = describeMoreLabel(placed, involved, expanded, hidden);
-  const tag = describeClassTag(placed);
+  const kind = classifyClassKind(placed);
 
   return {
-    id, kind: KINDS_BY_TAG[tag], title: placed.cls.name, tag, detail: placed.cls.path.split('/').at(-1) ?? placed.cls.path,
+    id, kind, title: placed.cls.name, tag: TAGS_BY_KIND[kind], detail: placed.cls.path.split('/').at(-1) ?? placed.cls.path,
     location: extractFolder(placed.cls.path), lineage: mapClassLineage(request.report.system_map).get(placed.cls.key), region: placed.project.region, members: memberRows, footer: [], changed: false, dimmed: false, dashed: false,
     expandable: moreLabel !== undefined, expanded, moreLabel, x: 0, y: 0, height: measureCardHeight(memberRows.length + (moreLabel ? 1 : 0)),
   };

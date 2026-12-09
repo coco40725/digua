@@ -1,3 +1,4 @@
+import { translate } from './i18n/translate';
 import { formatHandle, measureCardHeight, type CanvasModel, type CardModel, type CardRow, type EdgeModel, type RowTone } from './card-model';
 import { placeColumns } from './column-stack';
 import type { ImpactReport, SchemaSourceKind, SchemaTable } from './report-model';
@@ -36,7 +37,7 @@ export function collectColumnUses(report: ImpactReport): Map<string, ColumnUse> 
 function describeColumn(table: SchemaTable, column: SchemaTable['columns'][number]): string {
   const reference = table.foreign_keys.find((key) => key.columns.includes(column.name));
 
-  return [column.type, column.primary_key ? '主鍵' : '', reference ? `→ ${reference.table}` : ''].filter(Boolean).join(' · ');
+  return [column.type, column.primary_key ? translate('canvas.schema.primaryKey') : '', reference ? `→ ${reference.table}` : ''].filter(Boolean).join(' · ');
 }
 
 function toColumnTone(use: ColumnUse | undefined, column: string): RowTone {
@@ -59,10 +60,10 @@ function buildColumnRows(table: SchemaTable, use: ColumnUse | undefined): CardRo
 
 export function buildTableCard(table: SchemaTable, use: ColumnUse | undefined, dimmed: boolean): CardModel {
   const members = buildColumnRows(table, use);
-  const footer = table.indexes.map((index) => `${index.unique ? '唯一 ' : ''}${index.name}（${index.columns.join(', ')}）`);
+  const footer = table.indexes.map((index) => translate(index.unique ? 'canvas.schema.uniqueIndex' : 'canvas.schema.index', { name: index.name, columns: index.columns.join(', ') }));
 
   return {
-    id: `table:${table.name}`, kind: 'table', title: table.name, tag: '資料表', detail: `來源：${SOURCE_LABELS[table.source]}`,
+    id: `table:${table.name}`, kind: 'table', title: table.name, tag: translate('canvas.tag.table'), detail: translate('canvas.schema.source', { source: SOURCE_LABELS[table.source] }),
     region: 'database', members, footer, changed: (use?.written.size ?? 0) > 0 || [...(use?.operations ?? [])].some(isWriteOperation),
     dimmed, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: measureCardHeight(members.length, footer.length),
   };

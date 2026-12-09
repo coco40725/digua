@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { usePathToggles } from '../composables/usePathToggles';
 import { isRouteText } from '../lib/code-text';
 import { SCREEN_PATH_HINT } from '../lib/review-units';
@@ -7,6 +8,7 @@ import type { PathEntry } from '../lib/path-groups';
 import BreakableText from './BreakableText.vue';
 
 const props = defineProps<{ entry: PathEntry }>();
+const { t } = useI18n();
 const toggles = usePathToggles();
 const enabled = computed(() => toggles.isEnabled(props.entry.path.key));
 const changeCount = computed(() => props.entry.path.changeKeys?.length ?? 0);
@@ -18,7 +20,7 @@ const changeCount = computed(() => props.entry.path.changeKeys?.length ?? 0);
       <input type="checkbox" :checked="enabled" @change="toggles.togglePathChoice(entry.path.key)">
       <span class="path-text">
         <BreakableText class="path-name" :class="{ code: isRouteText(entry.label) || entry.label.includes('.') }" :text="entry.label" />
-        <span class="path-meta">{{ changeCount }} 個改動</span>
+        <span class="path-meta">{{ t('shell.reviewPathItem.changeCount', { count: changeCount }, changeCount) }}</span>
       </span>
     </label>
   </li>

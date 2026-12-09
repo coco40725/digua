@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { LeftTab } from '../composables/useLayoutPrefs';
 import { useReviewContext } from '../composables/useReviewState';
 
@@ -9,10 +10,11 @@ interface RailItem {
   strokes: string[];
 }
 
-const PATHS: RailItem = { tab: 'paths', label: '路徑', strokes: ['M4.6 3H9a2 2 0 0 1 0 4H7a2 2 0 0 0 0 4h4.4', 'M3 1.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8', 'M13 11.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8'] };
-const FILES: RailItem = { tab: 'files', label: '檔案', strokes: ['M3 1.5h6l4 4v9H3z', 'M9 1.5v4h4'] };
-const NOTES: RailItem = { tab: 'notes', label: '筆記', strokes: ['M2.5 2.5h11v8h-6l-3 3v-3h-2z', 'M5 5.5h6', 'M5 7.8h4'] };
-const CANVAS: RailItem = { tab: 'canvas', label: '畫布', strokes: ['M1.5 4a1.5 1.5 0 0 1 1.5-1.5h10A1.5 1.5 0 0 1 14.5 4v8a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12z', 'M6 2.5v11'] };
+const { t } = useI18n();
+const PATHS: RailItem = { tab: 'paths', label: t('shell.tabs.paths'), strokes: ['M4.6 3H9a2 2 0 0 1 0 4H7a2 2 0 0 0 0 4h4.4', 'M3 1.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8', 'M13 11.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8'] };
+const FILES: RailItem = { tab: 'files', label: t('shell.tabs.files'), strokes: ['M3 1.5h6l4 4v9H3z', 'M9 1.5v4h4'] };
+const NOTES: RailItem = { tab: 'notes', label: t('shell.tabs.notes'), strokes: ['M2.5 2.5h11v8h-6l-3 3v-3h-2z', 'M5 5.5h6', 'M5 7.8h4'] };
+const CANVAS: RailItem = { tab: 'canvas', label: t('shell.tabs.canvas'), strokes: ['M1.5 4a1.5 1.5 0 0 1 1.5-1.5h10A1.5 1.5 0 0 1 14.5 4v8a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12z', 'M6 2.5v11'] };
 
 const state = useReviewContext();
 const railItems = computed(() => (state.served.value ? [PATHS, FILES, NOTES, CANVAS] : [PATHS, FILES, CANVAS]));
@@ -30,7 +32,7 @@ function toggleTab(tab: LeftTab): void {
 </script>
 
 <template>
-  <nav class="activity-rail" aria-label="側欄">
+  <nav class="activity-rail" :aria-label="t('shell.activityRail.label')">
     <button
       v-for="item in railItems"
       :key="item.tab"
@@ -38,11 +40,11 @@ function toggleTab(tab: LeftTab): void {
       :class="{ active: openTab === item.tab }"
       :aria-pressed="openTab === item.tab"
       :aria-label="item.label"
-      :title="openTab === item.tab ? `收起${item.label}` : item.label"
+      :title="openTab === item.tab ? t('shell.activityRail.collapse', { tab: item.label }) : item.label"
       @click="toggleTab(item.tab)"
     >
       <svg viewBox="0 0 16 16" aria-hidden="true"><path v-for="stroke in item.strokes" :key="stroke" :d="stroke" /></svg>
-      <span v-if="item.tab === 'notes' && state.unreadNoteCount.value > 0" class="badge" :aria-label="`${state.unreadNoteCount.value} 則新筆記`">{{ state.unreadNoteCount.value }}</span>
+      <span v-if="item.tab === 'notes' && state.unreadNoteCount.value > 0" class="badge" :aria-label="t('shell.notes.unread', { count: state.unreadNoteCount.value }, state.unreadNoteCount.value)">{{ state.unreadNoteCount.value }}</span>
     </button>
   </nav>
 </template>

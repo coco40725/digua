@@ -24,6 +24,13 @@ function readStoredLocale(): string | null {
 
 export const currentLocale: Locale = resolveLocale(readStoredLocale(), globalThis.navigator?.languages ?? []);
 
+export function writeLocaleCookie(locale: Locale): void {
+  if (globalThis.document !== undefined) {
+    globalThis.document.cookie = `${LOCALE_STORAGE_KEY}=${locale}; path=/; SameSite=Strict`;
+  }
+}
+
 export function saveLocale(locale: Locale): void {
   globalThis.localStorage?.setItem(LOCALE_STORAGE_KEY, locale);
+  writeLocaleCookie(locale);
 }

@@ -1,3 +1,4 @@
+import { translate } from './i18n/translate';
 import { classifyMember } from './card-icons';
 import { formatMemberName, resolveCard, type CardIdentity, type CardKind } from './card-keys';
 import { measureCardHeight, type CardModel, type CardRow, type ChangeTone, type RowTone } from './card-model';
@@ -26,7 +27,14 @@ export interface CardDraft {
   memberIds: string[];
 }
 
-const CARD_TAGS: Record<CardKind, string> = { page: '頁面', class: '類別', interface: '介面', file: '檔案', table: '資料表', external: '外部服務' };
+const CARD_TAGS: Record<CardKind, string> = {
+  page: translate('canvas.tag.page'),
+  class: translate('canvas.tag.class'),
+  interface: translate('canvas.tag.interface'),
+  file: translate('canvas.tag.file'),
+  table: translate('canvas.tag.table'),
+  external: translate('canvas.tag.external'),
+};
 const GROUPED_KINDS: ReadonlySet<CardKind> = new Set(['class', 'interface', 'file']);
 
 export function groupCards(symbolIds: Iterable<string>, nodes: ReadonlyMap<string, GraphNode>, serviceRegions: ReadonlyMap<string, Region>): Map<string, CardDraft> {
@@ -117,7 +125,7 @@ function buildColumnRows(draft: CardDraft, context: CardContext): CardRow[] {
   return [...operationsByColumn.entries()].map(([column, operations]) => ({
     id: `col:${draft.identity.title}.${column}`,
     label: column,
-    note: sortOperations(operations).join('／'),
+    note: sortOperations(operations).join(translate('canvas.operationSeparator')),
     tone: operations.some(isWriteOperation) ? 'write' : 'read',
     dimmed: false,
   }));
@@ -127,7 +135,7 @@ function describeCardDetail(draft: CardDraft, context: CardContext): string {
   if (draft.identity.kind === 'table') {
     const table = context.unit.tables.find((candidate) => `table:${candidate.table}` === draft.identity.key);
 
-    return table ? `${table.operations.join('／')} ${isWrittenTable(table) ? '寫入' : '讀取'}` : '';
+    return table ? `${table.operations.join(translate('canvas.operationSeparator'))} ${translate(isWrittenTable(table) ? 'common.edge.writes' : 'common.edge.reads')}` : '';
   }
 
   if (draft.identity.kind === 'external') {
@@ -178,7 +186,7 @@ function describeMore(draft: CardDraft, context: CardContext): string | undefine
     return undefined;
   }
 
-  return context.expandedCards.has(draft.identity.key) ? '－ 收起' : `＋ 其他 ${count} 個`;
+  return context.expandedCards.has(draft.identity.key) ? translate('canvas.more.collapse') : translate('canvas.more.others', { count });
 }
 
 export function buildCard(draft: CardDraft, context: CardContext): CardModel {

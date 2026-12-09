@@ -1,4 +1,5 @@
 import type { ChangeTone } from './card-model';
+import { translate } from './i18n/translate';
 import type { TouchedPathKind } from './report-model';
 import type { ImpactPath, ReviewUnit } from './review-units';
 
@@ -38,7 +39,7 @@ const TONE_ORDER: ChangeTone[] = ['added', 'modified', 'removed'];
 
 export const SHOWN_PATH_LIMIT = 5;
 
-const ROUTE_GROUP_LABELS: Record<TouchedPathKind, string> = { api: 'API', screen: '畫面', entry: '入口' };
+const ROUTE_GROUP_LABELS: Record<TouchedPathKind, string> = { api: translate('shell.pathGroups.api'), screen: translate('shell.pathGroups.screen'), entry: translate('shell.pathGroups.entry') };
 
 function countTones(ends: readonly PathEnd[]): ToneCount[] {
   const symbols = new Map(ends.flatMap((end) => (end.tone ? [[end.symbol, end.tone] as const] : [])));

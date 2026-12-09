@@ -887,3 +887,13 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 **代價**　CI 多一個 job，要裝 Chromium，大約多一到兩分鐘。重播用的快照是錄好的，`fixtures/demo` 或 extractor 的輸出改了，要重新錄 `viewer/e2e/fixtures/base-snapshot.json`、`head-snapshot.json`。測試用畫面上的中文字找元素，改文字要一起改測試。
 
 **落點**　`viewer/e2e/`、`viewer/playwright.config.ts`、`viewer/tsconfig.e2e.json`、`.github/workflows/ci.yml` 的 `browser` job、`CONTRIBUTING.md`；`viewer/src/components/TopBar.vue` 的 `runShortcut`
+
+## 9.77 畫面分英文和繁體中文兩種語言，文字只寫在語系檔
+
+**決定**　viewer 的畫面文字全部搬進 `viewer/src/lib/i18n/en/` 和 `zh-TW/` 兩份語系檔，依區分檔（`common`、`shell`、`start`、`canvas`、`details`）。元件用 vue-i18n 的 `useI18n().t`；`src/lib/` 規定不能碰 Vue，改用同一套訊息格式的 `@intlify/core-base`，包成 `translate`、`translatePlural`。語言在頁面載入時決定一次：先看使用者在畫面上選過的（`localStorage` 的 `digua.locale`），沒選過就看瀏覽器語言，中文用繁體中文，其他一律英文。切換語言時存起來、重新載入頁面。頁面同時把語言寫進 `digua.locale` cookie，`digua serve` 每個請求照 cookie 挑錯誤訊息的語言，沒有 cookie 就看 `Accept-Language`，預設英文。測試裡，英文語系檔是 key 的標準：中文少一個 key、兩邊參數名稱不同、英文檔混進中文字，`messages.test.ts` 都會紅；`src/` 裡語系檔以外的地方出現中文字，`codeRules.test.ts` 會紅。單元測試和既有的端到端測試固定跑繁體中文，`viewer/e2e/english.e2e.ts` 用英文瀏覽器確認畫面上沒有剩下中文、語言切換和伺服器訊息都跟著變。
+
+**為什麼**　想讓更多人用，GitHub 預設的 README 改成英文，畫面也要有英文。lib 裡很多文字是組出來的（卡片標題、摘要、說明列），lib 又規定不碰 Vue，所以翻譯核心要用不依賴 Vue 的那一層。語言只在載入時決定，lib 算出來的文字就不用處理響應式，切換時重新載入頁面最單純。伺服器的錯誤訊息是組好再送給畫面的，畫面沒辦法翻，所以伺服器要知道畫面現在用哪種語言；cookie 每個請求都會自動帶上，不用改每一支 `fetch`。
+
+**代價**　切換語言要重新載入頁面。有兩個展開狀態的 key 是用翻譯後的文字組的（檔案樹的「其他」、路徑分組），切換語言後這兩處的展開狀態不會保留。extractor 啟動失敗的訊息只有英文（runner 也給終端機用，其他錯誤本來就是英文）。`digua` 指令的說明、`summary.md`、`digua query` 的輸出還是中文，不在這次範圍內。
+
+**落點**　`viewer/src/lib/i18n/`（`locale.ts`、`translate.ts`、`messages.ts`、語系檔）、`viewer/src/i18n-plugin.ts`、`viewer/src/vue-i18n.d.ts`、`viewer/src/components/LanguageSwitch.vue`、`viewer/src/main.ts`；`crates/cli/src/ui_language.rs` 的 `UiLanguage`，`http_request.rs` 的 `HttpRequest::parse_head`，`repository_failure.rs` 的 `RepositoryFailure::describe`，以及 `start_session.rs`、`analysis_job.rs`、`folder_listing.rs`、`saved_report.rs`、`merge_request_link.rs`、`merge_request_lookup.rs` 組訊息的地方；`viewer/e2e/english.e2e.ts`

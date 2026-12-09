@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { describeTraceStart, findTraceStartParts, TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../lib/edge-trace';
 import type { PickEntry } from '../lib/pick-order';
@@ -10,6 +11,7 @@ import UiIcon from './UiIcon.vue';
 const props = defineProps<{ entry: PickEntry; open: boolean }>();
 const emit = defineEmits<{ toggle: []; locate: [] }>();
 const state = useReviewContext();
+const { t } = useI18n();
 
 const cards = computed(() => state.canvas.value?.cards ?? []);
 const name = computed(() => describeTraceStart(cards.value, props.entry.targetId));
@@ -27,18 +29,18 @@ function markHover(hovered: boolean): void {
     <div class="pick-head">
       <UiIcon v-if="entry.nested" class="nest-mark" name="level-down" :size="12" />
       <span class="pick-number" aria-hidden="true">{{ entry.number }}</span>
-      <button type="button" class="pick-name" :title="`移到畫布上的 ${name}`" :aria-label="`第 ${entry.number} 個選取：${name}，移到畫布上`" @click="emit('locate')" @focus="markHover(true)" @blur="markHover(false)">
+      <button type="button" class="pick-name" :title="t('details.pick.locateTitle', { name })" :aria-label="t('details.pick.locateLabel', { number: entry.number, name })" @click="emit('locate')" @focus="markHover(true)" @blur="markHover(false)">
         <span class="main">{{ parts.name }}</span>
         <span v-if="parts.owner && !entry.nested" class="owner">{{ parts.owner }}</span>
       </button>
       <span v-if="direction !== 'both'" class="direction" :class="direction">{{ TRACE_LABELS[direction] }}</span>
-      <button type="button" class="fold" :aria-expanded="open" :aria-label="open ? `收起 ${name}` : `展開 ${name}`" :title="open ? '收起' : '展開方向與上下游'" @click="emit('toggle')">
+      <button type="button" class="fold" :aria-expanded="open" :aria-label="open ? t('details.pick.collapseLabel', { name }) : t('details.pick.expandLabel', { name })" :title="open ? t('details.pick.collapseTitle') : t('details.pick.expandTitle')" @click="emit('toggle')">
         <UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="12" />
       </button>
-      <IconButton class="remove" icon="close" :label="`取消選取 ${name}`" title="取消這個選取" @click="state.removeTraceStart(entry.targetId)" />
+      <IconButton class="remove" icon="close" :label="t('details.pick.removeLabel', { name })" :title="t('details.pick.removeTitle')" @click="state.removeTraceStart(entry.targetId)" />
     </div>
     <template v-if="open">
-      <div class="segmented" role="group" :aria-label="`${name} 的線`">
+      <div class="segmented" role="group" :aria-label="t('details.pick.directionsLabel', { name })">
         <button
           v-for="option in TRACE_DIRECTIONS"
           :key="option"

@@ -1,3 +1,4 @@
+import { translate } from './i18n/translate';
 import type { CardModel, EdgeModel } from './card-model';
 
 export type TraceDirection = 'down' | 'up' | 'both' | 'hidden';
@@ -6,13 +7,13 @@ export type TraceFlow = NonNullable<EdgeModel['trace']>;
 
 export const TRACE_DIRECTIONS: readonly TraceDirection[] = ['down', 'up', 'both', 'hidden'];
 
-export const TRACE_LABELS: Record<TraceDirection, string> = { down: '下游', up: '上游', both: '全部', hidden: '隱藏' };
+export const TRACE_LABELS: Record<TraceDirection, string> = { down: translate('canvas.trace.down'), up: translate('canvas.trace.up'), both: translate('canvas.trace.both'), hidden: translate('canvas.trace.hidden') };
 
 export const TRACE_HINTS: Record<TraceDirection, string> = {
-  down: '只畫它直接呼叫到的（藍）',
-  up: '只畫直接呼叫它的（紫）',
-  both: '上下游各一層',
-  hidden: '先不畫線，選取留著',
+  down: translate('canvas.trace.downHint'),
+  up: translate('canvas.trace.upHint'),
+  both: translate('canvas.trace.bothHint'),
+  hidden: translate('canvas.trace.hiddenHint'),
 };
 
 interface TracePoint {

@@ -1,4 +1,5 @@
 import { formatMemberName, resolveCard, type CardIdentity } from './card-keys';
+import { translate } from './i18n/translate';
 import type { ColumnAccess, ExternalCall, ExternalKind, GraphNode, ImpactReport, SourceLocation, SymbolDoc } from './report-model';
 import type { ReviewChange, ReviewChangeKind } from './review-changes';
 
@@ -37,10 +38,10 @@ export interface DiffLine {
 export const EXTERNAL_KIND_LABELS: Record<ExternalKind, string> = {
   http: 'HTTP',
   grpc: 'gRPC',
-  storage: '儲存',
-  cache: '快取',
-  queue: '佇列',
-  search: '搜尋',
+  storage: translate('details.externalKind.storage'),
+  cache: translate('details.externalKind.cache'),
+  queue: translate('details.externalKind.queue'),
+  search: translate('details.externalKind.search'),
 };
 
 const HUNK_HEADER = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;

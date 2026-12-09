@@ -8,7 +8,7 @@ function flatten(tree: Tree, prefix = ''): Map<string, string> {
   return new Map(Object.entries(tree).flatMap(([key, value]) => (typeof value === 'string' ? [[`${prefix}${key}`, value] as const] : [...flatten(value, `${prefix}${key}.`)])));
 }
 
-const listPlaceholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+const listPlaceholders = (text: string) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]))].sort();
 const english = flatten(MESSAGES.en as Tree);
 const chinese = flatten(MESSAGES['zh-TW'] as Tree);
 const CJK = /[㐀-鿿＀-￯　-〿]/;

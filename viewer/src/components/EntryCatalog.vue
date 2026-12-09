@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { filterSections } from '../lib/catalog-groups';
 import { groupCatalogSections } from '../lib/entry-catalog';
 import CatalogSection from './CatalogSection.vue';
 
+const { t } = useI18n();
 const state = useReviewContext();
 const sections = groupCatalogSections(state.catalog);
 const query = ref('');
@@ -15,15 +17,15 @@ const drawnCount = computed(() => state.architecturePathKeys.value.size);
 <template>
   <div class="entry-catalog">
     <label v-if="sections.length > 0" class="catalog-search">
-      <span class="sr-only">找入口</span>
-      <input v-model="query" type="search" placeholder="找入口，或輸入表名" autocomplete="off" spellcheck="false">
+      <span class="sr-only">{{ t('shell.entryCatalog.searchLabel') }}</span>
+      <input v-model="query" type="search" :placeholder="t('shell.entryCatalog.searchPlaceholder')" autocomplete="off" spellcheck="false">
     </label>
     <p class="tip">
-      <span>勾選路徑，就會畫在架構圖上</span>
-      <button v-if="drawnCount > 0" @click="state.architecturePathKeys.value = new Set()">清掉 {{ drawnCount }} 條</button>
+      <span>{{ t('shell.entryCatalog.tip') }}</span>
+      <button v-if="drawnCount > 0" @click="state.architecturePathKeys.value = new Set()">{{ t('shell.entryCatalog.clear', { count: drawnCount }, drawnCount) }}</button>
     </p>
-    <p v-if="sections.length === 0" class="empty">這個 repo 沒有認得的入口</p>
-    <p v-else-if="shownSections.length === 0" class="empty">沒有符合「{{ query }}」的入口</p>
+    <p v-if="sections.length === 0" class="empty">{{ t('shell.entryCatalog.noEntries') }}</p>
+    <p v-else-if="shownSections.length === 0" class="empty">{{ t('shell.entryCatalog.noMatch', { query }) }}</p>
     <CatalogSection v-for="section in shownSections" :key="section.label" :section="section" :searching="query.trim() !== ''" />
   </div>
 </template>

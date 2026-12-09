@@ -1,3 +1,4 @@
+import { translate, translatePlural } from './i18n/translate';
 import { ROW_HEIGHT, type CardModel, type DepthToggle } from './card-model';
 import { mapRevealedCards, walkLinked, type CardEdge, type CardPin } from './card-reveals';
 import type { Region } from './regions';
@@ -48,7 +49,10 @@ interface DepthLevels extends RegionLinks {
   depths: Map<string, number>;
 }
 
-const HIDDEN_NOUNS: Record<DepthRegion, string> = { frontend: '檔案', backend: '類別' };
+const HIDDEN_LABELS = {
+  frontend: { plain: 'canvas.depth.hiddenFiles', changed: 'canvas.depth.hiddenFilesChanged', skipped: 'canvas.depth.skippedFiles' },
+  backend: { plain: 'canvas.depth.hiddenClasses', changed: 'canvas.depth.hiddenClassesChanged', skipped: 'canvas.depth.skippedClasses' },
+} as const;
 
 export function isDepthRegion(region: Region | undefined): region is DepthRegion {
   return region === 'frontend' || region === 'backend';
@@ -273,11 +277,11 @@ function mapHolders(collapsed: readonly string[], visible: ReadonlySet<string>, 
 
 function describeHidden(region: DepthRegion, hiddenCards: readonly CardModel[]): Pick<DepthToggle, 'label' | 'hint' | 'changed'> {
   const changedCount = hiddenCards.filter((card) => card.changed).length;
-  const changedNote = changedCount > 0 ? `（${changedCount} 個有改動）` : '';
+  const labels = HIDDEN_LABELS[region];
 
   return {
-    label: `底下還有 ${hiddenCards.length} 個${HIDDEN_NOUNS[region]}${changedNote}`,
-    hint: hiddenCards.map((card) => card.title).join('、'),
+    label: translatePlural(changedCount > 0 ? labels.changed : labels.plain, hiddenCards.length, { changed: changedCount }),
+    hint: hiddenCards.map((card) => card.title).join(translate('canvas.listSeparator')),
     changed: changedCount > 0,
   };
 }
@@ -292,7 +296,7 @@ function addDepthToggle(card: CardModel, request: DepthRequest, hiddenCards: rea
     return hiddenCards.length === 0 ? card : { ...card, depthToggle: { key, open: true, openKeys, ...describeHidden(region, hiddenCards) }, height: card.height + ROW_HEIGHT };
   }
 
-  return { ...card, depthToggle: { key, open: false, label: '收起', hint: '把這張卡底下的檔案或類別收回這張卡', changed: false } };
+  return { ...card, depthToggle: { key, open: false, label: translate('canvas.card.collapse'), hint: translate('canvas.depth.collapseHint'), changed: false } };
 }
 
 function groupHiddenCards(holders: ReadonlyMap<string, ReadonlySet<string>>, cards: ReadonlyMap<string, CardModel>): Map<string, CardModel[]> {
@@ -316,7 +320,7 @@ function addSkippedTag(card: CardModel, request: DepthRequest, run: SkippedRun |
     return card;
   }
 
-  return { ...card, skipped: { label: `中間經過 ${run.count} 個${HIDDEN_NOUNS[ownerRegion]}`, key: formatDepthKey(ownerRegion, request.unitKey, run.owner), count: run.count } };
+  return { ...card, skipped: { label: translatePlural(HIDDEN_LABELS[ownerRegion].skipped, run.count), key: formatDepthKey(ownerRegion, request.unitKey, run.owner), count: run.count } };
 }
 
 function countHiddenCards(request: DepthRequest, levels: DepthLevels, visible: ReadonlySet<string>): number {

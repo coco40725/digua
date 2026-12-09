@@ -1,3 +1,5 @@
+import { translate, translatePlural } from './i18n/translate';
+
 export interface ServeSession {
   startPage: boolean;
   reportTitle: string | null;
@@ -88,11 +90,11 @@ export interface StageStep {
 }
 
 const STAGES: readonly { key: string; label: string }[] = [
-  { key: 'fetch', label: '抓 origin 上最新的 branch' },
-  { key: 'resolve', label: '找出兩邊的 commit' },
-  { key: 'extract_base', label: '讀 base 的程式' },
-  { key: 'extract_head', label: '讀 head 的程式' },
-  { key: 'compose', label: '整理報告' },
+  { key: 'fetch', label: translate('start.stage.fetch') },
+  { key: 'resolve', label: translate('start.stage.resolve') },
+  { key: 'extract_base', label: translate('start.stage.extractBase') },
+  { key: 'extract_head', label: translate('start.stage.extractHead') },
+  { key: 'compose', label: translate('start.stage.compose') },
 ];
 
 const REMOTE_PREFIX = 'origin/';
@@ -141,10 +143,10 @@ export function parseAnalysisStatus(text: string): AnalysisStatus {
 }
 
 const ARCHITECTURE_STAGES: readonly { key: string; label: string }[] = [
-  { key: 'fetch', label: '抓 origin 上最新的 branch' },
-  { key: 'resolve', label: '找出 branch 的 commit' },
-  { key: 'extract_head', label: '讀這個 branch 的程式' },
-  { key: 'compose', label: '整理報告' },
+  { key: 'fetch', label: translate('start.stage.fetch') },
+  { key: 'resolve', label: translate('start.stage.resolveBranch') },
+  { key: 'extract_head', label: translate('start.stage.extractBranch') },
+  { key: 'compose', label: translate('start.stage.compose') },
 ];
 
 export function listStageSteps(stage: string | null, architectureOnly = false): StageStep[] {
@@ -170,10 +172,10 @@ export function describeForgeNotice(listing: ChangeListing): string {
   const host = listing.forge === 'github' ? 'GitHub' : 'GitLab';
   const count = listing.mergeRequests.length;
   const notices: Record<ForgeStatus, string> = {
-    listed: count > 0 ? `${host} 上有 ${count} 個開著的 ${kind}。` : `${host} 上沒有開著的 ${kind}，可以自己挑 branch。`,
-    missing: `這台電腦沒有裝 ${tool}，列不出 ${kind}，請自己挑 branch。`,
-    failed: `${tool} 列不出 ${kind}，請自己挑 branch。`,
-    unsupported: 'origin 不是 GitHub 或 GitLab，請自己挑 branch。',
+    listed: count > 0 ? translatePlural('start.forgeNotice.listed', count, { host, kind }) : translate('start.forgeNotice.listedNone', { host, kind }),
+    missing: translate('start.forgeNotice.missing', { tool, kind }),
+    failed: translate('start.forgeNotice.failed', { tool, kind }),
+    unsupported: translate('start.forgeNotice.unsupported'),
   };
 
   return notices[listing.forgeStatus];
@@ -235,5 +237,5 @@ export function buildLinkJob(lookup: MergeRequestLookup, base: string): Analysis
 }
 
 export function buildArchitectureJob(repository: string, branch: string): AnalysisJob {
-  return { repository, base: branch, head: branch, merge_request: null, title: `系統架構：${branch}`, architecture_only: true };
+  return { repository, base: branch, head: branch, merge_request: null, title: translate('start.architectureJobTitle', { branch }), architecture_only: true };
 }

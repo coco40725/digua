@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { resolveCard } from '../lib/card-keys';
 import type { Note } from '../lib/note-cards';
 
 const state = useReviewContext();
+const { t, locale } = useI18n();
 const newestFirst = computed(() => [...state.notes.value].reverse());
 const nodesById = computed(() => new Map(state.report.graph.nodes.map((node) => [node.id, node])));
 const canvasCardIds = computed(() => new Set(state.canvas.value?.cards.map((card) => card.id) ?? []));
@@ -17,7 +19,7 @@ function describeTarget(note: Note): string {
   }
 
   if ('table' in target) {
-    return `資料表 ${target.table}`;
+    return t('details.notes.table', { table: target.table });
   }
 
   if ('card' in target) {
@@ -30,7 +32,7 @@ function describeTarget(note: Note): string {
 function formatTime(note: Note): string {
   const time = new Date(note.created_at);
 
-  return Number.isNaN(time.getTime()) ? note.created_at : time.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(time.getTime()) ? note.created_at : time.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' });
 }
 
 function openRoute(route: string): void {
@@ -84,13 +86,15 @@ watch(() => state.notes.value.length, () => state.markNotesSeen(), { immediate: 
 </script>
 
 <template>
-  <section class="notes" aria-label="agent 的筆記">
-    <p v-if="!state.serveOnline.value" class="offline">連不上 digua serve，筆記暫停更新。</p>
-    <p v-if="newestFirst.length === 0" class="empty">還沒有筆記。agent 用 <code>digua note add</code> 寫的結論會出現在這裡。</p>
+  <section class="notes" :aria-label="t('details.notes.label')">
+    <p v-if="!state.serveOnline.value" class="offline">{{ t('details.notes.offline') }}</p>
+    <i18n-t v-if="newestFirst.length === 0" keypath="details.notes.empty" tag="p" class="empty" scope="global">
+      <template #command><code>digua note add</code></template>
+    </i18n-t>
     <ol v-else>
       <li v-for="note in newestFirst" :key="note.id">
-        <button v-if="isReachable(note)" type="button" class="target" :title="`移到 ${describeTarget(note)}`" @click="openNote(note)">{{ describeTarget(note) }}</button>
-        <span v-else class="target unreachable" title="這張卡不在目前的畫布上，換一個頁面或 API，或展開更深的層級再找">{{ describeTarget(note) }}（不在目前的畫布上）</span>
+        <button v-if="isReachable(note)" type="button" class="target" :title="t('details.notes.goTo', { target: describeTarget(note) })" @click="openNote(note)">{{ describeTarget(note) }}</button>
+        <span v-else class="target unreachable" :title="t('details.notes.unreachableTitle')">{{ t('details.notes.unreachable', { target: describeTarget(note) }) }}</span>
         <p class="text">{{ note.text }}</p>
         <span class="meta">{{ note.author }} · {{ formatTime(note) }} · {{ note.id }}</span>
       </li>

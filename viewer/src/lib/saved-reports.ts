@@ -1,3 +1,4 @@
+import { translate, translatePlural } from './i18n/translate';
 import type { ProjectEntry } from './start-page';
 
 export interface ReportSummary {
@@ -75,19 +76,19 @@ export function formatSavedAt(savedAt: number, now: number): string {
   const elapsed = Math.max(0, now - savedAt);
 
   if (elapsed < MINUTE) {
-    return '剛剛';
+    return translate('start.savedAt.justNow');
   }
 
   if (elapsed < HOUR) {
-    return `${Math.floor(elapsed / MINUTE)} 分鐘前`;
+    return translatePlural('start.savedAt.minutesAgo', Math.floor(elapsed / MINUTE));
   }
 
   if (elapsed < DAY) {
-    return `${Math.floor(elapsed / HOUR)} 小時前`;
+    return translatePlural('start.savedAt.hoursAgo', Math.floor(elapsed / HOUR));
   }
 
   if (elapsed < WEEK) {
-    return elapsed < 2 * DAY ? '昨天' : `${Math.floor(elapsed / DAY)} 天前`;
+    return elapsed < 2 * DAY ? translate('start.savedAt.yesterday') : translatePlural('start.savedAt.daysAgo', Math.floor(elapsed / DAY));
   }
 
   const date = new Date(savedAt * 1000);
@@ -107,9 +108,9 @@ export function filterProjects(projects: readonly ProjectEntry[], query: string)
 
 export function listChangeBadges(summary: ReportSummary): ChangeBadge[] {
   const badges: ChangeBadge[] = [
-    { kind: 'added', label: `新增 ${summary.added}` },
-    { kind: 'modified', label: `修改 ${summary.modified}` },
-    { kind: 'removed', label: `刪除 ${summary.removed}` },
+    { kind: 'added', label: translate('start.changeBadge.added', { count: summary.added }) },
+    { kind: 'modified', label: translate('start.changeBadge.modified', { count: summary.modified }) },
+    { kind: 'removed', label: translate('start.changeBadge.removed', { count: summary.removed }) },
   ];
   const counts = { added: summary.added, modified: summary.modified, removed: summary.removed };
 
@@ -130,10 +131,17 @@ export function listOverviewRegions(summary: ReportSummary): OverviewRegion[] {
   const hasBackend = summary.backendProjects > 0;
 
   return [
-    { key: 'frontend', label: '前端', count: summary.frontendProjects, unit: '個專案', linked: false },
-    { key: 'backend', label: '後端', count: summary.backendProjects, unit: '個專案', note: `${summary.entrypoints} 個入口`, linked: hasFrontend && hasBackend },
-    { key: 'database', label: '資料庫', count: summary.tables, unit: '張表', linked: hasBackend && summary.tables > 0 },
-    { key: 'external', label: '外部服務', count: summary.services, unit: '個', linked: hasBackend && summary.services > 0 },
+    { key: 'frontend', label: translate('start.region.frontend'), count: summary.frontendProjects, unit: translatePlural('start.region.projectUnit', summary.frontendProjects), linked: false },
+    {
+      key: 'backend',
+      label: translate('start.region.backend'),
+      count: summary.backendProjects,
+      unit: translatePlural('start.region.projectUnit', summary.backendProjects),
+      note: translatePlural('start.region.entrypoints', summary.entrypoints),
+      linked: hasFrontend && hasBackend,
+    },
+    { key: 'database', label: translate('start.region.database'), count: summary.tables, unit: translatePlural('start.region.tableUnit', summary.tables), linked: hasBackend && summary.tables > 0 },
+    { key: 'external', label: translate('start.region.external'), count: summary.services, unit: translatePlural('start.region.serviceUnit', summary.services), linked: hasBackend && summary.services > 0 },
   ];
 }
 

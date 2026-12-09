@@ -1,5 +1,6 @@
 import type { BackendTree, GraphEdge, GraphNode, ImpactReport, TableImpact, TouchedPath, TouchedPathKind } from './report-model';
 import { listEdgeTables } from './edge-tables';
+import { translate } from './i18n/translate';
 import type { ReviewChange } from './review-changes';
 import { formatSymbolName } from './symbol-names';
 import { isWrittenTable, mergeTables } from './table-impacts';
@@ -45,9 +46,9 @@ interface UnitContext {
   reviewKeys: ReadonlyMap<string, string>;
 }
 
-export const SCREEN_PATH_LABEL = '畫面改動';
+export const SCREEN_PATH_LABEL = translate('shell.reviewUnits.screenPathLabel');
 
-export const SCREEN_PATH_HINT = '這些改動沒落在任何已知的 API 路線上，例如純元件、樣式，或用動態字串組出來的查詢';
+export const SCREEN_PATH_HINT = translate('shell.reviewUnits.screenPathHint');
 const TABLE_PREFIX = 'table:';
 
 function deduplicateEdges(edges: readonly GraphEdge[]): GraphEdge[] {

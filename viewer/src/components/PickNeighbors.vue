@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import type { CardNeighbors, NeighborCard } from '../lib/card-neighbors';
 import { locateTraceStart } from '../lib/edge-trace';
@@ -9,9 +10,10 @@ type NeighborSide = keyof CardNeighbors;
 
 const props = defineProps<{ targetId: string }>();
 const state = useReviewContext();
+const { t } = useI18n();
 
 const SIDES: readonly NeighborSide[] = ['up', 'down'];
-const SIDE_LABELS: Record<NeighborSide, string> = { up: '上游', down: '下游' };
+const SIDE_LABELS: Record<NeighborSide, string> = { up: t('details.neighbors.upstream'), down: t('details.neighbors.downstream') };
 
 const isFocus = computed(() => state.mode.value === 'architecture');
 const sourceCanvas = computed(() => (isFocus.value ? state.focusCanvas.value : state.canvas.value));
@@ -55,20 +57,20 @@ function listHiddenIds(side: NeighborSide): string[] {
 
 function describeEye(neighbor: NeighborCard): string {
   if (isLocked(neighbor)) {
-    return `${neighbor.title} 一直在畫面上`;
+    return t('details.neighbors.locked', { name: neighbor.title });
   }
 
-  return isShown(neighbor) ? `從畫面上拿掉 ${neighbor.title}` : `把 ${neighbor.title} 放到畫面上`;
+  return isShown(neighbor) ? t('details.neighbors.remove', { name: neighbor.title }) : t('details.neighbors.add', { name: neighbor.title });
 }
 </script>
 
 <template>
   <div v-if="neighbors" class="neighbors">
-    <section v-for="side in SIDES" :key="side" class="side" :class="side" :aria-label="`${SIDE_LABELS[side]} ${listSide(side).length} 張`">
+    <section v-for="side in SIDES" :key="side" class="side" :class="side" :aria-label="t('details.neighbors.sideLabel', { side: SIDE_LABELS[side], count: listSide(side).length }, listSide(side).length)">
       <div class="side-head">
         <span class="side-label">{{ SIDE_LABELS[side] }} {{ listSide(side).length }}</span>
-        <span v-if="listSide(side).length === 0" class="none">沒有</span>
-        <button v-if="canToggle && listHiddenIds(side).length >= 2" type="button" class="link" @click="addSideCards(side)">全部顯示</button>
+        <span v-if="listSide(side).length === 0" class="none">{{ t('details.neighbors.none') }}</span>
+        <button v-if="canToggle && listHiddenIds(side).length >= 2" type="button" class="link" @click="addSideCards(side)">{{ t('details.neighbors.showAll') }}</button>
       </div>
       <ul v-if="listSide(side).length > 0">
         <li v-for="neighbor in listSide(side)" :key="neighbor.id" :class="{ off: !isShown(neighbor) }">
@@ -85,7 +87,7 @@ function describeEye(neighbor: NeighborCard): string {
             <UiIcon :name="isShown(neighbor) ? 'eye' : 'eye-off'" :size="14" />
           </button>
           <span class="name" :title="neighbor.title">{{ neighbor.title }}</span>
-          <span v-if="neighbor.relation" class="relation" :title="`${neighbor.relation}：執行時才會跑到這裡，不是程式碼依賴`">{{ neighbor.relation }}</span>
+          <span v-if="neighbor.relation" class="relation" :title="t('details.neighbors.relationTitle', { relation: neighbor.relation })">{{ neighbor.relation }}</span>
         </li>
       </ul>
     </section>

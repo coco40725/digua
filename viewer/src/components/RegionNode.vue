@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useCanvasContext } from '../composables/useCanvasContext';
 import type { IconName } from '../lib/card-icons';
@@ -8,6 +9,7 @@ import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ nodeId: string }>();
 const context = useCanvasContext();
+const { t } = useI18n();
 const box = computed(() => context.regionsById.value.get(props.nodeId));
 const clickable = computed(() => box.value !== undefined && context.clickableRegions.has(box.value.region));
 const groupIcon = computed((): IconName => {
@@ -21,7 +23,7 @@ const groupIcon = computed((): IconName => {
 
   return box.value?.region === 'backend' ? 'namespace' : 'folder';
 });
-const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', database: '沒碰到資料表', external: '沒呼叫外部服務' };
+const emptyNotes = { frontend: t('canvas.regionNode.noFrontend'), backend: t('canvas.regionNode.noBackend'), database: t('canvas.regionNode.noDatabase'), external: t('canvas.regionNode.noExternal') };
 </script>
 
 <template>
@@ -30,15 +32,15 @@ const emptyNotes = { frontend: '沒走到前端', backend: '沒走到後端', da
       <KindIcon :name="groupIcon" :size="15" class="group-icon" />
       <h3 class="heading" :title="box.hint ?? box.label">{{ box.label }}</h3>
       <span v-if="box.caption" class="caption">{{ box.caption }}</span>
-      <button v-if="box.depthKey && box.anchorId" type="button" class="collapse nodrag nopan" :title="`收起：${box.hint}`" aria-label="收起" @click="context.markAnchor(box.anchorId); context.applyCardDepth(box.depthKey, false)">
+      <button v-if="box.depthKey && box.anchorId" type="button" class="collapse nodrag nopan" :title="t('canvas.regionNode.collapseTitle', { hint: box.hint })" :aria-label="t('canvas.card.collapse')" @click="context.markAnchor(box.anchorId); context.applyCardDepth(box.depthKey, false)">
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
-      <button v-if="box.toggleKey" type="button" class="collapse nodrag nopan" title="收起成一張卡片" aria-label="收起成一張卡片" @click="context.markAnchor(box.toggleKey); context.toggleCard(box.toggleKey)">
+      <button v-if="box.toggleKey" type="button" class="collapse nodrag nopan" :title="t('canvas.regionNode.collapseToCard')" :aria-label="t('canvas.regionNode.collapseToCard')" @click="context.markAnchor(box.toggleKey); context.toggleCard(box.toggleKey)">
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
     </div>
     <button v-else-if="clickable" class="heading clickable" @click="context.pressRegion(box.region)">
-      {{ box.label ?? REGION_LABELS[box.region] }} <span>看完整結構 <UiIcon name="arrow-right" :size="12" /></span>
+      {{ box.label ?? REGION_LABELS[box.region] }} <span>{{ t('canvas.regionNode.seeStructure') }} <UiIcon name="arrow-right" :size="12" /></span>
     </button>
     <div v-else class="heading-row">
       <h3 class="heading">{{ box.label ?? REGION_LABELS[box.region] }}</h3>

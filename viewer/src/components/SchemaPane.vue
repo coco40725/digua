@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { describeSchema } from '../lib/canvas-captions';
 import FlowCanvas from './FlowCanvas.vue';
 
 const state = useReviewContext();
+const { t } = useI18n();
 const selectedId = computed(() => (state.selection.value?.kind === 'table' ? `table:${state.selection.value.id}` : undefined));
 const fitKey = computed(() => state.schemaFocus.value ?? 'all');
 
@@ -14,14 +16,16 @@ function selectTable(cardId: string): void {
 </script>
 
 <template>
-  <section class="schema-pane" aria-label="資料庫結構">
+  <section class="schema-pane" :aria-label="t('details.schemaPane.label')">
     <div class="toolbar">
       <span v-if="state.schemaFocus.value" class="focus">
-        只看 <span class="focus-name">{{ state.schemaFocus.value }}</span> 的關聯
-        <button @click="state.openSchema()">看全部</button>
+        <i18n-t keypath="details.schemaPane.focus" scope="global">
+          <template #table><span class="focus-name">{{ state.schemaFocus.value }}</span></template>
+        </i18n-t>
+        <button @click="state.openSchema()">{{ t('details.schemaPane.showAll') }}</button>
       </span>
       <span v-else class="summary">{{ describeSchema(state.report) }}</span>
-      <span class="key"><i class="write" />寫入 <i class="read" />讀取</span>
+      <span class="key"><i class="write" />{{ t('details.shared.write') }} <i class="read" />{{ t('details.shared.read') }}</span>
     </div>
     <FlowCanvas
       flow-id="schema"
@@ -35,7 +39,7 @@ function selectTable(cardId: string): void {
       @row="(_, cardId) => selectTable(cardId)"
       @hover="(cardId) => { state.hoveredCardId.value = cardId; }"
     >
-      <p v-if="(state.schemaCanvas.value?.cards.length ?? 0) === 0" class="empty">這份報告沒有資料表結構：repo 裡找不到 migration、EF Core model，CI 也沒給 schema dump。</p>
+      <p v-if="(state.schemaCanvas.value?.cards.length ?? 0) === 0" class="empty">{{ t('details.schemaPane.empty') }}</p>
     </FlowCanvas>
   </section>
 </template>

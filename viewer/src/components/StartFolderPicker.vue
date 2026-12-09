@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useFolderPicker } from '../composables/useFolderPicker';
 import { isInsidePlace, listFolderCrumbs, type FolderPlace } from '../lib/folder-picker';
 
 const emit = defineEmits<{ pick: [path: string] }>();
+const { t } = useI18n();
 const picker = useFolderPicker();
 const crumbs = computed(() => (picker.listing.value ? listFolderCrumbs(picker.listing.value.path) : []));
 const isLastCrumb = (index: number) => index === crumbs.value.length - 1;
@@ -12,7 +14,7 @@ const isCurrentPlace = (place: FolderPlace) => (picker.listing.value ? isInsideP
 
 <template>
   <div class="folder-picker" :aria-busy="picker.busy.value">
-    <nav v-if="picker.listing.value && picker.listing.value.places.length > 0" class="places" aria-label="跳到">
+    <nav v-if="picker.listing.value && picker.listing.value.places.length > 0" class="places" :aria-label="t('start.folderPicker.places')">
       <button
         v-for="place in picker.listing.value.places"
         :key="place.path"
@@ -27,17 +29,17 @@ const isCurrentPlace = (place: FolderPlace) => (picker.listing.value ? isInsideP
       </button>
     </nav>
     <div class="folder-bar">
-      <button type="button" class="icon-button" :disabled="!picker.listing.value?.parent" aria-label="上一層" title="上一層" @click="picker.openFolder(picker.listing.value?.parent ?? null)">
+      <button type="button" class="icon-button" :disabled="!picker.listing.value?.parent" :aria-label="t('start.folderPicker.up')" :title="t('start.folderPicker.up')" @click="picker.openFolder(picker.listing.value?.parent ?? null)">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
       </button>
-      <nav class="crumbs code" aria-label="目前的資料夾">
+      <nav class="crumbs code" :aria-label="t('start.folderPicker.crumbs')">
         <template v-for="(crumb, index) in crumbs" :key="crumb.path">
           <span v-if="index > 1" class="crumb-separator" aria-hidden="true">/</span>
           <span v-if="isLastCrumb(index)" class="crumb current" aria-current="location">{{ crumb.name }}</span>
           <button v-else type="button" class="crumb" @click="picker.openFolder(crumb.path)">{{ crumb.name }}</button>
         </template>
       </nav>
-      <button v-if="picker.listing.value?.isRepository" type="button" class="action" @click="emit('pick', picker.listing.value.path)">選這個 repo</button>
+      <button v-if="picker.listing.value?.isRepository" type="button" class="action" @click="emit('pick', picker.listing.value.path)">{{ t('start.folderPicker.pickRepository') }}</button>
     </div>
     <p v-if="picker.error.value" class="error folder-message" role="alert">{{ picker.error.value }}</p>
     <ul v-else-if="picker.listing.value && picker.listing.value.folders.length > 0" class="folders">
@@ -47,9 +49,9 @@ const isCurrentPlace = (place: FolderPlace) => (picker.listing.value ? isInsideP
           <span class="folder-name">{{ folder.name }}</span>
           <span v-if="folder.isRepository" class="repo-tag">git</span>
         </button>
-        <button v-if="folder.isRepository" type="button" class="action compact" @click="emit('pick', folder.path)">選這個</button>
+        <button v-if="folder.isRepository" type="button" class="action compact" @click="emit('pick', folder.path)">{{ t('start.folderPicker.pick') }}</button>
       </li>
     </ul>
-    <p v-else-if="picker.listing.value" class="hint folder-message">這個資料夾底下沒有其他資料夾。</p>
+    <p v-else-if="picker.listing.value" class="hint folder-message">{{ t('start.folderPicker.empty') }}</p>
   </div>
 </template>

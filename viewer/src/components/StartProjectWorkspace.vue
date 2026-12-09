@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { toRef } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useSavedReports } from '../composables/useSavedReports';
 import type { AnalysisJob, ChangeListing, MergeRequestLookup, ProjectEntry, StartView } from '../lib/start-page';
 import StartArchitecturePanel from './StartArchitecturePanel.vue';
@@ -21,7 +22,8 @@ const props = defineProps<{
   view: StartView;
 }>();
 const emit = defineEmits<{ analyze: [job: AnalysisJob]; resolveLink: [link: string]; dismissLink: []; 'update:view': [view: StartView] }>();
-const views: { view: StartView; label: string }[] = [{ view: 'review', label: 'MR 審核' }, { view: 'architecture', label: '系統架構' }];
+const { t } = useI18n();
+const views: { view: StartView; label: string }[] = [{ view: 'review', label: t('start.projectWorkspace.review') }, { view: 'architecture', label: t('start.projectWorkspace.architecture') }];
 const saved = useSavedReports(toRef(props, 'project'), () => window.location.assign('/'));
 </script>
 
@@ -35,7 +37,7 @@ const saved = useSavedReports(toRef(props, 'project'), () => window.location.ass
       <StartLinkForm :busy="linkBusy" :error="linkError" @resolve="emit('resolveLink', $event)" />
     </header>
     <StartLinkTarget v-if="linkTarget" :target="linkTarget" :default-base="listing?.defaultBase ?? null" :locked="locked" @analyze="emit('analyze', $event)" @dismiss="emit('dismissLink')" />
-    <div class="segmented" role="tablist" aria-label="要看什麼">
+    <div class="segmented" role="tablist" :aria-label="t('start.projectWorkspace.views')">
       <button v-for="option in views" :key="option.view" type="button" role="tab" :aria-selected="view === option.view" :class="{ active: view === option.view }" @click="emit('update:view', option.view)">
         {{ option.label }}
       </button>

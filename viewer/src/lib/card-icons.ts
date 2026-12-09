@@ -1,3 +1,4 @@
+import { translate } from './i18n/translate';
 import type { CardKind } from './card-keys';
 import type { Region } from './regions';
 
@@ -31,8 +32,23 @@ export const KIND_WORDS: Record<IconName, string> = {
 };
 
 export const ICON_LABELS: Record<IconName, string> = {
-  file: '檔案', class: '類別', interface: '介面', page: '頁面', table: '資料表', external: '外部服務', folder: '資料夾', namespace: '命名空間',
-  project: '專案', database: '資料庫', method: '方法', function: '函式', component: '元件', hook: 'hook', graphql: 'GraphQL 文件', field: 'GraphQL 欄位', column: '欄位',
+  file: translate('canvas.tag.file'),
+  class: translate('canvas.tag.class'),
+  interface: translate('canvas.tag.interface'),
+  page: translate('canvas.tag.page'),
+  table: translate('canvas.tag.table'),
+  external: translate('canvas.tag.external'),
+  folder: translate('canvas.tag.folder'),
+  namespace: translate('canvas.tag.namespace'),
+  project: translate('canvas.tag.project'),
+  database: translate('canvas.tag.database'),
+  method: translate('canvas.icon.method'),
+  function: translate('canvas.icon.function'),
+  component: translate('canvas.icon.component'),
+  hook: 'hook',
+  graphql: translate('canvas.icon.graphql'),
+  field: translate('canvas.icon.field'),
+  column: translate('canvas.icon.column'),
 };
 
 export interface MemberTraits {

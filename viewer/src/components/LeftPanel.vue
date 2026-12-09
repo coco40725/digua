@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { LeftTab } from '../composables/useLayoutPrefs';
 import { useReviewContext } from '../composables/useReviewState';
 import CanvasPanel from './CanvasPanel.vue';
@@ -8,21 +9,22 @@ import FileTree from './FileTree.vue';
 import NotesPanel from './NotesPanel.vue';
 import UnitList from './UnitList.vue';
 
-const TITLES: Record<LeftTab, string> = { paths: '路徑', files: '檔案', canvas: '畫布', notes: '筆記' };
+const { t } = useI18n();
+const TITLES: Record<LeftTab, string> = { paths: t('shell.tabs.paths'), files: t('shell.tabs.files'), canvas: t('shell.tabs.canvas'), notes: t('shell.tabs.notes') };
 
 const state = useReviewContext();
 const activeTab = computed(() => (state.layout.leftTab.value === 'notes' && !state.served.value ? 'paths' : state.layout.leftTab.value));
 const isArchitecture = computed(() => state.mode.value === 'architecture');
-const UNIT_TITLES = { page: '受影響的頁面', api: '受影響的 API' };
+const UNIT_TITLE_KEYS = { page: 'shell.leftPanel.affectedPages', api: 'shell.leftPanel.affectedApis' } as const;
 const unitCount = computed(() => state.visibleUnits.value.filter((unit) => !unit.isTest).length);
-const title = computed(() => (activeTab.value === 'paths' && !isArchitecture.value ? `${UNIT_TITLES[state.unitKind.value]} ${unitCount.value}` : TITLES[activeTab.value]));
+const title = computed(() => (activeTab.value === 'paths' && !isArchitecture.value ? t(UNIT_TITLE_KEYS[state.unitKind.value], { count: unitCount.value }) : TITLES[activeTab.value]));
 </script>
 
 <template>
   <aside v-if="!state.layout.listCollapsed.value" class="left-panel" :aria-label="title">
     <header>
-      <h2 :title="activeTab === 'paths' && !isArchitecture ? '依走到的改動數排序' : undefined">{{ title }}</h2>
-      <button type="button" class="collapse" title="收起側欄" aria-label="收起側欄" @click="state.layout.listCollapsed.value = true">
+      <h2 :title="activeTab === 'paths' && !isArchitecture ? t('shell.leftPanel.sortHint') : undefined">{{ title }}</h2>
+      <button type="button" class="collapse" :title="t('shell.leftPanel.collapse')" :aria-label="t('shell.leftPanel.collapse')" @click="state.layout.listCollapsed.value = true">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" /></svg>
       </button>
     </header>

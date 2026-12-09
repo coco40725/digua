@@ -1,3 +1,4 @@
+import { translate } from './i18n/translate';
 export type LegendMark =
   | 'badge-added' | 'badge-modified' | 'badge-removed'
   | 'line-calls' | 'line-references' | 'line-requests' | 'line-renders' | 'line-implements' | 'line-reads' | 'line-writes' | 'line-maps'
@@ -8,26 +9,32 @@ export interface LegendGroup {
   entries: { mark: LegendMark; label: string }[];
 }
 
-const TRACE_GROUP: LegendGroup = { title: '選取後', entries: [{ mark: 'line-downstream', label: '下游' }, { mark: 'line-upstream', label: '上游' }] };
+const TRACE_GROUP: LegendGroup = { title: translate('canvas.legend.whenSelected'), entries: [{ mark: 'line-downstream', label: translate('canvas.legend.downstream') }, { mark: 'line-upstream', label: translate('canvas.legend.upstream') }] };
 
 const SHARED_LINES: LegendGroup['entries'] = [
-  { mark: 'line-calls', label: '呼叫' },
-  { mark: 'line-references', label: '引用值（常數、GraphQL 文件）' },
-  { mark: 'line-requests', label: '前端打後端' },
-  { mark: 'line-reads', label: '讀取' },
-  { mark: 'line-writes', label: '寫入' },
-  { mark: 'line-maps', label: 'DbSet 對應資料表' },
+  { mark: 'line-calls', label: translate('canvas.legend.calls') },
+  { mark: 'line-references', label: translate('canvas.legend.references') },
+  { mark: 'line-requests', label: translate('canvas.legend.requests') },
+  { mark: 'line-reads', label: translate('canvas.legend.reads') },
+  { mark: 'line-writes', label: translate('canvas.legend.writes') },
+  { mark: 'line-maps', label: translate('canvas.legend.maps') },
 ];
 
-const REVIEW_LINE_GROUP: LegendGroup = { title: '連線', entries: [...SHARED_LINES.slice(0, 3), { mark: 'line-renders', label: '畫出元件' }, { mark: 'line-implements', label: '實作、覆寫' }, ...SHARED_LINES.slice(3)] };
+const REVIEW_LINE_GROUP: LegendGroup = {
+  title: translate('canvas.legend.lines'),
+  entries: [...SHARED_LINES.slice(0, 3), { mark: 'line-renders', label: translate('canvas.legend.renders') }, { mark: 'line-implements', label: translate('canvas.legend.implements') }, ...SHARED_LINES.slice(3)],
+};
 
 const REVIEW_GROUPS: LegendGroup[] = [
-  { title: '卡片', entries: [{ mark: 'badge-added', label: '新增' }, { mark: 'badge-modified', label: '修改' }, { mark: 'badge-removed', label: '刪除' }] },
+  {
+    title: translate('canvas.legend.cards'),
+    entries: [{ mark: 'badge-added', label: translate('common.change.added') }, { mark: 'badge-modified', label: translate('common.change.modified') }, { mark: 'badge-removed', label: translate('common.change.removed') }],
+  },
   REVIEW_LINE_GROUP,
   TRACE_GROUP,
 ];
 
-const ARCHITECTURE_GROUPS: LegendGroup[] = [{ title: '連線', entries: SHARED_LINES }, TRACE_GROUP];
+const ARCHITECTURE_GROUPS: LegendGroup[] = [{ title: translate('canvas.legend.lines'), entries: SHARED_LINES }, TRACE_GROUP];
 
 export function listLegendGroups(mode: 'review' | 'architecture'): LegendGroup[] {
   return mode === 'architecture' ? ARCHITECTURE_GROUPS : REVIEW_GROUPS;

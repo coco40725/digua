@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { classifyMember } from '../lib/card-icons';
 import { CHANGE_LABELS } from '../lib/labels';
@@ -15,6 +16,7 @@ import PathCrumbs from './PathCrumbs.vue';
 
 const props = defineProps<{ classKey: string }>();
 const state = useReviewContext();
+const { t } = useI18n();
 const found = computed(() => state.report.system_map?.projects
   .flatMap((project) => project.modules.map((module) => ({ project, module })))
   .flatMap(({ project, module }) => module.classes.map((cls) => ({ project, module, cls })))
@@ -25,7 +27,7 @@ const memberChanges = computed(() => (found.value ? mapMemberChanges(found.value
 function describeMemberChange(member: string): string | undefined {
   const kind = memberChanges.value.get(member);
 
-  return kind === undefined ? undefined : `這次${CHANGE_LABELS[kind]}`;
+  return kind === undefined ? undefined : t('details.classDetails.memberChange', { change: CHANGE_LABELS[kind] });
 }
 
 function findMemberIcon(member: string) {
@@ -38,7 +40,7 @@ const sourceUrl = computed(() => found.value && formatSourceUrl(state.report, { 
   <article v-if="found" class="details">
     <DetailHeader :trail="[found.project.name, found.module.name]" :title="found.cls.name" :tags="[]" :summary="documentation?.summary" :source-url="sourceUrl" />
     <DocBlock v-if="documentation" :documentation="documentation" scope="class" />
-    <DetailSection v-if="found.cls.members.length > 0" id="class.members" title="成員" :count="found.cls.members.length">
+    <DetailSection v-if="found.cls.members.length > 0" id="class.members" :title="t('details.classDetails.members')" :count="found.cls.members.length">
       <ul class="entries members">
         <li v-for="member in found.cls.members" :key="member" class="member" :class="memberChanges.get(member)" :title="describeMemberChange(member)">
           <KindIcon class="member-icon" :name="findMemberIcon(member)" :size="13" />
@@ -47,9 +49,9 @@ const sourceUrl = computed(() => found.value && formatSourceUrl(state.report, { 
         </li>
       </ul>
     </DetailSection>
-    <DetailSection id="class.location" title="位置">
+    <DetailSection id="class.location" :title="t('details.shared.location')">
       <dl class="facts">
-        <dt>檔案</dt>
+        <dt>{{ t('details.shared.file') }}</dt>
         <dd><PathCrumbs :path="found.cls.path" /></dd>
         <dt>class key</dt>
         <dd class="code faint">{{ classKey }}</dd>

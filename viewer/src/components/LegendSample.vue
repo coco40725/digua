@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { findEdgeLine } from '../lib/edge-style';
 import type { LegendMark } from '../lib/legend-entries';
 import { THEME_COLORS } from '../lib/theme-tokens';
 
 const props = defineProps<{ mark: LegendMark }>();
+const { t } = useI18n();
 const isLine = computed(() => props.mark.startsWith('line-'));
-const SAMPLE_TEXT: Partial<Record<LegendMark, string>> = { 'badge-added': '新增', 'badge-modified': '修改', 'badge-removed': '刪除' };
+const SAMPLE_TEXT: Partial<Record<LegendMark, string>> = { 'badge-added': t('common.change.added'), 'badge-modified': t('common.change.modified'), 'badge-removed': t('common.change.removed') };
 const TRACE_COLORS: Partial<Record<LegendMark, string>> = { 'line-downstream': THEME_COLORS.accent, 'line-upstream': THEME_COLORS.upstream };
 const color = computed(() => TRACE_COLORS[props.mark] ?? THEME_COLORS.line);
 const line = computed(() => findEdgeLine(props.mark.slice('line-'.length)));

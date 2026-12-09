@@ -11,6 +11,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     viewport: { width: 1600, height: 900 },
+    locale: 'zh-TW',
     trace: 'retain-on-failure',
     launchOptions: executablePath ? { executablePath } : {},
   },

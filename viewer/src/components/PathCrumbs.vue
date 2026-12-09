@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import IconButton from './IconButton.vue';
 
 const props = defineProps<{ path: string; suffix?: string }>();
 const segments = computed(() => props.path.split('/').filter((segment) => segment.length > 0));
 const copied = ref(false);
+const { t } = useI18n();
 
 async function writePathToClipboard(): Promise<void> {
   await navigator.clipboard?.writeText(props.path);
@@ -20,7 +22,7 @@ async function writePathToClipboard(): Promise<void> {
       <span :class="index === segments.length - 1 ? 'leaf' : 'folder'">{{ segment }}</span>
     </template>
     <span v-if="suffix" class="suffix">{{ suffix }}</span>
-    <IconButton class="copy" icon="copy" :label="`複製路徑 ${path}`" :title="copied ? '已複製' : '複製路徑'" @click="writePathToClipboard" />
+    <IconButton class="copy" icon="copy" :label="t('shell.pathCrumbs.copyLabel', { path })" :title="copied ? t('shell.pathCrumbs.copied') : t('shell.pathCrumbs.copy')" @click="writePathToClipboard" />
   </span>
 </template>
 

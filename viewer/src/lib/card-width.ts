@@ -1,3 +1,4 @@
+import { translate } from './i18n/translate';
 import { KIND_WORDS } from './card-icons';
 import { CARD_WIDTH, type CardModel, type CardRow } from './card-model';
 import { isRouteText } from './code-text';
@@ -15,7 +16,7 @@ const TITLE_WEIGHT = 1.06;
 const ROW_SIZE = 14;
 const NOTE_SIZE = 13;
 const SIGNATURE_SIZE = 12;
-const STRUCTURE_TOGGLE_TEXT = '完整結構 →';
+const STRUCTURE_TOGGLE_TEXT = `${translate('canvas.card.fullStructure')} →`;
 const SAFETY = 1.06;
 const CODE_ADVANCE = 0.62;
 const NARROW_UI = new Set([...'ijlI|!.,:;\'`']);

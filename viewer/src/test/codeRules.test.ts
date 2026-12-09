@@ -104,6 +104,16 @@ describe('原始碼：ESLint 擋不到的規則', () => {
     expect(sourceFiles().length).toBeGreaterThan(0);
   });
 
+  it('畫面文字只寫在 src/lib/i18n/zh-TW/，其他檔案不寫死中文', () => {
+    const hardCoded = sourceFiles()
+      .filter((file) => !file.path.startsWith('src/lib/i18n/zh-TW/') && file.path !== 'src/lib/i18n/en/common.ts')
+      .flatMap((file) => file.text.split('\n').map((line, index) => ({ file: file.path, line, number: index + 1 })))
+      .filter((found) => /[\u4e00-\u9fff]/.test(found.line) && !found.line.trimStart().startsWith('/**') && !found.line.trimStart().startsWith('*'))
+      .map((found) => `${found.file}:${found.number}`);
+
+    expect(hardCoded).toEqual([]);
+  });
+
   it('函式名稱動詞開頭；新的動詞加進 xtask/src/verbs.rs', () => {
     const found = listFunctionsByFile().filter((named) => needsVerb(named.name) && !startsWithVerb(named.name)).map((named) => `${named.file}: ${named.name}`);
 

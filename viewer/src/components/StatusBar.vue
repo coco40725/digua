@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { readAgentView } from '../composables/useServeBridge';
 import { resolveCard } from '../lib/card-keys';
@@ -7,6 +8,7 @@ import { resolveCard } from '../lib/card-keys';
 const ARCHITECTURE_CLASS_PREFIX = 'class:';
 const PANEL_SETTLE_MS = 200;
 
+const { t } = useI18n();
 const state = useReviewContext();
 const nodesById = computed(() => new Map(state.report.graph.nodes.map((node) => [node.id, node])));
 const view = computed(() => readAgentView(state));
@@ -26,20 +28,20 @@ function describeSelection(targetId: string): string {
   return title === bareId ? (bareId.replace(/^(cs|ts):/, '').split(/[./]/).at(-1) ?? bareId) : title;
 }
 
-const place = computed(() => view.value.unit ?? (view.value.mode === 'architecture' ? '系統架構' : '還沒選頁面'));
+const place = computed(() => view.value.unit ?? (view.value.mode === 'architecture' ? t('shell.statusBar.architecture') : t('shell.statusBar.noPage')));
 const picked = computed(() => {
   const [first] = view.value.selected;
   const total = view.value.selectedTotal;
 
   if (first === undefined) {
-    return '沒有選卡片';
+    return t('shell.statusBar.noCard');
   }
 
   if (total > view.value.selected.length) {
-    return `選了 ${describeSelection(first)} 等 ${total} 個，agent 只看得到前 ${view.value.selected.length} 個`;
+    return t('shell.statusBar.pickedTruncated', { name: describeSelection(first), total, shown: view.value.selected.length });
   }
 
-  return total > 1 ? `選了 ${describeSelection(first)} 等 ${total} 個` : `選了 ${describeSelection(first)}`;
+  return total > 1 ? t('shell.statusBar.pickedMany', { name: describeSelection(first), total }) : t('shell.statusBar.pickedOne', { name: describeSelection(first) });
 });
 const canvasCardIds = computed(() => new Set(state.canvas.value?.cards.map((card) => card.id) ?? []));
 
@@ -79,21 +81,23 @@ watch(() => state.layout.listCollapsed.value, () => void nextTick(() => window.s
 <template>
   <footer class="status-bar">
     <template v-if="state.served.value">
-      <button type="button" class="agent-view" :disabled="view.selected.length === 0" :title="view.selected.length === 0 ? 'agent 看得到你目前的頁面；點卡片或方法後，這裡可以跳回去' : '把畫布移回這個選取'" @click="locateView">
-        <span class="label">agent 看得到</span>
+      <button type="button" class="agent-view" :disabled="view.selected.length === 0" :title="view.selected.length === 0 ? t('shell.statusBar.agentIdle') : t('shell.statusBar.agentLocate')" @click="locateView">
+        <span class="label">{{ t('shell.statusBar.agentSees') }}</span>
         <span class="place code">{{ place }}</span>
         <span class="picked">{{ picked }}</span>
       </button>
       <span class="link" :class="{ offline: !state.serveOnline.value }">
         <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" /></svg>
-        {{ state.serveOnline.value ? '已連線' : '連不上 digua serve，筆記和選取暫停同步' }}
+        {{ state.serveOnline.value ? t('shell.statusBar.connected') : t('shell.statusBar.offline') }}
       </span>
-      <button v-if="latestNote" type="button" class="latest" :class="{ unread: state.unreadNoteCount.value > 0 }" title="打開筆記" @click="openNotes">
-        <span class="label">{{ state.unreadNoteCount.value > 0 ? `${state.unreadNoteCount.value} 則新筆記` : '最新筆記' }}</span>
+      <button v-if="latestNote" type="button" class="latest" :class="{ unread: state.unreadNoteCount.value > 0 }" :title="t('shell.notes.open')" @click="openNotes">
+        <span class="label">{{ state.unreadNoteCount.value > 0 ? t('shell.notes.unread', { count: state.unreadNoteCount.value }, state.unreadNoteCount.value) : t('shell.notes.latest') }}</span>
         <span class="text">{{ latestNote.text }}</span>
       </button>
     </template>
-    <span v-else class="static">這是靜態報告。用 <code>digua serve</code> 打開，agent 才看得到你的選取，也能把筆記放到畫面上。</span>
+    <i18n-t v-else keypath="shell.statusBar.staticReport" tag="span" class="static">
+      <template #command><code>digua serve</code></template>
+    </i18n-t>
   </footer>
 </template>
 

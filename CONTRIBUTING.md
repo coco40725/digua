@@ -64,8 +64,9 @@ Set `DIGUA_BIN` to test another `digua` binary, and `PLAYWRIGHT_CHROMIUM_EXECUTA
 | `architecture.e2e.ts` | Entry catalog grouping and search, checking a route into the focus pane (side by side and tabbed), implements/overrides labels |
 | `agent.e2e.ts` | `digua note` appearing on the page, `digua context` reading the selection |
 | `standalone.e2e.ts` | `digua analyze` output opened as a plain file |
+| `english.e2e.ts` | The English interface: no Chinese left on screen, the language switch, server messages following the chosen language |
 
-Add a scenario here when you add a user-facing flow. Unit tests stay next to the code (`viewer/src/**/*.test.ts`, `crates/*/tests/`).
+Specs other than `english.e2e.ts` run with a Traditional Chinese browser. Add a scenario here when you add a user-facing flow. Unit tests stay next to the code (`viewer/src/**/*.test.ts`, `crates/*/tests/`).
 
 ## Writing tests
 
@@ -76,6 +77,7 @@ Add a scenario here when you add a user-facing flow. Unit tests stay next to the
 
 ## Code and docs
 
+- The interface is in English and Traditional Chinese. Never hard-code UI text: add it to `viewer/src/lib/i18n/en/<area>.ts` (the source of truth) and the same key to `viewer/src/lib/i18n/zh-TW/<area>.ts`. Components use `useI18n().t`; code in `viewer/src/lib/` uses `translate` and `translatePlural`. Tests fail when a key is missing, placeholders differ, or Chinese text appears outside the zh-TW catalog. Messages `digua serve` sends to the page go through `UiLanguage::select` in `crates/cli`.
 - The code has no comments. The reasons behind it live in [`docs/arc42/`](docs/arc42/README.md); each decision, its reasons and its costs are in chapter 9.
 - Rust rules: [`.claude/skills/rust-coding/SKILL.md`](.claude/skills/rust-coding/SKILL.md). C# extractor rules: [`.claude/skills/csharp-extractor-coding/SKILL.md`](.claude/skills/csharp-extractor-coding/SKILL.md).
 - Commit messages are in English with a [Conventional Commits](https://www.conventionalcommits.org/) prefix. The prefix decides the next version.

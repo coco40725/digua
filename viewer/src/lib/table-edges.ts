@@ -1,3 +1,4 @@
+import { translate, translatePlural } from './i18n/translate';
 import { CARD_PADDING, FOOTER_LINE, type CardModel, type EdgeModel } from './card-model';
 
 export const TABLE_SUMMARY_LIMIT = 3;
@@ -26,9 +27,9 @@ function groupTableTitles(edges: readonly EdgeModel[], titleById: ReadonlyMap<st
 }
 
 export function describeTableSummary(titles: readonly string[]): string {
-  const shown = titles.slice(0, TABLE_SUMMARY_LIMIT).join('、');
+  const names = titles.slice(0, TABLE_SUMMARY_LIMIT).join(translate('canvas.listSeparator'));
 
-  return `碰到 ${titles.length} 張表：${shown}${titles.length > TABLE_SUMMARY_LIMIT ? ' 等' : ''}`;
+  return translatePlural(titles.length > TABLE_SUMMARY_LIMIT ? 'canvas.tableEdges.summaryMore' : 'canvas.tableEdges.summary', titles.length, { names });
 }
 
 function addTableSummary(card: CardModel, titles: readonly string[] | undefined): CardModel {

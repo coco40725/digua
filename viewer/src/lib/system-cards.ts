@@ -1,10 +1,11 @@
+import { translate, translatePlural } from './i18n/translate';
 import { measureCardHeight, type CardModel, type CardRow, type RowTone } from './card-model';
 import type { DatabaseKind, ExternalCall, ImpactReport } from './report-model';
 import { classifyExternalRegion, describeServiceDetail, EXTERNAL_TAGS } from './external-services';
 import { isWriteOperation, sortOperations } from './table-impacts';
 
 const DATABASE_KIND_LABELS: Record<DatabaseKind, string> = { mysql: 'MySQL', postgresql: 'PostgreSQL', 'sql-server': 'SQL Server', sqlite: 'SQLite', oracle: 'Oracle' };
-const UNKNOWN_DATABASE_KIND = '種類不明';
+const UNKNOWN_DATABASE_KIND = translate('canvas.system.unknownKind');
 
 
 function toTableTone(operations: readonly string[]): RowTone {
@@ -68,12 +69,11 @@ function measureKindRank(report: ImpactReport, kind: string): number {
   return kind === UNKNOWN_KIND ? Number.MAX_SAFE_INTEGER : KIND_ORDER.length + KIND_ORDER.indexOf(kind);
 }
 
-const TABLE_TAG = '資料表';
 
 export function describeTableTag(report: ImpactReport, table: string): string {
   const kind = report.table_databases?.[table];
 
-  return kind === undefined ? TABLE_TAG : `${DATABASE_KIND_LABELS[kind]} ${TABLE_TAG}`;
+  return kind === undefined ? translate('canvas.tag.table') : translate('canvas.tag.tableOfKind', { kind: DATABASE_KIND_LABELS[kind] });
 }
 
 export function findDatabaseCardId(report: ImpactReport, table: string): string {
@@ -82,7 +82,7 @@ export function findDatabaseCardId(report: ImpactReport, table: string): string 
 
 function buildDatabaseCard(kind: string, members: CardRow[]): CardModel {
   return {
-    id: `${DATABASE_CARD_PREFIX}${kind}`, kind: 'database', title: DATABASE_KIND_LABELS[kind as DatabaseKind] ?? UNKNOWN_DATABASE_KIND, tag: '資料庫', detail: `${members.length} 張表，點開看結構`,
+    id: `${DATABASE_CARD_PREFIX}${kind}`, kind: 'database', title: DATABASE_KIND_LABELS[kind as DatabaseKind] ?? UNKNOWN_DATABASE_KIND, tag: translate('canvas.tag.database'), detail: translatePlural('canvas.system.databaseDetail', members.length),
     region: 'database', members, footer: [], changed: members.some((row) => row.tone === 'write'), dimmed: false, dashed: false,
     expandable: false, expanded: false, x: 0, y: 0, height: measureCardHeight(members.length),
   };

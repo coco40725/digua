@@ -1,3 +1,4 @@
+import { translate, translatePlural } from './i18n/translate';
 import { measureCardHeight, type CardModel, type EdgeModel } from './card-model';
 import { measureCardWidth } from './card-width';
 import { formatTypeName } from './type-names';
@@ -26,7 +27,12 @@ interface ColumnCard {
   card: CardModel;
 }
 
-const COLUMN_LABELS: Record<RouteColumn, string> = { page: '頁面', api: 'API／排程', backend: '後端', store: '資料表與外部服務' };
+const COLUMN_LABELS: Record<RouteColumn, string> = {
+  page: translate('canvas.route.columnPage'),
+  api: translate('canvas.route.columnApi'),
+  backend: translate('canvas.route.columnBackend'),
+  store: translate('canvas.route.columnStore'),
+};
 const COLUMN_REGIONS: Record<RouteColumn, Region> = { page: 'frontend', api: 'backend', backend: 'backend', store: 'database' };
 const COLUMN_ORDER: readonly RouteColumn[] = ['page', 'api', 'backend', 'store'];
 
@@ -56,7 +62,7 @@ function createCard(id: string, fields: Pick<CardModel, 'kind' | 'title' | 'tag'
 
 function buildEndCard(hop: PathHop, report: ImpactReport): CardModel {
   if (hop.target.startsWith('table:')) {
-    return createCard(`route-end:${hop.target}`, { kind: 'table', title: hop.name, tag: describeTableTag(report, hop.name), detail: hop.kind === 'writes' ? '寫入' : '讀取', region: 'database', mapTarget: hop.target });
+    return createCard(`route-end:${hop.target}`, { kind: 'table', title: hop.name, tag: describeTableTag(report, hop.name), detail: translate(hop.kind === 'writes' ? 'common.edge.writes' : 'common.edge.reads'), region: 'database', mapTarget: hop.target });
   }
 
   const call = (report.external_calls ?? []).find((candidate) => `external:${candidate.service}` === hop.target);
@@ -81,7 +87,7 @@ export function groupSameMemberHops(hops: readonly PathHop[]): PathHop[][] {
   }, []);
 }
 
-const DISPATCH_VERBS: Partial<Record<string, string>> = { implements: '實作', overrides: '覆寫' };
+const DISPATCH_VERBS: Partial<Record<string, string>> = { implements: translate('canvas.dispatch.implements'), overrides: translate('canvas.dispatch.overrides') };
 
 export function describeRunningClass(run: readonly PathHop[]): string {
   const last = run.at(-1) as PathHop;
@@ -91,11 +97,11 @@ export function describeRunningClass(run: readonly PathHop[]): string {
     return describeClass(last);
   }
 
-  const verb = DISPATCH_VERBS[last.kind] ?? '經過';
+  const verb = DISPATCH_VERBS[last.kind] ?? translate('canvas.dispatch.through');
   const further = run.slice(0, -2).map(describeClass);
-  const furtherText = further.length > 0 ? `，經過 ${further.join('、')}` : '';
+  const furtherText = further.length > 0 ? translate('canvas.route.furtherThrough', { names: further.join(translate('canvas.listSeparator')) }) : '';
 
-  return `${describeClass(last)}（${verb} ${describeClass(parent)}${furtherText}）`;
+  return translate('canvas.route.runningClass', { name: describeClass(last), verb, parent: describeClass(parent), further: furtherText });
 }
 
 function buildRunCard(run: readonly PathHop[]): ColumnCard {
@@ -104,7 +110,7 @@ function buildRunCard(run: readonly PathHop[]): ColumnCard {
   const classChain = run.map(describeClass).join(' → ');
   const runningClass = describeRunningClass(run);
 
-  return { column: 'backend', card: createCard(`route-hop:${formatHopKey(first)}`, { kind: 'class', title: first.member ?? first.name, titleHint: `${classChain}.${first.member ?? first.name}`, tag: '後端', detail: runningClass, region: 'backend', kindIcon: first.member === undefined ? undefined : 'method', detailKind: 'class', mapTarget: last.target, mapMember: last.member }) };
+  return { column: 'backend', card: createCard(`route-hop:${formatHopKey(first)}`, { kind: 'class', title: first.member ?? first.name, titleHint: `${classChain}.${first.member ?? first.name}`, tag: translate('canvas.tag.backend'), detail: runningClass, region: 'backend', kindIcon: first.member === undefined ? undefined : 'method', detailKind: 'class', mapTarget: last.target, mapMember: last.member }) };
 }
 
 function buildBackendCards(parts: RouteParts, expandedVias: ReadonlySet<string>): ColumnCard[] {
@@ -118,7 +124,7 @@ function buildBackendCards(parts: RouteParts, expandedVias: ReadonlySet<string>)
   if (!expandedVias.has(viaId)) {
     const names = runs.map((run) => run[0]?.member ?? run[0]?.name ?? '');
 
-    return [{ column: 'backend', card: createCard(viaId, { kind: 'module', title: `經過 ${names.length} 個方法`, titleHint: names.join(' → '), tag: '點了展開', detail: names.at(-1) ?? '', region: 'backend', expandable: true, kindIcon: null, mapTarget: parts.backend[0]?.target }) }];
+    return [{ column: 'backend', card: createCard(viaId, { kind: 'module', title: translatePlural('canvas.route.viaTitle', names.length), titleHint: names.join(' → '), tag: translate('canvas.route.viaTag'), detail: names.at(-1) ?? '', region: 'backend', expandable: true, kindIcon: null, mapTarget: parts.backend[0]?.target }) }];
   }
 
   return runs.map(buildRunCard);
@@ -131,8 +137,8 @@ function listRouteCards(path: ImpactPath, report: ImpactReport, expandedVias: Re
     return [];
   }
 
-  const page: ColumnCard[] = parts.page ? [{ column: 'page', card: createCard(`route-page:${parts.page.name}`, { kind: 'page', title: parts.page.name, tag: '頁面', detail: '', region: 'frontend', mapTarget: parts.page.target }) }] : [];
-  const api: ColumnCard = { column: 'api', card: createCard(`route-api:${formatHopKey(parts.api)}`, { kind: 'class', title: parts.api.name, tag: parts.page ? 'API' : '入口', detail: '', region: 'backend', kindIcon: null, mapTarget: parts.api.target, mapMember: parts.api.member }) };
+  const page: ColumnCard[] = parts.page ? [{ column: 'page', card: createCard(`route-page:${parts.page.name}`, { kind: 'page', title: parts.page.name, tag: translate('canvas.tag.page'), detail: '', region: 'frontend', mapTarget: parts.page.target }) }] : [];
+  const api: ColumnCard = { column: 'api', card: createCard(`route-api:${formatHopKey(parts.api)}`, { kind: 'class', title: parts.api.name, tag: parts.page ? 'API' : translate('canvas.tag.entry'), detail: '', region: 'backend', kindIcon: null, mapTarget: parts.api.target, mapMember: parts.api.member }) };
   const end: ColumnCard[] = parts.end ? [{ column: 'store', card: buildEndCard(parts.end, report) }] : [];
 
   return [...page, api, ...buildBackendCards(parts, expandedVias), ...end];

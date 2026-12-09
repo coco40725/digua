@@ -1,26 +1,28 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { SymbolDoc } from '../lib/report-model';
 import DetailCode from './DetailCode.vue';
 import CodeText from './CodeText.vue';
 import DetailSection from './DetailSection.vue';
 
 const props = defineProps<{ documentation: SymbolDoc; scope: string }>();
+const { t } = useI18n();
 const params = computed(() => props.documentation.params ?? []);
 const hasTable = computed(() => params.value.length > 0 || props.documentation.returns !== undefined);
 </script>
 
 <template>
-  <DetailSection v-if="documentation.signature" :id="`${scope}.signature`" title="簽章">
+  <DetailSection v-if="documentation.signature" :id="`${scope}.signature`" :title="t('details.docBlock.signature')">
     <DetailCode :text="documentation.signature" />
   </DetailSection>
-  <DetailSection v-if="hasTable" :id="`${scope}.params`" title="參數與回傳" :count="params.length || undefined">
+  <DetailSection v-if="hasTable" :id="`${scope}.params`" :title="t('details.docBlock.params')" :count="params.length || undefined">
     <table class="params">
       <thead>
         <tr>
-          <th scope="col">名稱</th>
-          <th scope="col">型別</th>
-          <th scope="col">說明</th>
+          <th scope="col">{{ t('details.docBlock.name') }}</th>
+          <th scope="col">{{ t('details.docBlock.type') }}</th>
+          <th scope="col">{{ t('details.docBlock.description') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -30,7 +32,7 @@ const hasTable = computed(() => params.value.length > 0 || props.documentation.r
           <td>{{ param.description }}</td>
         </tr>
         <tr v-if="documentation.returns" class="returns">
-          <td>回傳</td>
+          <td>{{ t('details.docBlock.returns') }}</td>
           <td class="code type"><CodeText :text="documentation.returns.type" /></td>
           <td>{{ documentation.returns.description }}</td>
         </tr>

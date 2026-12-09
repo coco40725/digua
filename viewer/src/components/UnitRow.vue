@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { isRouteText } from '../lib/code-text';
 import type { ReviewUnit } from '../lib/review-units';
 import { listUnitFacts } from '../lib/unit-summary';
@@ -7,11 +8,12 @@ import BreakableText from './BreakableText.vue';
 
 const props = defineProps<{ unit: ReviewUnit; selected: boolean; expanded: boolean }>();
 const emit = defineEmits<{ select: [] }>();
+const { t } = useI18n();
 const facts = computed(() => listUnitFacts(props.unit));
 </script>
 
 <template>
-  <button type="button" :class="{ selected, test: unit.isTest }" :aria-current="selected ? 'true' : undefined" :aria-expanded="expanded" :title="selected ? (expanded ? '收起這頁經過的入口' : '展開這頁經過的入口') : undefined" @click="emit('select')">
+  <button type="button" :class="{ selected, test: unit.isTest }" :aria-current="selected ? 'true' : undefined" :aria-expanded="expanded" :title="selected ? (expanded ? t('shell.unitRow.collapse') : t('shell.unitRow.expand')) : undefined" @click="emit('select')">
     <span class="title-row">
       <BreakableText class="title" :class="{ code: isRouteText(unit.title) }" :text="unit.title" />
       <svg class="chevron" :class="{ open: expanded }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>

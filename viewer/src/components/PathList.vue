@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { usePathToggles } from '../composables/usePathToggles';
 import { useReviewContext } from '../composables/useReviewState';
 import { groupPaths, listShownEntries, SHOWN_PATH_LIMIT, type PathGroup } from '../lib/path-groups';
 import ReviewPathItem from './ReviewPathItem.vue';
 
+const { t } = useI18n();
 const state = useReviewContext();
 const toggles = usePathToggles();
 const unit = computed(() => state.selectedUnit.value);
@@ -41,15 +43,15 @@ function toggleGroup(groupKey: string): void {
 <template>
   <div v-if="unit" class="path-panel">
     <div class="panel-head">
-      <h3>這頁經過的入口</h3>
-      <span class="drawn">已畫 {{ enabledCount }}／{{ unit.paths.length }}</span>
+      <h3>{{ t('shell.pathList.heading') }}</h3>
+      <span class="drawn">{{ t('shell.pathList.drawn', { drawn: enabledCount, total: unit.paths.length }) }}</span>
       <span v-if="unit.paths.length > 1" class="bulk">
-        <button type="button" :disabled="enabledCount === unit.paths.length" @click="toggles.applyPathChoice(unit.paths, true)">全選</button>
-        <button type="button" :disabled="enabledCount === 0" @click="toggles.applyPathChoice(unit.paths, false)">清除</button>
+        <button type="button" :disabled="enabledCount === unit.paths.length" @click="toggles.applyPathChoice(unit.paths, true)">{{ t('shell.pathList.selectAll') }}</button>
+        <button type="button" :disabled="enabledCount === 0" @click="toggles.applyPathChoice(unit.paths, false)">{{ t('shell.pathList.clear') }}</button>
       </span>
     </div>
-    <p v-if="unit.paths.length === 0" class="empty">digua 沒找到會走到這裡的入口；追不到不代表沒有影響。</p>
-    <section v-for="group in groups" :key="group.key" class="path-group" :aria-label="`${group.label}，${group.entries.length} 條`">
+    <p v-if="unit.paths.length === 0" class="empty">{{ t('shell.pathList.empty') }}</p>
+    <section v-for="group in groups" :key="group.key" class="path-group" :aria-label="t('shell.pathList.groupLabel', { label: group.label, count: group.entries.length }, group.entries.length)">
       <h4>
         <button type="button" class="group-toggle" :aria-expanded="!collapsedGroups.has(group.key)" @click="toggleCollapsed(group.key)">
           <svg class="chevron" :class="{ open: !collapsedGroups.has(group.key) }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>
@@ -59,8 +61,8 @@ function toggleGroup(groupKey: string): void {
       <ul v-if="!collapsedGroups.has(group.key)">
         <ReviewPathItem v-for="entry in listGroup(group).shown" :key="entry.path.key" :entry="entry" />
       </ul>
-      <button v-if="!collapsedGroups.has(group.key) && listGroup(group).hiddenCount > 0" type="button" class="more" @click="toggleGroup(group.key)">再顯示 {{ listGroup(group).hiddenCount }} 條</button>
-      <button v-else-if="!collapsedGroups.has(group.key) && expandedGroups.has(group.key)" type="button" class="more" @click="toggleGroup(group.key)">只顯示前 {{ SHOWN_PATH_LIMIT }} 條</button>
+      <button v-if="!collapsedGroups.has(group.key) && listGroup(group).hiddenCount > 0" type="button" class="more" @click="toggleGroup(group.key)">{{ t('shell.pathList.showMore', { count: listGroup(group).hiddenCount }) }}</button>
+      <button v-else-if="!collapsedGroups.has(group.key) && expandedGroups.has(group.key)" type="button" class="more" @click="toggleGroup(group.key)">{{ t('shell.pathList.showFirst', { count: SHOWN_PATH_LIMIT }) }}</button>
     </section>
   </div>
 </template>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { groupUnitsByRoute, listShownUnits, SHOWN_UNIT_LIMIT, type UnitGroup } from '../lib/unit-groups';
 import PathList from './PathList.vue';
 import UnitRow from './UnitRow.vue';
 
+const { t } = useI18n();
 const state = useReviewContext();
 const countedUnits = computed(() => state.visibleUnits.value.filter((unit) => !unit.isTest));
 const testUnits = computed(() => state.visibleUnits.value.filter((unit) => unit.isTest));
@@ -58,11 +60,11 @@ function isExpanded(unitKey: string): boolean {
 <template>
   <div class="unit-list">
     <p v-if="state.visibleUnits.value.length === 0" class="empty">
-      {{ state.query.value ? '找不到符合的項目' : '這次的改動沒有走到這一類入口' }}
+      {{ state.query.value ? t('shell.unitList.noMatch') : t('shell.unitList.noUnits') }}
     </p>
     <template v-if="unitGroups">
-      <section v-for="group in unitGroups" :key="group.key" class="unit-group" :aria-label="`${group.label}，${group.units.length} 頁`">
-        <button v-if="group.units.length > 1" type="button" class="group-head" :aria-expanded="isGroupOpen(group)" :disabled="hasSelection(group)" :title="hasSelection(group) ? '目前選的頁面在這一組，不能收起' : undefined" @click="toggleCollapsedGroup(group.key)">
+      <section v-for="group in unitGroups" :key="group.key" class="unit-group" :aria-label="t('shell.unitList.groupLabel', { label: group.label, count: group.units.length }, group.units.length)">
+        <button v-if="group.units.length > 1" type="button" class="group-head" :aria-expanded="isGroupOpen(group)" :disabled="hasSelection(group)" :title="hasSelection(group) ? t('shell.unitList.groupLocked') : undefined" @click="toggleCollapsedGroup(group.key)">
           <svg class="chevron" :class="{ open: isGroupOpen(group) }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>
           <span class="group-label">{{ group.label }}</span>
           <span class="group-count">{{ group.units.length }}</span>
@@ -74,7 +76,7 @@ function isExpanded(unitKey: string): boolean {
           </li>
         </ul>
         <button v-if="isGroupOpen(group) && group.units.length > SHOWN_UNIT_LIMIT" type="button" class="more" @click="toggleExpandedGroup(group.key)">
-          {{ expandedGroups.has(group.key) ? `只顯示前 ${SHOWN_UNIT_LIMIT} 頁` : `再顯示 ${group.units.length - SHOWN_UNIT_LIMIT} 頁` }}
+          {{ expandedGroups.has(group.key) ? t('shell.unitList.showFirst', { count: SHOWN_UNIT_LIMIT }) : t('shell.unitList.showMore', { count: group.units.length - SHOWN_UNIT_LIMIT }) }}
         </button>
       </section>
     </template>

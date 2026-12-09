@@ -1,3 +1,4 @@
+import { translate } from './i18n/translate';
 import { mapClassLineage } from './class-lineage';
 import type { ArchitectureCardContext } from './architecture-cards';
 import { buildArchitectureEdges } from './architecture-edges';
@@ -56,10 +57,10 @@ export function buildArchitectureStructure(request: ArchitectureRequest): Archit
   const externals = services.filter((card) => card.region === 'external');
   const drafts = [
     buildRegionGroup('frontend', request, folders),
-    buildLeafGroup('group:external-frontend', 'external', '外部服務（前端呼叫）', externals.filter((card) => frontendServices.has(card.id))),
+    buildLeafGroup('group:external-frontend', 'external', translate('canvas.region.externalFromFrontend'), externals.filter((card) => frontendServices.has(card.id))),
     buildRegionGroup('backend', request, folders),
     buildLeafGroup('group:database', 'database', REGION_LABELS.database, [...buildDatabaseCards(request.report), ...services.filter((card) => card.region === 'database')]),
-    buildLeafGroup('group:external-backend', 'external', '外部服務（後端呼叫）', externals.filter((card) => !frontendServices.has(card.id))),
+    buildLeafGroup('group:external-backend', 'external', translate('canvas.region.externalFromBackend'), externals.filter((card) => !frontendServices.has(card.id))),
   ].filter((draft) => draft.group.children.length > 0);
   const edges = buildArchitectureEdges({ report: request.report, anchors: folders.anchors, focus: 'all', frontendServices, paths: [] }).filter(isLayoutEdge);
 

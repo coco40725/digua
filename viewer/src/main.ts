@@ -2,7 +2,7 @@ import '@vue-flow/core/dist/style.css';
 import { createApp } from 'vue';
 import App from './App.vue';
 import { i18n } from './i18n-plugin';
-import { currentLocale } from './lib/i18n/locale';
+import { currentLocale, writeLocaleCookie } from './lib/i18n/locale';
 import { translate } from './lib/i18n/translate';
 import StartPage from './components/StartPage.vue';
 import { DRAWER_HASH } from './composables/useWindowSync';
@@ -60,6 +60,7 @@ async function readReportText(): Promise<string> {
 }
 
 document.documentElement.lang = currentLocale;
+writeLocaleCookie(currentLocale);
 
 const role = location.hash === DRAWER_HASH ? 'drawer' : 'main';
 

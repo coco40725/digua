@@ -1,3 +1,4 @@
+import { translate, translatePlural } from './i18n/translate';
 import { CARD_PADDING, FOOTER_LINE, type CardModel } from './card-model';
 import type { LayoutGroup } from './layout-groups';
 import { REGION_LABELS, REGION_ORDER, type Region } from './regions';
@@ -16,7 +17,7 @@ export interface FramePlan {
   cards: CardModel[];
 }
 
-const FRAME_NOUNS: Partial<Record<Region, string>> = { frontend: '檔案', backend: '類別' };
+const FRAME_LABELS: Partial<Record<Region, 'canvas.frame.files' | 'canvas.frame.classes'>> = { frontend: 'canvas.frame.files', backend: 'canvas.frame.classes' };
 const MIN_FRAMED_CHILDREN = 2;
 
 function formatFrameId(ownerId: string): string {
@@ -82,8 +83,8 @@ function createFrame(owner: CardModel, ownedCount: number): LayoutGroup {
   return {
     id: formatFrameId(owner.id),
     region: owner.region,
-    label: `${owner.title} 展開的 ${ownedCount} 個${FRAME_NOUNS[owner.region] ?? '項目'}`,
-    hint: `框裡是 ${owner.title} 和它展開出來的卡片；按「收起」收回 ${owner.title}`,
+    label: translatePlural(FRAME_LABELS[owner.region] ?? 'canvas.frame.generic', ownedCount, { owner: owner.title }),
+    hint: translate('canvas.frame.hint', { owner: owner.title }),
     level: 1,
     depthKey: owner.depthToggle?.key,
     anchorId: owner.id,
@@ -92,7 +93,7 @@ function createFrame(owner: CardModel, ownedCount: number): LayoutGroup {
 }
 
 function createProjectGroup(region: Region, project: string): LayoutGroup {
-  return { id: `group:project:${region}:${project}`, region, label: project, hint: `專案 ${project}`, level: 1, children: [] };
+  return { id: `group:project:${region}:${project}`, region, label: project, hint: translate('canvas.frame.project', { project }), level: 1, children: [] };
 }
 
 function findProjectGroup(cardId: string, regionGroup: LayoutGroup, request: FrameRequest, projectGroups: Map<string, LayoutGroup>): LayoutGroup {
@@ -130,7 +131,7 @@ function markSharedCard(card: CardModel, view: DepthView, cardsById: ReadonlyMap
 
   const addedHeight = FOOTER_LINE + (card.footer.length === 0 ? CARD_PADDING * 2 : 0);
 
-  return { ...card, footer: [...card.footer, `也被 ${others.join('、')} 用到`], height: card.height + addedHeight };
+  return { ...card, footer: [...card.footer, translate('canvas.frame.sharedWith', { names: others.join(translate('canvas.listSeparator')) })], height: card.height + addedHeight };
 }
 
 export function buildDepthFrames(request: FrameRequest): FramePlan {

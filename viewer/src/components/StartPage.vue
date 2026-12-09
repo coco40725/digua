@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useStartPage } from '../composables/useStartPage';
 import type { ProjectEntry } from '../lib/start-page';
 import StartAddProject from './StartAddProject.vue';
@@ -10,6 +11,7 @@ import StartTrustDialog from './StartTrustDialog.vue';
 import StartWelcome from './StartWelcome.vue';
 
 const props = defineProps<{ reportTitle: string | null }>();
+const { t } = useI18n();
 const page = useStartPage(() => window.location.assign('/'));
 const { state } = page;
 const addingRequested = ref(false);
@@ -39,7 +41,7 @@ function selectProject(project: ProjectEntry): void {
     />
     <main class="workspace">
       <p v-if="props.reportTitle" class="current-report">
-        <span>目前開著的報告：{{ props.reportTitle }}</span><a href="/">回去看</a>
+        <span>{{ t('start.page.currentReport', { title: props.reportTitle }) }}</span><a href="/">{{ t('start.page.back') }}</a>
       </p>
       <StartAnalysisPanel :analysis="state.analysis.value" :error="state.analysisError.value" />
       <Transition name="workspace-swap" mode="out-in">

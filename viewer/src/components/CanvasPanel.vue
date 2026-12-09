@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { locateTraceStart } from '../lib/edge-trace';
 import { listPickEntries } from '../lib/pick-order';
 import PickItem from './PickItem.vue';
 
 const state = useReviewContext();
+const { t } = useI18n();
 const cards = computed(() => state.canvas.value?.cards ?? []);
 const entries = computed(() => listPickEntries([...state.traceStarts.value.keys()], (targetId) => locateTraceStart(cards.value, targetId)?.cardId));
 const openId = ref<string>();
@@ -37,10 +39,10 @@ function locateStart(targetId: string): void {
   <div class="canvas-panel">
     <section aria-labelledby="picked-heading">
       <div class="heading">
-        <h2 id="picked-heading">選取的卡片與方法</h2>
-        <button v-if="state.traceStarts.value.size > 0" class="link" title="取消所有選取（Esc）" @click="state.removeTraceStarts()">全部清除</button>
+        <h2 id="picked-heading">{{ t('details.picked.heading') }}</h2>
+        <button v-if="state.traceStarts.value.size > 0" class="link" :title="t('details.picked.clearTitle')" @click="state.removeTraceStarts()">{{ t('details.picked.clear') }}</button>
       </div>
-      <p v-if="state.traceStarts.value.size === 0" class="empty">點畫布上的卡片或方法，就會列在這裡，並畫出它的上下游。</p>
+      <p v-if="state.traceStarts.value.size === 0" class="empty">{{ t('details.picked.empty') }}</p>
       <ul v-else class="picks">
         <PickItem v-for="entry in entries" :key="entry.targetId" :entry="entry" :open="openId === entry.targetId" @toggle="toggleOpen(entry.targetId)" @locate="locateStart(entry.targetId)" />
       </ul>

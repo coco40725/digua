@@ -1,3 +1,4 @@
+import { translate, translatePlural } from './i18n/translate';
 import { formatHopKey, mapSystemClasses } from './entry-walk';
 import type { SystemClass, SystemEntrypoint, SystemMap, SystemUse } from './report-model';
 import type { ImpactPath, PathHop } from './review-units';
@@ -97,19 +98,19 @@ function sortEnds(ends: Iterable<RouteEnd>): RouteEnd[] {
 }
 
 function listNames(names: readonly string[]): string {
-  const shown = names.slice(0, SHOWN_NAMES).join('、');
+  const shown = names.slice(0, SHOWN_NAMES).join(translate('canvas.listSeparator'));
 
-  return names.length > SHOWN_NAMES ? `${shown} 等 ${names.length} 張` : shown;
+  return names.length > SHOWN_NAMES ? translate('canvas.routeEnds.tablesAndMore', { names: shown, count: names.length }) : shown;
 }
 
 export function describeRouteEnds(ends: readonly RouteEnd[]): string {
   const written = ends.filter((end) => end.writes && end.isTable).map((end) => end.name);
   const read = ends.filter((end) => !end.writes && end.isTable);
   const services = ends.filter((end) => !end.isTable).map((end) => end.name);
-  const parts = [written.length > 0 ? `寫入 ${listNames(written)}` : '', read.length > 0 ? `讀 ${read.length} 張表` : '', services.join('、')];
-  const text = parts.filter((part) => part !== '').join('，');
+  const parts = [written.length > 0 ? translate('canvas.routeEnds.writes', { names: listNames(written) }) : '', read.length > 0 ? translatePlural('canvas.routeEnds.readsTables', read.length) : '', services.join(translate('canvas.listSeparator'))];
+  const text = parts.filter((part) => part !== '').join(translate('canvas.clauseSeparator'));
 
-  return text === '' ? '沒碰到資料表' : text;
+  return text === '' ? translate('canvas.routeEnds.none') : text;
 }
 
 function classifyEnd(end: RouteEnd): RouteEndKind {
@@ -125,7 +126,7 @@ function describeEnd(end: RouteEnd): string {
     return end.name;
   }
 
-  return `${end.writes ? '寫入' : '讀'} ${end.name}`;
+  return translate(end.writes ? 'canvas.routeEnds.writesOne' : 'canvas.routeEnds.readsOne', { name: end.name });
 }
 
 function buildRoutePath(entry: SystemEntrypoint, trail: readonly PathHop[]): ImpactPath {

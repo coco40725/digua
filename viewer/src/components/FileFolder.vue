@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useFileFocus } from '../composables/useFileFocus';
 import { useReviewContext } from '../composables/useReviewState';
 import type { TreeFile, TreeFolder } from '../lib/file-tree';
@@ -7,6 +8,7 @@ import { CHANGE_LABELS } from '../lib/labels';
 import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ folder: TreeFolder; depth: number }>();
+const { t } = useI18n();
 const state = useReviewContext();
 const focus = useFileFocus();
 const open = computed(() => state.openFolders.value.has(props.folder.key));
@@ -18,7 +20,7 @@ function describeFile(file: TreeFile): string {
     return file.path;
   }
 
-  return state.mode.value === 'architecture' ? '架構圖上沒有這個檔案' : '這個單位的圖上沒有這個檔案';
+  return state.mode.value === 'architecture' ? t('shell.fileFolder.notOnArchitecture') : t('shell.fileFolder.notOnUnit');
 }
 </script>
 
@@ -27,7 +29,7 @@ function describeFile(file: TreeFile): string {
     <button class="row folder" :style="formatIndent(depth)" @click="state.toggleFolder(folder.key)">
       <span class="fold" aria-hidden="true"><UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="12" /></span>
       <span class="name" :class="{ project: depth === 0 }" :title="folder.name">{{ folder.name }}</span>
-      <span v-if="folder.changedCount > 0" class="count" :title="`${folder.changedCount} 個檔案有改動`">{{ folder.changedCount }}</span>
+      <span v-if="folder.changedCount > 0" class="count" :title="t('shell.fileTree.changedFiles', { count: folder.changedCount }, folder.changedCount)">{{ folder.changedCount }}</span>
     </button>
     <ul v-if="open" role="group">
       <FileFolder v-for="child in folder.folders" :key="child.key" :folder="child" :depth="depth + 1" />

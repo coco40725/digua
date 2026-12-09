@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { usePathToggles } from '../composables/usePathToggles';
 import { useReviewContext } from '../composables/useReviewState';
 import { isRouteText } from '../lib/code-text';
@@ -9,12 +10,13 @@ import RouteRow from './RouteRow.vue';
 import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ entry: CatalogEntry }>();
+const { t } = useI18n();
 const state = useReviewContext();
 const toggles = usePathToggles();
 const open = computed(() => state.openEntryKeys.value.has(props.entry.key));
 const drawnCount = computed(() => props.entry.routes.filter((route) => isDrawn(route)).length);
-const summary = computed(() => [...(props.entry.isTest ? ['測試路由'] : []), props.entry.summary].join(' · '));
-const emptyText = computed(() => (props.entry.kind === 'page' ? '這頁沒有打到後端 API' : '沒有走到資料表或外部服務'));
+const summary = computed(() => [...(props.entry.isTest ? [t('shell.entryItem.testRoute')] : []), props.entry.summary].join(' · '));
+const emptyText = computed(() => (props.entry.kind === 'page' ? t('shell.entryItem.noApi') : t('shell.entryItem.noTables')));
 
 function isDrawn(route: CatalogRoute): boolean {
   return route.paths.length > 0 && route.paths.every((path) => toggles.isEnabled(path.key));
@@ -29,7 +31,7 @@ function isDrawn(route: CatalogRoute): boolean {
         <span class="title" :class="{ code: isRouteText(entry.label) }">{{ entry.label }}</span>
         <span class="summary">{{ summary }}</span>
       </span>
-      <span v-if="drawnCount > 0" class="drawn" :title="`畫了 ${drawnCount} 條`">{{ drawnCount }}</span>
+      <span v-if="drawnCount > 0" class="drawn" :title="t('shell.entryItem.drawn', { count: drawnCount }, drawnCount)">{{ drawnCount }}</span>
     </button>
     <div v-if="open" class="paths">
       <p v-if="entry.routes.length === 0" class="empty">{{ emptyText }}</p>

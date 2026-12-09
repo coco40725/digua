@@ -1,3 +1,4 @@
+import { translate } from './i18n/translate';
 import type { NodeLayer } from './report-model';
 
 export type Region = 'frontend' | 'backend' | 'database' | 'external';
@@ -5,10 +6,10 @@ export type Region = 'frontend' | 'backend' | 'database' | 'external';
 export const REGION_ORDER: readonly Region[] = ['frontend', 'backend', 'database', 'external'];
 
 export const REGION_LABELS: Record<Region, string> = {
-  frontend: '前端',
-  backend: '後端',
-  database: '資料庫與索引',
-  external: '外部服務',
+  frontend: translate('canvas.region.frontend'),
+  backend: translate('canvas.region.backend'),
+  database: translate('canvas.region.database'),
+  external: translate('canvas.region.external'),
 };
 
 const REGIONS_BY_LAYER: Record<NodeLayer, Region> = {

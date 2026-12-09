@@ -1,3 +1,4 @@
+import { translate } from './i18n/translate';
 import type { ImpactReport } from './report-model';
 import type { ReviewChange } from './review-changes';
 
@@ -29,7 +30,7 @@ interface FolderDraft {
   files: TreeFile[];
 }
 
-const OTHER_ROOT: ProjectRoot = { name: '其他', dir: '' };
+const OTHER_ROOT: ProjectRoot = { name: translate('shell.fileTree.other'), dir: '' };
 
 const readDirectory = (path: string) => path.split('/').slice(0, -1).join('/');
 

@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import { findClasses, type ClassHit } from '../lib/class-search';
 
 const state = useReviewContext();
+const { t } = useI18n();
 const query = ref('');
 const activeIndex = ref(0);
 const open = ref(false);
@@ -41,11 +43,11 @@ function applyQuery(event: Event): void {
     <input
       type="search"
       role="combobox"
-      aria-label="找檔案或類別，直接開局部圖"
+      :aria-label="t('canvas.search.label')"
       aria-controls="class-search-list"
       :aria-expanded="showList"
       :aria-activedescendant="showList && hits[activeIndex] ? `class-hit-${activeIndex}` : undefined"
-      placeholder="找檔案或類別…"
+      :placeholder="t('canvas.search.placeholder')"
       :value="query"
       @input="applyQuery"
       @focus="open = true"
@@ -56,7 +58,7 @@ function applyQuery(event: Event): void {
       @keydown.esc.prevent="open = false"
     >
     <ul v-if="showList" id="class-search-list" role="listbox" class="hits">
-      <li v-if="hits.length === 0" class="none">找不到「{{ query.trim() }}」，試試檔名或類別名的一部分</li>
+      <li v-if="hits.length === 0" class="none">{{ t('canvas.search.none', { query: query.trim() }) }}</li>
       <li
         v-for="(hit, index) in hits"
         :id="`class-hit-${index}`"

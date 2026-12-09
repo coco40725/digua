@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { START_PATH } from '../lib/start-page';
+
+const { t } = useI18n();
 </script>
 
 <template>
   <Teleport defer to=".top-bar">
-    <a class="start-link" :href="START_PATH" title="回到起始頁，換專案、MR 或改看架構">
+    <a class="start-link" :href="START_PATH" :title="t('start.pageLink.title')">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
-      回起始頁
+      {{ t('start.pageLink.label') }}
     </a>
   </Teleport>
 </template>

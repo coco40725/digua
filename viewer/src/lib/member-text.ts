@@ -1,3 +1,4 @@
+import { translate } from './i18n/translate';
 const OPENERS = '([{<';
 const CLOSERS = ')]}>';
 const MAX_PATTERN_NAMES = 3;
@@ -60,7 +61,7 @@ function formatPattern(pattern: string): string | undefined {
   const names = listPatternNames(pattern);
   const shown = names.filter((_, index) => index < MAX_PATTERN_NAMES && names.slice(0, index + 1).join(', ').length <= MAX_PATTERN_TEXT);
   const kept = shown.length > 0 ? shown : names.slice(0, 1);
-  const text = kept.length < names.length ? `${kept.join(', ')} 等 ${names.length} 個` : kept.join(', ');
+  const text = kept.length < names.length ? translate('canvas.namesAndMore', { names: kept.join(', '), count: names.length }) : kept.join(', ');
 
   if (names.length === 0) {
     return undefined;
@@ -117,5 +118,5 @@ export function formatSignature(signature: string | undefined): string | undefin
 function describeParamNames(names: readonly string[]): string {
   const kept = names.filter((_, index) => index === 0 || names.slice(0, index + 1).join(', ').length <= MAX_SIGNATURE_TEXT);
 
-  return kept.length < names.length ? `${kept.join(', ')} 等 ${names.length} 個參數` : kept.join(', ');
+  return kept.length < names.length ? translate('canvas.paramsAndMore', { names: kept.join(', '), count: names.length }) : kept.join(', ');
 }

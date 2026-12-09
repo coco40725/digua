@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import type { FocusLayout } from '../lib/canvas-tabs';
@@ -8,13 +9,14 @@ import { listFolderKeys } from '../lib/folder-tree';
 import { describeUnitCaption } from '../lib/unit-summary';
 
 const state = useReviewContext();
+const { t } = useI18n();
 const FOCUS_LAYOUT_OPTIONS: readonly { value: FocusLayout; label: string; title: string }[] = [
-  { value: 'split', label: '並排', title: '局部圖從右邊滑出，跟地圖並排' },
-  { value: 'tabs', label: '分頁', title: '地圖和局部圖用分頁切換，各自佔滿整個畫布' },
+  { value: 'split', label: t('canvas.header.split'), title: t('canvas.header.splitTitle') },
+  { value: 'tabs', label: t('canvas.header.tabs'), title: t('canvas.header.tabsTitle') },
 ];
 const CARD_SCOPE_OPTIONS: readonly { value: boolean; label: string; title: string }[] = [
-  { value: true, label: '只看改動', title: '只畫頁面、入口和有改動的卡；點卡片才長出它上下游一層的卡' },
-  { value: false, label: '全部卡片', title: '畫出這條路徑經過的每一張卡' },
+  { value: true, label: t('canvas.header.changesOnly'), title: t('canvas.header.changesOnlyTitle') },
+  { value: false, label: t('canvas.header.allCards'), title: t('canvas.header.allCardsTitle') },
 ];
 const hiddenCount = computed(() => state.canvas.value?.hiddenCount ?? 0);
 const folderKeys = listFolderKeys(state.report);
@@ -32,10 +34,10 @@ const caption = computed(() => {
 <template>
   <div class="canvas-header">
     <p class="caption">{{ caption }}</p>
-    <span v-if="state.layoutPending.value && state.mode.value === 'review'" class="pending" role="status">排版中…</span>
+    <span v-if="state.layoutPending.value && state.mode.value === 'review'" class="pending" role="status">{{ t('canvas.layoutPending') }}</span>
     <div v-if="state.mode.value === 'review'" class="expand-all">
-      <span v-if="state.layout.changesOnly.value && hiddenCount > 0" class="hidden-note">藏了 {{ hiddenCount }} 張沒改動的卡</span>
-      <div class="focus-layout" role="group" aria-label="畫布要畫哪些卡">
+      <span v-if="state.layout.changesOnly.value && hiddenCount > 0" class="hidden-note">{{ t('canvas.header.hiddenCards', { count: hiddenCount }, hiddenCount) }}</span>
+      <div class="focus-layout" role="group" :aria-label="t('canvas.header.cardScope')">
         <button
           v-for="option in CARD_SCOPE_OPTIONS"
           :key="option.label"
@@ -51,8 +53,8 @@ const caption = computed(() => {
     </div>
     <div v-if="state.mode.value === 'architecture'" class="expand-all">
       <ClassSearch />
-      <span v-if="state.layoutPending.value" class="pending" role="status">排版中…</span>
-      <div class="focus-layout" role="group" aria-label="局部圖的位置">
+      <span v-if="state.layoutPending.value" class="pending" role="status">{{ t('canvas.layoutPending') }}</span>
+      <div class="focus-layout" role="group" :aria-label="t('canvas.header.focusPosition')">
         <button
           v-for="option in FOCUS_LAYOUT_OPTIONS"
           :key="option.value"
@@ -67,12 +69,12 @@ const caption = computed(() => {
       </div>
       <button
         :disabled="isAllOpen"
-        :title="`展開全部 ${folderKeys.length} 個資料夾；檔案還是收在「其他 N 個檔案」，點了才攤開（一次攤開 ${fileCount} 個檔案，排版要十幾秒）`"
+        :title="t('canvas.header.expandAllTitle', { folders: folderKeys.length, files: fileCount })"
         @click="state.applyModules([...state.expandedModules.value, ...folderKeys])"
       >
-        全部展開
+        {{ t('canvas.header.expandAll') }}
       </button>
-      <button :disabled="state.expandedModules.value.size === 0" @click="state.applyModules([])">全部收起</button>
+      <button :disabled="state.expandedModules.value.size === 0" @click="state.applyModules([])">{{ t('canvas.header.collapseAll') }}</button>
     </div>
   </div>
 </template>

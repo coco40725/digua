@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import ActivityRail from './components/ActivityRail.vue';
 import CanvasHeader from './components/CanvasHeader.vue';
 import HelpDialog from './components/HelpDialog.vue';
@@ -21,6 +22,7 @@ const state = useReviewState(props.report);
 useServeBridge(state, props.served === true && props.role === 'main');
 const windows = useWindowSync(state, props.role);
 const helpOpen = ref(false);
+const { t } = useI18n();
 </script>
 
 <template>
@@ -33,13 +35,13 @@ const helpOpen = ref(false);
     <div class="body">
       <ActivityRail />
       <LeftPanel :style="{ width: `${state.layout.listWidth.value}px` }" />
-      <SplitDivider v-if="!state.layout.listCollapsed.value" v-model="state.layout.listWidth.value" measure="leading" :min="220" :max="640" label="調整左邊清單的寬度" />
+      <SplitDivider v-if="!state.layout.listCollapsed.value" v-model="state.layout.listWidth.value" measure="leading" :min="220" :max="640" :label="t('shell.app.listWidth')" />
       <main>
         <CanvasHeader />
         <MainCanvas />
       </main>
       <template v-if="state.drawerOpen.value && !windows.detached.value">
-        <SplitDivider v-if="!state.drawerCollapsed.value" v-model="state.layout.detailWidth.value" measure="trailing" :min="320" :max="1100" label="調整補充抽屜的寬度" />
+        <SplitDivider v-if="!state.drawerCollapsed.value" v-model="state.layout.detailWidth.value" measure="trailing" :min="320" :max="1100" :label="t('shell.app.drawerWidth')" />
         <SideDrawer :style="{ width: state.drawerCollapsed.value ? undefined : `${state.layout.detailWidth.value}px` }" @popout="windows.openDrawerWindow()" />
       </template>
     </div>
