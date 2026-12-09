@@ -179,12 +179,18 @@ function isEntryCard(key: string, request: DepthRequest, levels: DepthLevels): b
   return card?.kind === 'page' || (card?.region === 'backend' && levels.depths.get(key) === 0);
 }
 
+function isEndCard(key: string, request: DepthRequest): boolean {
+  const region = request.cards.get(key)?.region;
+
+  return region === 'database' || region === 'external';
+}
+
 function listChangeAnchors(request: DepthRequest, levels: DepthLevels): string[] {
   const changed = listChangedCards(request);
   const upstream = walkLinked(changed, request.cardEdges, 1);
   const downstream = walkLinked(changed, request.cardEdges, 0);
 
-  return [...request.cards.keys()].filter((key) => (upstream.has(key) || downstream.has(key)) && isEntryCard(key, request, levels));
+  return [...request.cards.keys()].filter((key) => ((upstream.has(key) || downstream.has(key)) && isEntryCard(key, request, levels)) || (downstream.has(key) && isEndCard(key, request)));
 }
 
 function listBaseCards(request: DepthRequest, levels: DepthLevels): string[] {

@@ -201,14 +201,23 @@ describe('只看改動：一開始只畫改動和入口，點了才長出上下�
     expect(view.cards.get('route')?.revealed).toBeUndefined();
   });
 
-  it('資料表、外部服務不在改動路上的入口裡，也先藏起來，點了才長出來', () => {
-    const withTable = mapCards([...cards.values(), createCard('orders', 'database')]);
-    const chains = [...treeChains, ['Repository', 'orders']];
-    const hidden = applyDepth({ ...requestDepth({}, chains, withTable), changesOnly: true });
-    const shown = applyDepth({ ...requestDepth({}, chains, withTable), changesOnly: true, pins: [{ key: 'orders', owner: 'Repository' }] });
+  it('改動往下走得到的資料表、外部服務一開始就畫出來，資料庫區不會是空的', () => {
+    const withEnds = mapCards([...cards.values(), createCard('orders', 'database'), createCard('payments', 'external')]);
+    const chains = [...treeChains, ['Repository', 'orders'], ['Repository', 'payments']];
+    const view = applyDepth({ ...requestDepth({}, chains, withEnds), changesOnly: true });
 
-    expect(hidden.cards.has('orders')).toBe(false);
-    expect(shown.cards.get('orders')?.revealed).toBe(true);
+    expect(view.cards.has('orders')).toBe(true);
+    expect(view.cards.has('payments')).toBe(true);
+  });
+
+  it('不在改動路上的資料表照樣先藏起來，點了才長出來', () => {
+    const withTable = mapCards([...cards.values(), createCard('Unrelated', 'backend'), createCard('audit', 'database')]);
+    const chains = [...treeChains, ['Unrelated', 'audit']];
+    const hidden = applyDepth({ ...requestDepth({}, chains, withTable), changesOnly: true });
+    const shown = applyDepth({ ...requestDepth({}, chains, withTable), changesOnly: true, pins: [{ key: 'audit', owner: 'Unrelated' }] });
+
+    expect(hidden.cards.has('audit')).toBe(false);
+    expect(shown.cards.get('audit')?.revealed).toBe(true);
   });
 
   it('一般模式下叫卡片不會多標點開的', () => {
