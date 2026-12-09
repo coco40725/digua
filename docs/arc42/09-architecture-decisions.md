@@ -352,7 +352,7 @@
 
 **代價**　多一組前端套件要維護。Vue Flow 的社群比 React Flow 小。範本一樣要 commit 進 repo，改 viewer 之後要重新打包。
 
-**落點**　`viewer/package.json`、`viewer/eslint.config.js`、`viewer/.dependency-cruiser.cjs`、`viewer/src/test/codeRules.test.ts`、`viewer/vite.config.ts`、`viewer/scripts/build-template.mjs`；畫面的設計見 `docs/design/sketches/README.md`
+**落點**　`viewer/package.json`、`viewer/eslint.config.js`、`viewer/.dependency-cruiser.cjs`、`viewer/src/test/codeRules.test.ts`、`viewer/vite.config.ts`、`viewer/scripts/build-template.mjs`；畫面的設計規則見 `DESIGN.md`
 
 ## 9.34 MR 審核模式以頁面或 API 為單位，依系統分區排版
 
