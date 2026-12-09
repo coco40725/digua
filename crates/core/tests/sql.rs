@@ -120,3 +120,29 @@ fn statements_written_for_ef_core_parse_without_guessing() {
         ]
     );
 }
+
+#[test]
+fn database_system_views_are_not_application_tables() {
+    let accesses = describe_accesses(
+        "SELECT CURRENT_USER(), EXISTS (SELECT 1 FROM information_schema.USER_PRIVILEGES WHERE PRIVILEGE_TYPE = 'SUPER') AS HasSuper FROM shop.orders JOIN Performance_Schema.threads ON 1 = 1",
+    );
+
+    assert_eq!(
+        accesses,
+        [("shop.orders".to_owned(), SqlOperation::Select, false)]
+    );
+}
+
+#[test]
+fn a_table_merely_named_like_a_system_schema_is_kept() {
+    let accesses = describe_accesses("SELECT id FROM shop.information_schema_notes");
+
+    assert_eq!(
+        accesses,
+        [(
+            "shop.information_schema_notes".to_owned(),
+            SqlOperation::Select,
+            false
+        )]
+    );
+}

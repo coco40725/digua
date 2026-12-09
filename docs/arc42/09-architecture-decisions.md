@@ -146,13 +146,13 @@
 
 ## 9.15 SQL 的操作看語句開頭，表名交給 sqlparser 的走訪
 
-**決定**　一條 SQL 語句的操作看它印回文字後的第一個關鍵字（`SELECT`、`INSERT`、`UPDATE`、`DELETE`、`WITH`、`REPLACE`）；表名用 `sqlparser` 的 `visit_relations` 收集，第一個表是那條語句的目標，其他的都算 `SELECT`。解析前先把 Dapper 的 `IN @Ids` 改成 `IN (@Ids)`；解析失敗就用關鍵字掃 `FROM`、`JOIN`、`INTO`、`UPDATE` 後面的名稱，標成 `heuristic`。
+**決定**　一條 SQL 語句的操作看它印回文字後的第一個關鍵字（`SELECT`、`INSERT`、`UPDATE`、`DELETE`、`WITH`、`REPLACE`）；表名用 `sqlparser` 的 `visit_relations` 收集，第一個表是那條語句的目標，其他的都算 `SELECT`。解析前先把 Dapper 的 `IN @Ids` 改成 `IN (@Ids)`；解析失敗就用關鍵字掃 `FROM`、`JOIN`、`INTO`、`UPDATE` 後面的名稱，標成 `heuristic`。schema 是資料庫系統自己的（`information_schema`、`performance_schema`、`mysql`、`sys`、`pg_catalog`，不分大小寫）的表不算：那是查權限、查設定用的系統檢視表，不是應用程式的資料，畫在資料庫區只會讓人以為多了一張表（驗證的 repo 在 migrate 前查 `information_schema.USER_PRIVILEGES` 確認帳號權限）。
 
 **為什麼**　`sqlparser` 的 AST 幾乎每個版本都在改，`Update`、`Insert` 的欄位名換過好幾次；看開頭關鍵字和走訪 relation 都是穩定的 API。PoC 驗證的 repo 有 364 處 `IN @Ids`，不先改寫就全部解析失敗。
 
 **代價**　CTE 的名字也會被當成表；`INSERT ... SELECT` 這類語句，只有第一個表會被記成寫入。
 
-**落點**　`crates/core/src/sql.rs` 的 `parse_table_accesses`、`rewrite_list_parameters`、`collect_keyword_accesses`
+**落點**　`crates/core/src/sql.rs` 的 `parse_table_accesses`、`is_system_table`、`rewrite_list_parameters`、`collect_keyword_accesses`
 
 ## 9.16 publish 用 curl 打 API（已隨 CI 整合拿掉，見 9.54）
 
@@ -653,7 +653,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　卡片的標籤已經寫「資料庫」，標題再寫一次沒有資訊；reviewer 想知道的是哪一種資料庫。原本標題列的是表名的 schema 前綴，表名沒有前綴時會把每張表都串進標題。不看套件：驗證的 repo 同時引用 MySQL 和 SQL Server 的套件，SQL Server 只拿來連外部系統，資料表都在 MySQL；看套件會兩種都列。EF Core 的 provider 設定就是這些資料表所在的資料庫。
 
-**代價**　provider 只認 EF Core；手寫 SQL 只認連線變數宣告成具體型別的，宣告成 `IDbConnection`、`DbConnection` 的認不出來，那張表會落在「種類不明」（驗證的 repo 有 1 張：`information_schema.USER_PRIVILEGES`）。同一個表名出現在兩種資料庫時，後讀到的蓋掉先讀到的。方法名和型別名都是靠名字認（跟 EF Core 其他型別一樣），自己寫一個同名的 `DbContextOptionsBuilder` 也會被當成 EF Core。
+**代價**　provider 只認 EF Core；手寫 SQL 只認連線變數宣告成具體型別的，宣告成 `IDbConnection`、`DbConnection` 的認不出來，那張表會落在「種類不明」（驗證的 repo 原本有 1 張 `information_schema.USER_PRIVILEGES`，系統檢視表不算表之後就沒有了，見 9.15）。同一個表名出現在兩種資料庫時，後讀到的蓋掉先讀到的。方法名和型別名都是靠名字認（跟 EF Core 其他型別一樣），自己寫一個同名的 `DbContextOptionsBuilder` 也會被當成 EF Core。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/DatabaseProviders.cs`、`ConnectionKinds.cs`、`DbAccessCollector.cs` 的 `FindReceiverKind`、`crates/core/src/extension.rs` 的 `collect_database_kinds`、`collect_table_databases`、`viewer/src/lib/system-cards.ts` 的 `buildDatabaseCards`、`findDatabaseCardId`
 

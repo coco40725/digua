@@ -27,6 +27,13 @@ use crate::schema::{SchemaTable, SchemaTableSource};
 const HOLE: &str = "__digua_hole__";
 const TABLE_KEYWORDS: [&str; 4] = ["FROM", "JOIN", "INTO", "UPDATE"];
 const MIGRATION_VERSION_SEPARATOR: &str = "__";
+const SYSTEM_SCHEMAS: [&str; 5] = [
+    "information_schema",
+    "performance_schema",
+    "mysql",
+    "sys",
+    "pg_catalog",
+];
 
 #[must_use]
 pub fn parse_table_accesses(sql: &str) -> Vec<TableAccess> {
@@ -39,7 +46,18 @@ pub fn parse_table_accesses(sql: &str) -> Vec<TableAccess> {
         Err(_) => collect_keyword_accesses(&prepared).into_iter().collect(),
     };
 
-    accesses.into_iter().collect()
+    accesses
+        .into_iter()
+        .filter(|access| !is_system_table(&access.table))
+        .collect()
+}
+
+fn is_system_table(table: &str) -> bool {
+    let schema = table.split_once('.').map_or("", |(schema, _)| schema);
+
+    SYSTEM_SCHEMAS
+        .iter()
+        .any(|system_schema| schema.eq_ignore_ascii_case(system_schema))
 }
 
 fn rewrite_list_parameters(sql: &str) -> String {
