@@ -89,11 +89,15 @@ fn a_repo_git_does_not_trust_is_offered_for_trust_and_added_once_trusted() {
     let fixture = StartPageFixture::new().unwrap();
     let home = fixture.root.path().join("home");
 
+    let global_config = home.join(".gitconfig");
+
     std::fs::create_dir_all(&home).unwrap();
 
     let server = fixture
         .start_server_using(&[
             ("HOME", &home),
+            ("GIT_CONFIG_GLOBAL", &global_config),
+            ("GIT_CONFIG_NOSYSTEM", Path::new("1")),
             ("GIT_TEST_ASSUME_DIFFERENT_OWNER", Path::new("1")),
         ])
         .unwrap();
