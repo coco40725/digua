@@ -1,6 +1,7 @@
 import type { DependencyCard, DependencyLevelView } from '../filter/dependency-level';
 import type { DependencyEdge, DependencyUnit, ExternalGroup } from '../view-data/architecture';
 import { REGION_ORDER, type Region } from '../view-data/regions';
+import { ARC_IN, ARC_OUT, countArcLanes, measureArcRoom } from './row-arcs';
 
 export type DependencyNodeKind = 'unit' | 'outside' | 'external' | 'region' | 'cycle';
 export type DependencyTone = 'violation' | 'cycle' | 'external' | 'plain';
@@ -27,8 +28,6 @@ export interface PlacedDependencyEdge {
   tone: DependencyTone;
   points: { x: number; y: number }[];
   path: string;
-  quiet: boolean;
-  revealed: boolean;
 }
 
 export interface DependencyCanvas {
@@ -43,6 +42,7 @@ interface ColumnLayout {
   width: number;
   height: number;
   nodes: PlacedDependencyNode[];
+  cycleTops: Map<number, number>;
 }
 
 export const DEPENDENCY_CARD_WIDTH = 232;
@@ -56,6 +56,7 @@ const MAX_PER_LINE = 6;
 const REGION_PADDING = 32;
 const REGION_GAP = 120;
 const CYCLE_PADDING = 14;
+const CYCLE_LABEL_ROOM = 40;
 const ISOLATED_BAND = Number.POSITIVE_INFINITY;
 
 const normalizeCoordinate = (value: number) => Math.round(value * 10) / 10;
@@ -121,40 +122,65 @@ function describeBand(card: DependencyCard): number {
   return card.isolated ? ISOLATED_BAND : card.rank;
 }
 
-function placeCycleFrame(members: readonly PlacedDependencyNode[], cycle: number): PlacedDependencyNode {
+function measureCycleTop(line: readonly DependencyCard[], edges: readonly DependencyEdge[]): number {
+  const indexes = new Map(line.map((card, index) => [card.unit.id, index]));
+  const pitch = DEPENDENCY_CARD_WIDTH + COLUMN_GAP;
+  const spans = edges.flatMap((edge) => {
+    const from = indexes.get(edge.from);
+    const to = indexes.get(edge.to);
+
+    return from === undefined || to === undefined || from === to ? [] : [{ id: `${edge.from}->${edge.to}`, from: from * pitch + DEPENDENCY_CARD_WIDTH * ARC_OUT, to: to * pitch + DEPENDENCY_CARD_WIDTH * ARC_IN }];
+  });
+
+  return Math.max(DEPENDENCY_CYCLE_TOP, measureArcRoom(countArcLanes(spans)) + CYCLE_LABEL_ROOM);
+}
+
+function placeCycleFrame(members: readonly PlacedDependencyNode[], cycle: number, cycleTop: number): PlacedDependencyNode {
   const left = Math.min(...members.map((node) => node.x)) - CYCLE_PADDING;
-  const top = Math.min(...members.map((node) => node.y)) - DEPENDENCY_CYCLE_TOP;
+  const top = Math.min(...members.map((node) => node.y)) - cycleTop;
   const right = Math.max(...members.map((node) => node.x + node.width)) + CYCLE_PADDING;
   const bottom = Math.max(...members.map((node) => node.y + node.height)) + CYCLE_PADDING;
 
   return { id: `frame:cycle:${cycle}`, kind: 'cycle', cycle, cycleSize: members.length, x: left, y: top, width: right - left, height: bottom - top, expandable: false };
 }
 
+interface LineSink {
+  edges: readonly DependencyEdge[];
+  placed: Map<string, PlacedDependencyNode>;
+  lines: { cards: DependencyCard[]; top: number; cycleTop: number }[];
+}
+
+function placeBandLines(entries: readonly { line: DependencyCard[]; opensCycle: boolean }[], start: number, sink: LineSink): number {
+  let top = start;
+
+  for (const { line, opensCycle } of entries) {
+    const cycleTop = opensCycle ? measureCycleTop(line, sink.edges) : 0;
+    const topOfLine = top + cycleTop;
+
+    sink.lines.push({ cards: line, top: topOfLine, cycleTop });
+    line.forEach((card, index) => sink.placed.set(card.unit.id, { ...createCardNode(card), x: index * (DEPENDENCY_CARD_WIDTH + COLUMN_GAP), y: topOfLine }));
+    top = topOfLine + DEPENDENCY_CARD_HEIGHT + LINE_GAP;
+  }
+
+  return top;
+}
+
 function placeColumnLines(region: Region, cards: readonly DependencyCard[], edges: readonly DependencyEdge[]): ColumnLayout {
   const bands = [...new Set(cards.map(describeBand))].sort((one, other) => one - other);
-  const placed = new Map<string, PlacedDependencyNode>();
-  const lines: { cards: DependencyCard[]; top: number }[] = [];
+  const sink: LineSink = { edges, placed: new Map(), lines: [] };
   let top = 0;
 
   for (const band of bands) {
-    const segments = splitSegments(cards.filter((card) => describeBand(card) === band)).map((segment) => sortSegment(segment, placed, edges));
-
+    const segments = splitSegments(cards.filter((card) => describeBand(card) === band)).map((segment) => sortSegment(segment, sink.placed, edges));
     const segmentLines = segments.flatMap((segment) => splitLines(segment).map((line, index) => ({ line, opensCycle: index === 0 && segment[0]?.cycle !== undefined })));
 
-    for (const { line, opensCycle } of segmentLines) {
-      const topOfLine = top + (opensCycle ? DEPENDENCY_CYCLE_TOP : 0);
-
-      lines.push({ cards: line, top: topOfLine });
-      line.forEach((card, index) => placed.set(card.unit.id, { ...createCardNode(card), x: index * (DEPENDENCY_CARD_WIDTH + COLUMN_GAP), y: topOfLine }));
-      top = topOfLine + DEPENDENCY_CARD_HEIGHT + LINE_GAP;
-    }
-
-    top += BAND_GAP - LINE_GAP;
+    top = placeBandLines(segmentLines, top, sink) + BAND_GAP - LINE_GAP;
   }
 
-  const width = Math.max(DEPENDENCY_CARD_WIDTH, ...lines.map((line) => measureLineWidth(line.cards.length)));
+  const width = Math.max(DEPENDENCY_CARD_WIDTH, ...sink.lines.map((line) => measureLineWidth(line.cards.length)));
+  const cycleTops = new Map(sink.lines.flatMap((line) => (line.cycleTop > 0 && line.cards[0]?.cycle !== undefined ? [[line.cards[0].cycle, line.cycleTop] as const] : [])));
 
-  return { region, width, height: Math.max(DEPENDENCY_CARD_HEIGHT, top - BAND_GAP), nodes: placeCenteredLines(lines, placed, width) };
+  return { region, width, height: Math.max(DEPENDENCY_CARD_HEIGHT, top - BAND_GAP), nodes: placeCenteredLines(sink.lines, sink.placed, width), cycleTops };
 }
 
 function placeCenteredLines(lines: readonly { cards: DependencyCard[] }[], placed: ReadonlyMap<string, PlacedDependencyNode>, width: number): PlacedDependencyNode[] {
@@ -169,10 +195,10 @@ function placeCenteredLines(lines: readonly { cards: DependencyCard[] }[], place
   });
 }
 
-function listCycleFrames(nodes: readonly PlacedDependencyNode[]): PlacedDependencyNode[] {
+function listCycleFrames(nodes: readonly PlacedDependencyNode[], cycleTops: ReadonlyMap<number, number>): PlacedDependencyNode[] {
   const cycleNumbers = [...new Set(nodes.flatMap((node) => (node.cycle === undefined ? [] : [node.cycle])))].sort((one, other) => one - other);
 
-  return cycleNumbers.map((cycle) => placeCycleFrame(nodes.filter((node) => node.cycle === cycle), cycle));
+  return cycleNumbers.map((cycle) => placeCycleFrame(nodes.filter((node) => node.cycle === cycle), cycle, cycleTops.get(cycle) ?? DEPENDENCY_CYCLE_TOP));
 }
 
 function placeRow(cardNodes: readonly CardNode[], top: number, center: number): PlacedDependencyNode[] {
@@ -204,8 +230,56 @@ function placeColumns(columns: readonly ColumnLayout[], top: number): PlacedDepe
 
     left += frameWidth + REGION_GAP;
 
-    return [frame, ...listCycleFrames(cards), ...cards];
+    return [frame, ...listCycleFrames(cards, column.cycleTops), ...cards];
   });
+}
+
+function findHomeRegion(group: ExternalGroup, level: DependencyLevelView): Region | 'shared' {
+  const userIds = new Set(level.edges.filter((edge) => edge.to === group.id).map((edge) => edge.from));
+  const regions = [...new Set(level.cards.filter((card) => userIds.has(card.unit.id)).map((card) => card.unit.region))];
+
+  return regions.length === 1 ? (regions[0] as Region) : 'shared';
+}
+
+function sortExternals(group: readonly CardNode[], placed: ReadonlyMap<string, PlacedDependencyNode>, edges: readonly DependencyEdge[]): CardNode[] {
+  const centers = new Map(group.map((node) => [node.id, measureBarycenter(node.id, placed, edges)]));
+
+  return [...group].sort((one, other) => (centers.get(one.id) ?? 0) - (centers.get(other.id) ?? 0) || compareNames(one.external?.name ?? one.id, other.external?.name ?? other.id));
+}
+
+function moveRowsApart(externalLines: readonly PlacedDependencyNode[][]): PlacedDependencyNode[] {
+  const sorted = [...externalLines].sort((one, other) => (one[0]?.x ?? 0) - (other[0]?.x ?? 0));
+  let edge = Number.NEGATIVE_INFINITY;
+
+  return sorted.flatMap((row) => {
+    const shift = Math.max(0, edge + COLUMN_GAP - (row[0]?.x ?? 0));
+
+    edge = Math.max(edge, ...row.map((node) => node.x + shift + node.width));
+
+    return row.map((node) => ({ ...node, x: node.x + shift }));
+  });
+}
+
+function placeExternals(level: DependencyLevelView, columnNodes: readonly PlacedDependencyNode[], top: number): PlacedDependencyNode[] {
+  const placed = new Map(columnNodes.map((node) => [node.id, node]));
+  const columnsRight = Math.max(DEPENDENCY_CARD_WIDTH, ...columnNodes.map((node) => node.x + node.width));
+  const homes = new Map<string, CardNode[]>();
+
+  level.externals.forEach((group) => {
+    const home = findHomeRegion(group, level);
+
+    homes.set(home, [...(homes.get(home) ?? []), createExternalNode(group)]);
+  });
+
+  const externalLines = [...homes].map(([home, group]) => {
+    const frame = placed.get(`frame:region:${home}`);
+
+    const keepMiddleFree = frame !== undefined && group.length % 2 === 1 ? (DEPENDENCY_CARD_WIDTH + COLUMN_GAP) / 2 : 0;
+
+    return placeRow(sortExternals(group, placed, level.edges), top, (frame === undefined ? columnsRight / 2 : measureCenter(frame)) + keepMiddleFree);
+  });
+
+  return moveRowsApart(externalLines);
 }
 
 export function placeDependencyNodes(level: DependencyLevelView): PlacedDependencyNode[] {
@@ -213,7 +287,6 @@ export function placeDependencyNodes(level: DependencyLevelView): PlacedDependen
   const userIds = new Set(level.edges.filter((edge) => insideIds.has(edge.to)).map((edge) => edge.from));
   const users = sortByName(level.outside.filter((unit) => userIds.has(unit.id)).map(createOutsideNode));
   const used = sortByName(level.outside.filter((unit) => !userIds.has(unit.id)).map(createOutsideNode));
-  const externals = sortByName(level.externals.map(createExternalNode));
   const regions = REGION_ORDER.filter((region) => level.cards.some((card) => card.unit.region === region));
   const columns = regions.map((region) => placeColumnLines(region, level.cards.filter((card) => card.unit.region === region), level.edges));
   const columnTop = measureRowHeight(users.length);
@@ -224,7 +297,7 @@ export function placeDependencyNodes(level: DependencyLevelView): PlacedDependen
     ...columnNodes,
     ...placeRow(users, 0, columnsRight / 2),
     ...placeRow(used, columnsBottom, columnsRight / 2),
-    ...placeRow(externals, columnsBottom + measureRowHeight(used.length), columnsRight / 2),
+    ...placeExternals(level, columnNodes, columnsBottom + measureRowHeight(used.length)),
   ];
   const left = Math.min(0, ...nodes.map((node) => node.x));
 

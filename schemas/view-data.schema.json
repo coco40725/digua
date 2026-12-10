@@ -1544,10 +1544,6 @@
         },
         "violation": {
           "type": "boolean"
-        },
-        "implied": {
-          "description": "把循環收成一點之後，起點先經過別的單元也走得到終點；循環裡的線、違反分層的線、前後端之間的線不標。",
-          "type": "boolean"
         }
       }
     }

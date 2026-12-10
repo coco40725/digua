@@ -11152,8 +11152,7 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Checkout",
@@ -11178,8 +11177,7 @@
               "count": 1,
               "kinds": {
                 "writes": 1
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Checkout",
@@ -11187,8 +11185,7 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Customers",
@@ -11221,8 +11218,7 @@
               "kinds": {
                 "calls": 6,
                 "overrides": 1
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Orders",
@@ -11238,8 +11234,7 @@
               "count": 4,
               "kinds": {
                 "calls": 4
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Orders",
@@ -11272,8 +11267,7 @@
               "kinds": {
                 "reads": 1,
                 "writes": 3
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Orders",
@@ -11454,8 +11448,7 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Checkout",
@@ -11463,8 +11456,7 @@
               "count": 2,
               "kinds": {
                 "calls": 2
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Checkout",
@@ -11472,8 +11464,7 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Checkout",
@@ -11481,8 +11472,7 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Data",
@@ -11506,8 +11496,7 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Data",
@@ -11745,8 +11734,7 @@
               "count": 2,
               "kinds": {
                 "calls": 2
-              },
-              "implied": true
+              }
             },
             {
               "from": "backend:Shop.Api/Orders",

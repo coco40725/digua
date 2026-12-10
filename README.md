@@ -191,7 +191,7 @@ The buttons in the panel header dock it on the right or at the bottom and hide i
 | `digua context` | What you are looking at on the page and what you selected |
 | `digua query symbol\|impact\|table\|route <name>` | A method, the impact of changing it, who reads or writes a table, the route of a page or API |
 | `digua query search <keyword>` | Starting points for a focus: symbols, routes, tables and classes matching a keyword |
-| `digua query deps [<unit>]` | One level of the layered dependency map: units, ranks per region, direct edges (edges implied by a longer path listed apart), cycles, and edges against the layers declared in `.digua/architecture.yml` |
+| `digua query deps [<unit>]` | One level of the layered dependency map: units, ranks per region, every edge, cycles, and edges against the layers declared in `.digua/architecture.yml` |
 | `digua focus --seed <target> [--show card:<key>] [--expand …] [--select …] [--name <name>]` | Focus the architecture map: digua expands each seed down to tables and up to pages and APIs, and you can list cards, members and selections directly |
 | `digua focus --clear` | Back to the full map |
 | `digua note add --target <target> --text "…"` | Pin a note onto the page |

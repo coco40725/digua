@@ -148,16 +148,18 @@ describe('placeDependencyCanvas', () => {
     expect(canvas.nodes.filter((node) => node.kind === 'region').map((node) => node.region)).toEqual(['frontend', 'backend']);
   });
 
-  it('間接的線平常不畫，停在任一端的卡上才畫；其他線照畫', () => {
+  it('跳層的線照樣畫出來，不穿過中間的卡', () => {
     const level = createLevel({ Api: 0, Service: 1, Core: 2 }, [
       { from: 'Api', to: 'Service', count: 1, kinds: { calls: 1 } },
       { from: 'Service', to: 'Core', count: 1, kinds: { calls: 1 } },
-      { from: 'Api', to: 'Core', count: 1, kinds: { calls: 1 }, implied: true },
+      { from: 'Api', to: 'Core', count: 1, kinds: { calls: 1 } },
     ]);
+    const canvas = placeDependencyCanvas(level);
+    const service = findNode(canvas, 'Service');
+    const skip = canvas.edges.find((edge) => edge.id === 'Api->Core');
 
-    expect(placeDependencyCanvas(level).edges.map((edge) => edge.id)).toEqual(['Api->Service', 'Service->Core']);
-    expect(placeDependencyCanvas(level, 'Core').edges.map((edge) => [edge.id, edge.revealed])).toEqual([['Api->Service', false], ['Service->Core', false], ['Api->Core', true]]);
-    expect(placeDependencyCanvas(level, 'Service').edges).toHaveLength(2);
+    expect(canvas.edges.map((edge) => edge.id)).toEqual(['Api->Service', 'Service->Core', 'Api->Core']);
+    expect(skip?.points.every((point) => service === undefined || point.x <= service.x || point.x >= service.x + service.width || point.y <= service.y || point.y >= service.y + service.height)).toBe(true);
   });
 
   it('沒有線的單元排在自己那一區的最下面', () => {
@@ -168,7 +170,7 @@ describe('placeDependencyCanvas', () => {
     expect(findNode(canvas, 'Analyzers')?.y).toBeGreaterThan(findNode(canvas, 'Core')?.y ?? 0);
   });
 
-  it('一個循環的單元排在一起，外面一個框剛好包住它們，循環裡的線畫得比較淡', () => {
+  it('一個循環的單元排在一起，外面一個框剛好包住它們，循環裡的線照樣畫、標 cycle', () => {
     const cycleCard = (id: string) => ({ unit: createUnit(id), rank: 0, cycle: 0, isolated: false, expandable: true });
     const level = createLevel({}, [
       { from: 'Orders', to: 'Billing', count: 1, kinds: { calls: 1 }, in_cycle: true },
@@ -181,6 +183,6 @@ describe('placeDependencyCanvas', () => {
 
     expect(inside.map((node) => node.id).sort()).toEqual(['Billing', 'Orders']);
     expect(frame?.cycleSize).toBe(2);
-    expect(canvas.edges.filter((edge) => edge.quiet).map((edge) => edge.id)).toEqual(['Orders->Billing', 'Billing->Orders']);
+    expect(canvas.edges.filter((edge) => edge.tone === 'cycle').map((edge) => edge.id)).toEqual(['Orders->Billing', 'Billing->Orders']);
   });
 });

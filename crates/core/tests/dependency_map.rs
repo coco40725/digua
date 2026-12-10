@@ -692,57 +692,25 @@ fn services_of_one_product_share_a_group_named_by_the_product() {
 }
 
 #[test]
-fn edge_reached_through_a_longer_path_is_implied_and_the_others_are_not() {
+fn edge_that_skips_a_layer_stays_on_the_map_as_a_plain_edge() {
     let mut edges = build_layered_edges();
 
     edges.push(build_edge(API_GET, CORE_RULE, EdgeKind::Calls));
 
     let map = build_map(&build_backend(edges));
+    let skip = find_edge(
+        map.find_level(None).unwrap(),
+        "backend:Ims.Api",
+        "backend:Ims.Core",
+    )
+    .unwrap();
 
-    assert_eq!(
-        describe_marked_edges(map.find_level(None).unwrap(), |edge| edge.implied),
-        ["backend:Ims.Api > backend:Ims.Core"]
-    );
+    assert!(!skip.in_cycle);
+    assert!(!skip.violation);
 }
 
 #[test]
-fn edges_into_a_cycle_and_violations_are_never_implied() {
-    let mut edges = build_layered_edges();
-
-    edges.push(build_edge(API_GET, CORE_RULE, EdgeKind::Calls));
-    edges.push(build_edge(CORE_RULE, SERVICE_PRICE, EdgeKind::Calls));
-
-    let cycle_edges: Vec<Edge> = edges
-        .iter()
-        .filter(|edge| edge.from != API_STARTUP)
-        .cloned()
-        .collect();
-    let cycle_map = build_map(&build_backend(cycle_edges));
-    let layers = create_backend_layers(&["Ims.Core", "Ims.Service", "Ims.Api"]);
-    let layered_edges: Vec<Edge> = edges
-        .into_iter()
-        .filter(|edge| edge.from != CORE_RULE)
-        .collect();
-    let violation_map = build_map_declaring(&build_backend(layered_edges), layers);
-    let violation_root = violation_map.find_level(None).unwrap();
-
-    assert_eq!(
-        describe_marked_edges(cycle_map.find_level(None).unwrap(), |edge| edge.implied),
-        Vec::<String>::new()
-    );
-    assert!(
-        find_edge(violation_root, "backend:Ims.Api", "backend:Ims.Core")
-            .unwrap()
-            .violation
-    );
-    assert_eq!(
-        describe_marked_edges(violation_root, |edge| edge.implied),
-        Vec::<String>::new()
-    );
-}
-
-#[test]
-fn edge_from_a_cycle_member_is_implied_when_the_cycle_reaches_its_end_another_way() {
+fn edges_inside_a_cycle_are_marked_and_the_edge_leaving_it_stays_plain() {
     let snapshot = build_frontend(
         &["web/tsconfig.json"],
         &[
@@ -771,10 +739,7 @@ fn edge_from_a_cycle_member_is_implied_when_the_cycle_reaches_its_end_another_wa
     let map = build_map(&snapshot);
     let root = map.find_level(None).unwrap();
 
-    assert_eq!(
-        describe_marked_edges(root, |edge| edge.implied),
-        ["frontend:pages > frontend:lib"]
-    );
+    assert!(find_edge(root, "frontend:pages", "frontend:lib").is_some());
     assert_eq!(
         describe_marked_edges(root, |edge| edge.in_cycle),
         [
@@ -875,7 +840,7 @@ fn backend_test_projects_stay_off_the_map() {
 }
 
 #[test]
-fn ranks_restart_in_each_region_and_cross_region_edges_are_never_implied() {
+fn ranks_restart_in_each_region() {
     let snapshot = build_frontend(
         &["web/tsconfig.json"],
         &[
@@ -910,9 +875,5 @@ fn ranks_restart_in_each_region_and_cross_region_edges_are_never_implied() {
     assert!(
         ranks.contains(&("frontend:pages".to_owned(), 0)),
         "{ranks:?}"
-    );
-    assert_eq!(
-        describe_marked_edges(root, |edge| edge.implied),
-        Vec::<String>::new()
     );
 }

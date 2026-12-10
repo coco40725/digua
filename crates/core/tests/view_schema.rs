@@ -334,11 +334,10 @@ fn dependency_map_with_declared_layers_matches_the_schema() {
 }
 
 #[test]
-fn implied_edges_isolated_units_and_skipped_counts_match_the_schema() {
+fn isolated_units_and_skipped_counts_match_the_schema() {
     let mut view_data = build_demo_view_data(ArchitectureConfigFile::Missing);
     let root_level = &mut view_data["architecture"]["dependencies"]["levels"][0];
 
-    root_level["edges"][0]["implied"] = Value::Bool(true);
     root_level["units"][0]["isolated"] = Value::Bool(true);
 
     assert_eq!(

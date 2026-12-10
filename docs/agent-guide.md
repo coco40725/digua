@@ -265,7 +265,7 @@ digua query deps backend:Shop.Api/Orders  # 再往下：類別
 
 - `count` 是兩端之間有幾條方法層級的邊，`kinds` 依關係分開數。實作和覆寫由實作的一方指向介面或父類別。
 - `rank` 是在自己那一區（前端或後端）由上往下排第幾列，被用到的在下面；前端和後端各自從 0 排起。`isolated` 是 `true` 的單元在這一層沒有任何線。外部群組（`database`、`http`、`service:<產品>`、`other`）一律在最下面。
-- `edges` 是畫面上畫出來的線。`implied_edges` 是被更長的路徑蓋過的線：例如有 `Api → Service → Core`，`Api → Core` 就放在這裡。它們一樣是真的依賴，只是讀方向時不用看；循環裡的線、違反分層的線、前後端之間的線不會放進來。
+- `edges` 是這一層所有的線，畫面上也全部畫出來。跳層的線（有 `Api → Service → Core` 時的 `Api → Core`）一樣在這裡，它是程式碼裡真的有的依賴。
 - `cycles` 是互相依賴的單元，裡面的線 `in_cycle` 是 `true`。
 - `violations` 是違反宣告分層的線。分層寫在被分析的 repo 根目錄的 `.digua/architecture.yml`（格式見 `schemas/architecture-config.schema.json`），由上到下列，沒列到的單元不受限制：
 

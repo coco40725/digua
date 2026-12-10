@@ -1091,29 +1091,29 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 
 **決定**　使用者在真的專案（20 個單元、65 條線）上看最上層，反應線太多、太亂，線上的數字沒用。改成下面這樣，規則都在 core 算好，畫面只照著畫：
 
-- **間接的線**：每一層把循環收成一點之後，一條線的起點要是先經過別的點也走得到終點，這條線標 `implied`（`ImpliedEdges`）。循環裡的線、違反分層的線不標；前端和後端之間的線也不標，也不拿來當路徑。畫面平常不畫 `implied` 的線，滑鼠或鍵盤停在一張卡上，才把那張卡的間接線畫出來。`digua query deps` 的 `edges` 只放畫出來的線，`implied_edges` 另外列，agent 讀方向時看 `edges` 就夠。
+- **間接的線**：原本 core 把「經過別的單元也走得到」的線標 `implied`，畫面平常不畫、停在卡上才畫。使用者不接受線被收起來，9.89 把 `implied` 整個拿掉，每條線都畫。
 - **前後端各排各的**：算 rank 和找循環時，不看前端和後端之間的線，兩區都從第 0 列排起。畫面把兩區放成左右兩個分區框（前端在左），框的底色和框線跟系統地圖的分區一樣；跨區的線直接在兩框之間連。外面的單元照舊排在最上面或最下面，外部群組排在兩框下面。
 - **不算單元的東西**：測試類別（`is_test_location` 認得的資料夾和檔名，多認一個 `e2e`；以及最後一段是 `test`、`tests`、`spec`、`specs`、`e2e`，或結尾是 `Tests`、`Test` 的 C# 專案）不進單元樹，連到它們的引用也不算，只在 `skipped_test_classes` 記數量。只有一個前端專案時，專案根目錄和 `src` 根目錄的檔案（`vite.config.ts`、`main.tsx`、`router.tsx`）也不進來，記在 `skipped_root_files`。有好幾個前端專案時，根目錄的檔案照舊歸在套件底下。
 - **沒有線的單元**：一層裡沒有任何線碰到的單元標 `isolated`，畫面排在自己那一區最下面，卡片退成 `surface` 底、名字用 `muted`。不刪掉，因為它真的在 codebase 裡（例如 `Ims.Analyzers`、只有一支檔案的 `styles`）。
-- **循環**：同一個循環的卡排在一起，外面一個問題粉虛線框，框上寫「循環 N：幾個單元互相用到」，停在框名上看成員。卡片不再各自標「循環 N」，也不再用問題粉外框。循環裡的線平常畫成 1px、30% 透明，停在成員上才畫到原本的粗細。
-- **線上不寫數字**：`count` 留在 ViewData 和 `digua query deps`，畫面不畫。滑鼠停在線上（線兩側各 7px 的透明區）看引用數、`kinds` 分開的數，以及違反分層、循環、間接的說明。
+- **循環**：同一個循環的卡排在一起，外面一個問題粉虛線框，框上寫「循環 N：幾個單元互相用到」，停在框名上看成員。卡片不再各自標「循環 N」，也不再用問題粉外框。循環裡的線怎麼畫，改成 9.89 的樣子。
+- **線上不寫數字**：`count` 留在 ViewData 和 `digua query deps`，畫面不畫。滑鼠停在線上（線兩側各 7px 的透明區）看引用數、`kinds` 分開的數，以及違反分層、循環的說明。
 
 **為什麼**　真實專案最上層的 65 條線裡，15 條來自測試和入口檔案（光 `test` 一個資料夾就連到其他九個），12 條是「`Api → Core`」這種已經有 `Api → Service → Core` 的線，20 條是同一個循環裡六個資料夾互相用到；方向本來就看得出來，多畫只是讓人找不到主幹。間接的線放在 core 算，是因為畫面不准自己走圖（`graphRules.test.ts`），agent 也要拿到同一份答案。不把循環裡的線收起來，是因為循環本身就是要修的問題；但六個單元互相用到有二十條線，全畫成粗粉線就看不到別的，所以改成一個框加淡線。前後端之間的線不當路徑：前端各資料夾打 API 的線，會被「前端某資料夾 → `lib` → `Ims.Api`」這種只有一筆引用的路徑蓋掉，留下來的反而是最不重要的那條。前後端分開排，是因為原本後端被前端的 rank 推到第 5 列以下，畫面一半是空的；兩區本來就分別寫分層規則（9.81），不互相比。測試和入口檔案會用到幾乎所有資料夾，畫進來只會多出一堆往下的線，而且它們不是要分層的程式。數字拿掉，是因為 1666 和 2 畫在一樣粗的線上看不出差別，使用者也說不會看；要比的時候停在線上就有。
 
 **代價**
 
-- 收起來的線要停在卡片上才看得到，觸控螢幕看不到；一次只看得到一張卡的。
 - 前後端之間的線全部照畫，真實專案還是有 4 條從前端打到 `Ims.Api`。
-- 循環的成員連到同一個下游時，每個成員各自畫一條線（真實專案是四條連到 `i18n`），沒有合成一條從框出發的線。
-- 一個循環超過六張卡時會折行，框把兩行一起包住；循環的淡線還是會在框裡交錯。
+- 一個循環超過六張卡時會折行，框把兩行一起包住；只有第一行上面有弧線的空間（9.89）。
 - 只有一個前端專案時，`main.tsx` 這類入口檔案在相依地圖上看不到，要到系統地圖或局部圖看。
 - C# 測試專案靠名字認：不照 `.Tests` 命名的測試專案會被當成一般專案（C# extractor 原本就跳過 `IsTestProject` 的專案，這裡只是補漏）。
 - `is_test_location` 多認 `e2e` 資料夾，入口清單和審查單元裡 `e2e` 底下的頁面也一起標成測試。
 - 用到 `rank` 的舊報告：前端和後端的 rank 不再接著排，比較兩份報告的 rank 會對不上。
 
-**落點**　`crates/core/src/view/architecture/implied_edges.rs` 的 `ImpliedEdges`；`dependency_map_builder.rs` 的 `is_mapped`、`is_cross_region`、`mark_edges`、`mark_isolated`；`unit_tree.rs` 的 `filter_mapped_classes`、`list_folder_steps`、`split_source_folders`；`test_location.rs` 的 `TEST_DIRECTORIES`、`is_test_project_name`；`dependency_edge.rs` 的 `implied`，`ranked_unit.rs` 的 `isolated`，`dependency_map.rs` 的 `skipped_test_classes`、`skipped_root_files`；`crates/core/src/query/dependency_lookup.rs` 的 `select_edges_by_implied`，`dependency_answer.rs` 的 `implied_edges`；`schemas/view-data.schema.json`；`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyNodes`、`placeColumnLines`、`placeCycleFrame`，`dependency-edges.ts` 的 `showDependencyEdges`；`viewer/src/components/DependencyCanvas.vue`、`DependencyFrameNode.vue`、`DependencyEdge.vue`、`DependencyUnitNode.vue`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`
+**落點**　`dependency_map_builder.rs` 的 `is_mapped`、`is_cross_region`、`mark_edges`、`mark_isolated`；`unit_tree.rs` 的 `filter_mapped_classes`、`list_folder_steps`、`split_source_folders`；`test_location.rs` 的 `TEST_DIRECTORIES`、`is_test_project_name`；`ranked_unit.rs` 的 `isolated`，`dependency_map.rs` 的 `skipped_test_classes`、`skipped_root_files`；`schemas/view-data.schema.json`；`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyNodes`、`placeColumnLines`、`placeCycleFrame`，`viewer/src/components/DependencyCanvas.vue`、`DependencyFrameNode.vue`、`DependencyEdge.vue`、`DependencyUnitNode.vue`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`
 
 ## 9.88 相依地圖的線走卡片之間的空隙，一律從終點卡的頂邊進去
+
+> 出入口怎麼選、跨區的線從哪邊進去、同一列的線怎麼走，9.89 改掉了；「只走空隙、在格線上找路、同一條空隙錯開」照舊。
 
 **決定**　相依地圖的線不再是兩端之間的一條曲線，改成走卡片之間空隙的折線（轉角 12px 圓角）。規則只有一套：
 
@@ -1134,3 +1134,26 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 標題列加高，整張圖往下多了幾十 px。
 
 **落點**　`viewer/src/layout/dependency-edges.ts` 的 `routeDependencyEdges`、`showDependencyEdges`、`listDependencyObstacles`、`selectSourceSide`、`placePorts`、`measureStub`；`gutter-grid.ts` 的 `listGridLines`、`buildGutterGrid`；`gutter-search.ts` 的 `findGutterPath`；`gutter-spread.ts` 的 `splitSharedLanes`；`dependency-canvas.ts` 的 `DEPENDENCY_REGION_TOP`、`DEPENDENCY_CYCLE_TOP`；`viewer/src/components/DependencyCanvas.vue` 的 `routedEdges`、`placedEdges`；`viewer/src/layout/dependency-edges.test.ts`
+
+## 9.89 相依地圖每條線都畫：同一個終點合成一個入口，跨區從側邊進，同一列走弧線，外部群組放在用到它的那一區下面
+
+**決定**　拿掉 9.87 的「間接的線收起來」，每條線都畫，改用畫法讓線變乾淨：
+
+- **不再標 `implied`**：core 拿掉 `ImpliedEdges` 和 `DependencyEdge.implied`，schema 一起拿掉；`digua query deps` 的 `edges` 就是這一層所有的線，沒有 `implied_edges`。路徑面板不再寫「收起幾條間接的線」，停在卡上也不再多畫線，只把它的線加粗、其他線變淡。
+- **出入口自由挑**：一條線在起點和終點各有一條「出入口線」（離卡片邊 16–24px），找路時這條線上落在卡片邊 12%–88% 範圍裡的每個格點都可以當起點或終點，離中間越遠多算一點。格線多加每張卡的中線，以及上下（或左右）有重疊的兩端的重疊中點，所以對齊的兩張卡會直接連成一條直線，不再為了錯開而多一個小折角（拿掉 9.88 的 5px 錯開）。
+- **同一個終點合成一個入口**：連到同一張卡同一邊的線共用一個入口（`bundle`），第一條找好的入口就固定下來，後面的線走它走過的格線段只算四分之一的長度，所以會先在空隙裡併成一條再進去，只有一個箭頭。錯開的時候，同一個入口的線一起移動，不互相錯開。
+- **跨區的線從側邊進**：前端打到後端的線，箭頭從終點卡面向另一區的那一側水平進去；起點旁邊（往另一區的方向）沒有別張卡時，從起點那一側出，不然照上下方向從頂邊或底邊出。
+- **同一列的線走弧線**：兩端在同一列（循環裡的卡）時不找路，從起點頂邊 35% 往上、橫過去、從終點頂邊 65% 下來。短的線放下面一層，長的放上面，同一層的線左右不重疊，每層差 8px（`placeArcLanes`）。弧線占的那一塊當成障礙，別的線不穿過去；上面被弧線占住的卡，往外的線改從底邊出。循環框上緣照層數加高（`measureCycleTop`）。
+- **外部群組放在用到它的那一區下面**：這一層直接連到它的單元都在同一區，就排在那一區的框下面，照用到它的卡的平均位置排；兩區都用到就照舊排在兩框中間。只看這一層的線兩端，不走圖。數量是單數時整排往右挪半張卡，讓中間那一疊卡左右的空隙落在外部群組卡上，虛線能直直往下。
+
+**為什麼**　9.88 之後使用者還是覺得線很醜：循環框上面二十幾條淡粉線擠成一團，前端打 `Ims.Api` 的線爬到整張圖最上面再下來，對齊的兩張卡之間有 5px 的小折角，外部群組放在前端下面，後端的虛線要繞過整個前端。先試過把循環裡的線也收起來，使用者明確說線收起來不行，要的是每條線都在、但看得懂。合成入口讓 `Ims.Core`、`i18n`、`lib` 這種被很多單元用到的卡只有一個箭頭，像手畫的分層圖一樣先併成一條；跨區的線從側邊進，箭頭方向就說明「從另一區打過來」，路線也最短。同一列的線用格子找路時，會沿著卡片頂邊那條出入口線擠在一起，看不出誰連誰；改成一層層的弧線，每條線的起訖一眼看得到，跟弧線圖（arc diagram）一樣。外部群組只看直接連到它的單元屬於哪一區，是一跳的查表，`graphRules.test.ts` 不用加例外，也不用 core 多給欄位。
+
+**代價**
+
+- 合成一條之後，從線看不出是哪幾張卡連過來，要停在卡上看亮起來的線，或停在線上看 tooltip。
+- 循環裡的線很多時，弧線層數跟著變多，循環框上緣會很高（真實專案六張卡、二十幾條線排成十幾層，框頂比原本高了一百多 px）。
+- 一個循環折成兩行以上時，只有第一行上面留了弧線的空間；第二行之後同一行的弧線會壓到上一行卡片下面的空隙。
+- 外部群組往右挪半張卡，是假設那一區中間有一疊卡；那一區的卡不在中間時，挪了也不一定比較直。
+- 舊報告裡的 `implied` 欄位畫面直接忽略；schema 不再認得這個欄位，用新的 schema 驗舊報告會報錯。
+
+**落點**　`viewer/src/layout/dependency-terminals.ts` 的 `selectSides`、`listTerminalChoices`、`measureOverlapLine`；`dependency-edges.ts` 的 `routeDependencyEdges`、`routeEdge`、`findRoute`、`showDependencyEdges`；`dependency-arcs.ts` 的 `routeRowArcs`、`isUnderZone`；`row-arcs.ts` 的 `placeArcLanes`、`measureArcRoom`；`gutter-search.ts` 的 `findGutterPath`（多個起點和終點、`TRUNK_SHARE`）；`gutter-spread.ts` 的 `splitSharedLanes`（照入口錯開）；`dependency-canvas.ts` 的 `measureCycleTop`、`placeExternals`、`findHomeRegion`；`viewer/src/components/DependencyCanvas.vue`；`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `mark_edges`，`dependency_edge.rs`；`crates/core/src/query/dependency_lookup.rs`、`dependency_answer.rs`；`schemas/view-data.schema.json`；`viewer/src/layout/dependency-edges.test.ts`、`dependency-canvas.test.ts`；`crates/core/tests/dependency_map.rs` 的 `edge_that_skips_a_layer_stays_on_the_map_as_a_plain_edge`

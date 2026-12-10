@@ -3,7 +3,7 @@ import demoText from '../../demo/report.json?raw';
 import { selectDependencyLevel, type DependencyCard, type DependencyLevelView } from '../filter/dependency-level';
 import type { DependencyEdge, DependencyUnit } from '../view-data/architecture';
 import { parseViewData } from '../view-data/parse-view-data';
-import { placeDependencyNodes, type PlacedDependencyEdge, type PlacedDependencyNode } from './dependency-canvas';
+import { DEPENDENCY_CARD_WIDTH, placeDependencyNodes, type PlacedDependencyEdge, type PlacedDependencyNode } from './dependency-canvas';
 import { listDependencyObstacles, routeDependencyEdges, showDependencyEdges } from './dependency-edges';
 
 type Point = { x: number; y: number };
@@ -14,51 +14,60 @@ function createCard(id: string, rank: number, region: DependencyUnit['region']):
   return { unit: { id, name: id.split(':')[1] ?? id, kind: region === 'backend' ? 'project' : 'folder', region, class_count: 3 }, rank, isolated: false, expandable: true };
 }
 
-const link = (from: string, to: string, implied?: boolean): DependencyEdge => ({ from, to, count: 1, kinds: { calls: 1 }, implied });
+const link = (from: string, to: string, inCycle?: boolean): DependencyEdge => ({ from, to, count: 1, kinds: { calls: 1 }, in_cycle: inCycle });
 
 function createRealShapedLevel(): DependencyLevelView {
   const backend = [['Ims.Api', 0], ['Ims.Service', 1], ['MesRedo', 1], ['Ims.Infrastructure', 2], ['Ims.Core', 3]] as const;
-  const frontend = [['api', 0], ['eform', 0], ['i18n', 1], ['hooks', 2], ['lib', 3]] as const;
+  const frontend = [['i18n', 1], ['hooks', 2], ['lib', 3]] as const;
+  const cycle = ['api', 'eform', 'model'];
 
   return {
     trail: [],
-    cards: [...frontend.map(([name, rank]) => createCard(`frontend:${name}`, rank, 'frontend')), ...backend.map(([name, rank]) => createCard(`backend:${name}`, rank, 'backend'))],
+    cards: [
+      ...cycle.map((name) => ({ ...createCard(`frontend:${name}`, 0, 'frontend'), cycle: 0 })),
+      ...frontend.map(([name, rank]) => createCard(`frontend:${name}`, rank, 'frontend')),
+      ...backend.map(([name, rank]) => createCard(`backend:${name}`, rank, 'backend')),
+    ],
     outside: [],
-    externals: [{ id: 'database', kind: 'database', name: 'database', members: ['orders'], count: 2 }],
+    externals: [{ id: 'database', kind: 'database', name: 'database', members: ['orders'], count: 2 }, { id: 'http', kind: 'http', name: 'http', members: ['example.com'], count: 1 }],
     edges: [
       link('backend:Ims.Api', 'backend:Ims.Service'),
       link('backend:Ims.Api', 'backend:MesRedo'),
       link('backend:Ims.Service', 'backend:Ims.Infrastructure'),
       link('backend:Ims.Infrastructure', 'backend:Ims.Core'),
       link('backend:MesRedo', 'backend:Ims.Core'),
-      link('backend:Ims.Api', 'backend:Ims.Core', true),
-      link('backend:Ims.Api', 'backend:Ims.Infrastructure', true),
-      link('backend:Ims.Service', 'backend:Ims.Core', true),
+      link('backend:Ims.Api', 'backend:Ims.Core'),
+      link('backend:Ims.Api', 'backend:Ims.Infrastructure'),
+      link('backend:Ims.Service', 'backend:Ims.Core'),
       link('backend:Ims.Infrastructure', 'database'),
+      link('backend:Ims.Infrastructure', 'http'),
+      link('frontend:api', 'frontend:eform', true),
+      link('frontend:eform', 'frontend:api', true),
+      link('frontend:eform', 'frontend:model', true),
+      link('frontend:model', 'frontend:api', true),
       link('frontend:api', 'frontend:i18n'),
       link('frontend:eform', 'frontend:i18n'),
       link('frontend:i18n', 'frontend:hooks'),
       link('frontend:hooks', 'frontend:lib'),
-      link('frontend:eform', 'frontend:lib', true),
+      link('frontend:eform', 'frontend:lib'),
       link('frontend:lib', 'backend:Ims.Api'),
       link('frontend:api', 'backend:Ims.Api'),
       link('frontend:eform', 'backend:Ims.Api'),
     ],
-    cycles: [],
+    cycles: [['frontend:api', 'frontend:eform', 'frontend:model']],
     skippedTestClasses: 0,
     skippedRootFiles: 0,
   };
 }
 
-const stripImplied = (level: DependencyLevelView): DependencyLevelView => ({ ...level, edges: level.edges.map(({ implied: _implied, ...edge }) => edge) });
-
-function placeEdges(level: DependencyLevelView, revealedId?: string): { nodes: PlacedDependencyNode[]; edges: PlacedDependencyEdge[] } {
+function placeEdges(level: DependencyLevelView): { nodes: PlacedDependencyNode[]; edges: PlacedDependencyEdge[] } {
   const nodes = placeDependencyNodes(level);
 
-  return { nodes, edges: showDependencyEdges(routeDependencyEdges(level, nodes), nodes, revealedId) };
+  return { nodes, edges: showDependencyEdges(routeDependencyEdges(level, nodes), nodes) };
 }
 
 const listCards = (nodes: readonly PlacedDependencyNode[]) => nodes.filter((node) => node.kind !== 'region' && node.kind !== 'cycle');
+const isCrossRegion = (source: PlacedDependencyNode, target: PlacedDependencyNode) => source.kind === 'unit' && target.kind === 'unit' && source.region !== target.region;
 
 function isCrossing(start: Point, end: Point, card: PlacedDependencyNode): boolean {
   return Math.min(start.x, end.x) < card.x + card.width && Math.max(start.x, end.x) > card.x && Math.min(start.y, end.y) < card.y + card.height && Math.max(start.y, end.y) > card.y;
@@ -70,102 +79,131 @@ function listCrossings(nodes: readonly PlacedDependencyNode[], edges: readonly P
     .map((card) => `${id} 穿過 ${card.id}`)));
 }
 
+function isOnBorder(point: Point | undefined, node: PlacedDependencyNode): boolean {
+  if (point === undefined) {
+    return false;
+  }
+
+  const onX = point.x >= node.x && point.x <= node.x + node.width;
+  const onY = point.y >= node.y && point.y <= node.y + node.height;
+
+  return (onX && (point.y === node.y || point.y === node.y + node.height)) || (onY && (point.x === node.x || point.x === node.x + node.width));
+}
+
+function entersRightSide(points: readonly Point[], source: PlacedDependencyNode, target: PlacedDependencyNode): boolean {
+  const [before, last] = points.slice(-2) as [Point, Point];
+
+  if (isCrossRegion(source, target)) {
+    const side = source.x < target.x ? target.x : target.x + target.width;
+
+    return last.x === side && before.y === last.y && Math.abs(before.x - last.x) >= ARROW_ROOM;
+  }
+
+  return last.y === target.y && before.x === last.x && before.y <= target.y - ARROW_ROOM && last.x > target.x && last.x < target.x + target.width;
+}
+
 function listWrongEnds(nodes: readonly PlacedDependencyNode[], edges: readonly PlacedDependencyEdge[]): string[] {
   const nodesById = new Map(nodes.map((node) => [node.id, node]));
 
   return edges.flatMap(({ id, edge, points }) => {
     const source = nodesById.get(edge.from) as PlacedDependencyNode;
     const target = nodesById.get(edge.to) as PlacedDependencyNode;
-    const [first, second] = points;
-    const [before, last] = points.slice(-2);
-    const sourceY = target.y >= source.y + source.height ? source.y + source.height : source.y;
-    const leavesAway = sourceY === source.y ? (second?.y ?? 0) < sourceY : (second?.y ?? 0) > sourceY;
-    const entersTop = last?.y === target.y && before?.x === last.x && (before?.y ?? 0) <= target.y - ARROW_ROOM && last.x > target.x && last.x < target.x + target.width;
 
-    return first?.y === sourceY && first.x === second?.x && leavesAway && entersTop ? [] : [`${id}：${JSON.stringify(points)}`];
+    return points.length >= 2 && isOnBorder(points[0], source) && entersRightSide(points, source, target) ? [] : [`${id}：${JSON.stringify(points)}`];
   });
 }
 
 const isAxisAligned = (points: readonly Point[]) => points.slice(1).every((point, index) => point.x === points[index]?.x || point.y === points[index]?.y);
 
-function listSharedRuns(edges: readonly PlacedDependencyEdge[]): string[] {
-  const runs = edges.flatMap(({ id, points }) => points.slice(1).map((end, index) => ({ id, start: points[index] as Point, end })));
+function measureShared(one: { start: Point; end: Point }, other: { start: Point; end: Point }): number {
+  const vertical = one.start.x === one.end.x && other.start.x === other.end.x && one.start.x === other.start.x;
+  const horizontal = one.start.y === one.end.y && other.start.y === other.end.y && one.start.y === other.start.y;
+  const axis = vertical ? 'y' : 'x';
+  const overlap = Math.min(Math.max(one.start[axis], one.end[axis]), Math.max(other.start[axis], other.end[axis])) - Math.max(Math.min(one.start[axis], one.end[axis]), Math.min(other.start[axis], other.end[axis]));
 
-  return runs.flatMap((one, index) => runs.slice(index + 1).filter((other) => {
-    const vertical = one.start.x === one.end.x && other.start.x === other.end.x && one.start.x === other.start.x;
-    const horizontal = one.start.y === one.end.y && other.start.y === other.end.y && one.start.y === other.start.y;
-    const [oneLow, oneHigh, otherLow, otherHigh] = vertical
-      ? [Math.min(one.start.y, one.end.y), Math.max(one.start.y, one.end.y), Math.min(other.start.y, other.end.y), Math.max(other.start.y, other.end.y)]
-      : [Math.min(one.start.x, one.end.x), Math.max(one.start.x, one.end.x), Math.min(other.start.x, other.end.x), Math.max(other.start.x, other.end.x)];
-
-    return one.id !== other.id && (vertical || horizontal) && Math.min(oneHigh, otherHigh) - Math.max(oneLow, otherLow) > 1;
-  }).map((other) => `${one.id} 和 ${other.id}`));
+  return vertical || horizontal ? overlap : 0;
 }
+
+function listSharedRuns(edges: readonly PlacedDependencyEdge[]): string[] {
+  const runs = edges.flatMap(({ id, edge, points }) => points.slice(1).map((end, index) => ({ id, edge, start: points[index] as Point, end })));
+
+  return runs.flatMap((one, index) => runs.slice(index + 1)
+    .filter((other) => one.edge.to !== other.edge.to && one.edge.from !== other.edge.from && measureShared(one, other) > 1)
+    .map((other) => `${one.id} 和 ${other.id}`));
+}
+
+const measureBends = (points: readonly Point[]) => Math.max(0, points.length - 2);
 
 describe('相依地圖的線走卡片之間的空隙', () => {
   const level = createRealShapedLevel();
-  const hoverTargets = [undefined, ...level.cards.map((card) => card.unit.id)];
+  const { nodes, edges } = placeEdges(level);
+  const findEdge = (id: string) => edges.find((edge) => edge.id === id);
+  const findNode = (id: string) => nodes.find((node) => node.id === id) as PlacedDependencyNode;
 
-  it.each(hoverTargets)('停在 %s 上時，每條線都不穿過兩端以外的卡片', (revealedId) => {
-    const { nodes, edges } = placeEdges(level, revealedId);
+  it('每條線都畫出來，跳層的線和循環裡的線也一樣', () => {
+    expect(edges.map((edge) => edge.id).sort()).toEqual(level.edges.map((edge) => `${edge.from}->${edge.to}`).sort());
+    expect(edges.every((edge) => edge.points.length >= 2)).toBe(true);
+  });
 
+  it('每條線都不穿過兩端以外的卡片', () => {
     expect(listCrossings(nodes, edges)).toEqual([]);
   });
 
-  it.each(hoverTargets)('停在 %s 上時，每條線都從終點卡的頂邊進去，起點往下的從底邊出、其他從頂邊出', (revealedId) => {
-    const { nodes, edges } = placeEdges(level, revealedId);
-
+  it('區內的線從終點卡的頂邊進去，跨區的線從終點面向另一區的那一側進去，起點都在起點卡的邊上', () => {
     expect(listWrongEnds(nodes, edges)).toEqual([]);
     expect(edges.every(({ points }) => isAxisAligned(points))).toBe(true);
   });
 
-  it('跨區往上的線（lib → Ims.Api）和跳層的線（Api → Core）都不穿過中間的卡，也不從終點下面進去', () => {
-    const { nodes, edges } = placeEdges(level, 'backend:Ims.Core');
-    const picked = edges.filter((edge) => ['frontend:lib->backend:Ims.Api', 'backend:Ims.Api->backend:Ims.Core'].includes(edge.id));
-    const api = nodes.find((node) => node.id === 'backend:Ims.Api') as PlacedDependencyNode;
-    const libToApi = picked.find((edge) => edge.edge.from === 'frontend:lib');
-
-    expect(picked).toHaveLength(2);
-    expect(listCrossings(nodes, picked)).toEqual([]);
-    expect(listWrongEnds(nodes, picked)).toEqual([]);
-    expect(libToApi?.points.slice(-2).every((point) => point.y <= api.y)).toBe(true);
+  it('上下對齊的兩張卡之間是一條直線，沒有小折角', () => {
+    expect(findEdge('frontend:i18n->frontend:hooks')?.points).toHaveLength(2);
+    expect(findEdge('frontend:hooks->frontend:lib')?.points).toHaveLength(2);
+    expect(findEdge('backend:Ims.Infrastructure->backend:Ims.Core')?.points).toHaveLength(2);
   });
 
-  it('同一條空隙裡的線各自錯開，不疊成一條', () => {
-    expect(listSharedRuns(placeEdges(level).edges)).toEqual([]);
+  it('每條線最多轉四次彎', () => {
+    expect(edges.filter(({ points }) => measureBends(points) > 4).map((edge) => edge.id)).toEqual([]);
+  });
+
+  it('前端打到 Ims.Api 的線從左側同一點進去，合成一條', () => {
+    const api = findNode('backend:Ims.Api');
+    const lasts = edges.filter((edge) => edge.edge.to === 'backend:Ims.Api').map((edge) => JSON.stringify(edge.points.at(-1)));
+
+    expect(lasts).toHaveLength(3);
+    expect(new Set(lasts).size).toBe(1);
+    expect(JSON.parse(lasts[0] ?? '{}')).toMatchObject({ x: api.x });
+  });
+
+  it('同一列循環裡的線走卡片上方的一層層弧線', () => {
+    const arcs = edges.filter((edge) => edge.edge.in_cycle === true);
+
+    expect(arcs).toHaveLength(4);
+    expect(arcs.every((edge) => edge.points.length === 4 && (edge.points[1]?.y ?? 0) < findNode(edge.edge.from).y)).toBe(true);
+    expect(new Set(arcs.map((edge) => edge.points[1]?.y)).size).toBeGreaterThan(1);
+  });
+
+  it('起點和終點都不同的線不疊在同一段上', () => {
+    expect(listSharedRuns(edges)).toEqual([]);
   });
 
   it('線不壓到分區框和循環框的標題', () => {
-    const { nodes, edges } = placeEdges(level);
     const { labels } = listDependencyObstacles(nodes);
     const asNode = (box: (typeof labels)[number]) => ({ x: box.left, y: box.top, width: box.right - box.left, height: box.bottom - box.top }) as PlacedDependencyNode;
 
     expect(edges.some(({ points }) => points.slice(1).some((end, index) => labels.some((box) => isCrossing(points[index] as Point, end, asNode(box)))))).toBe(false);
   });
 
-  it('舊報告沒有 implied，所有的線都畫，照樣不穿過卡片、照樣從頂邊進去', () => {
-    const { nodes, edges } = placeEdges(stripImplied(level));
+  it('外部群組排在用到它的那一區下面', () => {
+    const frame = findNode('frame:region:backend');
+    const externals = nodes.filter((node) => node.kind === 'external');
 
-    expect(edges).toHaveLength(level.edges.length);
-    expect(listCrossings(nodes, edges)).toEqual([]);
-    expect(listWrongEnds(nodes, edges)).toEqual([]);
-  });
-
-  it('停在卡上只多畫它的間接線，不重新找路：其他線的轉折點不變', () => {
-    const nodes = placeDependencyNodes(level);
-    const routed = routeDependencyEdges(level, nodes);
-    const corners = (revealedId?: string) => new Map(showDependencyEdges(routed, nodes, revealedId).map((edge) => [edge.id, edge.points.length]));
-    const resting = corners();
-    const hovered = corners('backend:Ims.Core');
-
-    expect([...resting].every(([id, count]) => hovered.get(id) === count)).toBe(true);
-    expect(hovered.has('backend:Ims.Api->backend:Ims.Core')).toBe(true);
+    expect(externals).toHaveLength(2);
+    expect(externals.every((node) => node.y > frame.y + frame.height && node.x + node.width > frame.x && node.x < frame.x + frame.width + DEPENDENCY_CARD_WIDTH)).toBe(true);
   });
 
   it('示範資料的最上層也不穿過卡片', () => {
     const map = parseViewData(demoText).architecture?.dependencies;
     const demoLevel = map && selectDependencyLevel(map, null);
-    const placed = demoLevel === undefined ? { nodes: [], edges: [] } : placeEdges(stripImplied(demoLevel));
+    const placed = demoLevel === undefined ? { nodes: [], edges: [] } : placeEdges(demoLevel);
 
     expect(placed.edges.length).toBeGreaterThan(0);
     expect(listCrossings(placed.nodes, placed.edges)).toEqual([]);

@@ -104,8 +104,7 @@ fn answer_level(
             .cloned()
             .collect(),
         violations: list_violations(&level.edges),
-        edges: select_edges_by_implied(&level.edges, false),
-        implied_edges: select_edges_by_implied(&level.edges, true),
+        edges: level.edges.clone(),
         cycles: level.cycles.clone(),
         skipped_test_classes: map.skipped_test_classes,
         skipped_root_files: map.skipped_root_files,
@@ -117,14 +116,6 @@ fn list_units(map: &DependencyMap, unit_ids: &BTreeSet<&str>) -> Vec<DependencyU
     map.units
         .iter()
         .filter(|unit| unit_ids.contains(unit.id.as_str()))
-        .cloned()
-        .collect()
-}
-
-fn select_edges_by_implied(edges: &[DependencyEdge], implied: bool) -> Vec<DependencyEdge> {
-    edges
-        .iter()
-        .filter(|edge| edge.implied == implied)
         .cloned()
         .collect()
 }

@@ -7,6 +7,7 @@ export interface RoutePoint {
 
 interface Segment {
   route: number;
+  bundle: string;
   index: number;
   vertical: boolean;
   coordinate: number;
@@ -24,7 +25,7 @@ const SPREAD_ROUNDS = 3;
 
 const normalizeCoordinate = (value: number) => Math.round(value * 10) / 10;
 
-function describeSegment(points: readonly RoutePoint[], route: number, index: number): Segment {
+function describeSegment(points: readonly RoutePoint[], route: number, index: number, bundle: string): Segment {
   const start = points[index] as RoutePoint;
   const end = points[index + 1] as RoutePoint;
   const before = points[index - 1] ?? start;
@@ -32,11 +33,11 @@ function describeSegment(points: readonly RoutePoint[], route: number, index: nu
   const vertical = start.x === end.x;
   const [low, high] = vertical ? [Math.min(start.y, end.y), Math.max(start.y, end.y)] : [Math.min(start.x, end.x), Math.max(start.x, end.x)];
 
-  return { route, index, vertical, low, high, coordinate: vertical ? start.x : start.y, fixed: index === 0 || index === points.length - 2, order: vertical ? before.x + after.x : before.y + after.y };
+  return { route, bundle, index, vertical, low, high, coordinate: vertical ? start.x : start.y, fixed: index === points.length - 2, order: vertical ? before.x + after.x : before.y + after.y };
 }
 
-function listSegments(routes: readonly (readonly RoutePoint[])[]): Segment[] {
-  return routes.flatMap((points, route) => points.slice(1).map((_, index) => describeSegment(points, route, index)));
+function listSegments(routes: readonly (readonly RoutePoint[])[], bundles: readonly string[]): Segment[] {
+  return routes.flatMap((points, route) => points.slice(1).map((_, index) => describeSegment(points, route, index, bundles[route] ?? String(route))));
 }
 
 function splitOverlaps(segments: readonly Segment[]): Segment[][] {
@@ -54,7 +55,7 @@ function splitOverlaps(segments: readonly Segment[]): Segment[][] {
     }
   }
 
-  return clusters.map((cluster) => cluster.members).filter((members) => new Set(members.map((member) => member.route)).size > 1);
+  return clusters.map((cluster) => cluster.members).filter((members) => new Set(members.map((member) => member.bundle)).size > 1);
 }
 
 function groupSharedLanes(segments: readonly Segment[]): Segment[][] {
@@ -80,34 +81,38 @@ function measureRoom(cluster: readonly Segment[], boxes: readonly Box[]): number
   return Math.max(0, Math.min(first.coordinate - before, after - first.coordinate) - MIN_ROOM);
 }
 
-function measureOffsets(cluster: readonly Segment[], room: number): { sorted: Segment[]; step: number; pivot: number } {
+function measureOffsets(cluster: readonly Segment[], room: number): { bundles: string[]; step: number; pivot: number } {
   const sorted = [...cluster].sort((one, other) => one.order - other.order || one.route - other.route);
-  const fixedIndex = sorted.findIndex((segment) => segment.fixed);
-  const pivot = fixedIndex === -1 ? (sorted.length - 1) / 2 : fixedIndex;
-  const reach = Math.max(1, ...sorted.map((_, index) => Math.abs(index - pivot)));
+  const bundles = [...new Set(sorted.map((segment) => segment.bundle))];
+  const fixedBundle = sorted.find((segment) => segment.fixed)?.bundle;
+  const pivot = fixedBundle === undefined ? (bundles.length - 1) / 2 : bundles.indexOf(fixedBundle);
+  const reach = Math.max(1, ...bundles.map((_, index) => Math.abs(index - pivot)));
 
-  return { sorted, pivot, step: Math.min(SPREAD_STEP, room / reach) };
+  return { bundles, pivot, step: Math.min(SPREAD_STEP, room / reach) };
 }
 
 function isClashing(placed: readonly Segment[], segment: Segment, coordinate: number): boolean {
-  return placed.some((other) => other.route !== segment.route && other.vertical === segment.vertical && Math.abs(other.coordinate - coordinate) < MIN_GAP && Math.min(other.high, segment.high) - Math.max(other.low, segment.low) > OVERLAP);
+  return placed.some((other) => other.bundle !== segment.bundle && other.vertical === segment.vertical && Math.abs(other.coordinate - coordinate) < MIN_GAP && Math.min(other.high, segment.high) - Math.max(other.low, segment.low) > OVERLAP);
 }
 
-function selectOffset(placed: readonly Segment[], segment: Segment, wanted: number, room: number): number {
+function selectOffset(placed: readonly Segment[], members: readonly Segment[], wanted: number, room: number): number {
   const candidates = [wanted, ...[1, 2, 3, 4].flatMap((step) => [wanted + (step * SPREAD_STEP) / 2, wanted - (step * SPREAD_STEP) / 2])].filter((offset) => Math.abs(offset) <= room);
 
-  return candidates.find((offset) => !isClashing(placed, segment, segment.coordinate + offset)) ?? wanted;
+  return candidates.find((offset) => members.every((segment) => !isClashing(placed, segment, segment.coordinate + offset))) ?? wanted;
 }
 
 function placeCluster(cluster: readonly Segment[], room: number, placed: Segment[]): Map<Segment, number> {
-  const { sorted, pivot, step } = measureOffsets(cluster, room);
+  const { bundles, pivot, step } = measureOffsets(cluster, room);
   const offsets = new Map<Segment, number>();
 
-  sorted.forEach((segment, index) => {
-    const offset = segment.fixed ? 0 : selectOffset(placed, segment, (index - pivot) * step, room);
+  bundles.forEach((bundle, index) => {
+    const members = cluster.filter((segment) => segment.bundle === bundle);
+    const offset = members.some((segment) => segment.fixed) ? 0 : selectOffset(placed, members, (index - pivot) * step, room);
 
-    offsets.set(segment, offset);
-    placed.push({ ...segment, coordinate: segment.coordinate + offset });
+    members.forEach((segment) => {
+      offsets.set(segment, offset);
+      placed.push({ ...segment, coordinate: segment.coordinate + offset });
+    });
   });
 
   return offsets;
@@ -123,9 +128,9 @@ function moveSegment(points: RoutePoint[], segment: Segment, offset: number): vo
   }
 }
 
-function splitLanesOnce(routes: readonly (readonly RoutePoint[])[], boxes: readonly Box[]): RoutePoint[][] {
+function splitLanesOnce(routes: readonly (readonly RoutePoint[])[], boxes: readonly Box[], bundles: readonly string[]): RoutePoint[][] {
   const spread = routes.map((points) => [...points]);
-  const segments = listSegments(routes);
+  const segments = listSegments(routes, bundles);
   const clusters = groupSharedLanes(segments);
   const clustered = new Set(clusters.flat());
   const placed = segments.filter((segment) => !clustered.has(segment));
@@ -139,6 +144,6 @@ function splitLanesOnce(routes: readonly (readonly RoutePoint[])[], boxes: reado
   return spread;
 }
 
-export function splitSharedLanes(routes: readonly (readonly RoutePoint[])[], boxes: readonly Box[]): RoutePoint[][] {
-  return Array.from({ length: SPREAD_ROUNDS }).reduce<RoutePoint[][]>((spread) => splitLanesOnce(spread, boxes), routes.map((points) => [...points]));
+export function splitSharedLanes(routes: readonly (readonly RoutePoint[])[], boxes: readonly Box[], bundles: readonly string[] = []): RoutePoint[][] {
+  return Array.from({ length: SPREAD_ROUNDS }).reduce<RoutePoint[][]>((spread) => splitLanesOnce(spread, boxes, bundles), routes.map((points) => [...points]));
 }

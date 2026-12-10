@@ -31,13 +31,12 @@ const level = computed(() => state.dependencyLevel.value);
 const placedNodes = computed(() => (level.value === undefined ? [] : placeDependencyNodes(level.value)));
 const hoveredId = ref<string>();
 const routedEdges = computed(() => (level.value === undefined ? [] : routeDependencyEdges(level.value, placedNodes.value)));
-const placedEdges = computed(() => showDependencyEdges(routedEdges.value, placedNodes.value, hoveredId.value));
+const placedEdges = computed(() => showDependencyEdges(routedEdges.value, placedNodes.value));
 const KIND_ORDER: readonly SystemUseKind[] = ['calls', 'requests', 'references', 'implements', 'overrides', 'reads', 'writes', 'maps'];
 
 const trail = computed(() => level.value?.trail ?? []);
 const cycleCount = computed(() => level.value?.cycles.length ?? 0);
 const violationCount = computed(() => level.value?.edges.filter((edge) => edge.violation === true).length ?? 0);
-const impliedCount = computed(() => level.value?.edges.filter((edge) => edge.implied === true).length ?? 0);
 const isRoot = computed(() => level.value?.scope === undefined);
 const skippedText = computed(() => {
   const tests = level.value?.skippedTestClasses ?? 0;
@@ -78,7 +77,7 @@ function describeNodeName(nodeId: string): string {
 function describeEdgeTitle(placedEdge: PlacedDependencyEdge): string {
   const { edge } = placedEdge;
   const kinds = KIND_ORDER.flatMap((kind) => (edge.kinds[kind] === undefined ? [] : [t(`canvas.dependency.kind.${kind}`, { count: edge.kinds[kind] })]));
-  const notes = [edge.violation === true ? t('canvas.dependency.edgeViolation') : '', edge.in_cycle === true ? t('canvas.dependency.edgeCycle') : '', edge.implied === true ? t('canvas.dependency.edgeImplied') : ''].filter(Boolean);
+  const notes = [edge.violation === true ? t('canvas.dependency.edgeViolation') : '', edge.in_cycle === true ? t('canvas.dependency.edgeCycle') : ''].filter(Boolean);
 
   return [t('canvas.dependency.edgeTitle', { from: describeNodeName(edge.from), to: describeNodeName(edge.to), count: edge.count }, edge.count), kinds.join(' · '), ...notes].join('\n');
 }
@@ -95,9 +94,7 @@ function describeEdgeState(placedEdge: PlacedDependencyEdge): 'lit' | 'faded' | 
 
 const NODE_TYPES: Record<PlacedDependencyNode['kind'], string> = { unit: 'unit', outside: 'unit', external: 'external', region: 'frame', cycle: 'frame' };
 const FRAME_LAYER = -1;
-const QUIET_WIDTH = 1;
 const EDGE_OPACITY: Record<'lit' | 'faded' | 'rest', number> = { lit: 1, faded: 0.15, rest: 1 };
-const QUIET_OPACITY: Record<'lit' | 'faded' | 'rest', number> = { lit: 1, faded: 0.1, rest: 0.3 };
 
 function describeNodeLayer(node: PlacedDependencyNode): number | undefined {
   return NODE_TYPES[node.kind] === 'frame' ? FRAME_LAYER : undefined;
@@ -106,13 +103,13 @@ function describeNodeLayer(node: PlacedDependencyNode): number | undefined {
 const nodes = computed<Node<PlacedDependencyNode>[]>(() => placedNodes.value.map((node) => ({ id: node.id, type: NODE_TYPES[node.kind], position: { x: node.x, y: node.y }, 'data': node, zIndex: describeNodeLayer(node), ...fixed })));
 
 function measureEdgeWidth(placedEdge: PlacedDependencyEdge, edgeState: 'lit' | 'faded' | 'rest'): number {
-  const width = placedEdge.quiet && edgeState !== 'lit' ? QUIET_WIDTH : findDependencyLine(placedEdge.tone).width;
+  const width = findDependencyLine(placedEdge.tone).width;
 
   return edgeState === 'lit' ? width + 1 : width;
 }
 
-function describeEdgeOpacity(placedEdge: PlacedDependencyEdge, edgeState: 'lit' | 'faded' | 'rest'): number {
-  return placedEdge.quiet ? QUIET_OPACITY[edgeState] : EDGE_OPACITY[edgeState];
+function describeEdgeOpacity(edgeState: 'lit' | 'faded' | 'rest'): number {
+  return EDGE_OPACITY[edgeState];
 }
 
 const edges = computed<Edge[]>(() => placedEdges.value.map((placedEdge) => {
@@ -122,7 +119,7 @@ const edges = computed<Edge[]>(() => placedEdges.value.map((placedEdge) => {
   return {
     id: placedEdge.id, source: placedEdge.edge.from, target: placedEdge.edge.to, type: 'dependency', zIndex: placedEdge.tone === 'plain' ? 0 : 1,
     'data': { path: placedEdge.path, title: describeEdgeTitle(placedEdge) },
-    style: { stroke: line.color, strokeWidth: String(measureEdgeWidth(placedEdge, edgeState)), strokeDasharray: line.dash, opacity: describeEdgeOpacity(placedEdge, edgeState) },
+    style: { stroke: line.color, strokeWidth: String(measureEdgeWidth(placedEdge, edgeState)), strokeDasharray: line.dash, opacity: describeEdgeOpacity(edgeState) },
     markerEnd: { type: MarkerType.ArrowClosed, color: line.color, width: 14, height: 14 },
   };
 }));
@@ -251,7 +248,6 @@ function fitLevelView(): void {
       <p class="facts">
         <span v-if="cycleCount > 0" class="problem">{{ t('canvas.dependency.cycles', { count: cycleCount }, cycleCount) }}</span>
         <span v-if="violationCount > 0" class="problem">{{ t('canvas.dependency.violations', { count: violationCount }, violationCount) }}</span>
-        <span v-if="impliedCount > 0" :title="t('canvas.dependency.impliedHint')">{{ t('canvas.dependency.implied', { count: impliedCount }, impliedCount) }}</span>
         <span v-if="skippedText" :title="t('canvas.dependency.skippedHint')">{{ skippedText }}</span>
         <span class="config" :class="configClasses" :title="configText">{{ configText }}</span>
       </p>

@@ -114,5 +114,8 @@ export function buildGutterGrid(lines: GridLines, shapes: GridShapes): GutterGri
 }
 
 export function locateGridNode(grid: GutterGrid, pointX: number, pointY: number): number {
-  return grid.xs.indexOf(normalizeLine(pointX)) * grid.ys.length + grid.ys.indexOf(normalizeLine(pointY));
+  const column = grid.xs.indexOf(normalizeLine(pointX));
+  const row = grid.ys.indexOf(normalizeLine(pointY));
+
+  return column < 0 || row < 0 ? -1 : column * grid.ys.length + row;
 }

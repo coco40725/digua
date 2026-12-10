@@ -168,7 +168,6 @@ export interface DependencyEdge {
   kinds: Partial<Record<SystemUseKind, number>>;
   in_cycle?: boolean;
   violation?: boolean;
-  implied?: boolean;
 }
 
 export interface DependencyLevel {

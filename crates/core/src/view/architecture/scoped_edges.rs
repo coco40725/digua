@@ -46,7 +46,6 @@ impl ScopedEdges {
                 kinds: draft.kinds.clone(),
                 in_cycle: false,
                 violation: false,
-                implied: false,
             })
             .collect()
     }

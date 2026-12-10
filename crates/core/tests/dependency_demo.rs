@@ -45,7 +45,6 @@ fn demo_shop_root_level_counts_references_between_folders_projects_and_externals
         ]
     );
     assert_eq!(root.cycles, Vec::<Vec<String>>::new());
-    assert!(root.edges.iter().all(|edge| !edge.implied));
 }
 
 #[test]

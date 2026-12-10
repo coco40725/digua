@@ -5,8 +5,8 @@ use crate::schema::{ExternalCall, Snapshot};
 use crate::view::ViewEdge;
 use crate::view::architecture::{
     ClassReference, DeclaredLayers, DependencyEdge, DependencyLevel, DependencyMap, DependencyUnit,
-    DependencyUnitKind, ExternalGroupIndex, ImpliedEdges, LevelRanks, RankedUnit, ReferenceTarget,
-    ScopedEdges, SystemGraph, SystemMap, SystemRegion, UnitTree,
+    DependencyUnitKind, ExternalGroupIndex, LevelRanks, RankedUnit, ReferenceTarget, ScopedEdges,
+    SystemGraph, SystemMap, SystemRegion, UnitTree,
 };
 
 #[must_use]
@@ -103,9 +103,8 @@ fn build_level(
         .cloned()
         .collect();
     let ranks = LevelRanks::new(&children, &region_edges);
-    let implied_edges = ImpliedEdges::new(&region_edges);
 
-    mark_edges(&mut edges, &ranks.units, (tree, &implied_edges));
+    mark_edges(&mut edges, &ranks.units, tree);
 
     DependencyLevel {
         scope: scope.map(str::to_owned),
@@ -115,11 +114,7 @@ fn build_level(
     }
 }
 
-fn mark_edges(
-    edges: &mut [DependencyEdge],
-    ranked_units: &[RankedUnit],
-    (tree, implied_edges): (&UnitTree, &ImpliedEdges),
-) {
+fn mark_edges(edges: &mut [DependencyEdge], ranked_units: &[RankedUnit], tree: &UnitTree) {
     let cycles_by_unit: BTreeMap<&str, usize> = ranked_units
         .iter()
         .filter_map(|ranked| Some((ranked.id.as_str(), ranked.cycle?)))
@@ -130,7 +125,6 @@ fn mark_edges(
 
         edge.in_cycle = from_cycle.is_some() && from_cycle == cycles_by_unit.get(edge.to.as_str());
         edge.violation = is_violation(edge, tree);
-        edge.implied = !edge.in_cycle && !edge.violation && implied_edges.has_edge(edge);
     }
 }
 
