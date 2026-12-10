@@ -1,8 +1,8 @@
 mod support;
 
-use digua_core::impact::trace_impact;
 use digua_core::schema::{EdgeKind, EntrypointKind};
 use digua_core::summary::render_summary;
+use digua_core::trace::trace_impact;
 use digua_core::ui_language::UiLanguage;
 use support::{build_edge, build_entrypoint, build_snapshot, build_symbol, replace_body_hash};
 

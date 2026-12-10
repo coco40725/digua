@@ -1,8 +1,8 @@
 mod support;
 
-use digua_core::impact::trace_impact;
 use digua_core::schema::{EdgeKind, Snapshot};
-use digua_core::sql::SqlOperation;
+use digua_core::trace::sql::SqlOperation;
+use digua_core::trace::trace_impact;
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, replace_body_hash};
 
 fn build_service_snapshot(service_hash: &str) -> Snapshot {

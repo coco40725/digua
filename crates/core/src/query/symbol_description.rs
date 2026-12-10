@@ -1,8 +1,8 @@
 use serde::Serialize;
 
-use crate::impact::TableImpact;
 use crate::query::SymbolMatch;
 use crate::schema::SymbolDoc;
+use crate::trace::TableImpact;
 
 /// 一個 symbol 的位置、說明、直接呼叫它的、它直接呼叫的、它送的 SQL 碰到的表。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

@@ -1,7 +1,7 @@
 use digua_core::schema::{
     SchemaColumn, SchemaForeignKey, SchemaIndex, SchemaTable, SchemaTableSource,
 };
-use digua_core::sql::{SqlScript, merge_schema_sources, sort_migrations};
+use digua_core::trace::sql::{SqlScript, merge_schema_sources, sort_migrations};
 
 const CUSTOMERS_DUMP: &str = "
 CREATE TABLE `shop`.`customers` (

@@ -1,7 +1,8 @@
 mod support;
 
-use digua_core::impact::{BackendTree, GraphEdgeKind, TracedGraph, trace_backend_trees};
+use digua_core::graph::CodeGraph;
 use digua_core::schema::{EdgeKind, EntrypointKind, Snapshot};
+use digua_core::trace::{BackendTree, GraphEdgeKind, trace_backend_trees};
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
 
 fn build_orders_backend() -> Snapshot {
@@ -42,7 +43,7 @@ fn find_tree<'trees>(trees: &'trees [BackendTree], entry_id: &str) -> Option<&'t
 
 #[test]
 fn backend_tree_follows_implementations_down_to_the_tables_its_sql_touches() {
-    let trees = trace_backend_trees(&TracedGraph::new(&build_orders_backend()));
+    let trees = trace_backend_trees(&CodeGraph::new(&build_orders_backend()));
     let tree = find_tree(&trees, "cs:Query.orders").unwrap();
     let table_edges: Vec<(&str, GraphEdgeKind)> = tree
         .edges
@@ -63,7 +64,7 @@ fn backend_tree_follows_implementations_down_to_the_tables_its_sql_touches() {
 
 #[test]
 fn backend_tree_lists_the_tables_with_their_operations() {
-    let trees = trace_backend_trees(&TracedGraph::new(&build_orders_backend()));
+    let trees = trace_backend_trees(&CodeGraph::new(&build_orders_backend()));
     let tables: Vec<&str> = find_tree(&trees, "cs:Query.orders")
         .unwrap()
         .tables
@@ -92,7 +93,7 @@ fn backend_tree_stops_at_the_symbol_limit_and_says_so() {
         previous = current;
     }
 
-    let trees = trace_backend_trees(&TracedGraph::new(&build_snapshot(symbols, edges)));
+    let trees = trace_backend_trees(&CodeGraph::new(&build_snapshot(symbols, edges)));
     let tree = find_tree(&trees, "cs:Job.Run").unwrap();
 
     assert!(tree.truncated);
@@ -105,7 +106,7 @@ fn page_entries_get_no_backend_tree() {
         build_typed_entrypoint("ts:page:/orders", "/orders", EntrypointKind::Page),
         build_typed_entrypoint("cs:Query.orders", "Query.orders", EntrypointKind::Graphql),
     ];
-    let trees = trace_backend_trees(&TracedGraph::new(&build_snapshot(symbols, Vec::new())));
+    let trees = trace_backend_trees(&CodeGraph::new(&build_snapshot(symbols, Vec::new())));
     let entry_ids: Vec<&str> = trees.iter().map(|tree| tree.entry_id.as_str()).collect();
 
     assert_eq!(entry_ids, ["cs:Query.orders"]);
@@ -127,7 +128,7 @@ fn ef_core_access_reaches_the_table_through_its_db_set() {
 
     snapshot.db_access[0].via = Some(ORDERS_DB_SET.to_owned());
 
-    let trees = trace_backend_trees(&TracedGraph::new(&snapshot));
+    let trees = trace_backend_trees(&CodeGraph::new(&snapshot));
     let tree = find_tree(&trees, "cs:Query.orders").unwrap();
 
     assert_eq!(
@@ -149,7 +150,7 @@ fn tables_a_tree_touches_stay_counted_on_the_querying_method() {
 
     snapshot.db_access[0].via = Some(ORDERS_DB_SET.to_owned());
 
-    let trees = trace_backend_trees(&TracedGraph::new(&snapshot));
+    let trees = trace_backend_trees(&CodeGraph::new(&snapshot));
     let tables: Vec<&str> = find_tree(&trees, "cs:Query.orders")
         .unwrap()
         .tables

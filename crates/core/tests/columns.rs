@@ -1,4 +1,4 @@
-use digua_core::sql::{SqlOperation, parse_column_usages};
+use digua_core::trace::sql::{SqlOperation, parse_column_usages};
 
 fn list_usages(sql: &str) -> Vec<(String, SqlOperation, Vec<String>)> {
     parse_column_usages(sql)

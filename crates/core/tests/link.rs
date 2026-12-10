@@ -1,6 +1,7 @@
 mod support;
 
-use digua_core::link::{link_requests, merge_snapshots};
+use digua_core::link::link_requests;
+use digua_core::merge::merge_snapshots;
 use digua_core::schema::{
     EdgeKind, EntrypointKind, ExternalCall, ExternalCallKind, GraphqlField, GraphqlOperation,
     OutboundRequest, RequestTarget, Snapshot,

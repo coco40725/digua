@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use crate::schema::{
     Edge, EdgeKind, EdgeResolution, EntrypointKind, ExternalCall, ExternalCallKind,
-    ExtractorIdentity, GraphqlOperation, OutboundRequest, RequestTarget, Snapshot,
+    GraphqlOperation, OutboundRequest, RequestTarget, Snapshot,
 };
 
 const WILDCARD_SEGMENT: &str = "*";
@@ -28,39 +28,6 @@ struct EntrypointIndex {
     nested_ids_by_field: BTreeMap<String, Vec<String>>,
     returns_by_field: BTreeMap<String, String>,
     http_routes: Vec<HttpRoute>,
-}
-
-#[must_use]
-pub fn merge_snapshots(revision: &str, snapshots: Vec<Snapshot>) -> Snapshot {
-    let identities: Vec<&ExtractorIdentity> = snapshots
-        .iter()
-        .map(|snapshot| &snapshot.extractor)
-        .collect();
-    let extractor = ExtractorIdentity {
-        id: compose_identity_part(&identities, |identity| &identity.id),
-        version: compose_identity_part(&identities, |identity| &identity.version),
-    };
-    let mut merged = Snapshot {
-        schema_version: 1,
-        revision: revision.to_owned(),
-        extractor,
-        projects: Vec::new(),
-        symbols: Vec::new(),
-        edges: Vec::new(),
-        db_access: Vec::new(),
-        unresolved: Vec::new(),
-        outbound_requests: Vec::new(),
-        external_calls: Vec::new(),
-        schema_tables: Vec::new(),
-        graphql_fields: Vec::new(),
-        database_kinds: Vec::new(),
-    };
-
-    for snapshot in snapshots {
-        extend_snapshot(&mut merged, snapshot);
-    }
-
-    merged
 }
 
 #[must_use]
@@ -116,31 +83,6 @@ fn split_http_target(call: &ExternalCall) -> Option<(&str, &str)> {
         .map_or(ROOT_PATH, |slash_index| &host_and_path[slash_index..]);
 
     Some((method, path))
-}
-
-fn compose_identity_part(
-    identities: &[&ExtractorIdentity],
-    read_part: impl Fn(&ExtractorIdentity) -> &String,
-) -> String {
-    let parts: Vec<&str> = identities
-        .iter()
-        .map(|identity| read_part(identity).as_str())
-        .collect();
-
-    parts.join("+")
-}
-
-fn extend_snapshot(merged: &mut Snapshot, snapshot: Snapshot) {
-    merged.projects.extend(snapshot.projects);
-    merged.symbols.extend(snapshot.symbols);
-    merged.edges.extend(snapshot.edges);
-    merged.db_access.extend(snapshot.db_access);
-    merged.unresolved.extend(snapshot.unresolved);
-    merged.outbound_requests.extend(snapshot.outbound_requests);
-    merged.external_calls.extend(snapshot.external_calls);
-    merged.schema_tables.extend(snapshot.schema_tables);
-    merged.graphql_fields.extend(snapshot.graphql_fields);
-    merged.database_kinds.extend(snapshot.database_kinds);
 }
 
 fn build_entrypoint_index(snapshot: &Snapshot) -> EntrypointIndex {

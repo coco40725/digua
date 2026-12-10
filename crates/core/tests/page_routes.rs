@@ -1,7 +1,8 @@
 mod support;
 
-use digua_core::impact::{GraphEdgeKind, PageRoute, TracedGraph, trace_page_routes};
+use digua_core::graph::CodeGraph;
 use digua_core::schema::{EdgeKind, EntrypointKind, Snapshot};
+use digua_core::trace::{GraphEdgeKind, PageRoute, trace_page_routes};
 use support::{build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
 
 fn build_orders_snapshot() -> Snapshot {
@@ -99,7 +100,7 @@ fn list_frontend_nodes(page_route: &PageRoute, api_route: &str) -> Option<Vec<St
 
 #[test]
 fn page_route_lists_one_api_path_per_request_named_after_its_root_field() {
-    let page_routes = trace_page_routes(&TracedGraph::new(&build_orders_snapshot()));
+    let page_routes = trace_page_routes(&CodeGraph::new(&build_orders_snapshot()));
     let orders = find_page(&page_routes, "/orders").unwrap();
     let api_routes: Vec<&str> = orders
         .api_paths
@@ -112,7 +113,7 @@ fn page_route_lists_one_api_path_per_request_named_after_its_root_field() {
 
 #[test]
 fn api_path_frontend_part_holds_only_nodes_leading_to_its_request() {
-    let page_routes = trace_page_routes(&TracedGraph::new(&build_orders_snapshot()));
+    let page_routes = trace_page_routes(&CodeGraph::new(&build_orders_snapshot()));
     let nodes = list_frontend_nodes(
         find_page(&page_routes, "/orders").unwrap(),
         "Mutation.export",
@@ -134,7 +135,7 @@ fn api_path_frontend_part_holds_only_nodes_leading_to_its_request() {
 
 #[test]
 fn request_reached_by_two_branches_keeps_both_branches() {
-    let page_routes = trace_page_routes(&TracedGraph::new(&build_orders_snapshot()));
+    let page_routes = trace_page_routes(&CodeGraph::new(&build_orders_snapshot()));
     let nodes =
         list_frontend_nodes(find_page(&page_routes, "/orders").unwrap(), "Query.orders").unwrap();
 
@@ -144,7 +145,7 @@ fn request_reached_by_two_branches_keeps_both_branches() {
 
 #[test]
 fn walk_from_a_page_stops_at_another_page_entry() {
-    let page_routes = trace_page_routes(&TracedGraph::new(&build_orders_snapshot()));
+    let page_routes = trace_page_routes(&CodeGraph::new(&build_orders_snapshot()));
     let archive_routes: Vec<&str> = find_page(&page_routes, "/orders/archive")
         .unwrap()
         .api_paths
@@ -164,7 +165,7 @@ fn walk_from_a_page_stops_at_another_page_entry() {
 
 #[test]
 fn nested_graphql_fields_stay_on_the_api_path_of_their_query() {
-    let page_routes = trace_page_routes(&TracedGraph::new(&build_orders_snapshot()));
+    let page_routes = trace_page_routes(&CodeGraph::new(&build_orders_snapshot()));
     let orders = find_page(&page_routes, "/orders").unwrap();
     let query = orders
         .api_paths
@@ -178,7 +179,7 @@ fn nested_graphql_fields_stay_on_the_api_path_of_their_query() {
 
 #[test]
 fn document_constant_a_hook_reads_is_a_references_edge_on_the_api_path() {
-    let page_routes = trace_page_routes(&TracedGraph::new(&build_orders_snapshot()));
+    let page_routes = trace_page_routes(&CodeGraph::new(&build_orders_snapshot()));
     let orders = find_page(&page_routes, "/orders").unwrap();
     let api_path = orders
         .api_paths

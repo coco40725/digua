@@ -1,9 +1,9 @@
 mod support;
 
-use digua_core::impact::{ImpactReport, TouchedPath, TouchedPathKind, trace_impact};
 use digua_core::schema::{
     EdgeKind, EntrypointKind, ExternalCall, ExternalCallKind, Snapshot, Symbol,
 };
+use digua_core::trace::{ImpactReport, TouchedPath, TouchedPathKind, trace_impact};
 use support::{
     build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint,
     replace_body_hash,

@@ -1,4 +1,4 @@
-use digua_core::sql::{SqlOperation, TableAccess, parse_table_accesses};
+use digua_core::trace::sql::{SqlOperation, TableAccess, parse_table_accesses};
 
 fn describe_accesses(sql: &str) -> Vec<(String, SqlOperation, bool)> {
     parse_table_accesses(sql)

@@ -2,9 +2,10 @@ mod support;
 
 use std::collections::BTreeSet;
 
-use digua_core::extension::{ReportInputs, SystemClass, compose_report_extensions};
-use digua_core::impact::trace_impact;
 use digua_core::schema::{EdgeKind, ProjectEntry, ProjectStatus, Snapshot, Symbol, SymbolDoc};
+use digua_core::trace::trace_impact;
+use digua_core::view::architecture::SystemClass;
+use digua_core::view::{ReportInputs, compose_report_extensions};
 use support::{build_edge, build_entrypoint, build_snapshot, build_symbol, replace_body_hash};
 
 const CONTROLLER: &str = "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update";

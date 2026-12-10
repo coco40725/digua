@@ -1,6 +1,6 @@
 use std::path::{Component, Path};
 
-use digua_core::sql::SqlScript;
+use digua_core::trace::sql::SqlScript;
 
 const MIGRATIONS_DIRECTORY: &str = "migrations";
 const SQL_EXTENSION: &str = "sql";

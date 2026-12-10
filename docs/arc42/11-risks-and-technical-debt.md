@@ -14,7 +14,7 @@ reflection、event、存在變數裡之後才呼叫的 delegate、跨服務的 H
 
 PoC 還沒有掃 DI 註冊（9.4）。往上追時，實作會經過介面方法，接到所有呼叫這個介面的地方；介面有多個實作時，實際執行的可能是另一個實作。結果是多報，不會漏報。要等掃了 DI 註冊，才分得出實際用的是哪一個。
 
-**落點**　`crates/core/src/impact/caller_index.rs` 的 `CallerIndex`
+**落點**　`crates/core/src/graph/caller_index.rs` 的 `CallerIndex`
 
 ### 11.3 沒參考 Test SDK 的測試程式會被當成正式程式
 
@@ -32,19 +32,19 @@ PoC 還沒有掃 DI 註冊（9.4）。往上追時，實作會經過介面方法
 
 頁面已經改成經過幾個後端入口就列幾條（9.35），最多 5 條。剩下的是頁面以外的入口：同一個 API、排程或 `Main` 有好幾條路徑走到改動時，還是只列最短的那條，例如 Controller 經過兩個不同的 service 走到同一個 repository，報告只看得到其中一個 service。頁面超過 5 條時，多的直接不列，也沒有給數量。同一個後端入口底下如果有好幾條後端路徑，頁面那條也只接最短的一段。
 
-**落點**　`crates/core/src/impact.rs` 的 `walk_callers`、`collect_entrypoint_paths`、`MAX_PATHS_PER_PAGE`
+**落點**　`crates/core/src/trace.rs` 的 `walk_callers`、`collect_entrypoint_paths`、`MAX_PATHS_PER_PAGE`
 
 ### 11.6 由框架建立的物件，建構子改了會追不到入口
 
 GraphQL 型別和用 DI 註冊的 repository，都是框架在建立物件，程式碼裡沒有人直接呼叫它們的建構子。建構子改了（加欄位、加參數），報告會列成「追不到入口」，其實整個型別的入口都受影響。驗證時一個加新查詢的 MR 就出現 4 個。
 
-**落點**　`crates/core/src/impact.rs` 的 `trace_change`
+**落點**　`crates/core/src/trace.rs` 的 `trace_change`
 
 ### 11.7 往下找表會把讀取用的查詢都算進來
 
 往下走的時候，一路上所有送 SQL 的 method 都會被算進來，包括只是為了檢查權限、讀設定的查詢。表的數量因此很多；總覽表只列會寫入的表（9.18），但「讀了哪些表」這份清單大多是雜訊。
 
-**落點**　`crates/core/src/impact.rs` 的 `collect_change_tables`
+**落點**　`crates/core/src/trace.rs` 的 `collect_change_tables`
 
 ### 11.8 用 `StringBuilder` 或多次賦值組出的 SQL 找不到表
 
@@ -146,7 +146,7 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 `frontend/src/api/mock/` 這類 MSW 假後端是開發和展示用的，沒有正式入口，改到它們一律落在 `unreached`，跟真的漏追混在一起。測試檔（`*.test.ts`）extractor 已經不收，不會出現；`e2e/`、`src/test/` 的輔助程式還是 symbol。驗證的 MR 裡這類有 20 個（約 8%），還不到要另外分類的程度。
 
-**落點**　`crates/core/src/impact.rs` 的 `trace_impact`
+**落點**　`crates/core/src/trace.rs` 的 `trace_impact`
 
 ### 11.36 只有方法算改動：常數、欄位、migration、`Configure` 裡的欄位宣告都看不到
 
@@ -164,7 +164,7 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 後端呼叫樹最多 400 個節點（9.51），驗證的 repo 171 棵裡有 17 棵被截斷；改動剛好在截掉的那段時，找不到它屬於哪支 API，也不會出現在入口路徑。用 `reduce`、別名函式這種動態寫法組出來的 GraphQL 文件，extractor 讀不出它打哪個欄位，沒有 `requests` 邊，打它的那串前端改動全部算成畫面路徑；驗證時一個報表頁的畫面路徑收了 100 個改動，大多是這個原因。
 
-**落點**　`crates/core/src/impact/route_trace.rs` 的 `MAX_TREE_SYMBOLS`、`touch_trace.rs` 的 `find_screen_path`、`extractors/typescript/src/static-values.ts`
+**落點**　`crates/core/src/trace/route_trace.rs` 的 `MAX_TREE_SYMBOLS`、`touch_trace.rs` 的 `find_screen_path`、`extractors/typescript/src/static-values.ts`
 
 ### 11.38 初始值是 `陣列.map(箭頭函式)` 的常數會被當成函式
 
@@ -208,19 +208,19 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 `WITH recent AS (...) SELECT * FROM recent` 裡的 `recent` 會出現在表清單（9.15）。
 
-**落點**　`crates/core/src/sql.rs` 的 `collect_statement_accesses`
+**落點**　`crates/core/src/trace/sql.rs` 的 `collect_statement_accesses`
 
 ### 11.15 影響圖少了介面方法的節點
 
 改動的入口路徑會經過介面方法，但 `impact.json` 的 `graph.nodes` 只放快照裡有 symbol 的節點，介面方法沒有，路徑在那一步就斷掉。HTML 報告畫路徑時，從 symbol id 推出名字，補畫一個「介面」節點；這個節點沒有位置資訊。
 
-**落點**　`crates/core/src/impact/impact_graph.rs` 的 `build_node`、`viewer/src/lib/symbol-names.ts` 的 `formatSymbolName`、`viewer/src/lib/node-labels.ts` 的 `describeNode`
+**落點**　`crates/core/src/trace/impact_graph.rs` 的 `build_node`、`viewer/src/lib/symbol-names.ts` 的 `formatSymbolName`、`viewer/src/lib/node-labels.ts` 的 `describeNode`
 
 ### 11.16 新畫面的資料只剩 class 說明是假的
 
 `ReportExtensions` 的欄位都已經由 Rust 產生（9.40 到 9.45）：資料表結構、碰到的欄位、外部服務、diff、原始碼連結、symbol 說明、系統地圖和 `system_map.entrypoints`。還是假的只有 class 卡片的說明：class 不是 symbol，沒有來源（11.26）。dev 模式仍會疊 `mock-extensions.json`，但只補真資料沒有的欄位；真的報告不會有假資料。
 
-**落點**　`crates/core/src/extension.rs` 的 `compose_report_extensions`、`viewer/src/main.ts` 的 `readReportText`、`viewer/demo/mock-extensions.json`
+**落點**　`crates/core/src/view.rs` 的 `compose_report_extensions`、`viewer/src/main.ts` 的 `readReportText`、`viewer/demo/mock-extensions.json`
 
 ### 11.26 C# 的 class 沒有說明
 
@@ -232,7 +232,7 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 語句裡有兩張以上的表、欄位又沒寫前綴時，那個欄位不算（9.41）。子查詢的別名跟外層混在一起找，同一個別名在內外層指不同表時會對錯。解析不了的 SQL、用 `StringBuilder` 組的 SQL（11.8）沒有欄位資料。`UPDATE` 只列 `SET` 的欄位，`WHERE` 用到哪些欄位看不到。
 
-**落點**　`crates/core/src/sql/column_reader.rs` 的 `ColumnReader::find_table_index`、`parse_column_usages`
+**落點**　`crates/core/src/trace/sql/column_reader.rs` 的 `ColumnReader::find_table_index`、`parse_column_usages`
 
 ### 11.28 SQL 結構檔只認得常見的 DDL
 
@@ -240,13 +240,13 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 同一張表只取優先序最高的來源（9.40），所以 migration 少套用一句，EF Core 原本知道的欄位也會跟著不見。驗證的 repo 有 111 句被略過（多半是 trigger 和 `SET @x = ...`），少掉兩個 EF Core 有的欄位：一個是 `PREPARE` 執行的 `ADD COLUMN`，一個是 sqlparser 解析不了的 `ALTER TABLE`。
 
-**落點**　`crates/core/src/sql/schema_catalog.rs` 的 `SchemaCatalog::apply_statement`、`apply_alter_operation`，`crates/cli/src/schema_files.rs` 的 `is_migration_file`
+**落點**　`crates/core/src/trace/sql/schema_catalog.rs` 的 `SchemaCatalog::apply_statement`、`apply_alter_operation`，`crates/cli/src/schema_files.rs` 的 `is_migration_file`
 
 ### 11.29 外部呼叫只要路徑接得上後端就會被拿掉
 
 判斷「打的是自己的後端」只看 method 和路徑接不接得上入口，不看主機。第三方 API 的路徑剛好跟後端的路由一樣（例如後端有 `GET /api/{**path}`），那筆外部呼叫會被拿掉，請求還會接到後端入口，報告多一條不存在的路徑。
 
-**落點**　`crates/core/src/link.rs` 的 `is_same_http_call`、`crates/core/src/extension.rs` 的 `collect_external_calls`
+**落點**　`crates/core/src/link.rs` 的 `is_same_http_call`、`crates/core/src/view.rs` 的 `collect_external_calls`
 
 ### 11.32 report.html 縮到 2.7MB，剩下的大頭是 viewer 本身
 
@@ -262,7 +262,7 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 `impact.json` 沒有壓縮，還有 5.3MB，最大的是 `system_map` 的 `uses`（沒受影響的卡片約 2.0MB）。它只存成 CI artifact，暫時不處理；真的嫌大時，再考慮讓沒受影響的卡片不帶 `uses`，但入口清單和架構模式的連線都靠它（9.46），要先改 viewer。
 
-**落點**　`crates/cli/src/report.rs` 的 `render_html`，`crates/core/src/extension/system_map_builder.rs` 的 `build_system_map`
+**落點**　`crates/cli/src/report.rs` 的 `render_html`，`crates/core/src/view/architecture/system_map_builder.rs` 的 `build_system_map`
 
 ### 11.34 大專案的系統架構還是靠收合撐著
 
@@ -310,7 +310,7 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 `touch_lines` 靠行號判斷：同一行寫了兩個呼叫，改其中一個也會算碰到另一個；呼叫的參數裡有很長的 callback，改 callback 裡任何一行都算碰到那個呼叫。呼叫結果存成變數後只多追一層：`const shown = { retry: summary.retry }` 讓 `shown` 被用到的行也算碰到 `summary` 的來源，再往下傳就不追。值經由物件屬性、函式參數、state 傳出去的不追。C# extractor 還沒記 `touch_lines`，後端的改動照舊把所有下游都當成碰到；新增的 symbol 整個都是改動，也照舊全部算。
 
-**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listResultUseLines`、`crates/core/src/extension/change_reach.rs` 的 `find_reached_targets`
+**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listResultUseLines`、`crates/core/src/compare/change_reach.rs` 的 `find_reached_targets`
 
 ### 11.40 換語言重新分析同一個改動，`summary.md` 不會換語言
 

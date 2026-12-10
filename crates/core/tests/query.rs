@@ -1,12 +1,13 @@
 mod support;
 
-use digua_core::impact::{TracedGraph, trace_symbol_reach};
+use digua_core::graph::CodeGraph;
 use digua_core::query::{
     NoteTarget, RouteAnswer, TargetLookup, describe_symbol, find_route, find_symbols,
     list_table_users, resolve_note_target,
 };
 use digua_core::schema::{DbAccess, EdgeKind, EntrypointKind, Snapshot, Symbol};
-use digua_core::sql::SqlOperation;
+use digua_core::trace::sql::SqlOperation;
+use digua_core::trace::trace_symbol_reach;
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
 
 const PAGE_ROUTE: &str = "ts:web/App.tsx:route:/orders/:id/edit";
@@ -66,7 +67,7 @@ fn build_shop() -> Snapshot {
 }
 
 fn list_match_ids(needle: &str) -> Vec<String> {
-    let graph = TracedGraph::new(&build_shop());
+    let graph = CodeGraph::new(&build_shop());
 
     find_symbols(&graph, needle)
         .into_iter()
@@ -96,7 +97,7 @@ fn nothing_matches_returns_empty() {
 
 #[test]
 fn reach_lists_the_page_and_api_above_and_the_table_below() {
-    let graph = TracedGraph::new(&build_shop());
+    let graph = CodeGraph::new(&build_shop());
     let reach = trace_symbol_reach(ORDER_LOAD, &graph);
     let routes: Vec<&str> = reach
         .entrypoints
@@ -115,7 +116,7 @@ fn reach_lists_the_page_and_api_above_and_the_table_below() {
 
 #[test]
 fn table_users_say_how_they_reach_the_table_and_which_entrypoints_they_serve() {
-    let graph = TracedGraph::new(&build_shop());
+    let graph = CodeGraph::new(&build_shop());
     let users: Vec<TableUserView> = list_table_users(&graph, "ORDERS")
         .into_iter()
         .map(|user| {
@@ -150,7 +151,7 @@ fn table_users_say_how_they_reach_the_table_and_which_entrypoints_they_serve() {
 
 #[test]
 fn description_lists_one_level_up_and_down_and_its_own_tables() {
-    let graph = TracedGraph::new(&build_shop());
+    let graph = CodeGraph::new(&build_shop());
     let service = describe_symbol(&graph, ORDER_LOAD).unwrap();
     let repository = describe_symbol(&graph, ORDER_SAVE).unwrap();
     let names_above: Vec<&str> = service
@@ -176,7 +177,7 @@ fn description_lists_one_level_up_and_down_and_its_own_tables() {
     assert_eq!(describe_symbol(&graph, "cs:Api:M:Missing"), None);
 }
 
-fn list_tree_targets(answer_tree: &digua_core::impact::BackendTree) -> Vec<String> {
+fn list_tree_targets(answer_tree: &digua_core::trace::BackendTree) -> Vec<String> {
     answer_tree
         .edges
         .iter()
@@ -186,7 +187,7 @@ fn list_tree_targets(answer_tree: &digua_core::impact::BackendTree) -> Vec<Strin
 
 #[test]
 fn page_route_answers_with_its_apis_and_their_trees() {
-    let graph = TracedGraph::new(&build_shop());
+    let graph = CodeGraph::new(&build_shop());
     let Some(RouteAnswer::Page { page, trees }) = find_route(&graph, "/orders/:id/edit") else {
         panic!("page route not found");
     };
@@ -204,7 +205,7 @@ fn page_route_answers_with_its_apis_and_their_trees() {
 
 #[test]
 fn api_route_answers_with_its_backend_tree() {
-    let graph = TracedGraph::new(&build_shop());
+    let graph = CodeGraph::new(&build_shop());
     let Some(RouteAnswer::Api { tree }) = find_route(&graph, "PUT /orders/{id}") else {
         panic!("api route not found");
     };
@@ -216,7 +217,7 @@ fn api_route_answers_with_its_backend_tree() {
 
 #[test]
 fn note_target_prefers_a_route_over_a_symbol_name() {
-    let graph = TracedGraph::new(&build_shop());
+    let graph = CodeGraph::new(&build_shop());
 
     assert_eq!(
         resolve_note_target(&graph, "PUT /orders/{id}"),
@@ -241,7 +242,7 @@ fn table_name_without_schema_matches_a_schema_qualified_table() {
         "UPDATE shop.orders SET total = 1",
     )];
 
-    let graph = TracedGraph::new(&shop);
+    let graph = CodeGraph::new(&shop);
     let bare: Vec<String> = list_table_users(&graph, "orders")
         .into_iter()
         .map(|user| user.symbol.id)
@@ -262,7 +263,7 @@ fn table_note_uses_the_qualified_name_the_report_shows() {
         "UPDATE shop.orders SET total = 1",
     )];
 
-    let graph = TracedGraph::new(&shop);
+    let graph = CodeGraph::new(&shop);
 
     assert_eq!(
         resolve_note_target(&graph, "table:orders"),

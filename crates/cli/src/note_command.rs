@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
-use digua_core::impact::TracedGraph;
+use digua_core::graph::CodeGraph;
 use digua_core::query::{Note, TargetLookup, resolve_note_target};
 use digua_core::ui_language::UiLanguage;
 use serde_json::json;
@@ -70,7 +70,7 @@ impl NoteCommand {
 }
 
 fn add_note(report: &Path, target: &str, text: &str, author: &str) -> Result<(String, u8), String> {
-    let graph = TracedGraph::new(&load_head_snapshot(report)?);
+    let graph = CodeGraph::new(&load_head_snapshot(report)?);
     let note_target = match resolve_note_target(&graph, target) {
         TargetLookup::Found(note_target) => note_target,
         TargetLookup::Ambiguous(candidates) => {

@@ -15,7 +15,7 @@ description: 適用於在 digua 寫或改 Rust 程式時（crates/、xtask/）�
 - 要用外面的能力，就在 `core` 定 trait，`cli` 實作，從建構函式傳進來。
 - `digua-cli` 和 `xtask` 是 IO 層，crate 根檔案放行 `clippy::disallowed_methods`。`core` 不准放行。
 - 判斷一段程式放哪：問「換掉 git、換掉 GitLab、換一種輸出格式時，這段要不要改？」要改就放 `cli`。
-- **同一個 crate 裡，模組只准 import 比自己低層的模組**（`xtask lint` 的 `import_direction` 擋）。分層由低到高登記在 `xtask/src/module_layers.rs`，例如 `core` 是 `schema` → `sql`、`compare` → `impact`。同層的兩個模組不能互相 import；需要共用的東西往下移到更低的層。
+- **同一個 crate 裡，模組只准 import 比自己低層的模組**（`xtask lint` 的 `import_direction` 擋）。分層由低到高登記在 `xtask/src/module_layers.rs`，例如 `core` 是 `schema` → `merge`、`compare`、`link` → `graph` → `trace`。同層的兩個模組不能互相 import；需要共用的東西往下移到更低的層。
 - 新增模組時，先在 `module_layers.rs` 登記它放哪一層；沒登記的模組 lint 會擋。
 
 ## 2. 協作者從外面傳進來

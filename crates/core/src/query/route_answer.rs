@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::impact::{BackendTree, PageRoute};
+use crate::trace::{BackendTree, PageRoute};
 
 /// 一個頁面打的 API 和每支 API 的後端呼叫樹；或一支 API 的後端呼叫樹。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

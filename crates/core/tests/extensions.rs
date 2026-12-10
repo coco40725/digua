@@ -1,14 +1,12 @@
 mod support;
 
-use digua_core::extension::{
-    ReportExtensions, ReportInputs, SystemClass, SystemUse, SystemUseKind,
-    compose_report_extensions,
-};
 use digua_core::schema::{
     DbAccess, Edge, EdgeKind, EntrypointKind, Evidence, ExternalCall, ExternalCallKind,
     OutboundRequest, ProjectEntry, ProjectStatus, RequestTarget, SchemaTable, SchemaTableSource,
     Snapshot, SourceLocation, Symbol, SymbolDoc, SymbolKind,
 };
+use digua_core::view::architecture::{SystemClass, SystemUse, SystemUseKind};
+use digua_core::view::{ReportExtensions, ReportInputs, compose_report_extensions};
 use support::{build_db_access, build_edge, build_snapshot, build_typed_entrypoint};
 
 const CONTROLLER: &str = "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32)";

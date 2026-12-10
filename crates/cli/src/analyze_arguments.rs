@@ -2,12 +2,12 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use clap::Args;
-use digua_core::extension::{ReportExtensions, ReportInputs, compose_report_extensions};
-use digua_core::impact::trace_impact;
-use digua_core::link::merge_snapshots;
+use digua_core::merge::merge_snapshots;
 use digua_core::schema::Snapshot;
-use digua_core::sql::merge_schema_sources;
+use digua_core::trace::sql::merge_schema_sources;
+use digua_core::trace::trace_impact;
 use digua_core::ui_language::UiLanguage;
+use digua_core::view::{ImpactDocument, ReportExtensions, ReportInputs, compose_report_extensions};
 
 use crate::analysis_stage::AnalysisStage;
 use crate::git;
@@ -66,19 +66,25 @@ pub fn run_analyze(
         workspace.path(),
         report_stage,
     )?;
-    let mut impact_report = trace_impact(&base_snapshot, &head_snapshot);
+    let impact_report = trace_impact(&base_snapshot, &head_snapshot);
 
     report_stage(AnalysisStage::Compose);
-    impact_report.extensions = compose_extensions(
+
+    let traced_symbols = impact_report.traced_symbols();
+    let extensions = compose_extensions(
         arguments,
         &head_tree,
         (&base, &head),
         (&base_snapshot, &head_snapshot),
-        impact_report.traced_symbols(),
+        traced_symbols,
     )?;
+    let impact_document = ImpactDocument {
+        report: impact_report,
+        extensions,
+    };
 
     report::write_report(
-        &impact_report,
+        &impact_document,
         (&base_snapshot, &head_snapshot),
         &arguments.out,
         language,

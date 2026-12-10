@@ -1,8 +1,9 @@
 use std::path::PathBuf;
 
 use clap::Args;
-use digua_core::impact::{TracedGraph, trace_symbol_reach};
+use digua_core::graph::CodeGraph;
 use digua_core::query::{SymbolMatch, describe_symbol, find_route, find_symbols, list_table_users};
+use digua_core::trace::trace_symbol_reach;
 use digua_core::ui_language::UiLanguage;
 use serde_json::{Value, json};
 
@@ -29,13 +30,13 @@ pub struct QueryCommand {
 
 impl QueryCommand {
     pub fn run(&self, language: UiLanguage) -> Result<(String, u8), String> {
-        let graph = TracedGraph::new(&load_head_snapshot(&self.report)?);
+        let graph = CodeGraph::new(&load_head_snapshot(&self.report)?);
         let (answer, exit_code) = self.answer(&graph)?;
 
         Ok((render_answer(&answer, &self.format, language), exit_code))
     }
 
-    fn answer(&self, graph: &TracedGraph) -> Result<(Value, u8), String> {
+    fn answer(&self, graph: &CodeGraph) -> Result<(Value, u8), String> {
         match self.kind.as_str() {
             "symbol" => answer_symbol(graph, &self.needle),
             "impact" => answer_impact(graph, &self.needle),
@@ -45,7 +46,7 @@ impl QueryCommand {
     }
 }
 
-fn find_matches(graph: &TracedGraph, needle: &str) -> Result<Vec<SymbolMatch>, String> {
+fn find_matches(graph: &CodeGraph, needle: &str) -> Result<Vec<SymbolMatch>, String> {
     let matches = find_symbols(graph, needle);
 
     if matches.is_empty() {
@@ -55,7 +56,7 @@ fn find_matches(graph: &TracedGraph, needle: &str) -> Result<Vec<SymbolMatch>, S
     Ok(matches)
 }
 
-fn answer_symbol(graph: &TracedGraph, needle: &str) -> Result<(Value, u8), String> {
+fn answer_symbol(graph: &CodeGraph, needle: &str) -> Result<(Value, u8), String> {
     let matches = find_matches(graph, needle)?;
     let [only] = matches.as_slice() else {
         return Ok((json!({ "candidates": matches }), 0));
@@ -65,7 +66,7 @@ fn answer_symbol(graph: &TracedGraph, needle: &str) -> Result<(Value, u8), Strin
     Ok((json!(description), 0))
 }
 
-fn answer_impact(graph: &TracedGraph, needle: &str) -> Result<(Value, u8), String> {
+fn answer_impact(graph: &CodeGraph, needle: &str) -> Result<(Value, u8), String> {
     let matches = find_matches(graph, needle)?;
     let [only] = matches.as_slice() else {
         return Ok((json!({ "candidates": matches }), AMBIGUOUS_EXIT_CODE));
@@ -80,7 +81,7 @@ fn answer_impact(graph: &TracedGraph, needle: &str) -> Result<(Value, u8), Strin
     Ok((answer, 0))
 }
 
-fn answer_table(graph: &TracedGraph, table: &str) -> Result<Value, String> {
+fn answer_table(graph: &CodeGraph, table: &str) -> Result<Value, String> {
     let users = list_table_users(graph, table);
 
     if users.is_empty() {
@@ -90,7 +91,7 @@ fn answer_table(graph: &TracedGraph, table: &str) -> Result<Value, String> {
     Ok(json!(users))
 }
 
-fn answer_route(graph: &TracedGraph, route: &str) -> Result<Value, String> {
+fn answer_route(graph: &CodeGraph, route: &str) -> Result<Value, String> {
     let answer =
         find_route(graph, route).ok_or_else(|| format!("no page or API has the route {route}"))?;
 

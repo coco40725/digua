@@ -50,7 +50,7 @@
 
 **代價**　extractor 和 `digua` 之間多傳一段文字；佔位符的格式成為兩邊的合約。
 
-**落點**　`crates/core/src/sql/`（預定）
+**落點**　`crates/core/src/trace/sql/`（預定）
 
 ## 9.6 影響範圍存成子圖，不存成樹
 
@@ -60,7 +60,7 @@
 
 **代價**　往下走、但沒碰到資料表的呼叫不會畫出來；截斷時哪些節點被留下來只看 id 的順序。
 
-**落點**　`crates/core/src/impact/impact_graph.rs` 的 `ImpactGraph::new`、`crates/core/src/impact.rs` 的 `collect_change_nodes`、`collect_table_paths`
+**落點**　`crates/core/src/trace/impact_graph.rs` 的 `ImpactGraph::new`、`crates/core/src/trace.rs` 的 `collect_change_nodes`、`collect_table_paths`
 
 ## 9.7 Compilation 用 build 重播，不用 MSBuildWorkspace
 
@@ -152,7 +152,7 @@
 
 **代價**　CTE 的名字也會被當成表；`INSERT ... SELECT` 這類語句，只有第一個表會被記成寫入。
 
-**落點**　`crates/core/src/sql.rs` 的 `parse_table_accesses`、`is_system_table`、`sql/column_reader.rs` 的 `parse_column_usages`、`rewrite_list_parameters`、`collect_keyword_accesses`
+**落點**　`crates/core/src/trace/sql.rs` 的 `parse_table_accesses`、`is_system_table`、`sql/column_reader.rs` 的 `parse_column_usages`、`rewrite_list_parameters`、`collect_keyword_accesses`
 
 ## 9.16 publish 用 curl 打 API（已隨 CI 整合拿掉，見 9.54）
 
@@ -192,7 +192,7 @@
 
 **代價**　放寬的比對會多接：`/orders/*` 同時對上 `/orders/{id}` 和 `/orders/search`；前端多出來的那段前綴不檢查內容。巢狀的 GraphQL 欄位接不到（11.15）。
 
-**落點**　`crates/core/src/link.rs` 的 `link_requests`、`is_path_matching`；`crates/core/src/impact.rs` 的 `collect_unvisited_callers`
+**落點**　`crates/core/src/link.rs` 的 `link_requests`、`is_path_matching`；`crates/core/src/trace.rs` 的 `collect_unvisited_callers`
 
 ## 9.20 TypeScript extractor 用 TypeScript 6.0.3 的 Compiler API
 
@@ -307,7 +307,7 @@
 
 **代價**　先查出來、改了屬性、再 `SaveChanges` 的寫入要追蹤實體狀態，靜態分析看不出來，只會被算成讀取（11.21）。命名慣例（例如 snake_case）、`HasDefaultSchema` 這類全域設定不會套用。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/extension/system_map_builder.rs` 的 `add_table_uses`、`push_db_set_uses`、`member_placement.rs` 的 `MEMBER_PREFIXES`、`crates/core/src/impact/impact_graph.rs` 的 `build_table_edges`、`create_db_set_node`、`traced_graph.rs` 的 `find_db_set`、`viewer/src/lib/edge-tables.ts` 的 `listEdgeTables`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/view/architecture/system_map_builder.rs` 的 `add_table_uses`、`push_db_set_uses`、`member_placement.rs` 的 `MEMBER_PREFIXES`、`crates/core/src/trace/impact_graph.rs` 的 `build_table_edges`、`create_db_set_node`、`traced_graph.rs` 的 `find_db_set`、`viewer/src/lib/edge-tables.ts` 的 `listEdgeTables`
 
 ## 9.31 沒寫路由範本的 Controller action 用慣例路由
 
@@ -395,7 +395,7 @@
 
 **代價**　每個後端入口多走一次往上的走訪，只在改動有走到頁面時才做。同一個後端入口底下還是只接最短的那段後端路徑，頁面以外的入口也還是只有一條（11.5）。
 
-**落點**　`crates/core/src/impact.rs` 的 `collect_entrypoint_paths`、`collect_paths_through_backend_entries`、`select_page_paths`、`MAX_PATHS_PER_PAGE`、`walk_callers`；`crates/core/src/summary.rs` 的 `list_distinct_entrypoints`
+**落點**　`crates/core/src/trace.rs` 的 `collect_entrypoint_paths`、`collect_paths_through_backend_entries`、`select_page_paths`、`MAX_PATHS_PER_PAGE`、`walk_callers`；`crates/core/src/summary.rs` 的 `list_distinct_entrypoints`
 
 ## 9.36 前端的外部呼叫看網址的主機和 import 來源，文件說明取自 JSDoc
 
@@ -483,7 +483,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　`MODIFY`、`CHANGE COLUMN`、`RENAME`、預存程序、`IF` 包起來的 DDL、用 `PREPARE` 執行的字串都不會套用（11.28）。dump 的 `source_path` 是 CLI 給的路徑，不一定在 repo 裡，原始碼連結可能打不開。
 
-**落點**　`crates/core/src/sql.rs` 的 `merge_schema_sources`、`sort_migrations`、`parse_migration_version`，`crates/core/src/sql/schema_catalog.rs` 的 `SchemaCatalog::apply_script`、`split_statements`，`ddl_parts.rs` 的 `apply_table_constraint`、`mark_primary_key`，`crates/cli/src/schema_files.rs` 的 `load_schema_dump`、`load_migrations`、`is_migration_file`，`crates/cli/src/main.rs` 的 `compose_extensions`
+**落點**　`crates/core/src/trace/sql.rs` 的 `merge_schema_sources`、`sort_migrations`、`parse_migration_version`，`crates/core/src/trace/sql/schema_catalog.rs` 的 `SchemaCatalog::apply_script`、`split_statements`，`ddl_parts.rs` 的 `apply_table_constraint`、`mark_primary_key`，`crates/cli/src/schema_files.rs` 的 `load_schema_dump`、`load_migrations`、`is_migration_file`，`crates/cli/src/main.rs` 的 `compose_extensions`
 
 ## 9.41 碰到的欄位從 `db_access` 的 SQL 解析，寫入的表只列寫到的欄位
 
@@ -500,7 +500,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　見 11.27。
 
-**落點**　`crates/core/src/sql/column_reader.rs` 的 `parse_column_usages`、`find_write_target`、`ColumnReader::find_table_index`，`crates/core/src/extension.rs` 的 `collect_column_accesses`
+**落點**　`crates/core/src/trace/sql/column_reader.rs` 的 `parse_column_usages`、`find_write_target`、`ColumnReader::find_table_index`，`crates/core/src/view.rs` 的 `collect_column_accesses`
 
 ## 9.42 用完整網址打的請求，接得上後端就不算外部呼叫
 
@@ -513,7 +513,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　見 11.29。
 
-**落點**　`extractors/typescript/src/http-requests.ts` 的 `emitHttpRequest`、`crates/core/src/link.rs` 的 `is_same_http_call`、`is_external_request`、`link_requests`，`crates/core/src/link/linked_requests.rs` 的 `matched_requests`，`crates/core/src/extension.rs` 的 `collect_external_calls`
+**落點**　`extractors/typescript/src/http-requests.ts` 的 `emitHttpRequest`、`crates/core/src/link.rs` 的 `is_same_http_call`、`is_external_request`、`link_requests`，`crates/core/src/link/linked_requests.rs` 的 `matched_requests`，`crates/core/src/view.rs` 的 `collect_external_calls`
 
 ## 9.43 diff 片段：整個 repo 跑一次全文 diff，再依 symbol 的行數切
 
@@ -523,7 +523,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　改動檔案很大時，diff 會整份讀進記憶體。改名的檔案用 `--no-renames` 拆成刪除加新增，片段會是整段刪掉再整段加回來。symbol 正上方被刪掉的行（例如方法之間的空行）會算進片段的第一行。
 
-**落點**　`crates/cli/src/git.rs` 的 `load_repository_diff`、`WHOLE_FILE_CONTEXT_LINES`，`crates/core/src/extension/diff_slicer.rs` 的 `slice_symbol_diffs`、`slice_hunk`
+**落點**　`crates/cli/src/git.rs` 的 `load_repository_diff`、`WHOLE_FILE_CONTEXT_LINES`，`crates/core/src/compare/diff_slicer.rs` 的 `slice_symbol_diffs`、`slice_hunk`
 
 ## 9.44 系統地圖：C# 依 namespace 分模組，前端依資料夾分模組
 
@@ -541,17 +541,17 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　同一個 namespace 分散在多個資料夾、或一個資料夾放多個 namespace 時，畫面跟資料夾對不起來。介面卡片沒有路徑，打不開原始碼。class 的說明還沒有來源（11.26）。fixture 裡的空殼型別（EF Core、Dapper）也是 symbol，會出現在地圖上。
 
-**落點**　`crates/core/src/extension/system_map_builder.rs` 的 `build_system_map`、`add_call_uses`、`collect_entrypoints`、`count_links`，`member_placement.rs` 的 `MemberPlacement::locate`，`project_lookup.rs` 的 `ProjectLookup`
+**落點**　`crates/core/src/view/architecture/system_map_builder.rs` 的 `build_system_map`、`add_call_uses`、`collect_entrypoints`、`count_links`，`member_placement.rs` 的 `MemberPlacement::locate`，`project_lookup.rs` 的 `ProjectLookup`
 
 ## 9.45 viewer 的補充資料跟報告放在同一份 `impact.json`，沒資料的欄位不輸出
 
-**決定**　`ImpactReport` 用 `#[serde(flatten)]` 帶一個 `ReportExtensions`，欄位名和形狀照 `viewer/src/lib/report-model.ts`。空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`docs` 的 key 是 symbol id，從 head 的 symbol 和這次刪掉的 symbol 裡，只留影響路徑經過的那些（9.46）。`external_calls` 多帶 extractor 給的 `location`。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`。
+**決定**　`ImpactDocument` 用 `#[serde(flatten)]` 把 `ImpactReport` 和 `ReportExtensions` 攤平在同一層，欄位名和形狀照 `viewer/src/lib/report-model.ts`。空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`docs` 的 key 是 symbol id，從 head 的 symbol 和這次刪掉的 symbol 裡，只留影響路徑經過的那些（9.46）。`external_calls` 多帶 extractor 給的 `location`。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`。
 
 **為什麼**　HTML 報告只嵌一份 JSON（9.29），分兩個檔案要多一層合併。省略空欄位，dev 模式的假資料才補得進來（9.34）。
 
 **代價**　`ReportExtensions` 跟 viewer 的型別各寫一份，改合約時兩邊要一起改。
 
-**落點**　`crates/core/src/impact/impact_report.rs` 的 `ImpactReport`、`crates/core/src/extension/report_extensions.rs` 的 `ReportExtensions`、`crates/core/src/extension.rs` 的 `compose_report_extensions`、`crates/cli/src/main.rs` 的 `AnalyzeArguments`
+**落點**　`crates/core/src/trace/impact_report.rs` 的 `ImpactReport`、`crates/core/src/view/impact_document.rs` 的 `ImpactDocument`、`crates/core/src/view/report_extensions.rs` 的 `ReportExtensions`、`crates/core/src/view.rs` 的 `compose_report_extensions`、`crates/cli/src/main.rs` 的 `AnalyzeArguments`
 
 ## 9.46 報告只帶畫面用得到的說明，JSON 不縮排
 
@@ -565,7 +565,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　沒受影響的卡片在架構模式只看得到成員名稱，看不到簽章和說明；之後要看，得改成按需載入。同一份報告縮完還有 8.5MB，超過 5MB 的目標，9.47 再壓到 2.7MB（11.32）。
 
-**落點**　`crates/core/src/impact/impact_report.rs` 的 `ImpactReport::traced_symbols`，`crates/core/src/extension/report_inputs.rs` 的 `ReportInputs`，`crates/core/src/extension.rs` 的 `collect_docs`，`crates/core/src/extension/system_map_builder.rs` 的 `remove_untraced_member_docs`，`crates/cli/src/report.rs` 的 `write_report`
+**落點**　`crates/core/src/trace/impact_report.rs` 的 `ImpactReport::traced_symbols`，`crates/core/src/view/report_inputs.rs` 的 `ReportInputs`，`crates/core/src/view.rs` 的 `collect_docs`，`crates/core/src/view/architecture/system_map_builder.rs` 的 `remove_untraced_member_docs`，`crates/cli/src/report.rs` 的 `write_report`
 
 ## 9.47 嵌進 `report.html` 的資料先 gzip 再 base64，`changes[].nodes` 不輸出
 
@@ -585,7 +585,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 - 要靠 `impact.json` 拿「某個改動用到哪些節點」的工具拿不到了，只能自己從 `graph` 和 `entrypoints` 推。
 - Rust 多兩個相依套件。
 
-**落點**　`crates/cli/src/report.rs` 的 `render_html`、`encode_gzip_base64`，`crates/core/src/impact/change_trace.rs` 的 `ChangeTrace`，`viewer/src/main.ts` 的 `readReportText`，`viewer/src/lib/parse-report.ts` 的 `decodeReportText`，`viewer/scripts/build-template.mjs`，`viewer/scripts/build-demo-data.mjs`
+**落點**　`crates/cli/src/report.rs` 的 `render_html`、`encode_gzip_base64`，`crates/core/src/trace/change_trace.rs` 的 `ChangeTrace`，`viewer/src/main.ts` 的 `readReportText`，`viewer/src/lib/parse-report.ts` 的 `decodeReportText`，`viewer/scripts/build-template.mjs`，`viewer/scripts/build-demo-data.mjs`
 
 ## 9.48 React Router 的 `lazy` 也算路由畫出來的頁面
 
@@ -646,7 +646,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　後端呼叫樹超過 400 個節點會截斷，截掉的部分碰到改動時找不到路徑（11.37）。用動態字串組出來的 GraphQL 文件接不到後端入口，打它的前端改動會落進畫面路徑（11.37）。畫面路徑只畫最短鏈，同一個元件被頁面上好幾個地方用到時只畫一條。整個 codebase 的路線多算一次 head、改動有刪除時再算一次 base，但跟 build 重播比起來可以忽略。
 
-**落點**　`crates/core/src/impact/route_trace.rs` 的 `trace_page_routes`、`trace_backend_trees`、`walk_page`、`describe_api_route`，`touch_trace.rs` 的 `collect_touched_paths`、`find_screen_path`、`filter_touched_trees`、`collect_touched_nodes`，`impact_graph.rs` 的 `list_graph_ids`，`crates/core/src/impact.rs` 的 `trace_impact`
+**落點**　`crates/core/src/trace/route_trace.rs` 的 `trace_page_routes`、`trace_backend_trees`、`walk_page`、`describe_api_route`，`touch_trace.rs` 的 `collect_touched_paths`、`find_screen_path`、`filter_touched_trees`、`collect_touched_nodes`，`impact_graph.rs` 的 `list_graph_ids`，`crates/core/src/trace.rs` 的 `trace_impact`
 
 ## 9.52 資料庫種類取自 EF Core 設定的 provider
 
@@ -656,7 +656,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　provider 只認 EF Core；手寫 SQL 只認連線變數宣告成具體型別的，宣告成 `IDbConnection`、`DbConnection` 的認不出來，那張表會落在「種類不明」（驗證的 repo 原本有 1 張 `information_schema.USER_PRIVILEGES`，系統檢視表不算表之後就沒有了，見 9.15）。同一個表名出現在兩種資料庫時，後讀到的蓋掉先讀到的。方法名和型別名都是靠名字認（跟 EF Core 其他型別一樣），自己寫一個同名的 `DbContextOptionsBuilder` 也會被當成 EF Core。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/DatabaseProviders.cs`、`ConnectionKinds.cs`、`DbAccessCollector.cs` 的 `FindReceiverKind`、`crates/core/src/extension.rs` 的 `collect_database_kinds`、`collect_table_databases`、`viewer/src/lib/system-cards.ts` 的 `buildDatabaseCards`、`findDatabaseCardId`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/DatabaseProviders.cs`、`ConnectionKinds.cs`、`DbAccessCollector.cs` 的 `FindReceiverKind`、`crates/core/src/view.rs` 的 `collect_database_kinds`、`collect_table_databases`、`viewer/src/lib/system-cards.ts` 的 `buildDatabaseCards`、`findDatabaseCardId`
 
 ## 9.53 MR 頁維持照路徑走向排版，不改成系統架構的資料夾畫法
 
@@ -718,7 +718,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　見 11.39。
 
-**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`graph-buffer.ts` 的 `mergeTouchLines`；`crates/core/src/extension/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`viewer/src/lib/review-links.ts` 的 `isOffChange`、`edge-trace.ts` 的 `collectTracedEdges`、`card-reveals.ts` 的 `listRevealNeighbors`、`walkLinked`，`review-canvas.ts` 的 `buildLinkEdges`（`foldedSource`、`foldedTarget`）
+**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`graph-buffer.ts` 的 `mergeTouchLines`；`crates/core/src/compare/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`viewer/src/lib/review-links.ts` 的 `isOffChange`、`edge-trace.ts` 的 `collectTracedEdges`、`card-reveals.ts` 的 `listRevealNeighbors`、`walkLinked`，`review-canvas.ts` 的 `buildLinkEdges`（`foldedSource`、`foldedTarget`）
 
 ## 9.59 點卡片只選取，長出卡片改成按鈕
 
@@ -768,7 +768,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　原本每個入口列舉呼叫鏈，只留 10 條、數到 500 條就停，頁面底下滿是「500 條路徑」，前幾條又多半是元件互相 render，跟這頁打了哪些 API、寫了哪些表無關。頁面入口原本只記路由 render 的第一個元件，像 `/insight/report` 只從 `HomePage` 開始走，真正的報表元件根本走不到，很多頁顯示 0 支 API。GraphQL 前端請求有八百多條打到型別底下的欄位，當成 API 會把清單洗掉。
 
-**落點**　`crates/core/src/extension/system_graph.rs` 的 `build_entrypoint`、`list_entrypoint_placements`，`system_member_ref.rs`，`system_entrypoint.rs` 的 `renders`；`viewer/src/lib/route-ends.ts` 的 `listCatalogRoutes`、`walkReach`、`describeRouteEnds`，`entry-catalog.ts` 的 `findSection`，`components/EntryItem.vue`、`RouteRow.vue`
+**落點**　`crates/core/src/view/architecture/system_graph.rs` 的 `build_entrypoint`、`list_entrypoint_placements`，`system_member_ref.rs`，`system_entrypoint.rs` 的 `renders`；`viewer/src/lib/route-ends.ts` 的 `listCatalogRoutes`、`walkReach`、`describeRouteEnds`，`entry-catalog.ts` 的 `findSection`，`components/EntryItem.vue`、`RouteRow.vue`
 
 ## 9.65 不給 `--report` 的 `digua serve` 開起始頁，在畫面上選專案和 MR
 
@@ -786,7 +786,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　系統架構的地圖用 rectpacking 把資料夾塞滿，沒有方向，路線畫在上面只會是橫跨好幾個框的長灰線；地圖回答「在哪裡」，分欄回答「怎麼走」。「頁面 → API → 後端 → 資料」是固定順序的流程，照流程圖的做法分欄、把次要的中間步驟收起來。系統地圖原本丟掉同一個檔案裡的呼叫，TS 一個檔就是一張卡，`reportCalls.loadMetrics` 經過同檔的 GraphQL 文件才打到後端、`summaryReading.load` 經過同檔的函式才往下走，這些都斷掉，頁面因此列不出它打的 API。
 
-**落點**　`viewer/src/lib/route-columns.ts` 的 `buildRouteColumns`、`splitRoute`、`groupSameMemberHops`、`formatTypeName`、`linkChain`、`findRouteDetailTarget`，`route-map-marks.ts`，`composables/useFocusCanvas.ts`（`isRouteView`、`toggleRouteVia`），`useCanvasModel.ts`，`components/FocusPane.vue`、`MainCanvas.vue` 的 `focusCount`、`describeRouteDetails`，`lib/canvas-tabs.ts` 的 `countFocusItems`；`crates/core/src/extension/system_map_builder.rs` 的 `add_call_uses`
+**落點**　`viewer/src/lib/route-columns.ts` 的 `buildRouteColumns`、`splitRoute`、`groupSameMemberHops`、`formatTypeName`、`linkChain`、`findRouteDetailTarget`，`route-map-marks.ts`，`composables/useFocusCanvas.ts`（`isRouteView`、`toggleRouteVia`），`useCanvasModel.ts`，`components/FocusPane.vue`、`MainCanvas.vue` 的 `focusCount`、`describeRouteDetails`，`lib/canvas-tabs.ts` 的 `countFocusItems`；`crates/core/src/view/architecture/system_map_builder.rs` 的 `add_call_uses`
 
 ## 9.67 系統架構焦點區的鄰居也用眼睛控制，預設全部顯示
 
@@ -866,7 +866,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　舊報告的系統地圖還是只有 `calls`，要重新分析才分得出來。`extends` 只寫得出有被覆寫的方法連到的父類別；子類別沒覆寫任何方法時，從系統地圖看不出它繼承誰。泛型的型別參數不知道實際填了什麼，一律寫 `<T>`。
 
-**落點**　`crates/core/src/extension/system_use_kind.rs` 的 `SystemUseKind`，`system_map_builder.rs` 的 `add_call_uses`；`viewer/src/lib/class-lineage.ts` 的 `mapClassLineage`，`dispatch-edges.ts` 的 `describeDispatchEdge`、`describeDispatchRelation`，`card-neighbors.ts` 的 `mapCardNeighbors`，`route-columns.ts` 的 `describeRunningClass`，`type-names.ts` 的 `formatTypeName`、`describeClassKey`，`route-path.ts` 的 `findRouteMidpoint`、`measureRouteLength`，`architecture-edges.ts`、`focus-canvas.ts`、`architecture-cards.ts`，`components/RoutedEdge.vue`、`FlowCanvas.vue`、`CardNode.vue`、`PickNeighbors.vue`
+**落點**　`crates/core/src/view/architecture/system_use_kind.rs` 的 `SystemUseKind`，`system_map_builder.rs` 的 `add_call_uses`；`viewer/src/lib/class-lineage.ts` 的 `mapClassLineage`，`dispatch-edges.ts` 的 `describeDispatchEdge`、`describeDispatchRelation`，`card-neighbors.ts` 的 `mapCardNeighbors`，`route-columns.ts` 的 `describeRunningClass`，`type-names.ts` 的 `formatTypeName`、`describeClassKey`，`route-path.ts` 的 `findRouteMidpoint`、`measureRouteLength`，`architecture-edges.ts`、`focus-canvas.ts`、`architecture-cards.ts`，`components/RoutedEdge.vue`、`FlowCanvas.vue`、`CardNode.vue`、`PickNeighbors.vue`
 
 ## 9.75 版本號和 release 交給 release-please，merge Release PR 才發版
 

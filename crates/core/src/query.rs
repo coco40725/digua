@@ -22,12 +22,12 @@ pub use view_context::ViewContext;
 
 use std::collections::BTreeSet;
 
-use crate::impact::{
-    PageRoute, TracedGraph, list_symbol_tables, trace_entry_tree, trace_page_routes,
-    trace_symbol_reach,
-};
+use crate::graph::CodeGraph;
 use crate::schema::EntrypointKind;
-use crate::sql::{SqlOperation, parse_table_accesses};
+use crate::trace::sql::{SqlOperation, parse_table_accesses};
+use crate::trace::{
+    PageRoute, list_symbol_tables, trace_entry_tree, trace_page_routes, trace_symbol_reach,
+};
 
 const MAX_MATCHES: usize = 20;
 const TABLE_PREFIX: &str = "table:";
@@ -42,7 +42,7 @@ const NAME_RULES: [NameRule; 3] = [
 ];
 
 #[must_use]
-pub fn find_symbols(graph: &TracedGraph, needle: &str) -> Vec<SymbolMatch> {
+pub fn find_symbols(graph: &CodeGraph, needle: &str) -> Vec<SymbolMatch> {
     if let Some(symbol) = graph.symbols_by_id.get(needle) {
         return vec![SymbolMatch::from(symbol)];
     }
@@ -56,7 +56,7 @@ pub fn find_symbols(graph: &TracedGraph, needle: &str) -> Vec<SymbolMatch> {
         .unwrap_or_default()
 }
 
-fn collect_matches(graph: &TracedGraph, needle: &str, rule: NameRule) -> Vec<SymbolMatch> {
+fn collect_matches(graph: &CodeGraph, needle: &str, rule: NameRule) -> Vec<SymbolMatch> {
     let mut matches: Vec<SymbolMatch> = graph
         .symbols_by_id
         .values()
@@ -71,7 +71,7 @@ fn collect_matches(graph: &TracedGraph, needle: &str, rule: NameRule) -> Vec<Sym
 }
 
 #[must_use]
-pub fn list_table_users(graph: &TracedGraph, table: &str) -> Vec<TableUser> {
+pub fn list_table_users(graph: &CodeGraph, table: &str) -> Vec<TableUser> {
     let mut users: Vec<TableUser> = graph
         .sql_by_symbol
         .iter()
@@ -84,7 +84,7 @@ pub fn list_table_users(graph: &TracedGraph, table: &str) -> Vec<TableUser> {
 }
 
 fn find_table_user(
-    graph: &TracedGraph,
+    graph: &CodeGraph,
     symbol_id: &str,
     statements: &[String],
     table: &str,
@@ -113,7 +113,7 @@ fn find_table_user(
     })
 }
 
-fn resolve_table_name(graph: &TracedGraph, asked: &str) -> String {
+fn resolve_table_name(graph: &CodeGraph, asked: &str) -> String {
     let matching: BTreeSet<String> = graph
         .sql_by_symbol
         .values()
@@ -143,7 +143,7 @@ fn is_touching_table(sql: &str, table: &str) -> bool {
 }
 
 #[must_use]
-pub fn describe_symbol(graph: &TracedGraph, id: &str) -> Option<SymbolDescription> {
+pub fn describe_symbol(graph: &CodeGraph, id: &str) -> Option<SymbolDescription> {
     let symbol = graph.symbols_by_id.get(id)?;
 
     Some(SymbolDescription {
@@ -155,7 +155,7 @@ pub fn describe_symbol(graph: &TracedGraph, id: &str) -> Option<SymbolDescriptio
     })
 }
 
-fn collect_neighbours(graph: &TracedGraph, neighbour_ids: &[String]) -> Vec<SymbolMatch> {
+fn collect_neighbours(graph: &CodeGraph, neighbour_ids: &[String]) -> Vec<SymbolMatch> {
     let mut neighbours: Vec<SymbolMatch> = neighbour_ids
         .iter()
         .filter_map(|neighbour_id| graph.symbols_by_id.get(neighbour_id))
@@ -169,7 +169,7 @@ fn collect_neighbours(graph: &TracedGraph, neighbour_ids: &[String]) -> Vec<Symb
 }
 
 #[must_use]
-pub fn find_route(graph: &TracedGraph, route: &str) -> Option<RouteAnswer> {
+pub fn find_route(graph: &CodeGraph, route: &str) -> Option<RouteAnswer> {
     let page = trace_page_routes(graph)
         .into_iter()
         .find(|page_route| page_route.route == route);
@@ -180,7 +180,7 @@ pub fn find_route(graph: &TracedGraph, route: &str) -> Option<RouteAnswer> {
     }
 }
 
-fn build_page_answer(graph: &TracedGraph, page: PageRoute) -> RouteAnswer {
+fn build_page_answer(graph: &CodeGraph, page: PageRoute) -> RouteAnswer {
     let entry_ids: BTreeSet<&String> = page
         .api_paths
         .iter()
@@ -194,7 +194,7 @@ fn build_page_answer(graph: &TracedGraph, page: PageRoute) -> RouteAnswer {
     RouteAnswer::Page { page, trees }
 }
 
-fn find_api_answer(graph: &TracedGraph, route: &str) -> Option<RouteAnswer> {
+fn find_api_answer(graph: &CodeGraph, route: &str) -> Option<RouteAnswer> {
     let (entry_id, _) = graph.entrypoints_by_id.iter().find(|(_, entrypoint)| {
         entrypoint.kind != EntrypointKind::Page && entrypoint.route == route
     })?;
@@ -205,7 +205,7 @@ fn find_api_answer(graph: &TracedGraph, route: &str) -> Option<RouteAnswer> {
 }
 
 #[must_use]
-pub fn resolve_note_target(graph: &TracedGraph, target: &str) -> TargetLookup {
+pub fn resolve_note_target(graph: &CodeGraph, target: &str) -> TargetLookup {
     if let Some(table) = target.strip_prefix(TABLE_PREFIX) {
         return TargetLookup::Found(NoteTarget::Table(resolve_table_name(graph, table)));
     }

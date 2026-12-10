@@ -6,9 +6,10 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
         source_root: "crates/core/src/",
         layers: &[
             &["schema", "ui_language"],
-            &["sql", "compare", "link"],
-            &["extension"],
-            &["impact"],
+            &["merge", "compare", "link"],
+            &["graph"],
+            &["trace"],
+            &["view"],
             &["summary", "query"],
             &["lib"],
         ],

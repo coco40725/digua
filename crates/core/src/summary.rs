@@ -3,9 +3,9 @@ mod summary_text;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use crate::impact::{ChangeTrace, EntrypointPath, ImpactReport, TableImpact};
 use crate::schema::{EntrypointKind, ProjectStatus, SymbolKind};
-use crate::sql::SqlOperation;
+use crate::trace::sql::SqlOperation;
+use crate::trace::{ChangeTrace, EntrypointPath, ImpactReport, TableImpact};
 use crate::ui_language::UiLanguage;
 use summary_text::SummaryText;
 

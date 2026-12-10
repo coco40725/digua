@@ -1,7 +1,7 @@
 mod support;
 
-use digua_core::impact::trace_impact;
 use digua_core::schema::EdgeKind;
+use digua_core::trace::trace_impact;
 use support::{build_edge, build_entrypoint, build_snapshot, build_symbol, replace_body_hash};
 
 #[test]
@@ -106,7 +106,7 @@ fn build_requesting_page(request_path: &str) -> Vec<digua_core::schema::Symbol> 
 fn trace_backend_change(
     extra_symbols: Vec<digua_core::schema::Symbol>,
     extra_edges: Vec<digua_core::schema::Edge>,
-) -> digua_core::impact::ImpactReport {
+) -> digua_core::trace::ImpactReport {
     let mut symbols = vec![
         build_entrypoint("Controller.Put", "PUT /orders/{id}"),
         build_symbol("Service.Update", "old"),
@@ -191,7 +191,7 @@ fn report_counts_frontend_request_targets() {
     assert_eq!(report.unmatched_request_targets, Vec::<String>::new());
 }
 
-fn trace_page_reaching_two_backend_entries() -> digua_core::impact::ImpactReport {
+fn trace_page_reaching_two_backend_entries() -> digua_core::trace::ImpactReport {
     let symbols = vec![
         support::build_typed_entrypoint(
             "route /orders/:id/edit",

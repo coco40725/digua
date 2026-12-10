@@ -1,7 +1,7 @@
 mod support;
 
-use digua_core::impact::{GraphEdgeKind, ImpactReport, NodeLayer, trace_impact};
 use digua_core::schema::{EdgeKind, EntrypointKind, Symbol};
+use digua_core::trace::{GraphEdgeKind, ImpactReport, NodeLayer, trace_impact};
 use support::{
     build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint,
     replace_body_hash,

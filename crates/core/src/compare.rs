@@ -1,7 +1,11 @@
 mod change_kind;
+mod change_reach;
+mod diff_slicer;
 mod symbol_change;
 
 pub use change_kind::ChangeKind;
+pub use change_reach::compute_change_reach;
+pub use diff_slicer::slice_symbol_diffs;
 pub use symbol_change::SymbolChange;
 
 use std::collections::BTreeMap;
