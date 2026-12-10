@@ -1,15 +1,18 @@
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use crate::analysis_status::AnalysisStatus;
+use crate::freshness_status::FreshnessStatus;
 use crate::opened_report::OpenedReport;
 use crate::serve_registration::ServeRegistration;
 
-/// 起始頁模式下伺服器和分析的執行緒共用的狀態：目前的分析，與 viewer 正在看的報告。
+/// 起始頁模式下伺服器、分析和檢查 origin 的執行緒共用的狀態：目前的分析、開著的報告、它跟 origin 比的結果。
 #[derive(Debug)]
 pub struct StartState {
     pub analysis: AnalysisStatus,
     pub opened_report: Option<OpenedReport>,
     pub registration: Option<Arc<ServeRegistration>>,
+    pub freshness: FreshnessStatus,
+    pub fetch_gate: Arc<Mutex<()>>,
 }
 
 impl StartState {
@@ -21,5 +24,6 @@ impl StartState {
         }
 
         self.opened_report = Some(report);
+        self.freshness = self.freshness.restart();
     }
 }

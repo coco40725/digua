@@ -12,6 +12,16 @@ pub fn resolve_commit(repository: &Path, revision: &str) -> Result<String, Strin
     Ok(output.trim().to_owned())
 }
 
+pub fn count_new_commits(repository: &Path, known: &str, latest: &str) -> Result<u64, String> {
+    let range = format!("{known}..{latest}");
+    let output = run_git(repository, &["rev-list", "--count", &range])?;
+
+    output
+        .trim()
+        .parse()
+        .map_err(|error| format!("git rev-list --count answered {output:?}: {error}"))
+}
+
 pub fn find_merge_base(repository: &Path, base: &str, head: &str) -> Result<String, String> {
     let output = run_git(repository, &["merge-base", base, head])?;
 

@@ -3,6 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use digua_core::ui_language::UiLanguage;
 use serde::Serialize;
+use serde_json::Value;
 
 use crate::opened_report::OpenedReport;
 use crate::report_cache::compute_project_folder;
@@ -20,6 +21,8 @@ pub struct SavedReport {
     architecture_only: bool,
     saved_at: u64,
     summary: Option<ReportSummary>,
+    outdated: bool,
+    rerun: Option<Value>,
     #[serde(skip)]
     folder: PathBuf,
 }
@@ -36,7 +39,7 @@ impl SavedReport {
             return Ok(Vec::new());
         }
 
-        let mut saved_reports = load_saved_reports(&project_folder, language)?;
+        let mut saved_reports = load_saved_reports(&project_folder, repository, language)?;
 
         saved_reports.sort_by_key(|saved_report| std::cmp::Reverse(saved_report.saved_at));
         saved_reports.truncate(MAX_LISTED_REPORTS);
@@ -56,7 +59,7 @@ impl SavedReport {
             return Ok(None);
         }
 
-        let saved_reports = load_saved_reports(&project_folder, language)?;
+        let saved_reports = load_saved_reports(&project_folder, repository, language)?;
 
         Ok(saved_reports
             .into_iter()
@@ -74,6 +77,7 @@ impl SavedReport {
 
 fn load_saved_reports(
     project_folder: &Path,
+    project_repository: &Path,
     language: UiLanguage,
 ) -> Result<Vec<SavedReport>, String> {
     let read_failure = |error: std::io::Error| {
@@ -88,7 +92,7 @@ fn load_saved_reports(
     for report_entry in report_entries {
         let report_folder = report_entry.map_err(read_failure)?.path();
 
-        if let Some(saved_report) = describe_report(report_folder)? {
+        if let Some(saved_report) = describe_report(report_folder, project_repository)? {
             saved_reports.push(saved_report);
         }
     }
@@ -96,7 +100,10 @@ fn load_saved_reports(
     Ok(saved_reports)
 }
 
-fn describe_report(report_folder: PathBuf) -> Result<Option<SavedReport>, String> {
+fn describe_report(
+    report_folder: PathBuf,
+    repository: &Path,
+) -> Result<Option<SavedReport>, String> {
     let Some(label) = report_folder
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
@@ -111,6 +118,8 @@ fn describe_report(report_folder: PathBuf) -> Result<Option<SavedReport>, String
         label,
         architecture_only: source.base_sha == source.head_sha,
         saved_at: read_saved_at(&report_folder),
+        outdated: !source.is_current_version(),
+        rerun: source.describe_rerun(repository),
         title: source.title,
         summary: source.summary,
         folder: report_folder,
@@ -145,6 +154,8 @@ mod tests {
             base_sha: base_sha.to_owned(),
             head_sha: head_sha.to_owned(),
             summary: None,
+            digua_version: None,
+            request: None,
         };
 
         std::fs::create_dir_all(&report_folder).unwrap();

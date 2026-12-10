@@ -41,6 +41,9 @@ pub struct ServeCommand {
     /// Program and arguments for the viewer's terminal; defaults to `claude` on PATH, then $SHELL.
     #[arg(long, env = "DIGUA_TERMINAL_COMMAND")]
     terminal_command: Option<String>,
+    /// Seconds between background checks of origin for new commits on the open report; 0 turns them off.
+    #[arg(long, env = "DIGUA_FRESHNESS_INTERVAL", default_value_t = 300)]
+    freshness_interval: u64,
 }
 
 impl ServeCommand {
@@ -95,7 +98,10 @@ impl ServeCommand {
             return Ok((respond, Box::new(|| None)));
         }
 
-        let start_session = create_start_session(page_token.to_owned(), registration)?;
+        let freshness_interval =
+            (self.freshness_interval > 0).then(|| Duration::from_secs(self.freshness_interval));
+        let start_session =
+            create_start_session(page_token.to_owned(), registration, freshness_interval)?;
         let start_state = start_session.shared_state();
         let locate_repository: Box<RepositoryLocator> = Box::new(move || {
             lock_state(&start_state)
@@ -168,6 +174,7 @@ fn create_directory_locator(
 fn create_start_session(
     page_token: String,
     registration: Option<Arc<ServeRegistration>>,
+    freshness_interval: Option<Duration>,
 ) -> Result<StartSession, String> {
     let user_dirs = UserDirs::load()?;
     let executable = std::env::current_exe()
@@ -182,6 +189,7 @@ fn create_start_session(
         ExtractorPaths::locate(&executable, overrides),
         page_token,
         registration,
+        freshness_interval,
     ))
 }
 

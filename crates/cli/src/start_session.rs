@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use digua_core::ui_language::UiLanguage;
 use serde::Deserialize;
@@ -11,12 +12,16 @@ use crate::analysis_status::AnalysisStatus;
 use crate::change_listing::ChangeListing;
 use crate::extractor_paths::ExtractorPaths;
 use crate::folder_listing::FolderListing;
+use crate::freshness_check::FreshnessCheck;
+use crate::freshness_status::FreshnessStatus;
 use crate::http_exchange::{HTML, JSON, TEXT, is_local_host, refuse_foreign_host, route_request};
 use crate::http_request::HttpRequest;
 use crate::http_response::HttpResponse;
 use crate::merge_request_lookup::MergeRequestLookup;
+use crate::opened_report::OpenedReport;
 use crate::recent_projects::RecentProjects;
 use crate::report::render_serve_page;
+use crate::report_source::ReportSource;
 use crate::repository_failure::{RepositoryFailure, find_repository, trust_repository};
 use crate::runner::ExtractorRuntime;
 use crate::saved_report::SavedReport;
@@ -30,6 +35,7 @@ pub struct StartSession {
     user_dirs: UserDirs,
     extractors: ExtractorPaths,
     page_token: String,
+    freshness_interval: Option<Duration>,
 }
 
 #[derive(Deserialize)]
@@ -61,11 +67,14 @@ impl StartSession {
         extractors: ExtractorPaths,
         page_token: String,
         registration: Option<Arc<ServeRegistration>>,
+        freshness_interval: Option<Duration>,
     ) -> Self {
         let start_state = StartState {
             analysis: AnalysisStatus::Idle,
             opened_report: None,
             registration,
+            freshness: FreshnessStatus::default(),
+            fetch_gate: Arc::new(Mutex::new(())),
         };
 
         Self {
@@ -73,6 +82,7 @@ impl StartSession {
             user_dirs,
             extractors,
             page_token,
+            freshness_interval,
         }
     }
 
@@ -100,6 +110,8 @@ impl StartSession {
             ("POST", "/api/changes") => Ok(list_changes(request)),
             ("GET", "/api/analysis") => Ok(self.describe_analysis()),
             ("POST", "/api/analysis") => Ok(self.start_analysis(request)),
+            ("GET", "/api/freshness") => Ok(self.describe_freshness(request.language, false)),
+            ("POST", "/api/freshness") => Ok(self.schedule_freshness_check(request)),
             _ => Ok(self.route_report_request(request, now)),
         };
 
@@ -298,6 +310,67 @@ impl StartSession {
         respond_json(202, &state.analysis.to_json())
     }
 
+    fn schedule_freshness_check(&self, request: &HttpRequest) -> HttpResponse {
+        if let Err(response) = parse_json_body::<Value>(request) {
+            return response;
+        }
+
+        self.describe_freshness(request.language, true)
+    }
+
+    fn describe_freshness(&self, language: UiLanguage, may_check: bool) -> HttpResponse {
+        let opened_report = lock_state(&self.shared_state).opened_report.clone();
+        let Some(report) = opened_report else {
+            return respond_no_report(language);
+        };
+        let source = match ReportSource::find(&report.folder) {
+            Ok(found) => found,
+            Err(message) => return HttpResponse::new(500, TEXT, message),
+        };
+        let check = source
+            .as_ref()
+            .and_then(|known| FreshnessCheck::create(&report, known, language));
+        let freshness = self.start_due_check(check.filter(|_| may_check), &report);
+        let mut body = freshness.to_json();
+
+        body["enabled"] = json!(self.freshness_interval.is_some());
+        body["interval_seconds"] =
+            json!(self.freshness_interval.map(|interval| interval.as_secs()));
+        body["outdated"] = json!(
+            source
+                .as_ref()
+                .is_some_and(|known| !known.is_current_version())
+        );
+        body["rerun"] = json!(source.and_then(|known| known.describe_rerun(&report.repository)));
+
+        respond_json(200, &body)
+    }
+
+    fn start_due_check(
+        &self,
+        check: Option<FreshnessCheck>,
+        report: &OpenedReport,
+    ) -> FreshnessStatus {
+        let mut state = lock_state(&self.shared_state);
+        let is_same_report = state.opened_report.as_ref() == Some(report);
+        let is_due = self
+            .freshness_interval
+            .is_some_and(|interval| state.freshness.is_due(Instant::now(), interval));
+
+        if let Some(due_check) =
+            check.filter(|_| is_due && is_same_report && !state.analysis.is_running())
+        {
+            let generation = state.freshness.start(Instant::now());
+
+            drop(state);
+            due_check.spawn(Arc::clone(&self.shared_state), generation);
+
+            return lock_state(&self.shared_state).freshness.clone();
+        }
+
+        state.freshness.clone()
+    }
+
     fn route_report_request(&self, request: &HttpRequest, now: &str) -> HttpResponse {
         let report_folder = lock_state(&self.shared_state)
             .opened_report
@@ -306,15 +379,7 @@ impl StartSession {
 
         match report_folder {
             Some(folder) => route_request(request, &folder, now, &self.page_token),
-            None if request.path.starts_with("/api/") => {
-                let message = request.language.select(
-                    "No report is open yet; pick an MR or branch on the start page first"
-                        .to_owned(),
-                    "還沒有打開報告，請先在起始頁選一個 MR 或 branch".to_owned(),
-                );
-
-                HttpResponse::new(409, TEXT, message)
-            }
+            None if request.path.starts_with("/api/") => respond_no_report(request.language),
             None => HttpResponse::new(404, TEXT, "not found"),
         }
     }
@@ -333,6 +398,15 @@ fn list_changes(request: &HttpRequest) -> HttpResponse {
         Ok(change_listing) => respond_json(200, &json!(change_listing)),
         Err(message) => HttpResponse::new(400, TEXT, message),
     }
+}
+
+fn respond_no_report(language: UiLanguage) -> HttpResponse {
+    let message = language.select(
+        "No report is open yet; pick an MR or branch on the start page first".to_owned(),
+        "還沒有打開報告，請先在起始頁選一個 MR 或 branch".to_owned(),
+    );
+
+    HttpResponse::new(409, TEXT, message)
 }
 
 fn respond_repository_failure(failure: &RepositoryFailure, language: UiLanguage) -> HttpResponse {

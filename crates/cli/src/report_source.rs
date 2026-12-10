@@ -1,12 +1,15 @@
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
+use crate::change_request::ChangeRequest;
 use crate::report_summary::{ReportSummary, VIEW_DATA_FILE};
 
 const SOURCE_FILE: &str = "source.json";
+pub const DIGUA_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// 起始頁做出的報告是哪兩個 commit 比出來的與它的規模，存在報告資料夾的 `source.json`。
+/// 起始頁做出的報告：哪兩個 commit、哪一段變更、哪一版 digua 做的、規模多大，存在 `source.json`。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReportSource {
     pub title: String,
@@ -14,6 +17,10 @@ pub struct ReportSource {
     pub head_sha: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summary: Option<ReportSummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub digua_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request: Option<ChangeRequest>,
 }
 
 impl ReportSource {
@@ -34,6 +41,26 @@ impl ReportSource {
 
     pub fn is_same_change(&self, base_sha: &str, head_sha: &str) -> bool {
         self.base_sha == base_sha && self.head_sha == head_sha
+    }
+
+    pub fn is_current_version(&self) -> bool {
+        self.digua_version.as_deref() == Some(DIGUA_VERSION)
+    }
+
+    pub fn is_reusable(&self, base_sha: &str, head_sha: &str) -> bool {
+        self.is_current_version() && self.is_same_change(base_sha, head_sha)
+    }
+
+    pub fn describe_rerun(&self, repository: &Path) -> Option<Value> {
+        let request = self.request.as_ref()?;
+        let mut job = serde_json::to_value(request).ok()?;
+        let job_fields = job.as_object_mut()?;
+
+        job_fields.insert("repository".to_owned(), json!(repository));
+        job_fields.insert("title".to_owned(), json!(self.title));
+        job_fields.insert("force".to_owned(), json!(true));
+
+        Some(job)
     }
 
     pub fn save(&self, report_folder: &Path) -> Result<(), String> {
@@ -67,6 +94,8 @@ mod tests {
             base_sha: "aaa".to_owned(),
             head_sha: "bbb".to_owned(),
             summary: None,
+            digua_version: Some(DIGUA_VERSION.to_owned()),
+            request: None,
         }
     }
 
@@ -93,5 +122,52 @@ mod tests {
         assert!(source.is_same_change("aaa", "bbb"));
         assert!(!source.is_same_change("aaa", "ccc"));
         assert!(!source.is_same_change("zzz", "bbb"));
+    }
+
+    #[test]
+    fn a_rerun_repeats_the_recorded_change_and_skips_the_cache() {
+        let recorded = ReportSource {
+            request: Some(ChangeRequest {
+                base: "origin/main".to_owned(),
+                head: "origin/feature".to_owned(),
+                merge_request: Some(12),
+                remote_ref: None,
+                architecture_only: false,
+            }),
+            ..build_source()
+        };
+        let rerun = recorded.describe_rerun(Path::new("/work/shop"));
+
+        assert_eq!(
+            rerun,
+            Some(json!({
+                "repository": "/work/shop",
+                "title": "#12 Add login",
+                "base": "origin/main",
+                "head": "origin/feature",
+                "merge_request": 12,
+                "architecture_only": false,
+                "force": true,
+            }))
+        );
+        assert_eq!(build_source().describe_rerun(Path::new("/work/shop")), None);
+    }
+
+    #[test]
+    fn a_report_made_by_another_digua_version_is_not_reused() {
+        let current = build_source();
+        let older = ReportSource {
+            digua_version: Some("0.0.1".to_owned()),
+            ..build_source()
+        };
+        let unversioned = ReportSource {
+            digua_version: None,
+            ..build_source()
+        };
+
+        assert!(current.is_reusable("aaa", "bbb"));
+        assert!(!current.is_reusable("aaa", "ccc"));
+        assert!(!older.is_reusable("aaa", "bbb"));
+        assert!(!unversioned.is_reusable("aaa", "bbb"));
     }
 }

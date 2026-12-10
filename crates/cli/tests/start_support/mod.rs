@@ -73,9 +73,18 @@ impl StartPageFixture {
         &self,
         extra_variables: &[(&str, &Path)],
     ) -> TestResult<RunningServer> {
+        self.start_server_passing(extra_variables, &[])
+    }
+
+    pub fn start_server_passing(
+        &self,
+        extra_variables: &[(&str, &Path)],
+        extra_arguments: &[&str],
+    ) -> TestResult<RunningServer> {
         let (runtime, extractor) = self.write_fake_extractor()?;
         let mut child = Command::new(env!("CARGO_BIN_EXE_digua"))
             .args(["serve", "--port", "0"])
+            .args(extra_arguments)
             .envs(extra_variables.iter().copied())
             .env("XDG_CONFIG_HOME", self.root.path().join("config"))
             .env("XDG_CACHE_HOME", self.root.path().join("cache"))
@@ -96,6 +105,83 @@ impl StartPageFixture {
             .to_owned();
 
         Ok(RunningServer { child, address })
+    }
+}
+
+impl StartPageFixture {
+    pub fn origin(&self) -> PathBuf {
+        self.root.path().join("origin.git")
+    }
+
+    pub fn add_origin(&self) -> TestResult<()> {
+        let origin = self.origin();
+        let origin_text = origin.to_string_lossy().into_owned();
+
+        run_git(
+            self.root.path(),
+            &["init", "--quiet", "--bare", &origin_text],
+        )?;
+        run_git(&self.repository, &["remote", "add", "origin", &origin_text])?;
+        run_git(
+            &self.repository,
+            &["push", "--quiet", "origin", "main", "feature/login"],
+        )?;
+
+        run_git(&self.repository, &["fetch", "--quiet", "origin"])
+    }
+
+    pub fn push_new_commits(&self, target_ref: &str, count: usize) -> TestResult<()> {
+        let pusher = self.root.path().join("pusher");
+        let origin_text = self.origin().to_string_lossy().into_owned();
+
+        if !pusher.exists() {
+            run_git(
+                self.root.path(),
+                &["clone", "--quiet", &origin_text, "pusher"],
+            )?;
+        }
+
+        run_git(&pusher, &["fetch", "--quiet", "origin", target_ref])?;
+        run_git(&pusher, &["checkout", "--quiet", "--detach", "FETCH_HEAD"])?;
+
+        for index in 0..count {
+            std::fs::write(
+                pusher.join("src/order.ts"),
+                format!("export const total = {index};\n"),
+            )?;
+            run_git(
+                &pusher,
+                &["commit", "--quiet", "--allow-empty", "-am", "later"],
+            )?;
+        }
+
+        let refspec = format!("HEAD:{target_ref}");
+
+        run_git(&pusher, &["push", "--quiet", "origin", &refspec])
+    }
+}
+
+pub fn read_commit(repository: &Path, revision: &str) -> TestResult<String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(repository)
+        .args(["rev-parse", revision])
+        .output()?;
+
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+}
+
+pub fn load_settled_freshness(address: &str) -> TestResult<Value> {
+    let started = Instant::now();
+
+    loop {
+        let freshness = read_json(address, "/api/freshness")?;
+
+        if freshness["checking"] != true || started.elapsed() > ANALYSIS_TIMEOUT {
+            return Ok(freshness);
+        }
+
+        std::thread::sleep(Duration::from_millis(100));
     }
 }
 

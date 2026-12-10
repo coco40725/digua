@@ -7,6 +7,7 @@ use serde::Deserialize;
 use crate::analysis_stage::AnalysisStage;
 use crate::analysis_status::AnalysisStatus;
 use crate::analyze_arguments::{AnalyzeArguments, run_analyze};
+use crate::change_request::ChangeRequest;
 use crate::extractor_paths::ExtractorPaths;
 use crate::forge_remote::ForgeRemote;
 use crate::git;
@@ -15,22 +16,19 @@ use crate::opened_report::OpenedReport;
 use crate::report_cache::{
     compute_report_folder, format_architecture_label, format_change_label, list_fetched_branches,
 };
-use crate::report_source::ReportSource;
+use crate::report_source::{DIGUA_VERSION, ReportSource};
 use crate::report_summary::ReportSummary;
 use crate::start_state::StartState;
 
-/// 起始頁送來的一次分析：repo、兩端的 branch、MR 編號與標題；貼連結時帶 MR 的 ref，只看架構時只讀 head。
+/// 起始頁送來的一次分析：repo、標題、比哪一段變更；`force` 時不管快取一定重跑。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct AnalysisJob {
     pub repository: PathBuf,
-    pub base: String,
-    pub head: String,
-    pub merge_request: Option<u64>,
     pub title: String,
+    #[serde(flatten)]
+    pub change: ChangeRequest,
     #[serde(default)]
-    pub remote_ref: Option<String>,
-    #[serde(default)]
-    pub architecture_only: bool,
+    pub force: bool,
     #[serde(skip)]
     pub language: UiLanguage,
 }
@@ -56,15 +54,17 @@ impl AnalysisJob {
         state.analysis = AnalysisStatus::Running {
             title: job.title.clone(),
             stage: AnalysisStage::Fetch,
-            architecture_only: job.architecture_only,
+            architecture_only: job.change.architecture_only,
         };
+        let fetch_gate = Arc::clone(&state.fetch_gate);
+
         drop(state);
 
         let job_state = Arc::clone(shared_state);
 
         std::thread::spawn(move || {
             let report_stage = |stage: AnalysisStage| mark_stage(&job_state, stage);
-            let outcome = job.run(&cache_root, &extractors, &report_stage);
+            let outcome = job.run(&cache_root, &extractors, &fetch_gate, &report_stage);
 
             finish_job(&job_state, (job.title, job.repository), outcome);
         });
@@ -76,11 +76,12 @@ impl AnalysisJob {
         &self,
         cache_root: &Path,
         extractors: &ExtractorPaths,
+        fetch_gate: &Mutex<()>,
         report_stage: &dyn Fn(AnalysisStage),
     ) -> Result<(PathBuf, bool), String> {
         let origin_url = git::find_origin_url(&self.repository)?;
 
-        self.fetch_branches(origin_url.is_some())?;
+        self.fetch_branches(origin_url.is_some(), fetch_gate)?;
         report_stage(AnalysisStage::Resolve);
 
         let (base_sha, head_sha) = self.resolve_change()?;
@@ -89,7 +90,7 @@ impl AnalysisJob {
         let existing_source = ReportSource::find(&report_folder)?;
 
         if let Some(source) =
-            existing_source.filter(|known| known.is_same_change(&base_sha, &head_sha))
+            existing_source.filter(|known| !self.force && known.is_reusable(&base_sha, &head_sha))
         {
             save_missing_summary(source, &report_folder)?;
 
@@ -112,11 +113,11 @@ impl AnalysisJob {
     }
 
     fn compute_change_label(&self) -> String {
-        if self.architecture_only {
-            return format_architecture_label(&self.head);
+        if self.change.architecture_only {
+            return format_architecture_label(&self.change.head);
         }
 
-        format_change_label(self.merge_request, &self.head)
+        format_change_label(self.change.merge_request, &self.change.head)
     }
 
     fn create_arguments(
@@ -142,15 +143,16 @@ impl AnalysisJob {
         }
     }
 
-    fn fetch_branches(&self, has_origin: bool) -> Result<(), String> {
-        let branch_names = list_fetched_branches(&[&self.base, &self.head]);
+    pub fn fetch_branches(&self, has_origin: bool, fetch_gate: &Mutex<()>) -> Result<(), String> {
+        let _fetching = fetch_gate.lock().unwrap_or_else(PoisonError::into_inner);
+        let branch_names = list_fetched_branches(&[&self.change.base, &self.change.head]);
 
         if has_origin && !branch_names.is_empty() {
             git::fetch_branches(&self.repository, &branch_names)
                 .map_err(|detail| self.describe_fetch_failure(&detail))?;
         }
 
-        match &self.remote_ref {
+        match &self.change.remote_ref {
             Some(remote_ref) => self.fetch_merge_request(remote_ref),
             None => Ok(()),
         }
@@ -165,16 +167,16 @@ impl AnalysisJob {
 
     fn fetch_merge_request(&self, remote_ref: &str) -> Result<(), String> {
         let local_ref = compute_local_ref(remote_ref)
-            .filter(|local_ref| *local_ref == self.head)
+            .filter(|local_ref| *local_ref == self.change.head)
             .ok_or_else(|| {
                 self.language.select(
                     format!(
                         "{remote_ref} is not a merge request ref, or it does not match head {}",
-                        self.head
+                        self.change.head
                     ),
                     format!(
                         "{remote_ref} 不是 MR 的 ref，或跟 head {} 對不上",
-                        self.head
+                        self.change.head
                     ),
                 )
             })?;
@@ -187,16 +189,16 @@ impl AnalysisJob {
         })
     }
 
-    fn resolve_change(&self) -> Result<(String, String), String> {
-        let head_sha = self.resolve_revision(&self.head)?;
+    pub fn resolve_change(&self) -> Result<(String, String), String> {
+        let head_sha = self.resolve_revision(&self.change.head)?;
 
-        if self.architecture_only {
+        if self.change.architecture_only {
             return Ok((head_sha.clone(), head_sha));
         }
 
-        self.resolve_revision(&self.base)?;
+        self.resolve_revision(&self.change.base)?;
 
-        let base_sha = self.find_change_start(&self.base, &head_sha)?;
+        let base_sha = self.find_change_start(&self.change.base, &head_sha)?;
 
         if base_sha != head_sha {
             return Ok((base_sha, head_sha));
@@ -212,27 +214,27 @@ impl AnalysisJob {
             self.language.select(
                 format!(
                     "{base} and {} have no common starting point (merge base). git said: {detail}",
-                    self.head
+                    self.change.head
                 ),
                 format!(
                     "{base} 和 {} 找不到共同的起點（merge base）。git 的訊息：{detail}",
-                    self.head
+                    self.change.head
                 ),
             )
         })
     }
 
     fn find_merged_change_start(&self, head_sha: &str) -> Result<String, String> {
-        let merging_commit = git::find_merging_commit(&self.repository, head_sha, &self.base)?
+        let merging_commit = git::find_merging_commit(&self.repository, head_sha, &self.change.base)?
             .ok_or_else(|| {
                 self.language.select(
                     format!(
                         "{} is already in {} and no merge commit brings it in (perhaps it was rebased and fast-forwarded). Under \"Pick branches\", set base to the commit before this MR started",
-                        self.head, self.base
+                        self.change.head, self.change.base
                     ),
                     format!(
                         "{} 已經在 {} 裡，而且找不到把它合進去的 merge commit（可能是 rebase 後 fast-forward 合併）。請在「自己挑 branch」的 base 填這個 MR 開始前的 commit",
-                        self.head, self.base
+                        self.change.head, self.change.base
                     ),
                 )
             })?;
@@ -264,6 +266,8 @@ impl AnalysisJob {
             base_sha,
             head_sha,
             summary: Some(summary),
+            digua_version: Some(DIGUA_VERSION.to_owned()),
+            request: Some(self.change.clone()),
         };
 
         source.save(report_folder)

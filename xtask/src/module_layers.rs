@@ -24,6 +24,8 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "user_dirs",
                 "serve_record",
                 "agent_docs",
+                "change_request",
+                "branch_lag",
             ],
             &[
                 "git",
@@ -65,6 +67,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "saved_report",
                 "merge_request_link",
                 "analysis_status",
+                "freshness_status",
             ],
             &[
                 "http_exchange",
@@ -74,6 +77,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "terminal_session",
             ],
             &["analysis_job", "terminal_upgrade", "terminal_connection"],
+            &["freshness_check"],
             &["start_session", "terminal_endpoint"],
             &["serve_command"],
             &["main"],
