@@ -160,6 +160,18 @@ git -C ~/work/shop fetch origin
 
 Give the target branch as `--base`; digua compares its merge-base with `--head`, so the result matches the diff on the merge request page. Give at least one extractor; when built from source, the paths are `extractors/csharp/src/Digua.Extractor.CSharp/bin/Release/net8.0/digua-extractor-csharp.dll` and `extractors/typescript/dist/digua-extractor-typescript.cjs`.
 
+### The terminal in the page
+
+When you open the page with `digua serve`, a terminal panel on the right runs your own `claude`, so your skills, CLAUDE.md and settings apply as usual; if `claude` is not on `PATH`, it opens `$SHELL`. To run another command, use `--terminal-command` (or the `DIGUA_TERMINAL_COMMAND` environment variable):
+
+```bash
+~/tools/digua/digua serve --terminal-command "claude --model opus"
+```
+
+The command is split on spaces and quotes are not supported; wrap arguments that contain spaces in a script. It runs in the analyzed repository (in `--report` mode, the directory you started `digua serve` in), starts the first time the panel opens, and reloading the page reattaches to the same session.
+
+The buttons in the panel header dock it on the right or at the bottom and hide it, and restart the command after it exits; the button at the bottom of the icon rail on the left, or `` Ctrl+` ``, shows it again. Position, size and whether it is hidden are remembered. After `digua serve` restarts, reload old pages to reconnect. A `report.html` opened directly has no terminal.
+
 ### Share a report
 
 `report.html` in the report folder opens on its own in a browser, offline; the other person does not need digua.

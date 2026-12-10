@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { LeftTab } from '../composables/useLayoutPrefs';
 import { useReviewContext } from '../composables/useReviewState';
+import { useTerminalDockContext } from '../composables/useTerminalDock';
 
 interface RailItem {
   tab: LeftTab;
@@ -16,7 +17,10 @@ const FILES: RailItem = { tab: 'files', label: t('shell.tabs.files'), strokes: [
 const NOTES: RailItem = { tab: 'notes', label: t('shell.tabs.notes'), strokes: ['M2.5 2.5h11v8h-6l-3 3v-3h-2z', 'M5 5.5h6', 'M5 7.8h4'] };
 const CANVAS: RailItem = { tab: 'canvas', label: t('shell.tabs.canvas'), strokes: ['M1.5 4a1.5 1.5 0 0 1 1.5-1.5h10A1.5 1.5 0 0 1 14.5 4v8a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12z', 'M6 2.5v11'] };
 
+const TERMINAL_STROKES = ['M2 3.5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5z', 'M4.5 6l2 2l-2 2', 'M8 10.5h3.5'];
+
 const state = useReviewContext();
+const terminal = useTerminalDockContext();
 const railItems = computed(() => (state.served.value ? [PATHS, FILES, NOTES, CANVAS] : [PATHS, FILES, CANVAS]));
 const openTab = computed(() => (state.layout.listCollapsed.value ? undefined : state.layout.leftTab.value));
 
@@ -46,6 +50,18 @@ function toggleTab(tab: LeftTab): void {
       <svg viewBox="0 0 16 16" aria-hidden="true"><path v-for="stroke in item.strokes" :key="stroke" :d="stroke" /></svg>
       <span v-if="item.tab === 'notes' && state.unreadNoteCount.value > 0" class="badge" :aria-label="t('shell.notes.unread', { count: state.unreadNoteCount.value }, state.unreadNoteCount.value)">{{ state.unreadNoteCount.value }}</span>
     </button>
+    <button
+      v-if="terminal.available.value"
+      type="button"
+      class="terminal"
+      :class="{ active: terminal.shown.value }"
+      :aria-pressed="terminal.shown.value"
+      :aria-label="t('terminal.panel.title')"
+      :title="terminal.shown.value ? t('terminal.rail.hide') : t('terminal.rail.show')"
+      @click="terminal.toggle()"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path v-for="stroke in TERMINAL_STROKES" :key="stroke" :d="stroke" /></svg>
+    </button>
   </nav>
 </template>
 
@@ -74,6 +90,10 @@ button {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
+}
+
+button.terminal {
+  margin-top: auto;
 }
 
 button:hover {

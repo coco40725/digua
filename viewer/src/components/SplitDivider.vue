@@ -1,21 +1,31 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
-const props = defineProps<{ measure: 'ratio' | 'trailing' | 'leading'; min: number; max: number; label: string }>();
+const props = withDefaults(defineProps<{ measure: 'ratio' | 'trailing' | 'leading'; min: number; max: number; label: string; orientation?: 'vertical' | 'horizontal' }>(), { orientation: 'vertical' });
 const size = defineModel<number>({ required: true });
 const divider = ref<HTMLElement>();
 const KEY_STEPS = { ratio: 0.05, trailing: 24, leading: 24 };
+const horizontal = computed(() => props.orientation === 'horizontal');
+
+interface Span {
+  start: number;
+  end: number;
+}
 
 function normalizeSize(value: number): number {
   return Math.min(props.max, Math.max(props.min, value));
 }
 
-function measurePointer(clientX: number, bounds: DOMRect, leadingEdge: number): number {
+function measureSpan(bounds: DOMRect): Span {
+  return horizontal.value ? { start: bounds.top, end: bounds.bottom } : { start: bounds.left, end: bounds.right };
+}
+
+function measurePointer(position: number, bounds: Span, leadingEdge: number): number {
   if (props.measure === 'leading') {
-    return clientX - leadingEdge;
+    return position - leadingEdge;
   }
 
-  return props.measure === 'ratio' ? (clientX - bounds.left) / bounds.width : bounds.right - clientX;
+  return props.measure === 'ratio' ? (position - bounds.start) / (bounds.end - bounds.start) : bounds.end - position;
 }
 
 function startDrag(event: PointerEvent): void {
@@ -25,10 +35,11 @@ function startDrag(event: PointerEvent): void {
     return;
   }
 
-  const bounds = container.getBoundingClientRect();
-  const leadingEdge = divider.value?.previousElementSibling?.getBoundingClientRect().left ?? bounds.left;
+  const bounds = measureSpan(container.getBoundingClientRect());
+  const previous = divider.value?.previousElementSibling?.getBoundingClientRect();
+  const leadingEdge = previous === undefined ? bounds.start : measureSpan(previous).start;
   const applyPointer = (moveEvent: PointerEvent) => {
-    size.value = normalizeSize(measurePointer(moveEvent.clientX, bounds, leadingEdge));
+    size.value = normalizeSize(measurePointer(horizontal.value ? moveEvent.clientY : moveEvent.clientX, bounds, leadingEdge));
   };
   const removeListeners = () => {
     window.removeEventListener('pointermove', applyPointer);
@@ -41,11 +52,13 @@ function startDrag(event: PointerEvent): void {
 }
 
 function applyArrowKey(event: KeyboardEvent): void {
-  const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  const keys: Record<string, number> = horizontal.value ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 };
+  const direction = keys[event.key];
 
   if (direction !== undefined) {
     const step = KEY_STEPS[props.measure] * (props.measure === 'trailing' ? -direction : direction);
 
+    event.preventDefault();
     size.value = normalizeSize(size.value + step);
   }
 }
@@ -55,8 +68,9 @@ function applyArrowKey(event: KeyboardEvent): void {
   <div
     ref="divider"
     class="split-divider"
+    :class="orientation"
     role="separator"
-    aria-orientation="vertical"
+    :aria-orientation="orientation"
     :aria-label="label"
     tabindex="0"
     @pointerdown="startDrag"
@@ -67,12 +81,22 @@ function applyArrowKey(event: KeyboardEvent): void {
 <style scoped>
 .split-divider {
   flex-shrink: 0;
+  background: var(--surface);
+  transition: background-color 0.15s ease;
+}
+
+.split-divider.vertical {
   width: 6px;
   border-right: 1px solid var(--border);
   border-left: 1px solid var(--border);
-  background: var(--surface);
   cursor: col-resize;
-  transition: background-color 0.15s ease;
+}
+
+.split-divider.horizontal {
+  height: 6px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  cursor: row-resize;
 }
 
 .split-divider:hover,

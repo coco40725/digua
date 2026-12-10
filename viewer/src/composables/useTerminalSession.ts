@@ -34,6 +34,7 @@ export function useTerminalSession(options: TerminalSessionOptions = {}) {
     open: () => connection.open(),
     close: () => connection.close(),
     send: (keystrokes: string) => connection.send(keystrokes),
+    sendBytes: (bytes: Uint8Array<ArrayBuffer>) => connection.sendBytes(bytes),
     resize: (columns: number, lines: number) => connection.resize(columns, lines),
     restart: () => connection.restart(),
     subscribeOutput: connection.subscribeOutput.bind(connection),

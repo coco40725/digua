@@ -160,6 +160,18 @@ git -C ~/work/shop fetch origin
 
 `--base` 填目標 branch 就好，digua 比的是它跟 `--head` 的 merge-base，結果跟 MR 頁面上的 diff 一致。兩個 extractor 至少給一個；從原始碼 build 的話，路徑換成 `extractors/csharp/src/Digua.Extractor.CSharp/bin/Release/net8.0/digua-extractor-csharp.dll` 和 `extractors/typescript/dist/digua-extractor-typescript.cjs`。
 
+### 畫面裡的終端機
+
+用 `digua serve` 打開時，畫面右邊有一塊終端機面板，裡面跑的是你自己的 `claude`，你的 skill、CLAUDE.md 和設定照常有效；`PATH` 上找不到 `claude` 就開 `$SHELL`。想換成別的指令，用 `--terminal-command`（或環境變數 `DIGUA_TERMINAL_COMMAND`）：
+
+```bash
+~/tools/digua/digua serve --terminal-command "claude --model opus"
+```
+
+指令用空白切開，不支援引號，參數裡有空白就包成一支 script。程式在分析的那個 repo 裡跑（`--report` 模式則是下 `digua serve` 的目錄），第一次打開面板才啟動，重新整理頁面會接回同一個工作階段。
+
+面板標題列的按鈕可以改停在右邊或下面、收起來，程式結束後也從這裡重新啟動；左邊圖示列最下面的按鈕或 `` Ctrl+` `` 再打開。位置、大小和收合都會記住。`digua serve` 重開過的話，舊的頁面要重新載入才連得上。直接打開的 `report.html` 沒有終端機。
+
 ### 分享報告
 
 報告資料夾裡的 `report.html` 單獨就能用瀏覽器打開，不用連網，對方不用裝 digua。
