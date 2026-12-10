@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "base": "0ac661b4285d64ccb7f7b8bba85271b129d6a972",
-  "head": "149cee27626f221b512b8f06d7bdb74fe8b10216",
+  "base": "eaf50900f8e690037d9fa725136a983d27862b71",
+  "head": "31dd75ff645c91489c92b59ca3648e0796c78c3d",
   "coverage": {
     "projects": [
       {
@@ -10306,21 +10306,6 @@
     "dependencies": {
       "units": [
         {
-          "id": "frontend:src",
-          "name": "src",
-          "kind": "folder",
-          "region": "frontend",
-          "class_count": 1
-        },
-        {
-          "id": "ts:frontend/src/App.tsx",
-          "name": "App.tsx",
-          "kind": "class",
-          "region": "frontend",
-          "parent": "frontend:src",
-          "class_count": 0
-        },
-        {
           "id": "frontend:api",
           "name": "api",
           "kind": "folder",
@@ -10434,21 +10419,6 @@
           "kind": "class",
           "region": "frontend",
           "parent": "frontend:orders",
-          "class_count": 0
-        },
-        {
-          "id": "frontend:test",
-          "name": "test",
-          "kind": "folder",
-          "region": "frontend",
-          "class_count": 1
-        },
-        {
-          "id": "ts:frontend/src/test/TestRoutes.tsx",
-          "name": "TestRoutes.tsx",
-          "kind": "class",
-          "region": "frontend",
-          "parent": "frontend:test",
           "class_count": 0
         },
         {
@@ -10815,32 +10785,24 @@
         {
           "units": [
             {
-              "id": "frontend:src",
-              "rank": 0
-            },
-            {
               "id": "frontend:api",
-              "rank": 2
+              "rank": 1
             },
             {
               "id": "frontend:checkout",
-              "rank": 1
+              "rank": 0
             },
             {
               "id": "frontend:customers",
-              "rank": 1
+              "rank": 0
             },
             {
               "id": "frontend:orders",
-              "rank": 1
-            },
-            {
-              "id": "frontend:test",
               "rank": 0
             },
             {
               "id": "backend:Shop.Api",
-              "rank": 3
+              "rank": 0
             }
           ],
           "edges": [
@@ -10932,73 +10894,6 @@
               "kinds": {
                 "calls": 1
               }
-            },
-            {
-              "from": "frontend:src",
-              "to": "frontend:checkout",
-              "count": 1,
-              "kinds": {
-                "calls": 1
-              }
-            },
-            {
-              "from": "frontend:src",
-              "to": "frontend:customers",
-              "count": 1,
-              "kinds": {
-                "calls": 1
-              }
-            },
-            {
-              "from": "frontend:src",
-              "to": "frontend:orders",
-              "count": 2,
-              "kinds": {
-                "calls": 2
-              }
-            },
-            {
-              "from": "frontend:test",
-              "to": "frontend:orders",
-              "count": 1,
-              "kinds": {
-                "calls": 1
-              }
-            }
-          ]
-        },
-        {
-          "scope": "frontend:src",
-          "units": [
-            {
-              "id": "ts:frontend/src/App.tsx",
-              "rank": 0
-            }
-          ],
-          "edges": [
-            {
-              "from": "ts:frontend/src/App.tsx",
-              "to": "frontend:checkout",
-              "count": 1,
-              "kinds": {
-                "calls": 1
-              }
-            },
-            {
-              "from": "ts:frontend/src/App.tsx",
-              "to": "frontend:customers",
-              "count": 1,
-              "kinds": {
-                "calls": 1
-              }
-            },
-            {
-              "from": "ts:frontend/src/App.tsx",
-              "to": "frontend:orders",
-              "count": 2,
-              "kinds": {
-                "calls": 2
-              }
             }
           ]
         },
@@ -11047,14 +10942,6 @@
           ],
           "edges": [
             {
-              "from": "frontend:src",
-              "to": "ts:frontend/src/checkout/CheckoutPage.tsx",
-              "count": 1,
-              "kinds": {
-                "calls": 1
-              }
-            },
-            {
               "from": "ts:frontend/src/checkout/CheckoutPage.tsx",
               "to": "frontend:api",
               "count": 1,
@@ -11081,14 +10968,6 @@
             }
           ],
           "edges": [
-            {
-              "from": "frontend:src",
-              "to": "ts:frontend/src/customers/CustomerPage.tsx",
-              "count": 1,
-              "kinds": {
-                "calls": 1
-              }
-            },
             {
               "from": "ts:frontend/src/customers/CustomerPage.tsx",
               "to": "backend:Shop.Api",
@@ -11136,30 +11015,6 @@
             }
           ],
           "edges": [
-            {
-              "from": "frontend:src",
-              "to": "ts:frontend/src/orders/EditOrderPage.tsx",
-              "count": 1,
-              "kinds": {
-                "calls": 1
-              }
-            },
-            {
-              "from": "frontend:src",
-              "to": "ts:frontend/src/orders/OrdersPage.tsx",
-              "count": 1,
-              "kinds": {
-                "calls": 1
-              }
-            },
-            {
-              "from": "frontend:test",
-              "to": "ts:frontend/src/orders/EditOrderPage.tsx",
-              "count": 1,
-              "kinds": {
-                "calls": 1
-              }
-            },
             {
               "from": "ts:frontend/src/orders/EditOrderPage.tsx",
               "to": "ts:frontend/src/orders/OrderForm.tsx",
@@ -11251,25 +11106,6 @@
           ]
         },
         {
-          "scope": "frontend:test",
-          "units": [
-            {
-              "id": "ts:frontend/src/test/TestRoutes.tsx",
-              "rank": 0
-            }
-          ],
-          "edges": [
-            {
-              "from": "ts:frontend/src/test/TestRoutes.tsx",
-              "to": "frontend:orders",
-              "count": 1,
-              "kinds": {
-                "calls": 1
-              }
-            }
-          ]
-        },
-        {
           "scope": "backend:Shop.Api",
           "units": [
             {
@@ -11316,7 +11152,8 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Checkout",
@@ -11341,7 +11178,8 @@
               "count": 1,
               "kinds": {
                 "writes": 1
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Checkout",
@@ -11349,7 +11187,8 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Customers",
@@ -11382,7 +11221,8 @@
               "kinds": {
                 "calls": 6,
                 "overrides": 1
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Orders",
@@ -11398,7 +11238,8 @@
               "count": 4,
               "kinds": {
                 "calls": 4
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Orders",
@@ -11431,7 +11272,8 @@
               "kinds": {
                 "reads": 1,
                 "writes": 3
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Orders",
@@ -11612,7 +11454,8 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Checkout",
@@ -11620,7 +11463,8 @@
               "count": 2,
               "kinds": {
                 "calls": 2
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Checkout",
@@ -11628,7 +11472,8 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Checkout",
@@ -11636,7 +11481,8 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Data",
@@ -11660,7 +11506,8 @@
               "count": 1,
               "kinds": {
                 "calls": 1
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Data",
@@ -11898,7 +11745,8 @@
               "count": 2,
               "kinds": {
                 "calls": 2
-              }
+              },
+              "implied": true
             },
             {
               "from": "backend:Shop.Api/Orders",
@@ -12147,7 +11995,8 @@
             },
             {
               "id": "cs:StackExchange.Redis.RedisKey",
-              "rank": 0
+              "rank": 0,
+              "isolated": true
             }
           ],
           "edges": [
@@ -12161,7 +12010,9 @@
             }
           ]
         }
-      ]
+      ],
+      "skipped_test_classes": 1,
+      "skipped_root_files": 1
     }
   },
   "docs": {

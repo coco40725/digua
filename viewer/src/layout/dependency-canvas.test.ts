@@ -3,23 +3,27 @@ import demoText from '../../demo/report.json?raw';
 import { selectDependencyLevel, type DependencyLevelView } from '../filter/dependency-level';
 import type { DependencyEdge, DependencyUnit } from '../view-data/architecture';
 import { parseViewData } from '../view-data/parse-view-data';
-import { DEPENDENCY_CARD_HEIGHT, placeDependencyCanvas } from './dependency-canvas';
+import { DEPENDENCY_CARD_HEIGHT, DEPENDENCY_REGION_TOP, placeDependencyCanvas, type DependencyCanvas } from './dependency-canvas';
 
 const createUnit = (id: string, kind: DependencyUnit['kind'] = 'project', region: DependencyUnit['region'] = 'backend'): DependencyUnit => ({ id, name: id, kind, region, class_count: 3 });
 
 function createLevel(ranks: Record<string, number>, edges: DependencyEdge[], extra: Partial<DependencyLevelView> = {}): DependencyLevelView {
   return {
     trail: [],
-    cards: Object.entries(ranks).map(([id, rank]) => ({ unit: createUnit(id), rank, expandable: true })),
+    cards: Object.entries(ranks).map(([id, rank]) => ({ unit: createUnit(id), rank, isolated: false, expandable: true })),
     outside: [],
     externals: [],
     edges,
     cycles: [],
+    skippedTestClasses: 0,
+    skippedRootFiles: 0,
     ...extra,
   };
 }
 
-const findNode = (canvas: ReturnType<typeof placeDependencyCanvas>, id: string) => canvas.nodes.find((node) => node.id === id);
+const findNode = (canvas: DependencyCanvas, id: string) => canvas.nodes.find((node) => node.id === id);
+const listCards = (canvas: DependencyCanvas) => canvas.nodes.filter((node) => node.kind === 'unit');
+const readControlY = (path: string) => Number(path.split(' ')[5]?.replace(',', ''));
 
 describe('placeDependencyCanvas', () => {
   it('照 rank 由上往下排：Api 在最上面，Core 在最下面，線從上面卡片的底邊連到下面卡片的頂邊', () => {
@@ -36,7 +40,7 @@ describe('placeDependencyCanvas', () => {
 
     expect(tops).toEqual([...tops].sort((one, other) => one - other));
     expect(new Set(tops).size).toBe(4);
-    expect(apiToService?.path).toMatch(new RegExp(`^M [\\d.]+ ${DEPENDENCY_CARD_HEIGHT} C`));
+    expect(apiToService?.path).toMatch(new RegExp(`^M [\\d.]+ ${DEPENDENCY_REGION_TOP + DEPENDENCY_CARD_HEIGHT} C`));
     expect(apiToService?.tone).toBe('plain');
   });
 
@@ -71,12 +75,12 @@ describe('placeDependencyCanvas', () => {
         { from: 'Billing', to: 'Orders', count: 1, kinds: { calls: 1 }, in_cycle: true },
       ],
     ));
-    const [left, right] = [...canvas.nodes].sort((one, other) => one.x - other.x);
+    const [left, right] = [...listCards(canvas)].sort((one, other) => one.x - other.x);
     const rightward = canvas.edges.find((edge) => edge.edge.from === left?.id);
     const leftward = canvas.edges.find((edge) => edge.edge.from === right?.id);
 
-    expect(rightward?.label.y).toBeLessThan(0);
-    expect(leftward?.label.y).toBeGreaterThan(DEPENDENCY_CARD_HEIGHT);
+    expect(readControlY(rightward?.path ?? '')).toBeLessThan(left?.y ?? 0);
+    expect(readControlY(leftward?.path ?? '')).toBeGreaterThan((left?.y ?? 0) + DEPENDENCY_CARD_HEIGHT);
   });
 
   it('線另一端在外面的單元：用到這一層的排在上面，被這一層用到的排在下面', () => {
@@ -99,7 +103,7 @@ describe('placeDependencyCanvas', () => {
     const ranks = Object.fromEntries(Array.from({ length: 14 }, (_, index) => [`Class${String(index).padStart(2, '0')}`, 0]));
     const canvas = placeDependencyCanvas(createLevel(ranks, []));
 
-    expect(new Set(canvas.nodes.map((node) => node.y)).size).toBe(3);
+    expect(new Set(listCards(canvas).map((node) => node.y)).size).toBe(3);
     expect(Math.min(...canvas.nodes.map((node) => node.x))).toBe(0);
   });
 
@@ -113,15 +117,70 @@ describe('placeDependencyCanvas', () => {
     expect(new Set(starts).size).toBe(3);
   });
 
-  it('示範資料的最上層：前端資料夾在上，Shop.Api 在下，資料庫和外部服務在最底下', () => {
+  it('示範資料的最上層：前端在左、後端在右各自一框，資料庫和外部服務在兩框下面', () => {
     const map = parseViewData(demoText).architecture?.dependencies;
     const level = map && selectDependencyLevel(map, null);
     const canvas = level && placeDependencyCanvas(level);
-    const backend = canvas && findNode(canvas, 'backend:Shop.Api');
-    const frontendTops = canvas?.nodes.filter((node) => node.unit?.region === 'frontend').map((node) => node.y) ?? [];
+    const empty: DependencyCanvas = { nodes: [], edges: [] };
+    const frontendFrame = findNode(canvas ?? empty, 'frame:region:frontend');
+    const backendFrame = findNode(canvas ?? empty, 'frame:region:backend');
 
-    expect(Math.max(...frontendTops)).toBeLessThan(backend?.y ?? 0);
-    expect(findNode(canvas ?? { nodes: [], edges: [] }, 'database')?.y).toBeGreaterThan(backend?.y ?? 0);
-    expect(canvas?.edges.find((edge) => edge.id === 'frontend:orders->backend:Shop.Api')?.edge.count).toBe(3);
+    expect((frontendFrame?.x ?? 0) + (frontendFrame?.width ?? 0)).toBeLessThan(backendFrame?.x ?? 0);
+    expect(findNode(canvas ?? empty, 'database')?.y).toBeGreaterThan((backendFrame?.y ?? 0) + (backendFrame?.height ?? 0));
+    expect(canvas?.edges.some((edge) => edge.id === 'frontend:orders->backend:Shop.Api')).toBe(true);
+  });
+
+  it('前端和後端各排一欄，各自的第 0 列對齊，前後端之間只有跨區的線', () => {
+    const level = createLevel({}, [
+      { from: 'web', to: 'Api', count: 1, kinds: { requests: 1 } },
+      { from: 'Api', to: 'Core', count: 1, kinds: { calls: 1 } },
+    ], { cards: [
+      { unit: createUnit('web', 'folder', 'frontend'), rank: 0, isolated: false, expandable: true },
+      { unit: createUnit('Api'), rank: 0, isolated: false, expandable: true },
+      { unit: createUnit('Core'), rank: 1, isolated: false, expandable: true },
+    ] });
+    const canvas = placeDependencyCanvas(level);
+    const [web, api, core] = ['web', 'Api', 'Core'].map((id) => findNode(canvas, id));
+
+    expect(web?.y).toBe(api?.y);
+    expect(web?.x).toBeLessThan(api?.x ?? 0);
+    expect(core?.y).toBeGreaterThan(api?.y ?? 0);
+    expect(canvas.nodes.filter((node) => node.kind === 'region').map((node) => node.region)).toEqual(['frontend', 'backend']);
+  });
+
+  it('間接的線平常不畫，停在任一端的卡上才畫；其他線照畫', () => {
+    const level = createLevel({ Api: 0, Service: 1, Core: 2 }, [
+      { from: 'Api', to: 'Service', count: 1, kinds: { calls: 1 } },
+      { from: 'Service', to: 'Core', count: 1, kinds: { calls: 1 } },
+      { from: 'Api', to: 'Core', count: 1, kinds: { calls: 1 }, implied: true },
+    ]);
+
+    expect(placeDependencyCanvas(level).edges.map((edge) => edge.id)).toEqual(['Api->Service', 'Service->Core']);
+    expect(placeDependencyCanvas(level, 'Core').edges.map((edge) => [edge.id, edge.revealed])).toEqual([['Api->Service', false], ['Service->Core', false], ['Api->Core', true]]);
+    expect(placeDependencyCanvas(level, 'Service').edges).toHaveLength(2);
+  });
+
+  it('沒有線的單元排在自己那一區的最下面', () => {
+    const level = createLevel({ Api: 0, Core: 1 }, [{ from: 'Api', to: 'Core', count: 1, kinds: { calls: 1 } }]);
+    const withIsolated = { ...level, cards: [...level.cards, { unit: createUnit('Analyzers'), rank: 0, isolated: true, expandable: true }] };
+    const canvas = placeDependencyCanvas(withIsolated);
+
+    expect(findNode(canvas, 'Analyzers')?.y).toBeGreaterThan(findNode(canvas, 'Core')?.y ?? 0);
+  });
+
+  it('一個循環的單元排在一起，外面一個框剛好包住它們，循環裡的線畫得比較淡', () => {
+    const cycleCard = (id: string) => ({ unit: createUnit(id), rank: 0, cycle: 0, isolated: false, expandable: true });
+    const level = createLevel({}, [
+      { from: 'Orders', to: 'Billing', count: 1, kinds: { calls: 1 }, in_cycle: true },
+      { from: 'Billing', to: 'Orders', count: 1, kinds: { calls: 1 }, in_cycle: true },
+      { from: 'Lone', to: 'Orders', count: 1, kinds: { calls: 1 } },
+    ], { cards: [cycleCard('Orders'), { unit: createUnit('Lone'), rank: 0, isolated: false, expandable: true }, cycleCard('Billing')] });
+    const canvas = placeDependencyCanvas(level);
+    const frame = findNode(canvas, 'frame:cycle:0');
+    const inside = listCards(canvas).filter((node) => frame !== undefined && node.x >= frame.x && node.x + node.width <= frame.x + frame.width && node.y >= frame.y && node.y + node.height <= frame.y + frame.height);
+
+    expect(inside.map((node) => node.id).sort()).toEqual(['Billing', 'Orders']);
+    expect(frame?.cycleSize).toBe(2);
+    expect(canvas.edges.filter((edge) => edge.quiet).map((edge) => edge.id)).toEqual(['Orders->Billing', 'Billing->Orders']);
   });
 });

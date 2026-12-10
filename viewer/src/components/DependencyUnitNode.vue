@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 
-const props = defineProps<{ node: PlacedDependencyNode; parentName?: string; cycleNames?: string; selected: boolean; lit: boolean }>();
+const props = defineProps<{ node: PlacedDependencyNode; parentName?: string; selected: boolean; lit: boolean }>();
 const emit = defineEmits<{ press: [] }>();
 const { t } = useI18n();
 const unit = computed(() => props.node.unit);
@@ -23,8 +23,13 @@ const subline = computed(() => {
     return t('canvas.dependency.focusHint');
   }
 
-  return unit.value?.region === 'frontend' ? t('canvas.folder.files', { count }, count) : t('canvas.folder.classes', { count }, count);
+  const size = unit.value?.region === 'frontend' ? t('canvas.folder.files', { count }, count) : t('canvas.folder.classes', { count }, count);
+
+  return props.node.isolated === true ? t('canvas.dependency.isolated', { size }) : size;
 });
+
+const cardClasses = computed(() => ({ [unit.value?.region ?? 'backend']: true, outside: isOutside.value, isolated: props.node.isolated === true, selected: props.selected, lit: props.lit }));
+const cardSize = computed(() => ({ width: `${props.node.width}px`, height: `${props.node.height}px` }));
 
 const actionLabel = computed(() => t(isClass.value ? 'canvas.dependency.openFocus' : 'canvas.dependency.openLevel', { name: unit.value?.name ?? '' }));
 
@@ -40,8 +45,8 @@ function emitPress(): void {
     v-if="unit"
     type="button"
     class="dep-card"
-    :class="[unit.region, { outside: isOutside, cycle: node.cycle !== undefined, selected, lit }]"
-    :style="{ width: `${node.width}px`, height: `${node.height}px` }"
+    :class="cardClasses"
+    :style="cardSize"
     :aria-label="actionLabel"
     :title="actionLabel"
     @click="emitPress"
@@ -49,7 +54,6 @@ function emitPress(): void {
     <span class="top">
       <span class="kind">{{ tag }}</span>
       <span v-if="unit.layer !== undefined" class="tag" :title="t('canvas.dependency.layerTitle', { number: unit.layer + 1 })">{{ t('canvas.dependency.layer', { number: unit.layer + 1 }) }}</span>
-      <span v-if="node.cycle !== undefined" class="tag problem" :title="t('canvas.dependency.cycleTitle', { number: node.cycle + 1, names: cycleNames ?? '' })">{{ t('canvas.dependency.cycle', { number: node.cycle + 1 }) }}</span>
     </span>
     <span class="title-row">
       <span class="title">{{ unit.name }}</span>

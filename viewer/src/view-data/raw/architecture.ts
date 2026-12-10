@@ -158,6 +158,7 @@ export interface RankedUnit {
   id: string;
   rank: number;
   cycle?: number;
+  isolated?: boolean;
 }
 
 export interface DependencyEdge {
@@ -167,6 +168,7 @@ export interface DependencyEdge {
   kinds: Partial<Record<SystemUseKind, number>>;
   in_cycle?: boolean;
   violation?: boolean;
+  implied?: boolean;
 }
 
 export interface DependencyLevel {
@@ -180,6 +182,8 @@ export interface DependencyMap {
   units: DependencyUnit[];
   externals: ExternalGroup[];
   levels: DependencyLevel[];
+  skipped_test_classes?: number;
+  skipped_root_files?: number;
 }
 
 export interface ArchitectureConfigCoverage {

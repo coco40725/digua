@@ -80,12 +80,14 @@ describe('selectDependencyLevel', () => {
 describe('示範資料的相依地圖', () => {
   const demoMap = parseViewData(demoText).architecture?.dependencies;
 
-  it('解得開，最上層的後端排在前端資料夾下面，線上帶著引用數', () => {
+  it('解得開，後端自己從第 0 列排起，測試和根目錄檔案只留數量，線上帶著關係種類', () => {
     const level = demoMap === undefined ? undefined : selectDependencyLevel(demoMap, null);
     const backend = level?.cards.find((card) => card.unit.id === 'backend:Shop.Api');
     const ordersToBackend = level?.edges.find((edge) => edge.from === 'frontend:orders' && edge.to === 'backend:Shop.Api');
 
-    expect(backend?.rank).toBe(3);
+    expect(backend?.rank).toBe(0);
+    expect(level?.cards.map((card) => card.unit.name)).not.toContain('test');
+    expect([level?.skippedTestClasses, level?.skippedRootFiles]).toEqual([1, 1]);
     expect(ordersToBackend?.kinds).toEqual({ requests: 3 });
   });
 });

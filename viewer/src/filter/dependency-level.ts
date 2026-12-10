@@ -4,6 +4,7 @@ export interface DependencyCard {
   unit: DependencyUnit;
   rank: number;
   cycle?: number;
+  isolated: boolean;
   expandable: boolean;
 }
 
@@ -15,6 +16,8 @@ export interface DependencyLevelView {
   externals: ExternalGroup[];
   edges: DependencyEdge[];
   cycles: string[][];
+  skippedTestClasses: number;
+  skippedRootFiles: number;
 }
 
 function findLevel(map: DependencyMap, scope: string | null): DependencyLevel | undefined {
@@ -30,7 +33,7 @@ function listTrail(unitsById: ReadonlyMap<string, DependencyUnit>, unitId: strin
 function toCard(unitsById: ReadonlyMap<string, DependencyUnit>, ranked: DependencyLevel['units'][number]): DependencyCard[] {
   const unit = unitsById.get(ranked.id);
 
-  return unit === undefined ? [] : [{ unit, rank: ranked.rank, cycle: ranked.cycle, expandable: unit.kind !== 'class' }];
+  return unit === undefined ? [] : [{ unit, rank: ranked.rank, cycle: ranked.cycle, isolated: ranked.isolated === true, expandable: unit.kind !== 'class' }];
 }
 
 export function selectDependencyLevel(map: DependencyMap, scope: string | null): DependencyLevelView | undefined {
@@ -53,5 +56,7 @@ export function selectDependencyLevel(map: DependencyMap, scope: string | null):
     externals: map.externals.filter((group) => endIds.has(group.id)),
     edges: level.edges,
     cycles: level.cycles ?? [],
+    skippedTestClasses: map.skipped_test_classes ?? 0,
+    skippedRootFiles: map.skipped_root_files ?? 0,
   };
 }

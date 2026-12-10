@@ -34,8 +34,13 @@ button.dep-card:hover,
   background: var(--card);
 }
 
-.dep-card.cycle {
-  border-color: color-mix(in srgb, var(--problem) 80%, transparent);
+.dep-card.isolated {
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.dep-card.isolated .title {
+  color: var(--muted);
 }
 
 .dep-card.selected {
@@ -99,11 +104,6 @@ button.dep-card:hover,
   color: var(--muted);
   font-size: 12px;
   line-height: 16px;
-}
-
-.tag.problem {
-  border-color: color-mix(in srgb, var(--problem) 70%, transparent);
-  color: var(--problem);
 }
 
 .title-row {

@@ -50,15 +50,17 @@ test.describe('系統架構', () => {
     await expect(mapTab).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('先看到分層的相依地圖：前端資料夾在上、後端專案在下，線上寫引用數', async ({ page }) => {
+  test('先看到分層的相依地圖：前端在左、後端在右各一框，線上沒有數字，測試只留數量', async ({ page }) => {
     const map = page.locator('.dependency-canvas');
     const backend = map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true });
     const orders = map.getByRole('button', { name: '打開 orders 的下一層', exact: true });
 
     await expect(backend).toBeVisible();
     await expect(page.getByRole('group', { name: '地圖' }).getByRole('button', { name: '相依地圖' })).toHaveAttribute('aria-pressed', 'true');
-    expect((await orders.boundingBox())?.y ?? Number.POSITIVE_INFINITY).toBeLessThan((await backend.boundingBox())?.y ?? 0);
-    await expect(map.locator('.dep-count', { hasText: /^3$/ }).first()).toBeVisible();
+    expect((await orders.boundingBox())?.x ?? Number.POSITIVE_INFINITY).toBeLessThan((await backend.boundingBox())?.x ?? 0);
+    await expect(map.locator('.dep-frame', { hasText: '前端' })).toBeVisible();
+    await expect(map.locator('.dep-count')).toHaveCount(0);
+    await expect(page.getByText('沒畫：1 個測試、1 個根目錄檔案')).toBeVisible();
     await expect(page.getByText('沒有 .digua/architecture.yml，不檢查分層')).toBeVisible();
   });
 
