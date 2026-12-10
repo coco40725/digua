@@ -29,7 +29,7 @@ export interface SearchRules {
   forbidden: ReadonlySet<number>;
 }
 
-export interface SearchStart {
+interface SearchStart {
   node: number;
   axis: number;
   cost: number;

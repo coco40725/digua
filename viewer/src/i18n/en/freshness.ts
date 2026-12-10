@@ -2,7 +2,6 @@ export default {
   behind: '{branch} has {count} new commit | {branch} has {count} new commits',
   moved: '{branch} is no longer the version this report analyzed',
   behindTitle: 'This report was made from older commits. Analyze again to see the new changes',
-  fresh: 'No new commits on origin',
   freshTitle: 'Checked origin at {time}; the report is up to date',
   unknown: "Couldn't tell whether origin has new commits",
   unknownTitle: 'Comparing with origin failed: {error}',

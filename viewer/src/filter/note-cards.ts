@@ -1,7 +1,7 @@
 import { resolveCard } from '../view-data/card-keys';
 import type { ViewData } from '../view-data/view-data';
 
-export type NoteTarget = { symbol: string } | { card: string } | { table: string } | { route: string };
+type NoteTarget = { symbol: string } | { card: string } | { table: string } | { route: string };
 
 export interface Note {
   id: string;

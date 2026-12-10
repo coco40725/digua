@@ -4,16 +4,7 @@ export default {
     removed: 'Removed',
     modified: 'Modified',
   },
-  entrypoint: {
-    page: 'Page',
-    job: 'Background job',
-  },
   edge: {
-    calls: 'calls',
-    implements: 'implements',
-    overrides: 'overrides',
-    renders: 'renders',
-    requests: 'requests',
     reads: 'reads',
     writes: 'writes',
   },

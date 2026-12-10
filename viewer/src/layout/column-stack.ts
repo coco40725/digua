@@ -13,7 +13,7 @@ export interface ColumnPlacement {
   region: RegionBox;
 }
 
-export function placeColumn(cards: readonly CardModel[], region: Region, origin: { x: number; y: number }): ColumnPlacement {
+function placeColumn(cards: readonly CardModel[], region: Region, origin: { x: number; y: number }): ColumnPlacement {
   let top = origin.y + REGION_HEADER + REGION_PADDING;
   const placed = cards.map((card) => {
     const position = { x: origin.x + REGION_PADDING, y: top };
@@ -41,5 +41,3 @@ export function placeColumns(columns: readonly (readonly CardModel[])[], region:
 
   return placements;
 }
-
-export const STACK_GAP = 120;

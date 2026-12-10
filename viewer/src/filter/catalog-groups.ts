@@ -54,7 +54,7 @@ function listSearchTexts(entry: CatalogEntry): string[] {
   return [entry.label, entry.summary, ...entry.routes.flatMap((route) => [route.label, route.summary])];
 }
 
-export function isMatchingEntry(entry: CatalogEntry, query: string): boolean {
+function isMatchingEntry(entry: CatalogEntry, query: string): boolean {
   const needle = query.trim().toLowerCase();
 
   return needle === '' || listSearchTexts(entry).some((text) => text.toLowerCase().includes(needle));

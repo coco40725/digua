@@ -31,7 +31,7 @@ function isCrossing(from: Point, to: Point, box: Box): boolean {
   return Math.max(from.x, to.x) > box.left && Math.min(from.x, to.x) < box.right && Math.max(from.y, to.y) > box.top && Math.min(from.y, to.y) < box.bottom;
 }
 
-export function countCrossings(route: readonly Point[], boxes: readonly Box[]): number {
+function countCrossings(route: readonly Point[], boxes: readonly Box[]): number {
   return route.slice(1).reduce((total, point, index) => {
     const previous = route[index] ?? point;
 

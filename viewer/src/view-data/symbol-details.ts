@@ -5,7 +5,7 @@ import { findNode } from './lookups';
 import type { SourceLocation, ViewData } from './view-data';
 import type { ReviewChange, ReviewChangeKind } from './review-changes';
 
-export type DetailTone = 'change' | 'added' | 'removed' | 'write' | 'guess' | 'plain';
+type DetailTone = 'change' | 'added' | 'removed' | 'write' | 'guess' | 'plain';
 
 export interface DetailTag {
   label: string;
@@ -27,7 +27,7 @@ export interface SymbolDetails {
   documentation?: SymbolDoc;
 }
 
-export type DiffLineKind = 'added' | 'removed' | 'context' | 'hunk';
+type DiffLineKind = 'added' | 'removed' | 'context' | 'hunk';
 
 export interface DiffLine {
   kind: DiffLineKind;
@@ -94,7 +94,7 @@ export function buildSymbolDetails(report: ViewData, changes: readonly ReviewCha
   };
 }
 
-export function classifyDiffLine(text: string): 'added' | 'removed' | 'context' {
+function classifyDiffLine(text: string): 'added' | 'removed' | 'context' {
   if (text.startsWith('+')) {
     return 'added';
   }

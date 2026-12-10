@@ -6,7 +6,7 @@ import { repositoryRoot } from './paths';
 const IDENTITY = ['-c', 'user.name=digua', '-c', 'user.email=digua@example.com'];
 const DEMO = path.join(repositoryRoot, 'fixtures/demo');
 
-export const GITLAB_URL = 'https://gitlab.example.com/shop/shop.git';
+const GITLAB_URL = 'https://gitlab.example.com/shop/shop.git';
 export const MERGE_REQUEST_LINK = 'https://gitlab.example.com/shop/shop/-/merge_requests/12';
 
 export function runGit(repository: string, ...args: string[]): string {

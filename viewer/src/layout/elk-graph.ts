@@ -3,7 +3,7 @@ import { readCardWidth } from './card-width';
 import type { LayoutGroup } from '../view-data/layout-groups';
 import { TABLE_LAYOUT_EDGE_ID } from './table-edges';
 
-export interface ElkPortJson {
+interface ElkPortJson {
   id: string;
   x: number;
   y: number;
@@ -24,7 +24,7 @@ export interface ElkNodeJson {
   edges?: ElkEdgeJson[];
 }
 
-export interface ElkEdgeJson {
+interface ElkEdgeJson {
   id: string;
   sources: string[];
   targets: string[];

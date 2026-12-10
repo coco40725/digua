@@ -6,7 +6,7 @@ export interface UnitGroup {
   units: ReviewUnit[];
 }
 
-export const MIN_GROUPED_UNITS = 7;
+const MIN_GROUPED_UNITS = 7;
 export const SHOWN_UNIT_LIMIT = 5;
 
 function splitRoute(title: string): string[] {

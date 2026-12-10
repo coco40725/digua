@@ -1,19 +1,19 @@
 export type SchemaSourceKind = 'dump' | 'migration' | 'ef-core' | 'entity-attribute' | 'sql-only';
 
-export interface SchemaColumn {
+interface SchemaColumn {
   name: string;
   type: string;
   nullable: boolean;
   primary_key?: boolean;
 }
 
-export interface SchemaIndex {
+interface SchemaIndex {
   name: string;
   columns: string[];
   unique: boolean;
 }
 
-export interface SchemaForeignKey {
+interface SchemaForeignKey {
   columns: string[];
   table: string;
   references: string[];
@@ -46,7 +46,7 @@ export interface ExternalCall {
   heuristic: boolean;
 }
 
-export interface DocParam {
+interface DocParam {
   name: string;
   type: string;
   description: string;

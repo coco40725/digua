@@ -1,4 +1,4 @@
-export interface FolderEntry {
+interface FolderEntry {
   name: string;
   path: string;
   isRepository: boolean;

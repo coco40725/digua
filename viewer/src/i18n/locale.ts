@@ -1,6 +1,6 @@
 export type Locale = 'en' | 'zh-TW';
 
-export const LOCALES: readonly Locale[] = ['en', 'zh-TW'];
+const LOCALES: readonly Locale[] = ['en', 'zh-TW'];
 
 export const LOCALE_STORAGE_KEY = 'digua.locale';
 

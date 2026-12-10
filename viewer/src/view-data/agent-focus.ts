@@ -1,6 +1,6 @@
-export const AGENT_FOCUS_VERSION = 1;
+const AGENT_FOCUS_VERSION = 1;
 
-export interface AgentFocusRequest {
+interface AgentFocusRequest {
   seeds?: string[];
   show?: string[];
   expand?: string[];
@@ -12,9 +12,9 @@ export interface FocusPick {
   member?: string;
 }
 
-export type FocusRole = 'seed' | 'show' | 'expand' | 'select';
+type FocusRole = 'seed' | 'show' | 'expand' | 'select';
 
-export interface UnresolvedTarget {
+interface UnresolvedTarget {
   target: string;
   role: FocusRole;
   reason: 'missing' | 'ambiguous';

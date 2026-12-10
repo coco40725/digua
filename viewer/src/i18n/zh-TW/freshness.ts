@@ -2,7 +2,6 @@ export default {
   behind: '{branch} 有 {count} 個新的 commit | {branch} 有 {count} 個新的 commit',
   moved: '{branch} 跟報告分析的那一版不一樣了',
   behindTitle: '報告是用舊的 commit 做的。重新分析才看得到新的改動',
-  fresh: 'origin 沒有新的 commit',
   freshTitle: '{time} 檢查過 origin，報告跟它一樣新',
   unknown: '不確定 origin 有沒有新的 commit',
   unknownTitle: '跟 origin 比對失敗：{error}',

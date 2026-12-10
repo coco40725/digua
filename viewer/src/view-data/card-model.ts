@@ -26,7 +26,7 @@ export interface DepthToggle {
   openKeys?: string[];
 }
 
-export interface SkippedTag {
+interface SkippedTag {
   label: string;
   key: string;
   count: number;

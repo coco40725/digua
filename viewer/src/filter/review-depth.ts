@@ -7,7 +7,7 @@ import type { Region } from '../view-data/regions';
 
 export type DepthRegion = 'frontend' | 'backend';
 export type RegionDepths = Readonly<Record<DepthRegion, number>>;
-export type { CardPin } from './card-reveals';
+;
 
 export const DEFAULT_REGION_DEPTHS: RegionDepths = { frontend: 1, backend: 1 };
 
@@ -34,7 +34,7 @@ export interface DepthView {
   hiddenCount: number;
 }
 
-export interface SkippedRun {
+interface SkippedRun {
   owner: string;
   count: number;
 }

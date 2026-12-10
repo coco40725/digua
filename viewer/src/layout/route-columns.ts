@@ -48,7 +48,7 @@ function buildEndCard(hop: PathHop, report: ViewData): CardModel {
 
 const describeClass = (hop: PathHop) => formatTypeName(hop.target.split('.').at(-1) ?? hop.target);
 
-export function groupSameMemberHops(hops: readonly PathHop[]): PathHop[][] {
+function groupSameMemberHops(hops: readonly PathHop[]): PathHop[][] {
   return hops.reduce<PathHop[][]>((runs, hop) => {
     const lastRun = runs.at(-1);
     const previous = lastRun?.at(-1);

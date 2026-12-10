@@ -2,18 +2,18 @@ import type { ArchitectureConfigCoverage, ArchitectureView } from './architectur
 import type { ColumnAccess, DatabaseKind, ExternalCall, SchemaTable, SymbolDoc } from '../details';
 import type { ChangeKind, ReviewChangeKind } from '../change-kinds';
 
-export type { ChangeKind, ReviewChangeKind } from '../change-kinds';
+export type {  ReviewChangeKind } from '../change-kinds';
 
 export const VIEW_DATA_VERSION = 1;
 
-export type NodeLayer = 'page' | 'frontend' | 'request' | 'backend-entry' | 'backend' | 'table' | 'external';
-export type ViewEdgeKind = 'calls' | 'references' | 'implements' | 'overrides' | 'renders' | 'requests' | 'reads' | 'writes' | 'maps' | 'external';
+type NodeLayer = 'page' | 'frontend' | 'request' | 'backend-entry' | 'backend' | 'table' | 'external';
+type ViewEdgeKind = 'calls' | 'references' | 'implements' | 'overrides' | 'renders' | 'requests' | 'reads' | 'writes' | 'maps' | 'external';
 export type CardKind = 'page' | 'class' | 'interface' | 'file' | 'table' | 'external';
 export type ViewRegion = 'frontend' | 'backend' | 'database' | 'external';
 export type TouchedPathKind = 'api' | 'screen' | 'entry';
-export type ReviewUnitKind = 'page' | 'api';
+type ReviewUnitKind = 'page' | 'api';
 
-export interface Entrypoint {
+interface Entrypoint {
   kind: string;
   route: string;
 }
@@ -24,7 +24,7 @@ export interface SourceLocation {
   end_line: number;
 }
 
-export interface NodeSql {
+interface NodeSql {
   sql: string;
   via?: string;
 }
@@ -57,14 +57,14 @@ export interface ViewCard {
   region: ViewRegion;
 }
 
-export interface ProjectEntry {
+interface ProjectEntry {
   path: string;
   assembly?: string;
   status: string;
   reason?: string;
 }
 
-export interface Coverage {
+interface Coverage {
   projects: ProjectEntry[];
   unresolved_count: number;
   request_target_count: number;
@@ -87,7 +87,7 @@ export interface TableImpact {
   heuristic?: boolean;
 }
 
-export interface ChangeTrace {
+interface ChangeTrace {
   id: string;
   name: string;
   change: ChangeKind;
@@ -95,7 +95,7 @@ export interface ChangeTrace {
   tables: TableImpact[];
 }
 
-export interface ReviewChangeData {
+interface ReviewChangeData {
   key: string;
   symbol_ids: string[];
   name: string;

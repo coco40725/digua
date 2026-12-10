@@ -23,7 +23,7 @@ export interface ReviewUnit {
 
 export type ReviewUnits = Record<UnitKind, ReviewUnit[]>;
 
-export const SCREEN_PATH_LABEL = translate('shell.reviewUnits.screenPathLabel');
+const SCREEN_PATH_LABEL = translate('shell.reviewUnits.screenPathLabel');
 
 export const SCREEN_PATH_HINT = translate('shell.reviewUnits.screenPathHint');
 

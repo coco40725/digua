@@ -2,7 +2,7 @@ import type { RouteEnd, RouteEndKind } from './architecture';
 import { translate, translatePlural } from '../i18n/translate';
 import type { ImpactPath } from './review-units';
 
-export type { RouteEnd, RouteEndKind } from './architecture';
+export type { RouteEnd,  } from './architecture';
 
 export interface CatalogRoute {
   key: string;

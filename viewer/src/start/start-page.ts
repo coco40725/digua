@@ -32,7 +32,7 @@ export interface MergeRequest {
   author: string;
 }
 
-export type ForgeStatus = 'listed' | 'missing' | 'failed' | 'unsupported';
+type ForgeStatus = 'listed' | 'missing' | 'failed' | 'unsupported';
 
 export interface ChangeListing {
   forge: 'github' | 'gitlab' | 'other';
@@ -44,7 +44,7 @@ export interface ChangeListing {
   defaultBase: string | null;
 }
 
-export type AnalysisState = 'idle' | 'running' | 'finished' | 'failed';
+type AnalysisState = 'idle' | 'running' | 'finished' | 'failed';
 
 export interface AnalysisStatus {
   state: AnalysisState;

@@ -1,4 +1,4 @@
-export type CodeTokenKind = 'keyword' | 'control' | 'type' | 'function' | 'string' | 'number' | 'comment' | 'variable' | 'plain';
+type CodeTokenKind = 'keyword' | 'control' | 'type' | 'function' | 'string' | 'number' | 'comment' | 'variable' | 'plain';
 export type CodeLanguage = 'code' | 'sql';
 
 export interface CodeToken {

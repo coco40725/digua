@@ -58,7 +58,7 @@ export function parseFreshness(text: string): Freshness {
   };
 }
 
-export function formatCheckedTime(checkedAt: string | null): string {
+function formatCheckedTime(checkedAt: string | null): string {
   const checked = checkedAt === null ? Number.NaN : Date.parse(checkedAt);
 
   if (Number.isNaN(checked)) {

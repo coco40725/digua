@@ -4,7 +4,7 @@ import { useExpansion } from './useExpansion';
 import type { PlaceStore } from './usePlace';
 
 export type { ReportMode } from '../place/place';
-export type SelectionKind = 'symbol' | 'table' | 'external' | 'class';
+type SelectionKind = 'symbol' | 'table' | 'external' | 'class';
 export type DrawerTab = 'schema' | 'details';
 
 export interface Selection {

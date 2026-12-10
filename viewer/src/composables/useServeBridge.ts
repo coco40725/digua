@@ -9,7 +9,7 @@ const NOTES_POLL_MS = 2000;
 const CONTEXT_DEBOUNCE_MS = 500;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
-export interface ViewContextPost {
+interface ViewContextPost {
   mode: string;
   unit: string | null;
   selected: string[];

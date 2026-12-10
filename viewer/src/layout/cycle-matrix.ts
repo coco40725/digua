@@ -6,12 +6,12 @@ export interface CycleMatrixCell {
   edge?: DependencyEdge;
 }
 
-export interface CycleMatrixMember {
+interface CycleMatrixMember {
   id: string;
   name: string;
 }
 
-export interface CycleMatrixUser {
+interface CycleMatrixUser {
   member: CycleMatrixMember;
   cells: CycleMatrixCell[];
 }

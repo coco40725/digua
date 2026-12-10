@@ -1,14 +1,14 @@
 import type * as Raw from './raw/architecture';
 
 export type {
-  ArchitectureConfigCoverage, CatalogSectionKind, ClassLineage, DatabaseGroup, DatabaseTable, DependencyEdge, DependencyLevel, DependencyMap, DependencyUnit,
-  DependencyUnitKind, ExternalGroup, ExternalGroupKind, MapModuleData, MapProjectData, PathHop, PathHopKind, RankedUnit, RouteEnd, RouteEndKind,
-  SystemEntrypoint, SystemEntrypointKind, SystemRegion, SystemUse, SystemUseKind,
+   CatalogSectionKind, ClassLineage, DependencyEdge, DependencyLevel, DependencyMap, DependencyUnit,
+   ExternalGroup,   MapProjectData, PathHop,   RouteEnd, RouteEndKind,
+     SystemUse, SystemUseKind,
 } from './raw/architecture';
 
 export type SystemClass = Omit<Raw.SystemClass, 'uses'>;
 
-export interface SystemModule extends Omit<Raw.SystemModule, 'classes'> {
+interface SystemModule extends Omit<Raw.SystemModule, 'classes'> {
   classes: SystemClass[];
 }
 
@@ -16,13 +16,13 @@ export interface SystemProject extends Omit<Raw.SystemProject, 'modules'> {
   modules: SystemModule[];
 }
 
-export interface SystemMap extends Omit<Raw.SystemMap, 'projects'> {
+interface SystemMap extends Omit<Raw.SystemMap, 'projects'> {
   projects: SystemProject[];
 }
 
-export type ArchitecturePath = Omit<Raw.ArchitecturePath, 'hops'>;
+type ArchitecturePath = Omit<Raw.ArchitecturePath, 'hops'>;
 
-export interface CatalogRouteData extends Omit<Raw.CatalogRouteData, 'paths'> {
+interface CatalogRouteData extends Omit<Raw.CatalogRouteData, 'paths'> {
   paths: ArchitecturePath[];
 }
 

@@ -3,9 +3,9 @@ import type { TerminalState } from './terminal-state';
 
 const RELOAD_HINT_ATTEMPT = 3;
 
-export type TerminalTone = 'live' | 'waiting' | 'ended';
+type TerminalTone = 'live' | 'waiting' | 'ended';
 
-export type TerminalPhrase = 'idle' | 'connecting' | 'running' | 'reconnecting' | 'exited' | 'exitedCode' | 'exitedSignal' | 'failed';
+type TerminalPhrase = 'idle' | 'connecting' | 'running' | 'reconnecting' | 'exited' | 'exitedCode' | 'exitedSignal' | 'failed';
 
 export interface TerminalStatusView {
   tone: TerminalTone;

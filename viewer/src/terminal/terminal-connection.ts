@@ -7,7 +7,7 @@ const SOCKET_OPEN = 1;
 
 export type OutputListener = (chunk: Uint8Array) => void;
 export type ResetListener = () => void;
-export type StateListener = (state: TerminalState, lastError: string | null) => void;
+type StateListener = (state: TerminalState, lastError: string | null) => void;
 
 export interface TerminalConnectionOptions {
   token: string | null;

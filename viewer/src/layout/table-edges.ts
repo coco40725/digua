@@ -1,7 +1,7 @@
 import { translate, translatePlural } from '../i18n/translate';
 import { CARD_PADDING, FOOTER_LINE, type CardModel, type EdgeModel } from '../view-data/card-model';
 
-export const TABLE_SUMMARY_LIMIT = 3;
+const TABLE_SUMMARY_LIMIT = 3;
 export const TABLE_LAYOUT_EDGE_ID = 'layout:backend>database';
 
 export interface TableMarking {
@@ -26,7 +26,7 @@ function groupTableTitles(edges: readonly EdgeModel[], titleById: ReadonlyMap<st
   return new Map([...titlesBySource].map(([source, titles]) => [source, [...titles].sort()]));
 }
 
-export function describeTableSummary(titles: readonly string[]): string {
+function describeTableSummary(titles: readonly string[]): string {
   const names = titles.slice(0, TABLE_SUMMARY_LIMIT).join(translate('canvas.listSeparator'));
 
   return translatePlural(titles.length > TABLE_SUMMARY_LIMIT ? 'canvas.tableEdges.summaryMore' : 'canvas.tableEdges.summary', titles.length, { names });

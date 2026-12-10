@@ -3,21 +3,21 @@ import type * as Raw from './raw/view-data';
 
 export { VIEW_DATA_VERSION } from './raw/view-data';
 export type {
-  CardKind, ChangeKind, ChangeTrace, Coverage, Entrypoint, EntrypointPath, NodeLayer, NodeSql, ProjectEntry, ReviewChangeData, ReviewChangeKind, ReviewUnitKind,
-  SourceLocation, TableImpact, TouchedPathKind, ViewCard, ViewEdge, ViewEdgeKind, ViewNode, ViewRegion,
+  CardKind,     EntrypointPath,     ReviewChangeKind, 
+  SourceLocation, TableImpact, TouchedPathKind, ViewCard, ViewEdge,  ViewNode, ViewRegion,
 } from './raw/view-data';
 
-export type CollapseCardData = Omit<Raw.CollapseCardData, 'parents' | 'children'>;
+type CollapseCardData = Omit<Raw.CollapseCardData, 'parents' | 'children'>;
 
-export interface ReviewPathData extends Omit<Raw.ReviewPathData, 'edges' | 'collapse_cards'> {
+interface ReviewPathData extends Omit<Raw.ReviewPathData, 'edges' | 'collapse_cards'> {
   collapse_cards: CollapseCardData[];
 }
 
-export interface ReviewUnitData extends Omit<Raw.ReviewUnitData, 'paths'> {
+interface ReviewUnitData extends Omit<Raw.ReviewUnitData, 'paths'> {
   paths: ReviewPathData[];
 }
 
-export interface ReviewView extends Omit<Raw.ReviewView, 'units'> {
+interface ReviewView extends Omit<Raw.ReviewView, 'units'> {
   units: ReviewUnitData[];
 }
 

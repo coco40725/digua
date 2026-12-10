@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6.48.0/schema.json",
+  "entry": ["scripts/*.mjs", "e2e/**/*.e2e.ts", "e2e/fixtures/*.cjs"],
+  "project": ["src/**/*.{ts,vue}", "!src/test/sourceFiles.ts", "e2e/**/*.{ts,cjs}", "scripts/**/*.mjs"],
+  "treatConfigHintsAsErrors": true
+}

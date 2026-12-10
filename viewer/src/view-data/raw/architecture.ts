@@ -1,11 +1,10 @@
 import type { ReviewChangeKind } from '../change-kinds';
 
-export type SystemRegion = 'frontend' | 'backend';
+type SystemRegion = 'frontend' | 'backend';
 export type SystemUseKind = 'reads' | 'writes' | 'maps' | 'calls' | 'references' | 'requests' | 'implements' | 'overrides';
-export type SystemEntrypointKind = 'page' | 'http' | 'grpc' | 'graphql' | 'job' | 'main';
+type SystemEntrypointKind = 'page' | 'http' | 'grpc' | 'graphql' | 'job' | 'main';
 export type CatalogSectionKind = 'page' | 'api' | 'job';
 export type RouteEndKind = 'write' | 'read' | 'service';
-export type PathHopKind = 'entry' | SystemUseKind;
 
 export interface SystemUse {
   target: string;
@@ -36,7 +35,7 @@ export interface SystemProject {
   modules: SystemModule[];
 }
 
-export interface SystemEntrypoint {
+interface SystemEntrypoint {
   id: string;
   kind: SystemEntrypointKind;
   label: string;
@@ -92,7 +91,7 @@ export interface CatalogEntryData {
   routes: CatalogRouteData[];
 }
 
-export interface MapModuleData {
+interface MapModuleData {
   name: string;
   classes: string[];
 }
@@ -104,18 +103,8 @@ export interface MapProjectData {
   modules: MapModuleData[];
 }
 
-export interface DatabaseTable {
-  name: string;
-  operations: string[];
-}
-
-export interface DatabaseGroup {
-  kind: string;
-  tables: DatabaseTable[];
-}
-
-export type DependencyUnitKind = 'project' | 'package' | 'namespace' | 'folder' | 'class';
-export type ExternalGroupKind = 'database' | 'http' | 'service' | 'other';
+type DependencyUnitKind = 'project' | 'package' | 'namespace' | 'folder' | 'class';
+type ExternalGroupKind = 'database' | 'http' | 'service' | 'other';
 
 export interface DependencyUnit {
   id: string;
@@ -136,7 +125,7 @@ export interface ExternalGroup {
   count: number;
 }
 
-export interface RankedUnit {
+interface RankedUnit {
   id: string;
   rank: number;
   cycle?: number;
@@ -179,7 +168,6 @@ export interface ArchitectureView {
   lineage?: Record<string, ClassLineage>;
   catalog?: CatalogEntryData[];
   groups?: MapProjectData[];
-  databases?: DatabaseGroup[];
   member_changes?: Record<string, Record<string, ReviewChangeKind>>;
   dependencies?: DependencyMap;
 }

@@ -1,4 +1,4 @@
-export const TERMINAL_TOKEN_ELEMENT_ID = 'digua-terminal-token';
+const TERMINAL_TOKEN_ELEMENT_ID = 'digua-terminal-token';
 
 const TERMINAL_PATH = '/api/terminal';
 

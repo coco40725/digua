@@ -3,7 +3,7 @@ import type { DependencyEdge, DependencyUnit, ExternalGroup } from '../view-data
 import { REGION_ORDER, type Region } from '../view-data/regions';
 import { MATRIX_GAP, buildCycleMatrix, measureMatrixSize, type CycleMatrix } from './cycle-matrix';
 
-export type DependencyNodeKind = 'unit' | 'outside' | 'external' | 'region' | 'cycle' | 'matrix';
+type DependencyNodeKind = 'unit' | 'outside' | 'external' | 'region' | 'cycle' | 'matrix';
 export type DependencyTone = 'violation' | 'external' | 'plain';
 
 export interface PlacedDependencyNode {
@@ -48,7 +48,7 @@ interface ColumnLayout {
 export const DEPENDENCY_CARD_WIDTH = 232;
 export const DEPENDENCY_CARD_HEIGHT = 84;
 export const DEPENDENCY_REGION_TOP = 80;
-export const DEPENDENCY_CYCLE_TOP = 72;
+const DEPENDENCY_CYCLE_TOP = 72;
 const COLUMN_GAP = 48;
 const LINE_GAP = 40;
 const BAND_GAP = 112;

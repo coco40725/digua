@@ -1,4 +1,4 @@
-export type Rank = readonly number[];
+type Rank = readonly number[];
 
 export interface RankedCard {
   rank: Rank;
@@ -13,7 +13,7 @@ export interface RankRequest {
   passes: (card: string) => boolean;
 }
 
-export function compareRanks(left: Rank, right: Rank): number {
+function compareRanks(left: Rank, right: Rank): number {
   if (left.length !== right.length) {
     return left.length - right.length;
   }

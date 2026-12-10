@@ -7,5 +7,3 @@ export const THEME_COLORS = {
   'database-line': '#7a6230',
   'external-line': '#4a5878',
 } as const;
-
-export type ThemeColor = keyof typeof THEME_COLORS;
