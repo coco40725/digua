@@ -19,8 +19,9 @@ digua maps a codebase from pages and APIs down to database tables and external s
   - [What it cannot trace](#what-it-cannot-trace)
 - [Quick start](#quick-start)
   - [Prerequisites](#prerequisites)
-  - [Download](#download)
+  - [Install](#install)
   - [Start it](#start-it)
+  - [Check and update](#check-and-update)
   - [First run](#first-run)
 - [Advanced use](#advanced-use)
   - [Analyze from the command line](#analyze-from-the-command-line)
@@ -84,23 +85,35 @@ Static analysis cannot follow reflection, events, calls between services or DI r
 
 | To | You need |
 |---|---|
-| Run digua | Linux x64, git |
+| Run digua | Linux (x64, arm64), macOS (Apple Silicon, Intel) or Windows x64, plus git |
 | Analyze C# | .NET SDK 8.0.100 or later; `dotnet restore` must reach the NuGet feeds the repository uses |
 | Analyze TypeScript/JavaScript | Node 20 or later; the repository's `node_modules` is not needed |
 | List merge requests (optional) | `glab` or `gh`, logged in |
 
-dotnet does not have to be on PATH: digua also looks in `$DOTNET_ROOT`, `~/.dotnet` (where the official install script puts it), `/usr/share/dotnet`, `/usr/lib/dotnet` and `/usr/local/share/dotnet`.
+You don't have to check this table by hand: after installing, run `digua doctor` (see [Check and update](#check-and-update)). dotnet does not have to be on PATH: digua also looks in `$DOTNET_ROOT`, `~/.dotnet` (where the official install script puts it), `/usr/share/dotnet`, `/usr/lib/dotnet` and `/usr/local/share/dotnet`, and `C:\Program Files\dotnet` on Windows.
 
-### Download
+### Install
 
-Download `digua-linux-x64.tar.gz` from [Releases](https://github.com/coco40725/digua/releases/latest). It unpacks to the `digua` binary and an `extractor/` folder with both extractors.
+On macOS or Linux, paste this into a terminal:
 
 ```bash
-mkdir -p ~/tools/digua
-tar -xzf digua-linux-x64.tar.gz -C ~/tools/digua
+curl -fsSL https://raw.githubusercontent.com/coco40725/digua/main/install.sh | sh
 ```
 
-You do not have to pass the extractors: digua looks in the `extractor/` folder next to the binary.
+It installs into `~/.local/share/digua/` and links `~/.local/bin/digua` to it; if `~/.local/bin` is not on your PATH, the script ends with the line to add to your shell profile.
+
+On Windows, paste this into PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/coco40725/digua/main/install.ps1 | iex
+```
+
+It installs into `%LOCALAPPDATA%\digua\` and adds that folder to your PATH; open a new terminal and `digua` works.
+
+Both scripts check `SHA256SUMS` before replacing anything. If you'd rather not run a script, download your platform's archive from [Releases](https://github.com/coco40725/digua/releases/latest) (`digua-windows-x64.zip` on Windows, `digua-<os>-<arch>.tar.gz` elsewhere) and unpack it yourself. It holds the `digua` binary, an `extractor/` folder with both extractors and a double-click launcher. You do not have to pass the extractors: digua looks in the `extractor/` folder next to the binary.
+
+> [!NOTE]
+> macOS blocks unsigned archives downloaded with a browser. Run `xattr -dr com.apple.quarantine <unpacked folder>` first, or use the install command above (files fetched by `curl` are not blocked).
 
 <details>
 <summary>Or build from source</summary>
@@ -119,11 +132,32 @@ The binary is `./target/release/digua`; digua finds the extractors in this repos
 
 ### Start it
 
+**Double-click**: open the install folder and double-click the launcher.
+
+| System | Launcher | The first time |
+|---|---|---|
+| macOS | `digua.command` (in `~/.local/share/digua/`; in Finder use Go > Go to Folder) | If it is blocked, right-click it and choose Open |
+| Windows | `digua.bat` (in `%LOCALAPPDATA%\digua\`) | If SmartScreen warns, choose More info > Run anyway |
+| Linux | `digua.desktop` | Your file manager may ask you to right-click and Allow Launching; to put it in the applications menu, run the line the install script printed |
+
+A terminal window opens; its first line says closing the window stops digua, and the browser opens by itself. Close the window when you are done.
+
+**From a terminal**:
+
 ```bash
-~/tools/digua/digua serve        # built from source: ./target/release/digua serve
+digua serve        # built from source: ./target/release/digua serve
 ```
 
-The first line printed is the URL, `http://127.0.0.1:5310/` by default; open it in a browser. digua listens on the local machine only; if the port is taken, add `--port <number>`.
+It opens the browser too, and the first line printed is the URL, `http://127.0.0.1:5310/` by default. Add `--no-open` (or set `DIGUA_NO_OPEN=1`) to keep the browser closed; it also stays closed in the background, in CI and without a desktop. digua listens on the local machine only; if the port is taken, add `--port <number>`.
+
+### Check and update
+
+```bash
+digua doctor             # one line each for git, .NET SDK, Node, gh, glab, the cache folder, the port and the extractors, with a fix for anything missing
+digua self-update        # replace digua with the latest release; --check only reports
+```
+
+`digua doctor` exits with 1 when something required is missing. The start page runs the same checks and lists what this computer is missing at the top. `digua self-update` checks `SHA256SUMS` first and puts the old version back if any step fails; restart `digua serve` afterwards to use the new version.
 
 ### First run
 

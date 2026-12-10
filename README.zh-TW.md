@@ -19,8 +19,9 @@ digua 把一個 repo 從頁面、API 一路到資料表和外部服務的路線�
   - [追不到的地方](#追不到的地方)
 - [快速開始](#快速開始)
   - [準備](#準備)
-  - [下載](#下載)
+  - [安裝](#安裝)
   - [啟動](#啟動)
+  - [檢查與更新](#檢查與更新)
   - [第一次使用](#第一次使用)
 - [進階用法](#進階用法)
   - [用指令分析](#用指令分析)
@@ -84,23 +85,35 @@ digua 讀 MR 的兩個版本，把每個改動往上追到會走到它的頁面�
 
 | 要做的事 | 需要 |
 |---|---|
-| 跑 digua | Linux x64、git |
+| 跑 digua | Linux（x64、arm64）、macOS（Apple Silicon、Intel）或 Windows x64，加上 git |
 | 分析 C# | .NET SDK 8.0.100 以上；`dotnet restore` 要連得到那個 repo 用的 NuGet feed |
 | 分析 TypeScript／JavaScript | Node 20 以上；不需要那個 repo 的 `node_modules` |
 | 列出 MR 清單（選用） | `glab` 或 `gh`，而且登入過 |
 
-dotnet 不在 PATH 上也沒關係，digua 會再找 `$DOTNET_ROOT`、`~/.dotnet`（官方安裝腳本的預設位置）、`/usr/share/dotnet`、`/usr/lib/dotnet`、`/usr/local/share/dotnet`。
+少了什麼不用自己對表，裝好之後跑一次 `digua doctor`（見[檢查與更新](#檢查與更新)）。dotnet 不在 PATH 上也沒關係，digua 會再找 `$DOTNET_ROOT`、`~/.dotnet`（官方安裝腳本的預設位置）、`/usr/share/dotnet`、`/usr/lib/dotnet`、`/usr/local/share/dotnet`，Windows 是 `C:\Program Files\dotnet`。
 
-### 下載
+### 安裝
 
-到 [Releases](https://github.com/coco40725/digua/releases/latest) 下載 `digua-linux-x64.tar.gz`，解開後有 `digua` 執行檔，和放兩個 extractor 的 `extractor/` 資料夾。
+macOS、Linux 在終端機貼這一行：
 
 ```bash
-mkdir -p ~/tools/digua
-tar -xzf digua-linux-x64.tar.gz -C ~/tools/digua
+curl -fsSL https://raw.githubusercontent.com/coco40725/digua/main/install.sh | sh
 ```
 
-extractor 不用另外指定，digua 會在執行檔旁邊的 `extractor/` 找。
+裝在 `~/.local/share/digua/`，`~/.local/bin/digua` 指過去；`~/.local/bin` 不在 PATH 上的話，腳本最後會印出要加進 shell 設定的那一行。
+
+Windows 在 PowerShell 貼這一行：
+
+```powershell
+irm https://raw.githubusercontent.com/coco40725/digua/main/install.ps1 | iex
+```
+
+裝在 `%LOCALAPPDATA%\digua\`，這個資料夾會加進你的 PATH，開新的終端機就能打 `digua`。
+
+兩支腳本都會先比對 `SHA256SUMS` 才換掉舊版。不想跑腳本的話，也可以到 [Releases](https://github.com/coco40725/digua/releases/latest) 下載自己平台的壓縮檔（Windows 是 `digua-windows-x64.zip`，其他是 `digua-<系統>-<架構>.tar.gz`）自己解開；裡面有 `digua` 執行檔、放兩個 extractor 的 `extractor/` 資料夾，和點兩下用的啟動檔。extractor 不用另外指定，digua 會在執行檔旁邊的 `extractor/` 找。
+
+> [!NOTE]
+> macOS 從瀏覽器下載的壓縮檔沒有簽章，會被 Gatekeeper 擋下來。先跑 `xattr -dr com.apple.quarantine <解開的資料夾>`，或改用上面的安裝指令（`curl` 下載的不會被擋）。
 
 <details>
 <summary>或從原始碼 build</summary>
@@ -119,11 +132,32 @@ npm ci --prefix extractors/typescript && npm run build --prefix extractors/types
 
 ### 啟動
 
+**點兩下**：打開安裝資料夾，點啟動檔。
+
+| 系統 | 啟動檔 | 第一次要注意 |
+|---|---|---|
+| macOS | `digua.command`（在 `~/.local/share/digua/`，Finder 按「前往 > 前往檔案夾」） | 被擋的話按右鍵「打開」 |
+| Windows | `digua.bat`（在 `%LOCALAPPDATA%\digua\`） | SmartScreen 跳警告時按「其他資訊 > 仍要執行」 |
+| Linux | `digua.desktop` | 檔案管理員可能要先按右鍵「允許啟動」；想放進應用程式選單，照安裝腳本最後印的那一行做 |
+
+會開一個終端機視窗，第一行寫「關掉這個視窗就會停止 digua」，接著自動打開瀏覽器。用完把視窗關掉就好。
+
+**用指令**：
+
 ```bash
-~/tools/digua/digua serve        # 從原始碼 build 的話：./target/release/digua serve
+digua serve        # 從原始碼 build 的話：./target/release/digua serve
 ```
 
-第一行會印出網址，預設是 `http://127.0.0.1:5310/`，用瀏覽器打開。digua 只聽本機；port 被占用時加 `--port <號碼>`。
+一樣會自己打開瀏覽器，網址也會印在第一行，預設是 `http://127.0.0.1:5310/`。不想開瀏覽器就加 `--no-open`（或設環境變數 `DIGUA_NO_OPEN=1`）；在背景跑、在 CI 裡、或沒有圖形介面時不會開。digua 只聽本機；port 被占用時加 `--port <號碼>`。
+
+### 檢查與更新
+
+```bash
+digua doctor             # git、.NET SDK、Node、gh、glab、快取資料夾、port、extractor 各一行，缺的寫怎麼補
+digua self-update        # 換成最新版；--check 只看有沒有新版
+```
+
+`digua doctor` 在必要的東西有缺時結束碼是 1。起始頁也會用同一份檢查，在上面列出這台電腦還缺什麼。`digua self-update` 會先比對 `SHA256SUMS`，有任何一步失敗就把舊版換回去；更新完重新開 `digua serve` 才會用到新版。
 
 ### 第一次使用
 

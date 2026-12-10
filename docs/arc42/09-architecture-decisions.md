@@ -896,7 +896,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　repo 設定要打開「Allow GitHub Actions to create and approve pull requests」，release-please 才開得了 PR。用 `GITHUB_TOKEN` 開的 Release PR 不會觸發 CI，merge 前看不到那個 PR 的檢查結果，merge 後 main 上照常跑。extractor 的版本（`extractors/typescript/package.json`、快照裡的 `extractor.version`）不跟著升。
 
-**落點**　`release-please-config.json`、`.release-please-manifest.json`、`.github/workflows/release.yml`；`README.md`（英文，GitHub 預設顯示）、`README.zh-TW.md` 的「下載」「發版」
+**落點**　`release-please-config.json`、`.release-please-manifest.json`、`.github/workflows/release.yml`；`README.md`（英文，GitHub 預設顯示）、`README.zh-TW.md` 的「安裝」
 
 ## 9.76 畫面加一層瀏覽器端到端測試，照使用情境點一遍
 
@@ -1465,7 +1465,7 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 
 **代價**　每次 push 和 PR 都要多跑五個平台的 release build，加上 Windows、macOS 的測試，CI 時間和 runner 用量都變多。macOS 版沒有簽章也沒有公證：從瀏覽器下載的壓縮檔會被 Gatekeeper 擋，要先 `xattr -dr com.apple.quarantine <資料夾>`；用 `install.sh` 下載的不會帶隔離標記。Windows 的 SmartScreen 也可能對沒簽章的 `digua.exe` 跳警告。`digua.desktop` 搬到選單資料夾後 `%k` 就指不到安裝資料夾，所以 `install.sh` 印的加入選單指令會把 `Exec` 改成絕對路徑。`install.ps1` 只在 Linux 的 PowerShell 7 上用假的 release 跑過，Windows PowerShell 5.1 的實際行為、五個平台的 runner、啟動檔點兩下的行為都要等 CI 和真的電腦才看得到。release-please 的 `version` 輸出也是第一次用。
 
-**落點**　`.github/workflows/package.yml`（`extractors`、`build` 兩個 job）、`release.yml` 的 `package`、`publish`、`ci.yml` 的 `rust-platforms`、`package`、`install-script`；`packaging/launchers/digua.bat`、`digua.command`、`digua.desktop`，`packaging/.gitattributes`；`install.sh`、`install.ps1`；`packaging/tests/test-install.sh`
+**落點**　`.github/workflows/package.yml`（`extractors`、`build` 兩個 job）、`release.yml` 的 `package`、`publish`、`ci.yml` 的 `rust-platforms`、`package`、`install-script`；`packaging/launchers/digua.bat`、`digua.command`、`digua.desktop`，`packaging/.gitattributes`；`install.sh`、`install.ps1`；`packaging/tests/test-install.sh`；`README.md`、`README.zh-TW.md` 的「安裝」「啟動」「檢查與更新」
 
 ## 9.100 `digua serve` 自己打開瀏覽器，從啟動檔開的視窗先說關掉就停
 
