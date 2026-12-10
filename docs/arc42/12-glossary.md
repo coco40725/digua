@@ -7,7 +7,7 @@
 | collector | extractor 裡從 Compilation 或 Program 收集快照內容的那一塊，一種資料一個（C# 的 `ICollector`、TypeScript 的 `Collector`）。判斷入口的是另一組規則：C# 的 `IEntrypointRule`、TypeScript 的 `EntrypointRule` | 收到的東西交給 `SnapshotBuilder`，自己不組快照 |
 | 快照（Snapshot、snapshot） | extractor 對某一個版本的完整輸出：專案、symbol、邊、斷點，由 `SnapshotBuilder` 組出，格式是 `schemas/snapshot.schema.json`。三層之間的共用格式 1 | 不是 diff；改動是兩份快照比出來的 |
 | analyzer | 三層的第二層：`crates/core`。不分語言、不碰 IO，把快照合併、接線、比對、追蹤，組成 ViewData | `cli` 不算 analyzer，它只負責串接 |
-| CodeGraph | analyzer 裡一個版本可以拿來追蹤的圖：symbol、邊（含接上的前端請求）、入口、SQL、往上往下的呼叫索引（`crates/core/src/graph/code_graph.rs`） | 不寫進報告。`digua query` 會從 ViewData 重建一張，跟分析時用的是同一種 |
+| CodeGraph | analyzer 裡一個版本可以拿來追蹤的圖：symbol、邊（含接上的前端請求）、入口、SQL、往上往下的呼叫索引、表名該用的寫法（`crates/core/src/graph/code_graph.rs`） | 不寫進報告。`digua query` 會從 ViewData 重建一張，跟分析時用的是同一種 |
 | ViewData | analyzer 交給 render 和 agent 的唯一一份資料：節點、邊、卡片、改動、審查單元、系統架構與補充資料，格式是 `schemas/view-data.schema.json`，寫成 `view-data.json`。三層之間的共用格式 2 | 取代了原本的 `impact.json`。畫面上的每個節點和線都在這裡，viewer 不自己生 |
 | render | 三層的第三層：把 ViewData 變成人看的東西。viewer 畫圖，core 的 `summary` 寫 `summary.md` | AI 的查詢（core 的 `query`）跟 render 讀同一份 ViewData，但不算 render |
 | symbol | 一個 method、建構子、property accessor、GraphQL resolver；前端還有函式（`function`）、元件（`component`）和 GraphQL 文件（`operation`）。每個都有跨版本不變的 `id` | C# 的 `id` 格式是 `cs:<組件名>:<DocId>`；resolver 的 `id` 後面再接欄位名。TypeScript 的是 `ts:<相對路徑>:<名稱>`，名稱像 `useOrders`、`orderApi.update`、`OrderService.save`，頁面是 `route:<路徑>` |

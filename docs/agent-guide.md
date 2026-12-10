@@ -88,7 +88,7 @@ digua context
 | 這張表被誰讀寫 | `digua query table <表名>` |
 | 這個頁面或 API 走了哪些路 | `digua query route <route>` |
 
-名稱可以只寫方法名（`SaveAsync`）、類別加方法名（`OrderRepository.SaveAsync`），或完整 id。表名可以不帶 schema（`orders` 會對到 `shop.orders`）。
+名稱可以只寫方法名（`SaveAsync`）、類別加方法名（`OrderRepository.SaveAsync`），或完整 id。表名可以不帶 schema（`orders` 會對到 `shop.orders`）。SQL 裡同一張表有時寫 schema、有時不寫，而且只有一個帶 schema 的寫法時，報告會併成帶 schema 的那個名字。
 
 `digua query impact OrderRepository.SaveAsync` 的輸出（排版過，入口只列第一個）：
 

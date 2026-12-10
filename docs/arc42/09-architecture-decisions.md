@@ -1202,10 +1202,10 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 **代價**
 
 - `sql-only` 的欄位只是用過的名字：`SELECT *` 讀的欄位、沒有前綴又有兩張表的欄位都不會出現，也沒有型別、主鍵、外鍵。
-- 同一張表在 SQL 裡有時寫前綴、有時不寫（驗證的 repo 有 `creative`、`layoutstyle`、`pixelid` 三組），圖上本來就是兩張表卡，`schema` 也照樣是兩筆（11.46）。
+- 同一張表在 SQL 裡有時寫前綴、有時不寫（驗證的 repo 有 `creative`、`layoutstyle`、`pixelid` 三組），圖上本來就是兩張表卡，`schema` 也照樣是兩筆。已由 9.95 併成一張。
 - 拿掉佔位符再解析，改變了語句的樣子：讀到的表是對的，但被拿掉的那段如果本來是條件或欄位，欄位清單就少了它。
 - 關鍵字掃描只認上面那些寫法，`DELETE t1 FROM t1 JOIN t2`、括號包起來的 `JOIN` 這類少見寫法可能讀錯。
-- extractor 只看同一個型別裡的賦值；`ref` 傳出去再改、反射改的認不出來。
+- extractor 只看同一個型別裡的賦值；`ref` 傳出去再改、反射改的認不出來。9.95 改成看整個 repo，也不再限 `private`。
 
 **落點**　`crates/core/src/view/sql_only_tables.rs` 的 `list_sql_only_tables`、`crates/core/src/view.rs` 的 `compose_report_extensions`、`crates/core/src/schema/schema_table_source.rs` 的 `SqlOnly`、`crates/core/src/trace/sql.rs` 的 `is_same_table_name`、`crates/core/src/trace/sql/keyword_scan.rs` 的 `collect_keyword_accesses`、`is_table_position`、`read_table_name`；`schemas/snapshot.schema.json` 的 `schema_table.source`；`viewer/src/view-data/schema-tables.ts` 的 `findSchemaTable`、`findTableEntry`，`viewer/src/components/TableDetails.vue`、`viewer/src/layout/structure-cards.ts`、`schema-canvas.ts`、`viewer/src/view-data/canvas-captions.ts`；`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SqlTextResolver.cs` 的 `IsNeverReassigned`
 
@@ -1261,3 +1261,44 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 **代價**　見 11.47。每 5 分鐘一次 `git fetch` 會多一點網路流量，也會更新 `origin/` 開頭的 remote-tracking ref；這跟按「分析」時本來就會做的事一樣，不碰工作目錄、本機 branch 和設定。`source.json` 多兩個欄位：舊版 digua 讀新的 `source.json` 不受影響（多的欄位會被忽略），新版讀舊的就當成舊版做的、要重跑。版本號沒變的開發版，改了 extractor 還是會被重用。
 
 **落點**　`crates/cli/src/report_source.rs` 的 `DIGUA_VERSION`、`ReportSource::is_reusable`、`describe_rerun`，`change_request.rs` 的 `ChangeRequest`，`analysis_job.rs` 的 `AnalysisJob`（`force`、`fetch_branches` 的 `fetch_gate`），`freshness_check.rs` 的 `FreshnessCheck::run`、`spawn`，`freshness_status.rs` 的 `FreshnessStatus::is_due`、`finish`，`branch_lag.rs`，`start_state.rs` 的 `StartState::open_report`，`start_session.rs` 的 `describe_freshness`、`start_due_check`，`serve_command.rs` 的 `--freshness-interval`，`saved_report.rs` 的 `outdated`、`rerun`；`viewer/src/start/freshness.ts` 的 `parseFreshness`、`describeFreshness`、`computeFreshnessDelay`，`composables/useFreshness.ts`，`components/FreshnessStatus.vue`、`StartRecentReports.vue`；測試 `crates/cli/tests/freshness.rs`、`viewer/src/start/freshness.test.ts`、`viewer/src/composables/useFreshness.test.ts`、`viewer/e2e/freshness.e2e.ts`
+
+## 9.95 同一張表的不同寫法併成一張；Dapper.Contrib 的呼叫和 `[Table]` 類別也算資料表；SQL 多追幾種組法
+
+**決定**
+
+- **表名併成一個寫法（core）**：兩份快照裡出現過的表名（SQL 碰到的、快照的 `schema_tables` 裡的）先整理一次。不分大小寫相同的算同一張，用出現最多次的寫法，次數一樣取字母序最前面的；沒有前綴的名字，如果只有一個帶前綴的寫法跟它同名（`creative` 對 `adexchange.creative`），就併到那個帶前綴的寫法；有兩個以上不同前綴（`billing.orders`、`shop.orders`）時不猜，沒有前綴的那個自己算一張。圖上的表節點、影響追蹤的表、`schema` 的 `sql-only` 表、`table_databases`、`column_access`、`digua query table`、相依地圖都用併過的名字。整理只看快照，不看 schema dump 和 migration，所以分析和 `digua query`（從 ViewData 重建圖時看 `ef-core`、`entity-attribute` 兩種結構）算出來的寫法一樣。SQL 原文不改，畫面上看到的 SQL 還是程式裡寫的樣子。
+- **Dapper.Contrib（extractor）**：`Dapper.Contrib.Extensions.SqlMapperExtensions` 的 `Get`、`GetAll`、`Insert`、`Update`、`Delete`、`DeleteAll`（含 `Async`）記成資料庫存取，SQL 照 Contrib 實際送出的樣子組：`Get` 是 `SELECT * FROM 表 WHERE 主鍵 = @主鍵`，`Insert` 列出要寫的欄位，`Update` 是 `SET` 非主鍵欄位、`WHERE` 主鍵，`Delete` 照主鍵刪。表名取 entity 類別上的 `[Table]`，沒有的話照 Contrib 的慣例用型別名加 `s`；`Insert(list)`、`Insert(array)` 取元素型別。
+- **類別上的 `[Table]`（extractor）**：不屬於 EF Core 的類別寫了 `[Table("schema.x")]` 時，輸出一張 `source` 是 `entity-attribute` 的表。欄位是有 setter 的 public 屬性，型別規則跟 EF Core 一樣；`[Column]` 改欄位名，`[Key]`、`[ExplicitKey]` 是主鍵（都沒有時名叫 `Id` 的屬性是主鍵），`[Write(false)]`、`[NotMapped]` 和集合、類別型別的屬性不算欄位，`[Computed]` 算欄位但不寫入。EF Core 已經有同名的表時不重複輸出。
+- **SQL 還原（extractor）**，在原本的常數、插值、相加、區域變數、沒被賦值過的欄位之外：
+  - repo 裡的方法只有一個 `return` 時，跟進去還原回傳值，參數換成呼叫端傳進來的值；還原不出來的參數在插值裡是佔位符。virtual、abstract、可以被覆寫的方法不跟。
+  - 字串的擴充方法（第一個參數是 `string`、回傳 `string`）有好幾個 `return`、但每個都以接收者開頭（`return query;`、`$"{query} WHERE ..."`）時，SQL 是接收者的字串，後面有接東西就補一個佔位符。
+  - `var (sql, parameters) = 方法()` 取 tuple 裡對應的那一格，方法要只有一個 `return`，而且回傳的是 tuple 寫法。
+  - `string.Join` 的每一段都還原得出來時照樣接起來；對 `Select` 的結果做 `Join` 時，lambda 的樣板只取一份。
+  - 區域變數在宣告之後只用 `+=` 接字串時，照順序全部接上；被 `=` 重新賦值過就還原不出來。
+  - 沒被賦值過的欄位改成看整個 repo 的原始檔：public、internal 的欄位也算，`readonly` 欄位在建構子裡被賦值過的不算。
+  - SQL 是 `private` 方法的參數時，每個呼叫端各還原一次，記在送出 SQL 的那個方法上，證據是送出 SQL 的那一行。
+  - 還原出來的 SQL 有佔位符，而且佔位符以外沒有 `FROM`、`JOIN`、`INTO`、`UPDATE` 時，看不出碰哪張表，照樣記成 `dynamic-sql`。
+
+**為什麼**　驗證的 controlpanelapi 用 Dapper 手寫 SQL，表的清單只能從 SQL 拼出來。9.91 之後還剩三個缺口：`creative`、`layoutstyle`、`pixelid` 三張表各被畫成兩張；`[Table]` 的 DbModel 有 182 個不同表名，欄位資訊都沒用到；20 處 SQL 還原不出來。改完的數字（同一個 commit 重跑，base 和 head 相同）：
+
+| 項目 | 改之前 | 改之後 |
+|---|---|---|
+| 資料庫存取（`db_access`） | 849 | 882 |
+| `dynamic-sql` 斷點 | 20 | 3 |
+| `schema` 的表 | 188（全是 `sql-only`） | 191（182 張 `entity-attribute`、9 張 `sql-only`） |
+| 有欄位的表 | 182，只有名字沒有型別 | 191，其中 182 張有型別和主鍵 |
+| 圖上的表節點 | 188 | 185 |
+| 同一張表被分成兩張 | 3 組 | 0 |
+
+表名併在 core 做：要看過整份快照的 SQL，才知道一個沒有前綴的名字有幾個候選，而 SQL 是 core 在解析；放在 core，每種 extractor 也都適用。不改 SQL 原文，是因為 viewer 和 `digua query` 會把 SQL 原樣給人看，改寫會讓人對不回程式。Contrib 的 SQL 照它真正送出的樣子組，`column_access` 和 `sql-only` 欄位才是實際讀寫的欄位，不會出現 EF Core 那種假欄位名。
+
+**代價**
+
+- 只有一個帶前綴的寫法時才併：兩個 schema 都有同名表時，沒有前綴的那個還是自己一張；如果程式其實連到的是預設 schema 裡另一張同名表，會被誤併。
+- 擴充方法的「接收者開頭」規則只看 `return` 的寫法：方法裡先把參數改掉（`query = query.Trim()`）再回傳時認不出來，會當成原本的接收者。後面接上的條件看不到，`column_access` 少了那段 `WHERE` 的欄位。
+- `Select` 的樣板只取一份，`UNION ALL` 接幾段看不出來。
+- `+=` 全部接上代表「所有條件都成立」的那一種 SQL，表一定對，但不是任何一次實際送出的樣子。
+- private 方法的參數只往上追一層；呼叫端自己也是拿參數傳進來時還原不出來。
+- `[Table]` 的欄位清單是類別的屬性，不是資料庫的實際欄位；類別沒對到的欄位看不到。
+
+**落點**　`crates/core/src/graph/table_aliases.rs` 的 `TableAliases`、`crates/core/src/trace/sql.rs` 的 `collect_table_aliases`、`parse_aliased_accesses`、`parse_aliased_column_usages`、`crates/core/src/trace.rs` 的 `create_code_graphs`、`crates/core/src/query/view_graph_index.rs` 的 `build_view_graph_index`、`crates/core/src/view.rs` 的 `compose_report_extensions`；`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DapperContribAccess.cs`、`EntityTableAttributes.cs`、`EntityAttributeSchema.cs`、`SqlTextResolver.cs` 的 `ResolveThroughCallers`、`SqlInvocations.cs` 的 `FollowReturn`、`ResolveReceiverPrefix`、`ResolveTupleElement`、`SqlJoinParts.cs`、`SqlLocalValues.cs`、`FieldWrites.cs`、`DbAccessCollector.cs` 的 `IsUsable`；`schemas/snapshot.schema.json` 的 `schema_table.source`；`viewer/src/view-data/details.ts` 的 `SchemaSourceKind`

@@ -48,19 +48,13 @@ GraphQL 型別和用 DI 註冊的 repository，都是框架在建立物件，程
 
 **落點**　`crates/core/src/trace.rs` 的 `collect_change_tables`
 
-### 11.8 用 `StringBuilder` 或多次賦值組出的 SQL 找不到表
+### 11.8 用 `StringBuilder`、分支賦值或 `List` 組出的 SQL 找不到表
 
-SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還原不出字串，只記成 `dynamic-sql` 斷點，那段 SQL 碰到的表不會出現在報告裡。PoC 驗證的 repo 有 1 個檔用 `StringBuilder`、3 處 `sql +=`。
+SQL 由 `StringBuilder`、在 if 裡用 `=` 換成另一段、條件運算子挑其中一段、或先 `Add` 進 `List` 再 `string.Join` 組出來時，還原不出字串，只記成 `dynamic-sql` 斷點，那段 SQL 碰到的表不會出現在報告裡。方法回傳的 SQL、字串擴充方法、tuple 解構、`string.Join`、`+=`、private 方法的參數已經會還原（9.95）。
 
-controlpanelapi 的 27 個斷點裡，23 個是 `dynamic-sql`，還原不出來的寫法有：方法回傳的 SQL（`SelectSql(kind) + " WHERE ..."`、`BuildAdTypeSelectQuery()` 初始化的 static 欄位、`filter.BuildSqlWithFilter(...)`）、字串的擴充方法（`"SELECT ... FROM adexchange.campaign".WithFilters(...)`，6 處）、tuple 解構拿到的 SQL（`var (sql, parameters) = Get...()`）、`string.Join(" UNION ALL ", ...)`。另外 Dapper.Contrib 的 `Insert`、`InsertAsync`、`Get<T>` 這類呼叫（約 9 處）完全沒被當成資料庫存取，DbModel 上的 `[Table("adexchange.x")]`（192 個）也還沒拿來當表名或欄位來源。沒被賦值過的 `private` 欄位已經會照初始值還原（9.91）。
+controlpanelapi 剩 3 個 `dynamic-sql`：`LayoutStylesFilterInput.BuildSqlWithFilter` 兩處（`SELECT` 那段是條件運算子挑的，`JOIN` 和條件是依 filter 加進 `List` 和 `HashSet` 再接起來），以及 `SqlAction.Sql`（建構子收進 `readonly` 欄位的 SQL，要看每個 `new SqlAction(...)` 傳了什麼，目前不追建構子的呼叫端）。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SqlTextResolver.cs`、`DbAccessCollector.cs`
-
-### 11.46 同一張表在 SQL 裡有時寫 schema 前綴、有時不寫，會變成兩張表
-
-圖上的表名照 SQL 原樣（9.15），`adexchange.creative` 和 `creative` 是兩個表卡、兩筆 `sql-only` 的結構，碰到的欄位和使用者也分在兩邊。結構來源裡有其中一個寫法時不會重複（9.91），兩個都只在 SQL 裡時才會。驗證的 repo 有 3 組。
-
-**落點**　`crates/core/src/trace/impact_graph.rs` 的 `build_access_edges`、`crates/core/src/view/sql_only_tables.rs` 的 `list_sql_only_tables`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SqlTextResolver.cs`、`SqlLocalValues.cs`、`SqlJoinParts.cs`、`DbAccessCollector.cs`
 
 ### 11.15 查不到欄位型別的巢狀 GraphQL 欄位只用欄位名對
 

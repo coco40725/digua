@@ -68,7 +68,7 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 | 2 | `merge` | 同一個版本的多種語言快照合成一份 | `merge_snapshots` |
 | 2 | `compare` | 比對 base 和 head；把整個 repo 的 diff 切到每個 symbol；改到的行碰到哪些下游 | `compare_snapshots`、`slice_symbol_diffs`、`compute_change_reach` |
 | 2 | `link` | 前端請求接到後端入口 | `link_requests` |
-| 3 | `graph` | 一個版本可以拿來追蹤的圖：symbol、邊（含接上的請求）、入口、SQL、呼叫索引 | `CodeGraph`、`CallerIndex`、`CalleeIndex` |
+| 3 | `graph` | 一個版本可以拿來追蹤的圖：symbol、邊（含接上的請求）、入口、SQL、呼叫索引、表名該用的寫法 | `CodeGraph`、`CallerIndex`、`CalleeIndex`、`TableAliases` |
 | 4 | `trace` | 往上追入口、往下收表；整個 codebase 的頁面路線和後端呼叫樹；SQL 解析 | `trace_impact`（產出 `ImpactReport`）、`trace/route_trace.rs`、`trace/sql.rs` |
 | 5 | `view` | `ViewData` 的型別和產生器：`review` 是 MR 審核，`architecture` 是整個 codebase（含分層的相依地圖）；`feature` 從起點沿著 ViewData 的邊往上往下走，交出走到的節點 | `ViewData`、`build_view_data`、`build_view_graph`、`build_review_units`、`build_architecture_view`、`build_dependency_map`、`walk_feature_subgraph` |
 | 6 | `summary` | render 的文字版：ViewData 寫成 `summary.md` | `render_summary` |
