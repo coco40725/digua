@@ -7,7 +7,16 @@ describe('最近開過的報告', () => {
   it('伺服器回的欄位換成畫面用的名字', () => {
     const reports = parseSavedReports('[{"label":"architecture-main","title":"系統架構：main","architecture_only":true,"saved_at":1765000000}]');
 
-    expect(reports).toEqual([{ label: 'architecture-main', title: '系統架構：main', architectureOnly: true, savedAt: 1_765_000_000, summary: null }]);
+    expect(reports).toEqual([{ label: 'architecture-main', title: '系統架構：main', architectureOnly: true, savedAt: 1_765_000_000, summary: null, outdated: false, rerun: null }]);
+  });
+
+  it('舊版 digua 做的報告標出來，記得分析哪段變更的才能重新分析，而且一定跳過快取', () => {
+    const [report] = parseSavedReports(
+      '[{"label":"mr-7","title":"!7 登入","architecture_only":false,"saved_at":1765000000,"outdated":true,"rerun":{"repository":"/work/shop","title":"!7 登入","base":"origin/main","head":"origin/login","merge_request":7,"force":false}}]',
+    );
+
+    expect(report?.outdated).toBe(true);
+    expect(report?.rerun).toEqual({ repository: '/work/shop', title: '!7 登入', base: 'origin/main', head: 'origin/login', merge_request: 7, force: true });
   });
 
   it('時間寫成多久以前，一週以上寫日期', () => {

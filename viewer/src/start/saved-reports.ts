@@ -1,4 +1,5 @@
 import { translate, translatePlural } from '../i18n/translate';
+import { parseRerunJob, type RerunJob } from './freshness';
 import type { ProjectEntry } from './start-page';
 
 export interface ReportSummary {
@@ -18,6 +19,8 @@ export interface SavedReport {
   architectureOnly: boolean;
   savedAt: number;
   summary: ReportSummary | null;
+  outdated: boolean;
+  rerun: RerunJob | null;
 }
 
 export interface ChangeBadge {
@@ -47,6 +50,8 @@ interface SavedReportFields {
   architecture_only: boolean;
   saved_at: number;
   summary?: SummaryFields | null;
+  outdated?: boolean;
+  rerun?: unknown;
 }
 
 function toSummary(fields: SummaryFields | null | undefined): ReportSummary | null {
@@ -69,7 +74,15 @@ function toSummary(fields: SummaryFields | null | undefined): ReportSummary | nu
 export function parseSavedReports(text: string): SavedReport[] {
   const fields = JSON.parse(text) as SavedReportFields[];
 
-  return fields.map((report) => ({ label: report.label, title: report.title, architectureOnly: report.architecture_only, savedAt: report.saved_at, summary: toSummary(report.summary) }));
+  return fields.map((report) => ({
+    label: report.label,
+    title: report.title,
+    architectureOnly: report.architecture_only,
+    savedAt: report.saved_at,
+    summary: toSummary(report.summary),
+    outdated: report.outdated === true,
+    rerun: parseRerunJob(report.rerun),
+  }));
 }
 
 export function formatSavedAt(savedAt: number, now: number): string {

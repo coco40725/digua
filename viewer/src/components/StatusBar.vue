@@ -5,6 +5,7 @@ import { useReviewContext } from '../composables/useReviewState';
 import { readAgentView } from '../composables/useServeBridge';
 import { resolveCard } from '../view-data/card-keys';
 import { findCard, findNode } from '../view-data/lookups';
+import FreshnessStatus from './FreshnessStatus.vue';
 
 const ARCHITECTURE_CLASS_PREFIX = 'class:';
 const PANEL_SETTLE_MS = 200;
@@ -98,6 +99,7 @@ const noteLabel = computed(() => {
         <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" /></svg>
         {{ connectionLabel }}
       </span>
+      <FreshnessStatus />
       <span v-if="state.agentFocusProblem.value" class="agent-focus problem" :title="t('shell.statusBar.agentFocusUnreadableTitle', { detail: state.agentFocusProblem.value })">{{ t('shell.statusBar.agentFocusUnreadable') }}</span>
       <span v-else-if="state.agentFocusMissesAll.value" class="agent-focus problem" :title="t('shell.statusBar.agentFocusMissesAllTitle')">{{ t('shell.statusBar.agentFocusMissesAll', { name: agentFocusName }) }}</span>
       <span v-else-if="isAgentFocusShown" class="agent-focus">{{ t('shell.statusBar.agentFocus', { name: agentFocusName }) }}</span>

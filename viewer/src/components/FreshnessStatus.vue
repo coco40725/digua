@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useFreshness } from '../composables/useFreshness';
+import { describeFreshness, describeRerunTitle } from '../start/freshness';
+import { listStageSteps } from '../start/start-page';
+
+const { t } = useI18n();
+const { freshness, rerun, rerunError, startRerun } = useFreshness(() => window.location.reload());
+const isRunning = computed(() => rerun.value?.state === 'running');
+const hint = computed(() => freshness.value && describeFreshness(freshness.value));
+const hintClasses = computed(() => ({ notice: hint.value?.tone === 'notice' }));
+const rerunTitle = computed(() => (freshness.value ? describeRerunTitle(freshness.value) : ''));
+const stageLabel = computed(() => {
+  const steps = listStageSteps(rerun.value?.stage ?? null, rerun.value?.architectureOnly ?? false);
+
+  return steps.find((step) => step.state === 'current')?.label ?? '';
+});
+
+function analyzeAgain(): void {
+  void startRerun();
+}
+</script>
+
+<template>
+  <span v-if="freshness" class="freshness" data-testid="freshness">
+    <span v-if="isRunning" class="text running" role="status">{{ t('freshness.rerunning', { stage: stageLabel }) }}</span>
+    <template v-else>
+      <span v-if="hint" class="text" :class="hintClasses" :title="hint.title">{{ hint.text }}</span>
+      <span v-if="rerunError" class="text problem" :title="rerunError">{{ t('freshness.rerunFailed') }}</span>
+      <button v-if="freshness.rerun" type="button" class="rerun" :title="rerunTitle" @click="analyzeAgain">{{ t('freshness.rerun') }}</button>
+    </template>
+  </span>
+</template>
+
+<style scoped>
+.freshness {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.text {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text.notice,
+.text.problem {
+  color: var(--change);
+}
+
+.text.running {
+  color: var(--ink);
+}
+
+.rerun {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rerun:hover {
+  border-color: var(--border-strong);
+  background: var(--subtle);
+}
+
+.rerun:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+</style>

@@ -64,7 +64,7 @@ function showArchitecture(): void {
         <StartReviewPanel v-else :project="project" :listing="listing" :busy="busy" :error="error" :locked="locked" @analyze="emitAnalyze" />
         <StartProjectOverview :view="view" :reports="saved.reports.value" :locked="locked" :opening="saved.opening.value" @open="saved.openSavedReport" @show-architecture="showArchitecture" />
       </div>
-      <StartRecentReports :reports="saved.reports.value" :error="saved.error.value" :opening="saved.opening.value" :locked="locked" @open="saved.openSavedReport" />
+      <StartRecentReports :reports="saved.reports.value" :error="saved.error.value" :opening="saved.opening.value" :locked="locked" @open="saved.openSavedReport" @rerun="emitAnalyze" />
     </div>
   </div>
 </template>

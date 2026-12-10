@@ -507,6 +507,39 @@
     list-style: none;
   }
 
+  .recent-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+
+  .recent-rerun {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-top: var(--space-1);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .recent-rerun:hover:not(:disabled) {
+    background: var(--card-hover);
+    color: var(--ink);
+  }
+
+  .recent-rerun:disabled {
+    cursor: progress;
+  }
+
+  .recent-outdated {
+    color: var(--change);
+  }
+
   .recent-item {
     display: flex;
     flex-direction: column;
