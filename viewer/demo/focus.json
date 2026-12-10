@@ -1,8 +1,8 @@
 {
   "version": 1,
   "name": "order-audit",
-  "created_at": "2026-12-10T06:01:12Z",
-  "head": "3bd668d1c4fef19478b19451f873127dcffdb740",
+  "created_at": "2026-12-10T06:22:40Z",
+  "head": "149cee27626f221b512b8f06d7bdb74fe8b10216",
   "request": {
     "seeds": [
       "card:cs:Shop.Api.Orders.OrderAudit",
