@@ -11,18 +11,18 @@ use crate::report_folder::load_head_snapshot;
 
 const AMBIGUOUS_EXIT_CODE: u8 = 2;
 
-/// `digua query`：從報告資料夾的 head 快照回答一個問題。
+/// `digua query`: answer one question from the head snapshot in a report folder.
 #[derive(Args)]
 pub struct QueryCommand {
-    /// 問題種類：symbol（說明與上下游）、impact（往上的入口、往下的表）、table（誰讀寫這張表）、route（頁面或 API 的路線）。
+    /// Question kind: symbol (docs, callers, callees), impact (entry points up, tables down), table (who reads or writes it), route (a page or API route).
     #[arg(value_parser = ["symbol", "impact", "table", "route"])]
     kind: String,
-    /// symbol 的名稱或完整 id、表名、或 route。
+    /// A symbol name or full id, a table name, or a route.
     needle: String,
-    /// `digua analyze` 的輸出資料夾。
+    /// The output folder of `digua analyze`.
     #[arg(long)]
     report: PathBuf,
-    /// 輸出格式：json 給 agent，text 給人看。
+    /// Output format: json for agents, text for people.
     #[arg(long, default_value = "json", value_parser = ["json", "text"])]
     format: String,
 }

@@ -894,16 +894,16 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **為什麼**　想讓更多人用，GitHub 預設的 README 改成英文，畫面也要有英文。lib 裡很多文字是組出來的（卡片標題、摘要、說明列），lib 又規定不碰 Vue，所以翻譯核心要用不依賴 Vue 的那一層。語言只在載入時決定，lib 算出來的文字就不用處理響應式，切換時重新載入頁面最單純。伺服器的錯誤訊息是組好再送給畫面的，畫面沒辦法翻，所以伺服器要知道畫面現在用哪種語言；cookie 每個請求都會自動帶上，不用改每一支 `fetch`。
 
-**代價**　切換語言要重新載入頁面。有兩個展開狀態的 key 是用翻譯後的文字組的（檔案樹的「其他」、路徑分組），切換語言後這兩處的展開狀態不會保留。`digua` 指令的說明還是中文，不在這次範圍內。`summary.md` 和 `digua query`、`digua context` 的文字輸出怎麼挑語言，見 9.78。
+**代價**　切換語言要重新載入頁面。有兩個展開狀態的 key 是用翻譯後的文字組的（檔案樹的「其他」、路徑分組），切換語言後這兩處的展開狀態不會保留。終端機這一側（`digua --help`、`summary.md`、`digua query`、`digua context` 的文字輸出）怎麼挑語言，見 9.78。
 
 **落點**　`viewer/src/lib/i18n/`（`locale.ts`、`translate.ts`、`messages.ts`、語系檔）、`viewer/src/i18n-plugin.ts`、`viewer/src/vue-i18n.d.ts`、`viewer/src/components/LanguageSwitch.vue`、`viewer/src/main.ts`；`crates/core/src/ui_language.rs` 的 `UiLanguage`，`http_request.rs` 的 `HttpRequest::parse_head`，`repository_failure.rs` 的 `RepositoryFailure::describe`，`runner.rs` 的 `describe_start_failure`，以及 `start_session.rs`、`analysis_job.rs`、`folder_listing.rs`、`saved_report.rs`、`merge_request_link.rs`、`merge_request_lookup.rs` 組訊息的地方；`viewer/e2e/english.e2e.ts`
 
-## 9.78 終端機那一側的文字照 locale 環境變數挑語言，`summary.md` 跟著觸發分析的那一側
+## 9.78 終端機那一側照 locale 環境變數挑語言，`--help` 只有英文
 
-**決定**　`digua` 在終端機跑的指令，照 `LC_ALL`、`LC_MESSAGES`、`LANG` 的順序取第一個有值的，`zh` 開頭用繁體中文，其他（包括 `C`、`POSIX`、都沒設）一律英文。這個語言用在 `digua analyze` 寫的 `summary.md`，以及 `digua query`、`digua context`、`digua note list` 的 `--format text` 輸出（目前只有空欄位的「（無）」／「(none)」）。從起始頁觸發的分析，`summary.md` 照該次請求的語言（9.77 的 cookie）。語言的判斷和 `UiLanguage` 一起搬到 `digua-core`，因為 `summary.md` 是 core 組的；讀環境變數留在 `cli` 的 `main.rs`，core 只拿到已經讀好的值。`summary.md` 每一句的兩種寫法集中在 `SummaryText`，`summary.rs` 只排段落。extractor 啟動失敗的訊息終端機和畫面都會出現，終端機照 locale，畫面照 cookie。JSON 輸出的欄位名稱和值不翻，那是給 agent 解析的。
+**決定**　`digua` 在終端機跑的指令，照 `LC_ALL`、`LC_MESSAGES`、`LANG` 的順序取第一個有值的，`zh` 開頭用繁體中文，其他（包括 `C`、`POSIX`、都沒設）一律英文。這個語言用在 `digua analyze` 寫的 `summary.md`，以及 `digua query`、`digua context`、`digua note list` 的 `--format text` 輸出（目前只有空欄位的「（無）」／「(none)」）。從起始頁觸發的分析，`summary.md` 照該次請求的語言（9.77 的 cookie）。語言的判斷和 `UiLanguage` 一起搬到 `digua-core`，因為 `summary.md` 是 core 組的；讀環境變數留在 `cli` 的 `main.rs`，core 只拿到已經讀好的值。`summary.md` 每一句的兩種寫法集中在 `SummaryText`，`summary.rs` 只排段落。extractor 啟動失敗的訊息終端機和畫面都會出現，終端機照 locale，畫面照 cookie。JSON 輸出的欄位名稱和值不翻，那是給 agent 解析的。`digua --help` 的說明只有英文：clap 讀的 doc comment（`DiguaCommand`、各指令的參數 struct 與欄位）寫英文，其他 doc comment 照舊用中文。
 
-**為什麼**　瀏覽器有 `Accept-Language`，終端機對應的就是 locale 環境變數，判斷規則照 9.77：中文用繁體中文，其他英文，沒線索就英文。`summary.md` 多半是 agent 代跑、agent 先讀（`docs/agent-guide.md`），agent 的 shell 常常沒設 locale 或是 `C.UTF-8`，這時給英文，跟 GitHub 上的英文 README 一致；想看中文的人，本機 `LANG` 多半本來就是 `zh_TW.UTF-8`，不用多記一個參數。
+**為什麼**　瀏覽器有 `Accept-Language`，終端機對應的就是 locale 環境變數，判斷規則照 9.77：中文用繁體中文，其他英文，沒線索就英文。`summary.md` 多半是 agent 代跑、agent 先讀（`docs/agent-guide.md`），agent 的 shell 常常沒設 locale 或是 `C.UTF-8`，這時給英文，跟 GitHub 上的英文 README 一致；想看中文的人，本機 `LANG` 多半本來就是 `zh_TW.UTF-8`，不用多記一個參數。`--help` 不跟著 locale 換，是因為 clap 的 derive 在編譯期把 doc comment 變成說明文字，要換語言只能在執行期把每個指令、每個參數的說明重設一次，等於兩種語言各寫一份、還要對著參數名稱一個一個接，漏一個也不會有人發現；說明的主要讀者是 agent，英文最穩。
 
-**代價**　同一個 MR 換語言再分析一次，起始頁會沿用快取的報告，`summary.md` 留在第一次的語言（11.40）。
+**代價**　中文使用者看到的 `--help` 是英文。改指令或參數時，說明要用英文寫。同一個 MR 換語言再分析一次，起始頁會沿用快取的報告，`summary.md` 留在第一次的語言（11.40）。
 
-**落點**　`crates/core/src/ui_language.rs` 的 `UiLanguage::parse_locale_variables`；`crates/cli/src/main.rs` 的 `read_terminal_language`、`LOCALE_VARIABLES`；`crates/core/src/summary.rs` 的 `render_summary`、`crates/core/src/summary/summary_text.rs` 的 `SummaryText`；`crates/cli/src/plain_text.rs` 的 `render_answer`；`crates/cli/src/analyze_arguments.rs` 的 `run_analyze`、`report.rs` 的 `write_report`
+**落點**　`crates/core/src/ui_language.rs` 的 `UiLanguage::parse_locale_variables`；`crates/cli/src/main.rs` 的 `read_terminal_language`、`LOCALE_VARIABLES`；`crates/core/src/summary.rs` 的 `render_summary`、`crates/core/src/summary/summary_text.rs` 的 `SummaryText`；`crates/cli/src/plain_text.rs` 的 `render_answer`；`crates/cli/src/analyze_arguments.rs` 的 `run_analyze`、`report.rs` 的 `write_report`；`--help` 的英文說明在 `main.rs` 的 `CommandLine`、`DiguaCommand`，`analyze_arguments.rs`、`query_command.rs`、`note_command.rs`、`context_command.rs`、`serve_command.rs` 的參數型別

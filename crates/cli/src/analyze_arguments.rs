@@ -15,31 +15,31 @@ use crate::report;
 use crate::runner::{self, ExtractorRuntime};
 use crate::schema_files;
 
-/// `digua analyze` 的參數：要比的 repo、兩個版本、extractor 與輸出資料夾。
+/// Arguments of `digua analyze`: the repo, two revisions, the extractors and the output folder.
 #[derive(Args)]
 pub struct AnalyzeArguments {
-    /// 要分析的 git repo。
+    /// The git repo to analyze.
     #[arg(long)]
     pub repo: PathBuf,
-    /// 目標 branch 或 commit；實際比的是它和 head 的 merge-base。
+    /// Target branch or commit; digua actually compares against its merge base with head.
     #[arg(long)]
     pub base: String,
-    /// MR 的 head commit。
+    /// The head commit of the merge request.
     #[arg(long)]
     pub head: String,
-    /// C# extractor 的 digua-extractor-csharp.dll，用 dotnet 執行。
+    /// The C# extractor, digua-extractor-csharp.dll, run with dotnet.
     #[arg(long, alias = "extractor")]
     pub csharp_extractor: Option<PathBuf>,
-    /// TypeScript extractor 的 digua-extractor-typescript.cjs，用 node 執行。
+    /// The TypeScript extractor, digua-extractor-typescript.cjs, run with node.
     #[arg(long)]
     pub typescript_extractor: Option<PathBuf>,
-    /// 報告輸出的資料夾。
+    /// Folder to write the report into.
     #[arg(long)]
     pub out: PathBuf,
-    /// CI 匯出的資料表結構（schema dump），優先序高於 SQL migration 與 EF Core。
+    /// Table structure exported by CI (a schema dump); takes priority over SQL migrations and EF Core.
     #[arg(long)]
     pub schema_dump: Option<PathBuf>,
-    /// 原始碼連結的網址樣板，原樣交給 viewer，例如 `https://host/group/repo/-/blob/{revision}/{path}#L{line}`。
+    /// URL template for source links, passed to the viewer as is, e.g. `https://host/group/repo/-/blob/{revision}/{path}#L{line}`.
     #[arg(long)]
     pub source_url: Option<String>,
 }

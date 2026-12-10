@@ -13,39 +13,39 @@ use crate::report_folder::{load_head_snapshot, load_notes, save_notes};
 const AMBIGUOUS_EXIT_CODE: u8 = 2;
 const NOTE_ID_PREFIX: &str = "n";
 
-/// `digua note`：在畫面上留筆記、列出、刪掉。
+/// `digua note`: add, list or remove notes shown in the viewer.
 #[derive(Subcommand)]
 pub enum NoteCommand {
-    /// 新增一則筆記，掛在 symbol 名稱或 id、table:表名、card:卡片 id、或頁面與 API 的 route 上。
+    /// Add a note to a symbol name or id, table:<name>, card:<card id>, or a page or API route.
     Add {
-        /// `digua analyze` 的輸出資料夾。
+        /// The output folder of `digua analyze`.
         #[arg(long)]
         report: PathBuf,
-        /// 掛在哪裡：symbol 名稱或 id、table:orders、card:cs:Shop.OrderService、或 route。
+        /// Where the note goes: a symbol name or id, table:orders, card:cs:Shop.OrderService, or a route.
         #[arg(long)]
         target: String,
-        /// 筆記內容。
+        /// The note text.
         #[arg(long)]
         text: String,
-        /// 誰寫的。
+        /// Who wrote it.
         #[arg(long, default_value = "agent")]
         author: String,
     },
-    /// 列出所有筆記。
+    /// List all notes.
     List {
-        /// `digua analyze` 的輸出資料夾。
+        /// The output folder of `digua analyze`.
         #[arg(long)]
         report: PathBuf,
-        /// 輸出格式：json 給 agent，text 給人看。
+        /// Output format: json for agents, text for people.
         #[arg(long, default_value = "json", value_parser = ["json", "text"])]
         format: String,
     },
-    /// 刪掉一則筆記。
+    /// Remove a note.
     Remove {
-        /// `digua analyze` 的輸出資料夾。
+        /// The output folder of `digua analyze`.
         #[arg(long)]
         report: PathBuf,
-        /// 筆記 id，例如 n1。
+        /// The note id, e.g. n1.
         id: String,
     },
 }

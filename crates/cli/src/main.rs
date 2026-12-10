@@ -46,7 +46,7 @@ use note_command::NoteCommand;
 use query_command::QueryCommand;
 use serve_command::ServeCommand;
 
-/// digua：把一個 MR 的改動往上追到 API 入口。
+/// digua: trace a merge request's changes up to the pages and APIs they affect.
 #[derive(Parser)]
 #[command(name = "digua", version)]
 struct CommandLine {
@@ -58,16 +58,16 @@ const LOCALE_VARIABLES: [&str; 3] = ["LC_ALL", "LC_MESSAGES", "LANG"];
 
 #[derive(Subcommand)]
 enum DiguaCommand {
-    /// 比對兩個版本，寫出 impact.json 與 summary.md。
+    /// Compare two revisions and write impact.json and summary.md.
     Analyze(AnalyzeArguments),
-    /// 從報告資料夾回答問題：symbol、impact、table、route。
+    /// Answer a question from a report folder: symbol, impact, table or route.
     Query(QueryCommand),
-    /// 在畫面上留筆記、列出、刪掉。
+    /// Add, list or remove notes shown in the viewer.
     #[command(subcommand)]
     Note(NoteCommand),
-    /// viewer 目前在看什麼。
+    /// Show what the viewer is looking at right now.
     Context(ContextCommand),
-    /// 在本機開 viewer，跟 agent 共用筆記和目前的選取。
+    /// Open the viewer locally, sharing notes and the current selection with the agent.
     Serve(ServeCommand),
 }
 

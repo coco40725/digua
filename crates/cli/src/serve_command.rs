@@ -20,13 +20,13 @@ const READ_TIMEOUT: Duration = Duration::from_secs(5);
 
 type Responder = dyn Fn(&HttpRequest) -> HttpResponse;
 
-/// `digua serve`：在本機開 viewer，讓畫面讀報告和筆記、把目前的選取寫回報告資料夾。
+/// `digua serve`: open the viewer locally to read the report and notes, and save the selection back.
 #[derive(Args)]
 pub struct ServeCommand {
-    /// `digua analyze` 的輸出資料夾；不給就開起始頁，在畫面上選 repo 和 MR。
+    /// The output folder of `digua analyze`; without it, a start page lets you pick a repo and MR.
     #[arg(long)]
     report: Option<PathBuf>,
-    /// 監聽的 port；0 代表由系統挑一個空的。
+    /// Port to listen on; 0 lets the system pick a free one.
     #[arg(long, default_value_t = 5310)]
     port: u16,
 }

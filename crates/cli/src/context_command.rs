@@ -7,13 +7,13 @@ use serde_json::json;
 use crate::plain_text::render_answer;
 use crate::report_folder::find_context;
 
-/// `digua context`：viewer 目前在看什麼；畫面沒開時 mode 是 null。
+/// `digua context`: what the viewer shows right now; mode is null when no viewer is open.
 #[derive(Args)]
 pub struct ContextCommand {
-    /// `digua analyze` 的輸出資料夾。
+    /// The output folder of `digua analyze`.
     #[arg(long)]
     report: PathBuf,
-    /// 輸出格式：json 給 agent，text 給人看。
+    /// Output format: json for agents, text for people.
     #[arg(long, default_value = "json", value_parser = ["json", "text"])]
     format: String,
 }
