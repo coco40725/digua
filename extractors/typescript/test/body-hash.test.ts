@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import ts from 'typescript';
-import { computeBodyHash } from '../src/body-hasher.ts';
+import { computeBodyHash } from '../src/collectors/body-hasher.ts';
 
 function hashSource(sourceText: string): string {
   const sourceFile = ts.createSourceFile('fixture.tsx', sourceText, ts.ScriptTarget.ESNext, true, ts.ScriptKind.TSX);

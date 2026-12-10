@@ -25,7 +25,7 @@ export function emitGraphqlRequests(fromId: string, node: ts.Node, texts: readon
   const documents = texts.map(parseLenientDocument).filter((document) => document !== undefined);
 
   if (documents.length === 0) {
-    context.buffer.addUnresolved({ from: fromId, reason: 'dynamic', detail: 'GraphQL document could not be parsed', evidence });
+    context.builder.addUnresolved({ from: fromId, reason: 'dynamic', detail: 'GraphQL document could not be parsed', evidence });
 
     return;
   }
@@ -41,7 +41,7 @@ export function emitGraphqlRequests(fromId: string, node: ts.Node, texts: readon
         seenTargets.add(targetKey);
         const nestedFields = target.nestedFields.length === 0 ? {} : { nested_fields: target.nestedFields };
 
-        context.buffer.addRequest({ from: fromId, protocol: 'graphql', operation: target.operation, root_fields: target.rootFields, ...nestedFields, ...speculative, evidence });
+        context.builder.addRequest({ from: fromId, protocol: 'graphql', operation: target.operation, root_fields: target.rootFields, ...nestedFields, ...speculative, evidence });
       }
     }
   }

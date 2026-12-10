@@ -87,7 +87,7 @@ function linkMember(member: ImplementingMember, implementedType: ts.Type, contex
   }
 
   for (const interfaceId of interfaceIds) {
-    context.buffer.addEdge({ from: interfaceId, to: implementationId, kind: 'implements', resolution: 'exact', evidence: context.createEvidence(member) });
+    context.builder.addEdge({ from: interfaceId, to: implementationId, kind: 'implements', resolution: 'exact', evidence: context.createEvidence(member) });
   }
 }
 

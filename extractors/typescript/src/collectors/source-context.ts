@@ -1,16 +1,16 @@
 import path from 'node:path';
 import ts from 'typescript';
-import type { GraphBuffer } from './graph-buffer.ts';
+import type { SnapshotBuilder } from '../snapshot/snapshot-builder.ts';
 import type { HttpTemplate } from './http-requests.ts';
 import type { RouteMount } from './route-mounts.ts';
-import type { EdgeEntry, Evidence, SourceLocation } from './snapshot-model.ts';
+import type { EdgeEntry, Evidence, SourceLocation } from '../snapshot/snapshot-model.ts';
 import { listTouchLines } from './touch-lines.ts';
 
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const TEST_DIRECTORY_NAMES = new Set(['__tests__', '__mocks__']);
 
 export interface SharedState {
-  buffer: GraphBuffer;
+  builder: SnapshotBuilder;
   analyzedFiles: Set<string>;
   httpForwarders: Map<string, HttpTemplate>;
   graphqlForwarders: Map<string, string[]>;
@@ -22,7 +22,7 @@ export interface SharedState {
 export class SourceContext {
   readonly checker: ts.TypeChecker;
   readonly repositoryRoot: string;
-  readonly buffer: GraphBuffer;
+  readonly builder: SnapshotBuilder;
   readonly httpForwarders: Map<string, HttpTemplate>;
   readonly graphqlForwarders: Map<string, string[]>;
   readonly routeMounts: RouteMount[];
@@ -35,7 +35,7 @@ export class SourceContext {
   constructor(checker: ts.TypeChecker, repositoryRoot: string, shared: SharedState) {
     this.checker = checker;
     this.repositoryRoot = repositoryRoot;
-    this.buffer = shared.buffer;
+    this.builder = shared.builder;
     this.httpForwarders = shared.httpForwarders;
     this.graphqlForwarders = shared.graphqlForwarders;
     this.routeMounts = shared.routeMounts;

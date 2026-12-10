@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import { unwrapExpression } from './declared-symbol.ts';
-import type { ExternalCallKind } from './snapshot-model.ts';
+import type { ExternalCallKind } from '../snapshot/snapshot-model.ts';
 import type { SourceContext } from './source-context.ts';
 
 interface KnownSdk {
@@ -30,7 +30,7 @@ function emitSdkCall(fromId: string, call: ts.CallExpression | ts.NewExpression,
   const sdk = root === undefined ? undefined : findImportedSdk(root, context.checker);
 
   if (sdk !== undefined) {
-    context.buffer.addExternalCall({ from: fromId, service: sdk.service, kind: sdk.kind, target: readCalleeText(callee, call), heuristic: true, location: context.locate(call) });
+    context.builder.addExternalCall({ from: fromId, service: sdk.service, kind: sdk.kind, target: readCalleeText(callee, call), heuristic: true, location: context.locate(call) });
   }
 }
 

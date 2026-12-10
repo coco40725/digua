@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { extractSnapshot } from '../src/extraction-run.ts';
-import type { SnapshotDocument } from '../src/snapshot-model.ts';
+import type { SnapshotDocument } from '../src/snapshot/snapshot-model.ts';
 
 export function extractInlineProject(files: Readonly<Record<string, string>>): SnapshotDocument {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'digua-ts-'));

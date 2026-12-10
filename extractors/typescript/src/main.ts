@@ -1,5 +1,5 @@
 import { extractSnapshot } from './extraction-run.ts';
-import type { ExtractorRequest } from './snapshot-model.ts';
+import type { ExtractorRequest } from './snapshot/snapshot-model.ts';
 
 const SUPPORTED_PROTOCOL_VERSION = 1;
 

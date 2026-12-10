@@ -107,7 +107,7 @@ function walkValueReference(node: ts.Identifier | ts.PropertyAccessExpression | 
   if (resolution.status === 'found' && resolution.symbol.kind !== 'constructor') {
     const isOperation = resolution.symbol.kind === 'operation';
 
-    context.buffer.addEdge({
+    context.builder.addEdge({
       from: fromId,
       to: resolution.symbol.id,
       kind: isValueSymbol(resolution.symbol) ? 'references' : 'calls',
@@ -123,9 +123,9 @@ function walkValueReference(node: ts.Identifier | ts.PropertyAccessExpression | 
 
 function recordResolution(fromId: string, node: ts.Node, resolution: Resolution, kind: 'calls' | 'renders', context: SourceContext): void {
   if (resolution.status === 'found') {
-    context.buffer.addEdge({ from: fromId, to: resolution.symbol.id, kind, resolution: 'exact', evidence: context.createEdgeEvidence(node) });
+    context.builder.addEdge({ from: fromId, to: resolution.symbol.id, kind, resolution: 'exact', evidence: context.createEdgeEvidence(node) });
   } else if (resolution.status === 'missing') {
-    context.buffer.addUnresolved({ from: fromId, reason: 'unresolved-symbol', detail: resolution.detail, evidence: context.createEvidence(node) });
+    context.builder.addUnresolved({ from: fromId, reason: 'unresolved-symbol', detail: resolution.detail, evidence: context.createEvidence(node) });
   }
 }
 

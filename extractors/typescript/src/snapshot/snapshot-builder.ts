@@ -1,4 +1,4 @@
-import type { EdgeEntry, ExternalCall, OutboundRequest, SymbolEntry, UnresolvedEntry } from './snapshot-model.ts';
+import type { EdgeEntry, ExternalCall, OutboundRequest, ProjectEntry, SnapshotDocument, SymbolEntry, UnresolvedEntry } from './snapshot-model.ts';
 
 function mergeTouchLines(known: EdgeEntry, added: EdgeEntry): EdgeEntry {
   const knownLines = known.evidence?.touch_lines;
@@ -13,12 +13,17 @@ function mergeTouchLines(known: EdgeEntry, added: EdgeEntry): EdgeEntry {
   return { ...known, evidence: { ...known.evidence, touch_lines: lines } };
 }
 
-export class GraphBuffer {
+export class SnapshotBuilder {
+  readonly #projects: ProjectEntry[] = [];
   readonly #symbolsById = new Map<string, SymbolEntry>();
   readonly #edgesByKey = new Map<string, EdgeEntry>();
   readonly #unresolved: UnresolvedEntry[] = [];
   readonly #requests: OutboundRequest[] = [];
   readonly #externalCallsByKey = new Map<string, ExternalCall>();
+
+  addProject(project: ProjectEntry): void {
+    this.#projects.push(project);
+  }
 
   hasSymbol(id: string): boolean {
     return this.#symbolsById.has(id);
@@ -100,6 +105,21 @@ export class GraphBuffer {
 
   listExternalCalls(): ExternalCall[] {
     return [...this.#externalCallsByKey.values()];
+  }
+
+  build(revision: string, extractor: SnapshotDocument['extractor']): SnapshotDocument {
+    return {
+      schema_version: 1,
+      revision,
+      extractor,
+      projects: [...this.#projects],
+      symbols: this.listSymbols(),
+      edges: this.listEdges(),
+      db_access: [],
+      unresolved: this.listUnresolved(),
+      outbound_requests: this.listRequests(),
+      external_calls: this.listExternalCalls(),
+    };
   }
 }
 

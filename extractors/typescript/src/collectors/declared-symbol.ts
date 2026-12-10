@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import type { SymbolKind } from './snapshot-model.ts';
+import type { SymbolKind } from '../snapshot/snapshot-model.ts';
 import { isGraphqlDocument } from './graphql-tags.ts';
 
 export interface DeclaredSymbol {

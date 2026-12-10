@@ -45,13 +45,13 @@ export function emitHttpRequest(fromId: string, call: ts.CallExpression, templat
   const externalUrls = template.urlTexts.map(findExternalUrl).filter((candidate) => candidate !== undefined);
 
   for (const externalUrl of externalUrls) {
-    context.buffer.addExternalCall({ from: fromId, service: externalUrl.host, kind: 'http', target: `${template.method.toUpperCase()} ${externalUrl.url}`, heuristic: false, location: context.locate(call) });
+    context.builder.addExternalCall({ from: fromId, service: externalUrl.host, kind: 'http', target: `${template.method.toUpperCase()} ${externalUrl.url}`, heuristic: false, location: context.locate(call) });
   }
 
   const paths = [...new Set(template.urlTexts.map(normalizeUrlPath).filter((path) => path !== undefined))];
 
   if (paths.length === 0) {
-    context.buffer.addUnresolved({ from: fromId, reason: 'dynamic', detail: `${template.method} ${template.urlTexts.join(' | ')}`, evidence });
+    context.builder.addUnresolved({ from: fromId, reason: 'dynamic', detail: `${template.method} ${template.urlTexts.join(' | ')}`, evidence });
 
     return;
   }
@@ -59,7 +59,7 @@ export function emitHttpRequest(fromId: string, call: ts.CallExpression, templat
   const speculative = paths.length > 1 ? { speculative: true as const } : {};
 
   for (const path of paths) {
-    context.buffer.addRequest({ from: fromId, protocol: 'http', method: template.method.toUpperCase(), path, ...speculative, evidence });
+    context.builder.addRequest({ from: fromId, protocol: 'http', method: template.method.toUpperCase(), path, ...speculative, evidence });
   }
 }
 

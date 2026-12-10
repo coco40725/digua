@@ -18,9 +18,9 @@ export function collectLazyComponents(fromId: string, expression: ts.Node, conte
 
 function recordLazyExport(fromId: string, importCall: ts.CallExpression, resolution: Resolution, context: SourceContext): void {
   if (resolution.status === 'found') {
-    context.buffer.addEdge({ from: fromId, to: resolution.symbol.id, kind: 'renders', resolution: 'exact', evidence: context.createEvidence(importCall) });
+    context.builder.addEdge({ from: fromId, to: resolution.symbol.id, kind: 'renders', resolution: 'exact', evidence: context.createEvidence(importCall) });
   } else if (resolution.status === 'missing') {
-    context.buffer.addUnresolved({ from: fromId, reason: 'unresolved-symbol', detail: resolution.detail, evidence: context.createEvidence(importCall) });
+    context.builder.addUnresolved({ from: fromId, reason: 'unresolved-symbol', detail: resolution.detail, evidence: context.createEvidence(importCall) });
   }
 }
 

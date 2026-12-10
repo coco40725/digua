@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { extractSnapshot } from '../src/extraction-run.ts';
-import type { EdgeEntry, SnapshotDocument, SymbolEntry } from '../src/snapshot-model.ts';
+import type { EdgeEntry, SnapshotDocument, SymbolEntry } from '../src/snapshot/snapshot-model.ts';
 
 export const FIXTURE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../fixtures/typescript');
 

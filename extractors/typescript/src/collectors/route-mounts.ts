@@ -1,4 +1,4 @@
-import type { GraphBuffer } from './graph-buffer.ts';
+import type { SnapshotBuilder } from '../snapshot/snapshot-builder.ts';
 
 export interface RouteMount {
   id: string;
@@ -10,13 +10,13 @@ const MAX_REACHED_SYMBOLS = 20000;
 const MAX_MOUNT_DEPTH = 8;
 const MAX_MOUNT_PATHS = 20;
 
-export function resolveRouteMounts(mounts: readonly RouteMount[], buffer: GraphBuffer): void {
-  const resolver: MountResolver = { mounts, targetsById: groupEdgeTargets(buffer), reachedById: new Map(), fullPathsById: new Map() };
+export function resolveRouteMounts(mounts: readonly RouteMount[], builder: SnapshotBuilder): void {
+  const resolver: MountResolver = { mounts, targetsById: groupEdgeTargets(builder), reachedById: new Map(), fullPathsById: new Map() };
   const fullPathsByMount = mounts.map((mount) => [mount, computeFullPaths(mount, resolver, 0)] as const);
 
   for (const [mount, fullPaths] of fullPathsByMount) {
-    buffer.updateRoute(mount.id, fullPaths[0] ?? mount.localPath);
-    fullPaths.slice(1).forEach((fullPath, index) => buffer.cloneRoute(mount.id, `${mount.id}@${index + 2}`, fullPath));
+    builder.updateRoute(mount.id, fullPaths[0] ?? mount.localPath);
+    fullPaths.slice(1).forEach((fullPath, index) => builder.cloneRoute(mount.id, `${mount.id}@${index + 2}`, fullPath));
   }
 }
 
@@ -85,10 +85,10 @@ function findReached(startId: string, resolver: MountResolver): Set<string> {
   return reached;
 }
 
-function groupEdgeTargets(buffer: GraphBuffer): Map<string, string[]> {
+function groupEdgeTargets(builder: SnapshotBuilder): Map<string, string[]> {
   const targetsById = new Map<string, string[]>();
 
-  for (const edge of buffer.listEdges()) {
+  for (const edge of builder.listEdges()) {
     const targets = targetsById.get(edge.from) ?? [];
 
     targets.push(edge.to);

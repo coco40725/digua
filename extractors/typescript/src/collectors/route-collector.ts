@@ -81,7 +81,7 @@ function emitRouteSymbol(definition: RouteDefinition, localPath: string, rendere
   const relativePath = context.toRelativePath(definition.node.getSourceFile());
   const id = createUniqueRouteId(`ts:${relativePath}:route:${localPath}`, context);
 
-  context.buffer.addSymbol({
+  context.builder.addSymbol({
     id,
     kind: 'component',
     name: `route ${localPath}`,
@@ -103,7 +103,7 @@ function emitRouteSymbol(definition: RouteDefinition, localPath: string, rendere
 function createUniqueRouteId(baseId: string, context: SourceContext): string {
   let id = baseId;
 
-  for (let ordinal = 2; context.buffer.hasSymbol(id); ordinal++) {
+  for (let ordinal = 2; context.builder.hasSymbol(id); ordinal++) {
     id = `${baseId}#${ordinal}`;
   }
 

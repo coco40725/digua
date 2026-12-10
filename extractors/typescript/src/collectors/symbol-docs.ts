@@ -2,7 +2,7 @@ import { Kind, print } from 'graphql';
 import ts from 'typescript';
 import { findFunctionNode, unwrapExpression, type DeclaredSymbol } from './declared-symbol.ts';
 import { findGraphqlLiteral, parseGraphqlDocument, readGraphqlText } from './graphql-tags.ts';
-import type { DocParam, SymbolDoc } from './snapshot-model.ts';
+import type { DocParam, SymbolDoc } from '../snapshot/snapshot-model.ts';
 
 interface ParameterText {
   doc: DocParam;
