@@ -1142,7 +1142,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 線比較長、轉角比較多。循環裡同一列互相用到的線，會在那一列上面擠成好幾條平行線，有時還多一個小折角；循環本來就要修，這些線平常也是淡的。
 - 擠在一起的線太多時，錯開的間距會小於 6px，看起來接近一條，要停在卡上看亮起來的那幾條。
 - 找路的成本跟卡片數、線數一起長。真實專案最上層（20 個單元、50 條線）換層時要 30 到 160ms；停在卡上只要幾 ms。
-- 循環框標題的寬度是估的（240px），目前的中英文都夠；標題再變長，線可能壓到字尾。
+- 循環框標題的寬度是估的（240px），目前的中英文都夠；標題再變長，線可能壓到字尾。9.97 在標題下多一行解法，禁區改成 560×48。
 - 標題列加高，整張圖往下多了幾十 px。
 
 **落點**　`viewer/src/layout/dependency-edges.ts` 的 `routeDependencyEdges`、`showDependencyEdges`、`listDependencyObstacles`、`selectSourceSide`、`placePorts`、`measureStub`；`gutter-grid.ts` 的 `listGridLines`、`buildGutterGrid`；`gutter-search.ts` 的 `findGutterPath`；`gutter-spread.ts` 的 `splitSharedLanes`；`dependency-canvas.ts` 的 `DEPENDENCY_REGION_TOP`、`DEPENDENCY_CYCLE_TOP`；`viewer/src/components/DependencyCanvas.vue` 的 `routedEdges`、`placedEdges`；`viewer/src/layout/dependency-edges.test.ts`
@@ -1180,7 +1180,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 
 - **怎麼讀**：列是用到的那一方，欄是被用到的那一方，表頭寫「列用到欄」。有線的格子鋪問題粉、寫引用數；違反宣告分層的格子用問題粉實心底、`on-accent` 深色字；對角線空著。停在格子上，原生 tooltip 寫兩端、引用數和各種引用的數量。
 - **順序跟卡片一樣**：列和欄都照循環裡卡片由左到右、一行接一行的順序排。列頭寫編號加名字，欄頭只寫編號，名字放在 `title` 和只給螢幕閱讀器的文字裡。
-- **放哪裡**：矩陣跟第一行卡片頂端對齊，前端放在卡片左邊，後端放在右邊，都是遠離另一區的那一側，跨區的線不用繞過它。循環框把卡片和矩陣一起包住，框頂照舊離卡片 72px。矩陣在找路時跟卡片一樣是障礙，線不穿過它。
+- **放哪裡**：矩陣跟第一行卡片頂端對齊，前端放在卡片左邊，後端放在右邊，都是遠離另一區的那一側，跨區的線不用繞過它。循環框把卡片和矩陣一起包住，框頂照舊離卡片 72px（9.97 改成 92px）。矩陣在找路時跟卡片一樣是障礙，線不穿過它。
 - **卡片照舊**：成員卡還是點了往下一層或開局部圖，進出循環的線照樣從卡片連出去。停在卡片上，它在矩陣裡的那一列和那一欄一起變亮，循環裡用到它和它用到的卡也一起亮；停在格子上（或用 Tab 移到有數字的格子），兩端的卡變亮。
 - **資料**：矩陣只用 core 給的 `cycle` 和這一層的邊，挑出兩端都是同一個循環成員的邊，不走圖；core 的 `in_cycle` 就是「兩端在同一個循環」，跟這個條件一樣，不用多給欄位。
 
@@ -1395,3 +1395,27 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 往上追最多三層，只走 private 方法和建構子；public 方法的參數還是記成 `dynamic-sql`。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SqlValues.cs`、`SqlFrame.cs`、`SqlConditions.cs`、`SqlTextResolver.cs` 的 `ResolveConditional`、`ResolvePiece`、`SqlLocalValues.cs` 的 `Apply`、`SqlCollections.cs`、`SqlStringBuilders.cs`、`SqlConstructedMembers.cs`、`SqlParameterValues.cs`、`CallerIndex.cs` 的 `ListCallSites`、`DbAccessCollector.cs` 的 `AddAccess`
+
+## 9.97 每個循環算出最少要拿掉哪幾處引用，循環裡的卡片寫出被幾個成員用到、用到幾個
+
+**決定**　core 替每一層的每個循環算一組「拿掉就沒有環」的線，畫面和 agent 都講得出「拿掉這幾處就能解開」：
+
+- **怎麼算**：循環裡的線照引用數加權，找引用數合計最少的一組（minimum-weight feedback arc set）。成員不超過 12 個時用位元 DP 比過所有排法，保證最少；一樣少時，線的條數少的優先（`exact: true`）。超過 12 個改用 Eades、Lin、Smyth 的貪婪排法：沒有出線的成員放最後、沒有入線的放最前，都沒有時挑「出去的引用數減進來的引用數」最大的放前面；每一步往回指的引用數不超過往前指的，所以合計不超過循環裡全部引用的一半。排完再把要拿掉的線從大到小一條條放回去，放回去不會成環的就不拿，剩下的每一條都非拿不可（`exact: false`）。
+- **資料**：`DependencyLevel.cycle_breaks` 跟 `cycles` 同樣順序。每個 `CycleBreak` 有引用數合計 `references`、`exact` 和要拿掉的線 `edges`，引用數少的排前面。每條 `BreakEdge` 帶 `sites`：快照裡這些引用的 `evidence`（檔名、行號），加上關係種類和兩端的 symbol id，依檔名和行號排，最多 10 筆；`count` 比筆數多就是沒列完。實作和覆寫的兩端跟相依地圖的線同方向，由實作的一方指向被實作的一方。`ClassReference` 從 head 快照的邊找 `evidence`，`ScopedEdges` 記每條線是哪幾筆引用加起來的，只有要拿掉的線才回頭查位置。`digua query deps` 的回答多一個 `cycle_breaks`。
+- **畫面**：相依矩陣裡要拿掉的格子加一圈 2px 問題粉虛線（違反分層的實心格子改用 `on-accent` 色的虛線），螢幕閱讀器多念「解開循環要拿掉這一格」；原生 tooltip 在引用數下面列出每一處的完整路徑、行號、關係和兩端的成員名稱。循環框標題下面多一行「拿掉 N 處引用可以解開：model → eform（tasks.ts:66）、…」：只有一處引用的線寫檔名和行號，其他寫處數；貪婪排法的結果寫「拿掉這 N 處引用可以解開，但不一定最少」。這一行最寬 560px，超過的截斷，完整的放在 `title`。循環框的卡片離框頂改成 92px，找路時標題的禁區從 240×28 換成 560×48。
+- **卡片**：循環裡的卡片下排先寫「被 N 個用到 · 用到 M 個」，再寫檔案數或類別數；N、M 是循環裡跟它有線的成員數。畫面在 `selectDependencyLevel` 照 `in_cycle` 的線數一跳的鄰居，不走圖。
+
+**為什麼**　使用者在 IMS 前端的循環上看到 `model` 那張卡沒有任何線：`eform` 用到它 209 次、`insight` 84 次、`components` 47 次，它在循環裡只因為一處實作了 `eform` 的介面。9.90 把循環裡的線放進矩陣之後，卡片看起來像沒人用，要對著矩陣找才知道。卡片上寫出循環裡的進出數，就不會像孤兒；解開循環最省的做法才是使用者要決定的事，算在 core 裡，agent 跟畫面拿到同一個答案，畫面也不用自己走圖（`graphRules.test.ts`）。12 個成員的 DP 是 4096 個狀態，每個狀態算 144 次，一下就完；真實專案最大的循環是 `Ims.Core/Forms` 底下 14 個類別，走貪婪排法。位置直接用快照的 `evidence`，不另外存，兩支 extractor 都已經寫了；IMS 的 33402 條邊裡有 32788 條有位置。
+
+IMS 前端最上層六個資料夾的循環，算出來要拿掉 105 處引用：`model → eform` 1 處（`frontend/src/eform/productionRecord/model/tasks.ts:66`，`staffSuggestions` 實作 `CodeFieldRules.listSuggestions`）、`components → eform` 2、`platform → eform` 2、`platform → api` 6、`insight → api` 24、`eform → api` 70。也就是讓 `api` 排在最上面、不被其他資料夾用到；反過來讓 `api` 不用別人，要拿掉 397 處。
+
+**代價**
+
+- 最少的是「引用數」，不是「改動量」：一處實作和一處呼叫算一樣重，搬一個介面可能一次解掉好幾處，這裡看不出來。
+- 超過 12 個成員不保證最少，只保證不超過一半、每條都拿不掉；畫面和 `exact` 會講。
+- 一樣少的解法有好幾組時只給一組，給哪一組看成員的排序。
+- 一筆引用只有快照記的那一行：實作記的是接上實作的那一行（TypeScript 是物件字面值指定的位置），不一定在兩端的檔案裡。快照沒記位置的引用不列，`count` 會比 `sites` 多。
+- 卡片下排變長，檔案數常被截掉，要停在卡上看。
+- 循環框高了 20px；標題下那一行的禁區固定 560px 寬，字比較短時，線也不會走進右邊空出來的地方。
+
+**落點**　`crates/core/src/view/architecture/feedback_arc_set.rs` 的 `FeedbackArcSet`、`find_cheapest_order`、`compute_greedy_order`、`filter_needed_arcs`；`cycle_break.rs` 的 `CycleBreak::new`；`break_edge.rs` 的 `SITE_LIMIT`；`reference_site.rs`；`weighted_arc.rs`；`class_reference.rs` 的 `map_evidence`、`create_site`；`scoped_edges.rs` 的 `list_sites`；`dependency_map_builder.rs` 的 `LevelSources`、`list_cycle_breaks`；`dependency_level.rs` 的 `cycle_breaks`；`crates/core/src/query/dependency_answer.rs`；`schemas/view-data.schema.json` 的 `cycle_break`、`break_edge`、`reference_site`；`viewer/src/filter/dependency-level.ts` 的 `countCycleLinks`、`cycle-break-text.ts`；`viewer/src/layout/cycle-matrix.ts` 的 `cut`，`dependency-canvas.ts` 的 `DEPENDENCY_CYCLE_TOP`、`placeCycleFrame`，`dependency-edges.ts` 的 `CYCLE_BREAK_LABEL`；`viewer/src/components/DependencyCycleMatrix.vue`、`DependencyFrameNode.vue`、`DependencyUnitNode.vue`、`DependencyCanvas.vue` 的 `describeCellTitle`、`describeFrameDetail`；`crates/core/tests/feedback_arc_set.rs`、`cycle_breaks.rs`

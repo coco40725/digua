@@ -78,7 +78,7 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 
 `view/feature` 的輸入不是快照，是 `analyze` 寫好的那份 `ViewData`：`walk_feature_subgraph` 收整份 `ViewData` 和起點的節點 id，交出走到的節點、走到的入口、往上走不到入口的起點、收滿上限時停在哪裡（`FeatureSubgraph`），不另外組一份 `ViewData`。目標字串怎麼對到節點、焦點裡要顯示哪些卡、展開哪些成員、選取什麼，都在 `query` 的 `build_focus`：它把 `--seed` 對到的節點交給 `walk_feature_subgraph`，再把結果換成 `Focus` 裡的卡片 key 和節點 id。這樣 `view` 不用往上 import `query`，焦點的格式也不會混進 `ViewData`。`Focus` 只放 id 不放邊，跟 `context.json` 的 `ViewContext` 一樣算 agent 和畫面之間的狀態（9.79）。怎麼走、走到哪停見第 6 章。
 
-`view/architecture` 的相依地圖（`build_dependency_map`）不另外走圖：`ClassReference` 把 `ViewData.edges` 裡 head 的每條邊放到兩端的卡片上，`UnitTree` 把卡片排成專案或資料夾、namespace 或子資料夾、類別三層，`ScopedEdges` 把每筆引用加到它兩端各自所在的每一層，`LevelRanks` 用 `petgraph` 找出每一層的循環、排出前後端各自由上往下的列。宣告的分層是 cli 讀好、解析好的 `ArchitectureConfig`，從 `ReportInputs` 傳進來，core 不讀檔。單元、引用數和外部群組怎麼定，見 9.81；哪些東西不算單元，見 9.87。
+`view/architecture` 的相依地圖（`build_dependency_map`）不另外走圖：`ClassReference` 把 `ViewData.edges` 裡 head 的每條邊放到兩端的卡片上，`UnitTree` 把卡片排成專案或資料夾、namespace 或子資料夾、類別三層，`ScopedEdges` 把每筆引用加到它兩端各自所在的每一層，`LevelRanks` 用 `petgraph` 找出每一層的循環、排出前後端各自由上往下的列；`CycleBreak` 用 `FeedbackArcSet` 替每個循環找出引用數最少要拿掉的線，再從 `ScopedEdges` 記的引用查回快照裡的位置（9.97）。宣告的分層是 cli 讀好、解析好的 `ArchitectureConfig`，從 `ReportInputs` 傳進來，core 不讀檔。單元、引用數和外部群組怎麼定，見 9.81；哪些東西不算單元，見 9.87。
 
 尚未實作：`view/novelty`（第一次出現的東西，第 1 章目標二，一條規則一個 `NoveltyRule`），會是 `view` 底下的產生器，結果放進 ViewData。
 

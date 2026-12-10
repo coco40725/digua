@@ -268,6 +268,27 @@ digua query deps backend:Shop.Api/Orders  # 再往下：類別
 - `rank` 是在自己那一區（前端或後端）由上往下排第幾列，被用到的在下面；前端和後端各自從 0 排起。`isolated` 是 `true` 的單元在這一層沒有任何線。外部群組（`database`、`http`、`service:<產品>`、`other`）一律在最下面。
 - `edges` 是這一層所有的線，畫面上也全部畫出來。跳層的線（有 `Api → Service → Core` 時的 `Api → Core`）一樣在這裡，它是程式碼裡真的有的依賴。
 - `cycles` 是互相依賴的單元，裡面的線 `in_cycle` 是 `true`。
+- `cycle_breaks` 跟 `cycles` 同樣順序，每個循環一筆，告訴你拿掉哪幾條線就沒有環。`references` 是這些線的引用數合計；`exact` 是 `true` 時保證是引用數最少的一組（成員不超過 12 個），`false` 時是貪婪排法找的一組，不超過循環裡全部引用的一半，可能還有更省的。`edges` 是要拿掉的線，引用數少的排前面，每條的 `sites` 列出這些引用寫在哪：`path`、`line`、`kind`，以及兩端的 symbol id `from`、`to`（可以拿去 `query symbol`）。實作和覆寫的 `from` 是實作的那一方，`line` 是接上實作的那一行，不一定在兩端的檔案裡。`sites` 最多 10 筆，`count` 比筆數多就是沒列完。
+
+  ```json
+  "cycle_breaks": [
+    {
+      "references": 105,
+      "exact": true,
+      "edges": [
+        {
+          "from": "frontend:model", "to": "frontend:eform", "count": 1,
+          "sites": [ { "path": "frontend/src/eform/productionRecord/model/tasks.ts", "line": 66, "kind": "implements",
+                       "from": "ts:frontend/src/model/staffRoster.ts:staffSuggestions",
+                       "to": "ts:frontend/src/eform/engine/models/fieldRules.ts:CodeFieldRules.listSuggestions" } ]
+        },
+        { "from": "frontend:eform", "to": "frontend:api", "count": 70, "sites": [ "..." ] }
+      ]
+    }
+  ]
+  ```
+
+  跟使用者講的時候，先講只差一兩處的線（「`model` 只因為 `tasks.ts:66` 這一處實作才在循環裡」），再講整組要拿掉多少。最少的是引用數，不是改動量；搬一個介面可能一次解掉好幾處，這要你自己看程式碼判斷。
 - `violations` 是違反宣告分層的線。分層寫在被分析的 repo 根目錄的 `.digua/architecture.yml`（格式見 `schemas/architecture-config.schema.json`），由上到下列，沒列到的單元不受限制：
 
   ```yaml
