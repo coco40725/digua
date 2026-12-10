@@ -99,3 +99,12 @@ span.sample {
 .badge-removed {
   background: var(--removed) !important;
 }
+
+span.cell-cycle {
+  width: 18px;
+  border-color: color-mix(in srgb, var(--problem) 55%, transparent);
+  background: color-mix(in srgb, var(--problem) 22%, var(--card));
+  color: var(--ink-strong);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}

@@ -3,7 +3,7 @@ export type LegendMark =
   | 'badge-added' | 'badge-modified' | 'badge-removed'
   | 'line-calls' | 'line-references' | 'line-requests' | 'line-renders' | 'line-implements' | 'line-reads' | 'line-writes' | 'line-maps'
   | 'line-upstream' | 'line-downstream'
-  | 'dependency-plain' | 'dependency-external' | 'dependency-cycle' | 'dependency-violation';
+  | 'dependency-plain' | 'dependency-external' | 'dependency-violation' | 'cell-cycle';
 
 export interface LegendGroup {
   title: string;
@@ -42,8 +42,8 @@ const DEPENDENCY_GROUPS: LegendGroup[] = [{
   entries: [
     { mark: 'dependency-plain', label: translate('canvas.dependency.legend.plain') },
     { mark: 'dependency-external', label: translate('canvas.dependency.legend.external') },
-    { mark: 'dependency-cycle', label: translate('canvas.dependency.legend.cycle') },
     { mark: 'dependency-violation', label: translate('canvas.dependency.legend.violation') },
+    { mark: 'cell-cycle', label: translate('canvas.dependency.legend.cycle') },
   ],
 }];
 

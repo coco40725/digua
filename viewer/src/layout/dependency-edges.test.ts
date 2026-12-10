@@ -140,8 +140,11 @@ describe('相依地圖的線走卡片之間的空隙', () => {
   const findEdge = (id: string) => edges.find((edge) => edge.id === id);
   const findNode = (id: string) => nodes.find((node) => node.id === id) as PlacedDependencyNode;
 
-  it('每條線都畫出來，跳層的線和循環裡的線也一樣', () => {
-    expect(edges.map((edge) => edge.id).sort()).toEqual(level.edges.map((edge) => `${edge.from}->${edge.to}`).sort());
+  it('每條線都看得到：循環以外的畫成線，循環裡的放進表格，兩邊加起來剛好每條一次', () => {
+    const cells = nodes.flatMap((node) => node.matrix?.users.flatMap((row) => row.cells) ?? []).flatMap((cell) => (cell.edge === undefined ? [] : [`${cell.from}->${cell.to}`]));
+
+    expect([...edges.map((edge) => edge.id), ...cells].sort()).toEqual(level.edges.map((edge) => `${edge.from}->${edge.to}`).sort());
+    expect(cells.sort()).toEqual(level.edges.filter((edge) => edge.in_cycle === true).map((edge) => `${edge.from}->${edge.to}`).sort());
     expect(edges.every((edge) => edge.points.length >= 2)).toBe(true);
   });
 
@@ -173,12 +176,12 @@ describe('相依地圖的線走卡片之間的空隙', () => {
     expect(JSON.parse(lasts[0] ?? '{}')).toMatchObject({ x: api.x });
   });
 
-  it('同一列循環裡的線走卡片上方的一層層弧線', () => {
-    const arcs = edges.filter((edge) => edge.edge.in_cycle === true);
+  it('循環的表格列和欄照卡片由左到右排，線都不穿過表格', () => {
+    const matrix = findNode('matrix:cycle:0');
+    const cardOrder = nodes.filter((node) => node.kind === 'unit' && node.cycle === 0).sort((one, other) => one.x - other.x).map((node) => node.id);
 
-    expect(arcs).toHaveLength(4);
-    expect(arcs.every((edge) => edge.points.length === 4 && (edge.points[1]?.y ?? 0) < findNode(edge.edge.from).y)).toBe(true);
-    expect(new Set(arcs.map((edge) => edge.points[1]?.y)).size).toBeGreaterThan(1);
+    expect(matrix.matrix?.users.map((row) => row.member.id)).toEqual(cardOrder);
+    expect(listCrossings(nodes, edges).filter((crossing) => crossing.endsWith(matrix.id))).toEqual([]);
   });
 
   it('起點和終點都不同的線不疊在同一段上', () => {

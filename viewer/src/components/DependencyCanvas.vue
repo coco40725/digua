@@ -6,10 +6,12 @@ import { useReviewContext } from '../composables/useReviewState';
 import { placeDependencyNodes, type PlacedDependencyEdge, type PlacedDependencyNode } from '../layout/dependency-canvas';
 import { routeDependencyEdges, showDependencyEdges } from '../layout/dependency-edges';
 import { findDependencyLine } from '../layout/dependency-edge-style';
-import type { DependencyUnit, SystemUseKind } from '../view-data/architecture';
+import type { CycleMatrixCell } from '../layout/cycle-matrix';
+import type { DependencyEdge as DependencyLink, DependencyUnit, SystemUseKind } from '../view-data/architecture';
 import { REGION_LABELS } from '../view-data/regions';
 import CanvasLegend from './CanvasLegend.vue';
 import CanvasZoom from './CanvasZoom.vue';
+import DependencyCycleMatrix from './DependencyCycleMatrix.vue';
 import DependencyEdge from './DependencyEdge.vue';
 import DependencyExternalNode from './DependencyExternalNode.vue';
 import DependencyFrameNode from './DependencyFrameNode.vue';
@@ -30,6 +32,7 @@ const config = state.report.coverage.architecture_config;
 const level = computed(() => state.dependencyLevel.value);
 const placedNodes = computed(() => (level.value === undefined ? [] : placeDependencyNodes(level.value)));
 const hoveredId = ref<string>();
+const hoveredPair = ref<CycleMatrixCell>();
 const routedEdges = computed(() => (level.value === undefined ? [] : routeDependencyEdges(level.value, placedNodes.value)));
 const placedEdges = computed(() => showDependencyEdges(routedEdges.value, placedNodes.value));
 const KIND_ORDER: readonly SystemUseKind[] = ['calls', 'requests', 'references', 'implements', 'overrides', 'reads', 'writes', 'maps'];
@@ -65,7 +68,10 @@ const configText = computed(() => {
 const neighborIds = computed((): ReadonlySet<string> => {
   const hovered = hoveredId.value;
 
-  return new Set(hovered === undefined ? [] : placedEdges.value.flatMap(({ edge }) => (edge.from === hovered || edge.to === hovered ? [edge.from, edge.to] : [])));
+  const pair = hoveredPair.value;
+  const edgeEnds = hovered === undefined ? [] : (level.value?.edges ?? []).flatMap((edge) => (edge.from === hovered || edge.to === hovered ? [edge.from, edge.to] : []));
+
+  return new Set(pair === undefined ? edgeEnds : [...edgeEnds, pair.from, pair.to]);
 });
 
 function describeNodeName(nodeId: string): string {
@@ -74,13 +80,14 @@ function describeNodeName(nodeId: string): string {
   return node?.unit?.name ?? node?.external?.name ?? nodeId;
 }
 
-function describeEdgeTitle(placedEdge: PlacedDependencyEdge): string {
-  const { edge } = placedEdge;
+function describeEdgeTitle(edge: DependencyLink): string {
   const kinds = KIND_ORDER.flatMap((kind) => (edge.kinds[kind] === undefined ? [] : [t(`canvas.dependency.kind.${kind}`, { count: edge.kinds[kind] })]));
-  const notes = [edge.violation === true ? t('canvas.dependency.edgeViolation') : '', edge.in_cycle === true ? t('canvas.dependency.edgeCycle') : ''].filter(Boolean);
+  const notes = edge.violation === true ? [t('canvas.dependency.edgeViolation')] : [];
 
   return [t('canvas.dependency.edgeTitle', { from: describeNodeName(edge.from), to: describeNodeName(edge.to), count: edge.count }, edge.count), kinds.join(' · '), ...notes].join('\n');
 }
+
+const cellTitles = computed((): ReadonlyMap<string, string> => new Map((level.value?.edges ?? []).filter((edge) => edge.in_cycle === true).map((edge) => [`${edge.from}->${edge.to}`, describeEdgeTitle(edge)])));
 
 function describeEdgeState(placedEdge: PlacedDependencyEdge): 'lit' | 'faded' | 'rest' {
   const hovered = hoveredId.value;
@@ -92,7 +99,7 @@ function describeEdgeState(placedEdge: PlacedDependencyEdge): 'lit' | 'faded' | 
   return placedEdge.edge.from === hovered || placedEdge.edge.to === hovered ? 'lit' : 'faded';
 }
 
-const NODE_TYPES: Record<PlacedDependencyNode['kind'], string> = { unit: 'unit', outside: 'unit', external: 'external', region: 'frame', cycle: 'frame' };
+const NODE_TYPES: Record<PlacedDependencyNode['kind'], string> = { unit: 'unit', outside: 'unit', external: 'external', region: 'frame', cycle: 'frame', matrix: 'matrix' };
 const FRAME_LAYER = -1;
 const EDGE_OPACITY: Record<'lit' | 'faded' | 'rest', number> = { lit: 1, faded: 0.15, rest: 1 };
 
@@ -118,7 +125,7 @@ const edges = computed<Edge[]>(() => placedEdges.value.map((placedEdge) => {
 
   return {
     id: placedEdge.id, source: placedEdge.edge.from, target: placedEdge.edge.to, type: 'dependency', zIndex: placedEdge.tone === 'plain' ? 0 : 1,
-    'data': { path: placedEdge.path, title: describeEdgeTitle(placedEdge) },
+    'data': { path: placedEdge.path, title: describeEdgeTitle(placedEdge.edge) },
     style: { stroke: line.color, strokeWidth: String(measureEdgeWidth(placedEdge, edgeState)), strokeDasharray: line.dash, opacity: describeEdgeOpacity(edgeState) },
     markerEnd: { type: MarkerType.ArrowClosed, color: line.color, width: 14, height: 14 },
   };
@@ -162,16 +169,27 @@ watch(placedNodes, () => void placeLevelInView(), { flush: 'post' });
 onNodesInitialized(() => void placeLevelInView());
 watch(() => state.dependencyScope.value, () => {
   hoveredId.value = undefined;
+  hoveredPair.value = undefined;
 });
 
 function markHovered(nodeId: string): void {
   hoveredId.value = nodeId;
 }
 
+const HOVER_TYPES: ReadonlySet<string | undefined> = new Set(['unit', 'external']);
+
 function markHoveredNode({ node }: NodeMouseEvent): void {
-  if (node.type !== 'frame') {
+  if (HOVER_TYPES.has(node.type)) {
     markHovered(node.id);
   }
+}
+
+function markHoveredPair(cell: CycleMatrixCell): void {
+  hoveredPair.value = cell;
+}
+
+function removePairHover(): void {
+  hoveredPair.value = undefined;
 }
 
 function removeHover(): void {
@@ -219,6 +237,9 @@ function fitLevelView(): void {
       </template>
       <template #node-frame="{ data }">
         <DependencyFrameNode :node="data" :label="describeFrameLabel(data)" :hint="describeFrameHint(data)" />
+      </template>
+      <template #node-matrix="{ data }">
+        <DependencyCycleMatrix :node="data" :active-id="hoveredId" :pair="hoveredPair" :titles="cellTitles" @pair="markHoveredPair" @leave="removePairHover" />
       </template>
       <template #node-external="{ data }">
         <DependencyExternalNode :node="data" :lit="neighborIds.has(data.id)" @press="openAllTables" />

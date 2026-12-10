@@ -3,7 +3,7 @@ import demoText from '../../demo/report.json?raw';
 import { selectDependencyLevel, type DependencyLevelView } from '../filter/dependency-level';
 import type { DependencyEdge, DependencyUnit } from '../view-data/architecture';
 import { parseViewData } from '../view-data/parse-view-data';
-import { DEPENDENCY_CARD_HEIGHT, DEPENDENCY_REGION_TOP, type DependencyCanvas } from './dependency-canvas';
+import { DEPENDENCY_CARD_HEIGHT, DEPENDENCY_REGION_TOP, type DependencyCanvas, type PlacedDependencyNode } from './dependency-canvas';
 import { placeDependencyCanvas } from './dependency-edges';
 
 const createUnit = (id: string, kind: DependencyUnit['kind'] = 'project', region: DependencyUnit['region'] = 'backend'): DependencyUnit => ({ id, name: id, kind, region, class_count: 3 });
@@ -44,13 +44,13 @@ describe('placeDependencyCanvas', () => {
     expect(apiToService?.tone).toBe('plain');
   });
 
-  it('外部群組一律排在最下面，線標 external；違反分層和循環各有自己的 tone', () => {
+  it('外部群組一律排在最下面，線標 external；違反分層有自己的 tone', () => {
     const level = createLevel(
       { 'Ims.Api': 0, 'Ims.Core': 1 },
       [
         { from: 'Ims.Api', to: 'Ims.Core', count: 2, kinds: { calls: 2 } },
         { from: 'Ims.Core', to: 'database', count: 3, kinds: { reads: 3 }, violation: true },
-        { from: 'Ims.Api', to: 'database', count: 1, kinds: { writes: 1 }, in_cycle: true },
+        { from: 'Ims.Api', to: 'database', count: 1, kinds: { writes: 1 } },
         { from: 'Ims.Core', to: 'http', count: 1, kinds: { calls: 1 } },
       ],
       { externals: [{ id: 'database', kind: 'database', name: 'database', members: ['orders'], count: 4 }, { id: 'http', kind: 'http', name: 'http', members: ['example.com'], count: 1 }] },
@@ -62,25 +62,54 @@ describe('placeDependencyCanvas', () => {
     expect(canvas.edges.map((edge) => [edge.id, edge.tone])).toEqual([
       ['Ims.Api->Ims.Core', 'plain'],
       ['Ims.Core->database', 'violation'],
-      ['Ims.Api->database', 'cycle'],
+      ['Ims.Api->database', 'external'],
       ['Ims.Core->http', 'external'],
     ]);
   });
 
-  it('同一列的循環：兩條線都從上面繞、從終點的頂邊進去，兩條不疊在一起', () => {
-    const canvas = placeDependencyCanvas(createLevel(
-      { Orders: 0, Billing: 0 },
-      [
-        { from: 'Orders', to: 'Billing', count: 2, kinds: { calls: 2 }, in_cycle: true },
-        { from: 'Billing', to: 'Orders', count: 1, kinds: { calls: 1 }, in_cycle: true },
-      ],
-    ));
-    const top = listCards(canvas)[0]?.y ?? 0;
-    const lanes = canvas.edges.map((edge) => Math.min(...edge.points.map((point) => point.y)));
+  it('循環裡的線不畫成線，放進框裡的表格：每條剛好一格，列和欄照卡片由左到右的順序，對角線空著', () => {
+    const cycleCard = (id: string) => ({ unit: createUnit(id), rank: 0, cycle: 0, isolated: false, expandable: true });
+    const inCycle = [
+      { from: 'Orders', to: 'Billing', count: 2, kinds: { calls: 2 }, in_cycle: true },
+      { from: 'Billing', to: 'Orders', count: 1, kinds: { calls: 1 }, in_cycle: true, violation: true },
+      { from: 'Billing', to: 'Shipping', count: 5, kinds: { references: 5 }, in_cycle: true },
+      { from: 'Shipping', to: 'Orders', count: 3, kinds: { calls: 3 }, in_cycle: true },
+    ];
+    const canvas = placeDependencyCanvas(createLevel({}, inCycle, { cards: ['Shipping', 'Orders', 'Billing'].map(cycleCard) }));
+    const matrix = findNode(canvas, 'matrix:cycle:0')?.matrix;
+    const cardOrder = listCards(canvas).sort((one, other) => one.x - other.x).map((node) => node.id);
+    const cells = matrix?.users.flatMap((row) => row.cells) ?? [];
+    const filled = cells.flatMap((cell) => (cell.edge === undefined ? [] : [`${cell.from}->${cell.to}`]));
 
-    expect(canvas.edges.every((edge) => edge.points.at(-1)?.y === top && edge.points.at(0)?.y === top)).toBe(true);
-    expect(lanes.every((lane) => lane < top)).toBe(true);
-    expect(new Set(lanes).size).toBe(2);
+    expect(canvas.edges).toEqual([]);
+    expect(matrix?.members.map((member) => member.id)).toEqual(cardOrder);
+    expect(matrix?.users.map((row) => row.member.id)).toEqual(cardOrder);
+    expect(matrix?.users.every((row) => row.cells.map((cell) => cell.to).join() === cardOrder.join())).toBe(true);
+    expect(filled.sort()).toEqual(inCycle.map((edge) => `${edge.from}->${edge.to}`).sort());
+    expect(cells.filter((cell) => cell.from === cell.to).every((cell) => cell.edge === undefined)).toBe(true);
+    expect(cells.find((cell) => cell.from === 'Billing' && cell.to === 'Orders')?.edge?.violation).toBe(true);
+  });
+
+  it('表格排在卡片旁邊、跟第一行卡片頂端對齊：前端在卡片左邊，後端在右邊，都不壓到卡片', () => {
+    const cycleCard = (id: string, region: DependencyUnit['region']) => ({ unit: createUnit(id, 'folder', region), rank: 0, cycle: region === 'frontend' ? 0 : 1, isolated: false, expandable: true });
+    const level = createLevel({}, [
+      { from: 'web:a', to: 'web:b', count: 1, kinds: { calls: 1 }, in_cycle: true },
+      { from: 'web:b', to: 'web:a', count: 1, kinds: { calls: 1 }, in_cycle: true },
+      { from: 'Api', to: 'Core', count: 1, kinds: { calls: 1 }, in_cycle: true },
+      { from: 'Core', to: 'Api', count: 1, kinds: { calls: 1 }, in_cycle: true },
+    ], { cards: [cycleCard('web:a', 'frontend'), cycleCard('web:b', 'frontend'), cycleCard('Api', 'backend'), cycleCard('Core', 'backend')] });
+    const canvas = placeDependencyCanvas(level);
+    const frontMatrix = findNode(canvas, 'matrix:cycle:0');
+    const backMatrix = findNode(canvas, 'matrix:cycle:1');
+    const frontCards = ['web:a', 'web:b'].map((id) => findNode(canvas, id) as PlacedDependencyNode);
+    const backCards = ['Api', 'Core'].map((id) => findNode(canvas, id) as PlacedDependencyNode);
+    const frame = findNode(canvas, 'frame:cycle:0');
+
+    expect(frontCards.every((card) => (frontMatrix?.x ?? 0) + (frontMatrix?.width ?? 0) < card.x && card.y === frontMatrix?.y)).toBe(true);
+    expect(backCards.every((card) => card.x + card.width < (backMatrix?.x ?? 0) && card.y === backMatrix?.y)).toBe(true);
+    expect((frame?.y ?? 0) + (frame?.height ?? 0)).toBeGreaterThan((frontMatrix?.y ?? 0) + (frontMatrix?.height ?? 0));
+    expect(frame?.x).toBeLessThan(frontMatrix?.x ?? 0);
+    expect(frame?.cycleSize).toBe(2);
   });
 
   it('線另一端在外面的單元：用到這一層的排在上面，被這一層用到的排在下面', () => {
@@ -170,7 +199,7 @@ describe('placeDependencyCanvas', () => {
     expect(findNode(canvas, 'Analyzers')?.y).toBeGreaterThan(findNode(canvas, 'Core')?.y ?? 0);
   });
 
-  it('一個循環的單元排在一起，外面一個框剛好包住它們，循環裡的線照樣畫、標 cycle', () => {
+  it('一個循環的單元排在一起，外面一個框包住卡片和表格；循環裡的線只在表格，進出循環的線照樣畫', () => {
     const cycleCard = (id: string) => ({ unit: createUnit(id), rank: 0, cycle: 0, isolated: false, expandable: true });
     const level = createLevel({}, [
       { from: 'Orders', to: 'Billing', count: 1, kinds: { calls: 1 }, in_cycle: true },
@@ -181,8 +210,11 @@ describe('placeDependencyCanvas', () => {
     const frame = findNode(canvas, 'frame:cycle:0');
     const inside = listCards(canvas).filter((node) => frame !== undefined && node.x >= frame.x && node.x + node.width <= frame.x + frame.width && node.y >= frame.y && node.y + node.height <= frame.y + frame.height);
 
+    const matrix = findNode(canvas, 'matrix:cycle:0');
+
     expect(inside.map((node) => node.id).sort()).toEqual(['Billing', 'Orders']);
     expect(frame?.cycleSize).toBe(2);
-    expect(canvas.edges.filter((edge) => edge.tone === 'cycle').map((edge) => edge.id)).toEqual(['Orders->Billing', 'Billing->Orders']);
+    expect(matrix !== undefined && frame !== undefined && matrix.x >= frame.x && matrix.y + matrix.height <= frame.y + frame.height).toBe(true);
+    expect(canvas.edges.map((edge) => edge.id)).toEqual(['Lone->Orders']);
   });
 });

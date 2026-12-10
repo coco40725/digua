@@ -16,7 +16,11 @@ export default {
   violations: '{count} 條線違反分層 | {count} 條線違反分層',
   edgeTitle: '{from} → {to}：{count} 筆引用 | {from} → {to}：{count} 筆引用',
   edgeViolation: '違反宣告的分層：下層用到上層',
-  edgeCycle: '在循環相依裡',
+  matrix: {
+    name: '循環 {number}',
+    caption: '列用到欄',
+    hint: '每一列的單元用到有數字的那幾欄；數字是引用數，停在格子上看是哪幾種引用。',
+  },
   isolated: '{size} · 這一層沒有線',
   skipped: '沒畫：{parts}',
   skippedTests: '{count} 個測試 | {count} 個測試',
@@ -50,8 +54,8 @@ export default {
   legend: {
     plain: '用到',
     external: '用到資料庫或外部服務',
-    cycle: '循環相依（粉色虛線框裡的單元互相用到）',
+    cycle: '循環相依：粉色虛線框裡的表格，列用到欄',
     violation: '違反宣告的分層',
-    hint: '前端、後端各自由上往下排，上面的卡用到下面的卡。經過別張卡也走得到的線先收起來，停在卡片上才畫。點專案或資料夾看下一層，點類別打開局部圖。',
+    hint: '前端、後端各自由上往下排，上面的卡用到下面的卡。每條線都畫；循環裡誰用到誰，看卡片旁邊的表格。點專案或資料夾看下一層，點類別打開局部圖。',
   },
 } satisfies typeof en;

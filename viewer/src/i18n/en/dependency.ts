@@ -14,7 +14,11 @@ export default {
   violations: '{count} line breaks the layers | {count} lines break the layers',
   edgeTitle: '{from} → {to}: {count} reference | {from} → {to}: {count} references',
   edgeViolation: 'Breaks the declared layers: a lower layer uses a higher one',
-  edgeCycle: 'Part of a dependency cycle',
+  matrix: {
+    name: 'Cycle {number}',
+    caption: 'Row uses column',
+    hint: 'Each row uses the columns with a number in them; the number is the reference count. Hover a cell for the kinds of references.',
+  },
   isolated: '{size} · no lines on this level',
   skipped: 'Not drawn: {parts}',
   skippedTests: '{count} test | {count} tests',
@@ -48,8 +52,8 @@ export default {
   legend: {
     plain: 'Uses',
     external: 'Uses a database or external service',
-    cycle: 'Part of a cycle (units in the pink dashed frame use each other)',
+    cycle: 'Inside a cycle: the grid in the pink dashed frame, row uses column',
     violation: 'Breaks the declared layers',
-    hint: 'Frontend and backend are each ranked top-down; cards higher up use cards below them. Lines also reached through other cards are folded away until you hover a card. Click a project or folder for the next level, or a class to open Focus.',
+    hint: 'Frontend and backend are each ranked top-down; cards higher up use cards below them. Every line is drawn; inside a cycle, the grid next to the cards shows who uses whom. Click a project or folder for the next level, or a class to open Focus.',
   },
 };

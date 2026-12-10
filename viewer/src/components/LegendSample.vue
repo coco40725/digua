@@ -11,7 +11,7 @@ const props = defineProps<{ mark: LegendMark }>();
 const { t } = useI18n();
 const DEPENDENCY_PREFIX = 'dependency-';
 const isLine = computed(() => props.mark.startsWith('line-') || props.mark.startsWith(DEPENDENCY_PREFIX));
-const SAMPLE_TEXT: Partial<Record<LegendMark, string>> = { 'badge-added': t('common.change.added'), 'badge-modified': t('common.change.modified'), 'badge-removed': t('common.change.removed') };
+const SAMPLE_TEXT: Partial<Record<LegendMark, string>> = { 'badge-added': t('common.change.added'), 'badge-modified': t('common.change.modified'), 'badge-removed': t('common.change.removed'), 'cell-cycle': '3' };
 const TRACE_COLORS: Partial<Record<LegendMark, string>> = { 'line-downstream': THEME_COLORS.accent, 'line-upstream': THEME_COLORS.upstream };
 const dependencyLine = computed(() => (props.mark.startsWith(DEPENDENCY_PREFIX) ? findDependencyLine(props.mark.slice(DEPENDENCY_PREFIX.length) as DependencyTone) : undefined));
 const color = computed(() => dependencyLine.value?.color ?? TRACE_COLORS[props.mark] ?? THEME_COLORS.line);

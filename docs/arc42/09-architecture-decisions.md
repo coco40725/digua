@@ -1095,7 +1095,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - **前後端各排各的**：算 rank 和找循環時，不看前端和後端之間的線，兩區都從第 0 列排起。畫面把兩區放成左右兩個分區框（前端在左），框的底色和框線跟系統地圖的分區一樣；跨區的線直接在兩框之間連。外面的單元照舊排在最上面或最下面，外部群組排在兩框下面。
 - **不算單元的東西**：測試類別（`is_test_location` 認得的資料夾和檔名，多認一個 `e2e`；以及最後一段是 `test`、`tests`、`spec`、`specs`、`e2e`，或結尾是 `Tests`、`Test` 的 C# 專案）不進單元樹，連到它們的引用也不算，只在 `skipped_test_classes` 記數量。只有一個前端專案時，專案根目錄和 `src` 根目錄的檔案（`vite.config.ts`、`main.tsx`、`router.tsx`）也不進來，記在 `skipped_root_files`。有好幾個前端專案時，根目錄的檔案照舊歸在套件底下。
 - **沒有線的單元**：一層裡沒有任何線碰到的單元標 `isolated`，畫面排在自己那一區最下面，卡片退成 `surface` 底、名字用 `muted`。不刪掉，因為它真的在 codebase 裡（例如 `Ims.Analyzers`、只有一支檔案的 `styles`）。
-- **循環**：同一個循環的卡排在一起，外面一個問題粉虛線框，框上寫「循環 N：幾個單元互相用到」，停在框名上看成員。卡片不再各自標「循環 N」，也不再用問題粉外框。循環裡的線怎麼畫，改成 9.89 的樣子。
+- **循環**：同一個循環的卡排在一起，外面一個問題粉虛線框，框上寫「循環 N：幾個單元互相用到」，停在框名上看成員。卡片不再各自標「循環 N」，也不再用問題粉外框。循環裡的線怎麼畫，改成 9.90 的相依矩陣。
 - **線上不寫數字**：`count` 留在 ViewData 和 `digua query deps`，畫面不畫。滑鼠停在線上（線兩側各 7px 的透明區）看引用數、`kinds` 分開的數，以及違反分層、循環的說明。
 
 **為什麼**　真實專案最上層的 65 條線裡，15 條來自測試和入口檔案（光 `test` 一個資料夾就連到其他九個），12 條是「`Api → Core`」這種已經有 `Api → Service → Core` 的線，20 條是同一個循環裡六個資料夾互相用到；方向本來就看得出來，多畫只是讓人找不到主幹。間接的線放在 core 算，是因為畫面不准自己走圖（`graphRules.test.ts`），agent 也要拿到同一份答案。不把循環裡的線收起來，是因為循環本身就是要修的問題；但六個單元互相用到有二十條線，全畫成粗粉線就看不到別的，所以改成一個框加淡線。前後端之間的線不當路徑：前端各資料夾打 API 的線，會被「前端某資料夾 → `lib` → `Ims.Api`」這種只有一筆引用的路徑蓋掉，留下來的反而是最不重要的那條。前後端分開排，是因為原本後端被前端的 rank 推到第 5 列以下，畫面一半是空的；兩區本來就分別寫分層規則（9.81），不互相比。測試和入口檔案會用到幾乎所有資料夾，畫進來只會多出一堆往下的線，而且它們不是要分層的程式。數字拿掉，是因為 1666 和 2 畫在一樣粗的線上看不出差別，使用者也說不會看；要比的時候停在線上就有。
@@ -1103,7 +1103,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 **代價**
 
 - 前後端之間的線全部照畫，真實專案還是有 4 條從前端打到 `Ims.Api`。
-- 一個循環超過六張卡時會折行，框把兩行一起包住；只有第一行上面有弧線的空間（9.89）。
+- 一個循環超過六張卡時會折行，框把兩行一起包住；循環裡的線放在旁邊的矩陣（9.90）。
 - 只有一個前端專案時，`main.tsx` 這類入口檔案在相依地圖上看不到，要到系統地圖或局部圖看。
 - C# 測試專案靠名字認：不照 `.Tests` 命名的測試專案會被當成一般專案（C# extractor 原本就跳過 `IsTestProject` 的專案，這裡只是補漏）。
 - `is_test_location` 多認 `e2e` 資料夾，入口清單和審查單元裡 `e2e` 底下的頁面也一起標成測試。
@@ -1137,6 +1137,8 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 
 ## 9.89 相依地圖每條線都畫：同一個終點合成一個入口，跨區從側邊進，同一列走弧線，外部群組放在用到它的那一區下面
 
+> 「同一列的線走弧線」被 9.90 的相依矩陣取代；其他照舊。
+
 **決定**　拿掉 9.87 的「間接的線收起來」，每條線都畫，改用畫法讓線變乾淨：
 
 - **不再標 `implied`**：core 拿掉 `ImpliedEdges` 和 `DependencyEdge.implied`，schema 一起拿掉；`digua query deps` 的 `edges` 就是這一層所有的線，沒有 `implied_edges`。路徑面板不再寫「收起幾條間接的線」，停在卡上也不再多畫線，只把它的線加粗、其他線變淡。
@@ -1157,3 +1159,26 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 舊報告裡的 `implied` 欄位畫面直接忽略；schema 不再認得這個欄位，用新的 schema 驗舊報告會報錯。
 
 **落點**　`viewer/src/layout/dependency-terminals.ts` 的 `selectSides`、`listTerminalChoices`、`measureOverlapLine`；`dependency-edges.ts` 的 `routeDependencyEdges`、`routeEdge`、`findRoute`、`showDependencyEdges`；`dependency-arcs.ts` 的 `routeRowArcs`、`isUnderZone`；`row-arcs.ts` 的 `placeArcLanes`、`measureArcRoom`；`gutter-search.ts` 的 `findGutterPath`（多個起點和終點、`TRUNK_SHARE`）；`gutter-spread.ts` 的 `splitSharedLanes`（照入口錯開）；`dependency-canvas.ts` 的 `measureCycleTop`、`placeExternals`、`findHomeRegion`；`viewer/src/components/DependencyCanvas.vue`；`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `mark_edges`，`dependency_edge.rs`；`crates/core/src/query/dependency_lookup.rs`、`dependency_answer.rs`；`schemas/view-data.schema.json`；`viewer/src/layout/dependency-edges.test.ts`、`dependency-canvas.test.ts`；`crates/core/tests/dependency_map.rs` 的 `edge_that_skips_a_layer_stays_on_the_map_as_a_plain_edge`
+
+## 9.90 循環裡的線改成框裡的相依矩陣，不再畫弧線
+
+> 取代 9.89 的「同一列的線走弧線」；9.89 其他部分照舊。
+
+**決定**　同一個循環裡兩個單元之間的線不畫成線，改成循環框裡一張 N×N 的相依矩陣（DSM）：
+
+- **怎麼讀**：列是用到的那一方，欄是被用到的那一方，表頭寫「列用到欄」。有線的格子鋪問題粉、寫引用數；違反宣告分層的格子用問題粉實心底、`on-accent` 深色字；對角線空著。停在格子上，原生 tooltip 寫兩端、引用數和各種引用的數量。
+- **順序跟卡片一樣**：列和欄都照循環裡卡片由左到右、一行接一行的順序排。列頭寫編號加名字，欄頭只寫編號，名字放在 `title` 和只給螢幕閱讀器的文字裡。
+- **放哪裡**：矩陣跟第一行卡片頂端對齊，前端放在卡片左邊，後端放在右邊，都是遠離另一區的那一側，跨區的線不用繞過它。循環框把卡片和矩陣一起包住，框頂照舊離卡片 72px。矩陣在找路時跟卡片一樣是障礙，線不穿過它。
+- **卡片照舊**：成員卡還是點了往下一層或開局部圖，進出循環的線照樣從卡片連出去。停在卡片上，它在矩陣裡的那一列和那一欄一起變亮，循環裡用到它和它用到的卡也一起亮；停在格子上（或用 Tab 移到有數字的格子），兩端的卡變亮。
+- **資料**：矩陣只用 core 給的 `cycle` 和這一層的邊，挑出兩端都是同一個循環成員的邊，不走圖；core 的 `in_cycle` 就是「兩端在同一個循環」，跟這個條件一樣，不用多給欄位。
+
+**為什麼**　9.89 把循環裡的線畫成卡片上方一層層的弧線。真實專案前端六個資料夾互相用到二十幾條線，弧線疊成十幾層粉線，還是一大團，看不出誰連誰。使用者的規則是線不能收起來，所以不能只畫框；矩陣把每一條關係都放在一格裡，誰用到誰、用了多少一眼就看得到，也不再需要 `row-arcs.ts`、`dependency-arcs.ts` 那套分層與避讓。引用數在線上拿掉（9.87），是因為不同粗細的線上看不出差別；矩陣的格子本來就是用來比數字的，所以寫回來。
+
+**代價**
+
+- 循環框變寬：六個成員多出約 350px，十四個成員多出約 560px，分區框跟著變寬。
+- 從矩陣看循環，要對照編號找欄；欄頭只有編號，名字要停在上面才看得到。
+- 矩陣的大小是固定的（格子 34px、名字欄 132px），名字太長會截斷，引用數到五位數時格子會擠。
+- 循環折成兩行以上時，矩陣只跟第一行對齊；成員很多時矩陣比卡片高，框的下緣照矩陣算。
+
+**落點**　`viewer/src/layout/cycle-matrix.ts` 的 `buildCycleMatrix`、`measureMatrixSize`；`dependency-canvas.ts` 的 `placeCycleSegment`、`placeCenteredBlocks`、`placeCycleFrame`；`dependency-edges.ts` 的 `isMatrixPair`、`listEdgeEnds`；`viewer/src/components/DependencyCycleMatrix.vue`、`DependencyCanvas.vue`（`hoveredPair`、`cellTitles`）；`viewer/src/filter/legend-entries.ts` 的 `cell-cycle`；`viewer/src/layout/dependency-canvas.test.ts`、`dependency-edges.test.ts`。拿掉 `row-arcs.ts`、`dependency-arcs.ts`、`DependencyTone` 的 `cycle`。
