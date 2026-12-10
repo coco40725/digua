@@ -894,9 +894,9 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **為什麼**　想讓更多人用，GitHub 預設的 README 改成英文，畫面也要有英文。lib 裡很多文字是組出來的（卡片標題、摘要、說明列），lib 又規定不碰 Vue，所以翻譯核心要用不依賴 Vue 的那一層。語言只在載入時決定，lib 算出來的文字就不用處理響應式，切換時重新載入頁面最單純。伺服器的錯誤訊息是組好再送給畫面的，畫面沒辦法翻，所以伺服器要知道畫面現在用哪種語言；cookie 每個請求都會自動帶上，不用改每一支 `fetch`。
 
-**代價**　切換語言要重新載入頁面。有兩個展開狀態的 key 是用翻譯後的文字組的（檔案樹的「其他」、路徑分組），切換語言後這兩處的展開狀態不會保留。終端機這一側（`digua --help`、`summary.md`、`digua query`、`digua context` 的文字輸出）怎麼挑語言，見 9.78。
+**代價**　切換語言要重新載入頁面。展開狀態的 key 一律用不翻譯的識別字（檔案樹的「其他」是 `other`，路徑分組是路徑種類 `api`、`screen`、`entry`），語言只換顯示的文字；不過檔案樹和路徑分組的展開狀態只放在記憶體，切換語言重新載入頁面後還是回到預設。終端機這一側（`digua --help`、`summary.md`、`digua query`、`digua context` 的文字輸出）怎麼挑語言，見 9.78。
 
-**落點**　`viewer/src/lib/i18n/`（`locale.ts`、`translate.ts`、`messages.ts`、語系檔）、`viewer/src/i18n-plugin.ts`、`viewer/src/vue-i18n.d.ts`、`viewer/src/components/LanguageSwitch.vue`、`viewer/src/main.ts`；`crates/core/src/ui_language.rs` 的 `UiLanguage`，`http_request.rs` 的 `HttpRequest::parse_head`，`repository_failure.rs` 的 `RepositoryFailure::describe`，`runner.rs` 的 `describe_start_failure`，以及 `start_session.rs`、`analysis_job.rs`、`folder_listing.rs`、`saved_report.rs`、`merge_request_link.rs`、`merge_request_lookup.rs` 組訊息的地方；`viewer/e2e/english.e2e.ts`
+**落點**　`viewer/src/lib/i18n/`（`locale.ts`、`translate.ts`、`messages.ts`、語系檔）、`viewer/src/i18n-plugin.ts`、`viewer/src/vue-i18n.d.ts`、`viewer/src/components/LanguageSwitch.vue`、`viewer/src/main.ts`、`viewer/src/lib/file-tree.ts` 的 `OTHER_ROOT`、`path-groups.ts` 的 `groupPaths`、`viewer/src/test/import-in-locale.ts`；`crates/core/src/ui_language.rs` 的 `UiLanguage`，`http_request.rs` 的 `HttpRequest::parse_head`，`repository_failure.rs` 的 `RepositoryFailure::describe`，`runner.rs` 的 `describe_start_failure`，以及 `start_session.rs`、`analysis_job.rs`、`folder_listing.rs`、`saved_report.rs`、`merge_request_link.rs`、`merge_request_lookup.rs` 組訊息的地方；`viewer/e2e/english.e2e.ts`
 
 ## 9.78 終端機那一側照 locale 環境變數挑語言，`--help` 只有英文
 

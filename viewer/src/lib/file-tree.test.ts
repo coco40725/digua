@@ -3,7 +3,8 @@ import demoText from '../../demo/report.json?raw';
 import mockText from '../../demo/mock-extensions.json?raw';
 import { buildFileTree, filterFileTree, type TreeFolder } from './file-tree';
 import { parseReport } from './parse-report';
-import { mergeSignatureChanges } from './review-changes';
+import { mergeSignatureChanges, type ReviewChange } from './review-changes';
+import { importInLocale } from '../test/import-in-locale';
 
 const report = parseReport(JSON.stringify({ ...JSON.parse(demoText), ...JSON.parse(mockText) }));
 const changes = mergeSignatureChanges(report);
@@ -38,5 +39,19 @@ describe('buildFileTree', () => {
     expect(findFolder(changed, 'src')?.folders.map((folder) => folder.name)).toEqual(['orders']);
     expect(findFolder(changed, 'orders')?.files.map((file) => file.name)).toEqual(['OrderForm.tsx']);
     expect(filterFileTree(tree, false)).toEqual(tree);
+  });
+});
+
+describe('切換語言', () => {
+  const listKeys = (folders: readonly TreeFolder[]): string[] => folders.flatMap((folder) => [folder.key, ...listKeys(folder.folders)]);
+  const strayChange: ReviewChange = { key: 'stray', symbolIds: [], name: 'build', kind: 'body', location: { path: 'scripts/release/build.mjs', start_line: 1, end_line: 2 }, entrypoints: [], tables: [] };
+
+  it('「其他」和底下資料夾的 key 不跟著語言變，展開狀態換了語言還對得上', async () => {
+    const chinese = buildFileTree(report, [...changes, strayChange]);
+    const english = await importInLocale('en', () => import('./file-tree'));
+    const translated = english.buildFileTree(report, [...changes, strayChange]);
+
+    expect([chinese.at(-1)?.name, translated.at(-1)?.name]).toEqual(['其他', 'Other']);
+    expect(listKeys(translated)).toEqual(listKeys(chinese));
   });
 });

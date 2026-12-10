@@ -65,16 +65,16 @@ export function groupEntriesByEnd(groupKey: string, entries: readonly PathEntry[
 }
 
 export function groupPaths(unit: ReviewUnit): PathGroup[] {
-  const groups = new Map<string, PathGroup>();
+  const groups = new Map<TouchedPathKind, PathGroup>();
 
   unit.paths.forEach((path, index) => {
-    const label = ROUTE_GROUP_LABELS[path.routeKind ?? 'api'];
-    const group = groups.get(label) ?? { key: `${unit.key}|${label}`, label, entries: [], clusters: [] };
+    const routeKind = path.routeKind ?? 'api';
+    const group = groups.get(routeKind) ?? { key: `${unit.key}|${routeKind}`, label: ROUTE_GROUP_LABELS[routeKind], entries: [], clusters: [] };
     const entry = { path, number: index + 1, label: path.label };
 
     group.entries.push(entry);
     group.clusters.push({ key: path.key, label: entry.label, path: '', entries: [entry], tones: [] });
-    groups.set(label, group);
+    groups.set(routeKind, group);
   });
 
   return [...groups.values()];

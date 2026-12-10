@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { groupEntriesByEnd, groupPaths, listShownEntries, SHOWN_PATH_LIMIT, type PathEnd, type PathEntry } from './path-groups';
 import type { TouchedPathKind } from './report-model';
 import type { ImpactPath, ReviewUnit } from './review-units';
+import { importInLocale } from '../test/import-in-locale';
 
 const makeRoutePath = (label: string, routeKind: TouchedPathKind, changeCount: number): ImpactPath => ({
   key: `page:/records/:id|${routeKind}|${label}`, changeKey: '', symbolIds: [], names: [], label, routeKind,
@@ -20,6 +21,14 @@ describe('groupPaths', () => {
     expect(groups.map((group) => group.label)).toEqual(['API', '畫面']);
     expect(groups[0]?.clusters.map((cluster) => cluster.label)).toEqual(['Query.record', 'Mutation.saveCells']);
     expect(groups.every((group) => group.clusters.every((cluster) => cluster.entries.length === 1))).toBe(true);
+  });
+
+  it('群組的 key 不跟著語言變，展開狀態換了語言還對得上', async () => {
+    const english = await importInLocale('en', () => import('./path-groups'));
+    const translated = english.groupPaths(unit);
+
+    expect(translated.map((group) => group.label)).toEqual(['APIs', 'Screens']);
+    expect(translated.map((group) => group.key)).toEqual(groupPaths(unit).map((group) => group.key));
   });
 
   it('編號照路徑在單位裡的順序，群組勾選用得到全部的路徑', () => {

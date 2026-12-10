@@ -19,6 +19,7 @@ export interface TreeFolder {
 }
 
 interface ProjectRoot {
+  key: string;
   name: string;
   dir: string;
 }
@@ -30,13 +31,17 @@ interface FolderDraft {
   files: TreeFile[];
 }
 
-const OTHER_ROOT: ProjectRoot = { name: translate('shell.fileTree.other'), dir: '' };
+const OTHER_ROOT: ProjectRoot = { key: 'other', name: translate('shell.fileTree.other'), dir: '' };
 
 const readDirectory = (path: string) => path.split('/').slice(0, -1).join('/');
 
 function listProjectRoots(report: ImpactReport): ProjectRoot[] {
-  const declared = (report.system_map?.projects ?? []).map((project) => ({ name: project.name, dir: readDirectory(project.path) }));
-  const reported = report.projects.map((project) => readDirectory(project.path)).map((dir) => ({ name: dir.split('/').at(-1) ?? dir, dir }));
+  const declared = (report.system_map?.projects ?? []).map((project) => ({ key: `project:${project.name}`, name: project.name, dir: readDirectory(project.path) }));
+  const reported = report.projects.map((project) => readDirectory(project.path)).map((dir) => {
+    const name = dir.split('/').at(-1) ?? dir;
+
+    return { key: `project:${name}`, name, dir };
+  });
   const known = new Set(declared.map((root) => root.dir));
 
   return [...declared, ...reported.filter((root) => !known.has(root.dir))];
@@ -106,7 +111,7 @@ export function buildFileTree(report: ImpactReport, changes: readonly ReviewChan
 
   for (const path of listFilePaths(report, changes)) {
     const root = findRoot(path, roots);
-    const draft = drafts.get(root) ?? { key: `project:${root.name}`, name: root.name, folders: new Map(), files: [] };
+    const draft = drafts.get(root) ?? { key: root.key, name: root.name, folders: new Map(), files: [] };
     const segments = (root.dir === '' ? path : path.slice(root.dir.length + 1)).split('/');
 
     insertFile(draft, segments.slice(0, -1), { path, name: segments.at(-1) ?? path, tone: tones.get(path) });
