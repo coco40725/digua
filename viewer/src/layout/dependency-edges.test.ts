@@ -196,14 +196,6 @@ describe('相依地圖的線走卡片之間的空隙', () => {
     expect(edges.some(({ points }) => points.slice(1).some((end, index) => labels.some((box) => isCrossing(points[index] as Point, end, asNode(box)))))).toBe(false);
   });
 
-  it('循環框標題下面那行解法也算標題，線讓開兩行的高度', () => {
-    const frame = findNode('frame:cycle:0');
-    const label = listDependencyObstacles(nodes).labels.find((box) => box.left === frame.x && box.top === frame.y);
-
-    expect(frame.cycleBreak?.references).toBe(1);
-    expect(label === undefined ? 0 : label.bottom - label.top).toBe(48);
-  });
-
   it('外部群組排在用到它的那一區下面', () => {
     const frame = findNode('frame:region:backend');
     const externals = nodes.filter((node) => node.kind === 'external');

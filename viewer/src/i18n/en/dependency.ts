@@ -17,10 +17,6 @@ export default {
   cycleLinks: 'used by {usedBy} · uses {uses}',
   cycleLinksTitle: 'In this cycle, {usedBy} units use {name} and {name} uses {uses}',
   cycleBreak: {
-    exact: 'Remove {count} reference to break it: {edges} | Remove {count} references to break it: {edges}',
-    greedy: 'Removing these {count} reference breaks it, though fewer may do: {edges} | Removing these {count} references breaks it, though fewer may do: {edges}',
-    edge: '{from} → {to} ({where})',
-    count: '{count} reference | {count} references',
     cell: 'This line is part of the cheapest way to break the cycle. References:',
     site: '{path} · {kind} · {from} → {to}',
     more: '{count} more not listed | {count} more not listed',

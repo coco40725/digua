@@ -5,7 +5,6 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useDependencyText } from '../composables/useDependencyText';
 import { useReviewContext } from '../composables/useReviewState';
 import type { BoundaryItem } from '../filter/dependency-boundary';
-import { describeCycleBreak } from '../filter/cycle-break-text';
 import { placeBoundedNodes, splitBoundedLevel } from '../layout/bounded-canvas';
 import { placeDependencyNodes, type PlacedDependencyEdge, type PlacedDependencyNode } from '../layout/dependency-canvas';
 import { routeDependencyEdges, showDependencyEdges } from '../layout/dependency-edges';
@@ -129,10 +128,6 @@ function describeFrameLabel(node: PlacedDependencyNode): string {
   }
 
   return node.region === undefined ? '' : REGION_LABELS[node.region];
-}
-
-function describeFrameDetail(node: PlacedDependencyNode): string | undefined {
-  return node.kind === 'cycle' && node.cycleBreak !== undefined ? describeCycleBreak(node.cycleBreak, text.describeName) : undefined;
 }
 
 function describeFrameHint(node: PlacedDependencyNode): string | undefined {
@@ -262,7 +257,7 @@ function fitLevelView(): void {
         />
       </template>
       <template #node-frame="{ data }">
-        <DependencyFrameNode :node="data" :label="describeFrameLabel(data)" :hint="describeFrameHint(data)" :detail="describeFrameDetail(data)" />
+        <DependencyFrameNode :node="data" :label="describeFrameLabel(data)" :hint="describeFrameHint(data)" />
       </template>
       <template #node-matrix="{ data }">
         <DependencyCycleMatrix :node="data" :active-id="hoveredId" :pair="hoveredPair" :titles="cellTitles" @pair="markHoveredPair" @leave="removePairHover" />

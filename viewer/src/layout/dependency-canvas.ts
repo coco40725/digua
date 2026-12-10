@@ -20,7 +20,6 @@ export interface PlacedDependencyNode {
   cycle?: number;
   cycleSize?: number;
   cycleLinks?: CycleLinks;
-  cycleBreak?: CycleBreak;
   matrix?: CycleMatrix;
   strip?: { direction: BoundaryDirection; entries: BoundaryItem[] };
   expandable: boolean;
@@ -51,7 +50,7 @@ export interface ColumnLayout {
 export const DEPENDENCY_CARD_WIDTH = 232;
 export const DEPENDENCY_CARD_HEIGHT = 84;
 export const DEPENDENCY_REGION_TOP = 80;
-const DEPENDENCY_CYCLE_TOP = 92;
+const DEPENDENCY_CYCLE_TOP = 72;
 const COLUMN_GAP = 48;
 const LINE_GAP = 40;
 const BAND_GAP = 112;
@@ -130,9 +129,8 @@ function placeCycleFrame(members: readonly PlacedDependencyNode[], cycle: number
   const right = Math.max(...members.map((node) => node.x + node.width)) + CYCLE_PADDING;
   const bottom = Math.max(...members.map((node) => node.y + node.height)) + CYCLE_PADDING;
   const cycleSize = members.filter((node) => node.kind === 'unit').length;
-  const cycleBreak = members.find((node) => node.kind === 'matrix')?.cycleBreak;
 
-  return { id: `frame:cycle:${cycle}`, kind: 'cycle', cycle, cycleSize, cycleBreak, x: left, y: top, width: right - left, height: bottom - top, expandable: false };
+  return { id: `frame:cycle:${cycle}`, kind: 'cycle', cycle, cycleSize, x: left, y: top, width: right - left, height: bottom - top, expandable: false };
 }
 
 interface PlacedBlock {
@@ -176,7 +174,7 @@ function placeCycleSegment(segment: readonly DependencyCard[], top: number, sink
   const cardsTop = top + DEPENDENCY_CYCLE_TOP;
   const cardsLeft = matrixFirst ? size.width + MATRIX_GAP : 0;
   const nodeIds = lines.flatMap((line, index) => placeLine(line, { left: cardsLeft, top: cardsTop + index * measureLinePitch(sink) }, sink));
-  const matrix: PlacedDependencyNode = { id: `matrix:cycle:${cycle}`, kind: 'matrix', cycle, cycleBreak, matrix: cycleMatrix, x: matrixFirst ? 0 : cardsWidth + MATRIX_GAP, y: cardsTop, ...size, expandable: false };
+  const matrix: PlacedDependencyNode = { id: `matrix:cycle:${cycle}`, kind: 'matrix', cycle, matrix: cycleMatrix, x: matrixFirst ? 0 : cardsWidth + MATRIX_GAP, y: cardsTop, ...size, expandable: false };
 
   sink.placed.set(matrix.id, matrix);
   sink.blocks.push({ nodeIds: [...nodeIds, matrix.id], width: cardsWidth + MATRIX_GAP + size.width });

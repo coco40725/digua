@@ -37,7 +37,6 @@ const NEAR_MARGIN = 20;
 const END_CROWD = 10;
 const REGION_LABEL = { inset: 8, width: 160, height: 44 };
 const CYCLE_LABEL = { width: 240, height: 28 };
-const CYCLE_BREAK_LABEL = { width: 560, height: 48 };
 const LABEL_MARGIN = 4;
 const FRAME_KINDS: ReadonlySet<PlacedDependencyNode['kind']> = new Set(['region', 'cycle', 'shelf']);
 
@@ -54,8 +53,7 @@ function describeTone(edge: DependencyEdge, externalIds: ReadonlySet<string>): D
 }
 
 function measureLabel(frame: PlacedDependencyNode): Box {
-  const cycleLabel = frame.cycleBreak === undefined ? CYCLE_LABEL : CYCLE_BREAK_LABEL;
-  const label = frame.kind === 'region' ? REGION_LABEL : { ...cycleLabel, inset: 0 };
+  const label = frame.kind === 'region' ? REGION_LABEL : { ...CYCLE_LABEL, inset: 0 };
 
   return { left: frame.x + label.inset, top: frame.y, right: frame.x + Math.min(frame.width - label.inset, label.inset + label.width), bottom: frame.y + label.height };
 }

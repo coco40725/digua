@@ -19,10 +19,6 @@ export default {
   cycleLinks: '被 {usedBy} 個用到 · 用到 {uses} 個',
   cycleLinksTitle: '在這個循環裡，有 {usedBy} 個單元用到 {name}，{name} 用到 {uses} 個單元',
   cycleBreak: {
-    exact: '拿掉 {count} 處引用可以解開：{edges} | 拿掉 {count} 處引用可以解開：{edges}',
-    greedy: '拿掉這 {count} 處引用可以解開，但不一定最少：{edges} | 拿掉這 {count} 處引用可以解開，但不一定最少：{edges}',
-    edge: '{from} → {to}（{where}）',
-    count: '{count} 處 | {count} 處',
     cell: '這條線是解開循環最省做法的一部分，引用在：',
     site: '{path} · {kind} · {from} → {to}',
     more: '還有 {count} 處沒列出 | 還有 {count} 處沒列出',

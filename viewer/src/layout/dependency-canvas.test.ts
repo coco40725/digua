@@ -104,7 +104,6 @@ describe('placeDependencyCanvas', () => {
     const cutCells = cells.flatMap((cell) => (cell.cut === undefined ? [] : [`${cell.from}->${cell.to}`]));
 
     expect(cutCells).toEqual(['Billing->Orders']);
-    expect(findNode(canvas, 'frame:cycle:0')?.cycleBreak).toEqual(cycleBreaks[0]);
   });
 
   it('表格排在卡片旁邊、跟第一行卡片頂端對齊：前端在卡片左邊，後端在右邊，都不壓到卡片', () => {
