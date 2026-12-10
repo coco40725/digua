@@ -15,7 +15,7 @@
 | resolution | 一條 `calls` 邊怎麼來的：`exact` 是直接呼叫，`delegate` 是把方法當參數傳 | `delegate` 不保證那個方法一定會被呼叫 |
 | 入口（entrypoint） | 外部會觸發的 symbol：HTTP action、GraphQL resolver（GraphQL.NET 的 lambda、HotChocolate 的方法）、`Main`（含 top-level statements）、背景工作、前端頁面（`page`） | 往上追到入口就停；只有 `requests` 邊會從後端入口繼續往前端走 |
 | 斷點（`unresolved`） | 追不下去的呼叫，或還原不出來的 SQL（`dynamic-sql`），附原因 | 有斷點不代表沒有影響 |
-| DB 存取（`db_access`） | 一個 symbol 送給資料庫的一段 SQL，附連線的線索（例如變數名 `adExchange`） | SQL 裡算不出來的部分是佔位符，表名是佔位符時顯示成 `*` |
+| DB 存取（`db_access`） | 一個 symbol 送給資料庫的一段 SQL，附連線的線索（例如變數名 `adExchange`） | SQL 裡算不出來的部分是佔位符；表名整段是佔位符時不算表，只有一部分是時那部分顯示成 `*` |
 | 對外請求（`outbound_requests`） | 前端 symbol 送給後端的請求：GraphQL 寫操作種類和根欄位，HTTP 寫 method 和 path | path 裡算不出來的段寫成 `*`；這是請求本身，接到後端入口之後才變成 `requests` 邊 |
 | 頁面（`page`） | 前端 react-router 宣告的一條 route，巢狀 route 的路徑接起來，例如 `/orders/:id/edit` | 頁面是另外產生的 symbol，用 `renders` 邊連到它畫出的元件和外層 layout |
 | 會寫入的表 | 改動往下走得到、而且有 `INSERT`／`UPDATE`／`DELETE` 的表 | 只有 `SELECT` 的歸在「只讀取的表」，總覽表只寫數量 |

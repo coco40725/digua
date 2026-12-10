@@ -160,3 +160,29 @@ fn columns_of_database_system_views_are_not_listed() {
         [build_usage("shop.orders", SqlOperation::Select, &["id"])]
     );
 }
+
+#[test]
+fn placeholder_columns_are_left_out_but_named_columns_stay() {
+    let usages = list_usages(
+        "UPDATE adexchange.campaign SET __digua_hole__ name = @Name, UnitPrice = @UnitPrice WHERE campid = @Campid;",
+    );
+    let partial =
+        list_usages("UPDATE shop.items SET customLabel__digua_hole__ = @Label WHERE id = @Id");
+
+    assert_eq!(
+        usages,
+        [build_usage(
+            "adexchange.campaign",
+            SqlOperation::Update,
+            &["name", "UnitPrice"]
+        )]
+    );
+    assert_eq!(
+        partial,
+        [build_usage(
+            "shop.items",
+            SqlOperation::Update,
+            &["customLabel*"]
+        )]
+    );
+}

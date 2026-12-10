@@ -1,6 +1,7 @@
 mod column_reader;
 mod column_usage;
 mod ddl_parts;
+mod keyword_scan;
 mod merged_schema;
 mod schema_catalog;
 mod sql_operation;
@@ -18,14 +19,15 @@ pub use table_access::TableAccess;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
+use keyword_scan::collect_keyword_accesses;
 use sqlparser::ast::{Statement, visit_relations};
 use sqlparser::dialect::MySqlDialect;
 use sqlparser::parser::Parser;
 
 use crate::schema::{SchemaTable, SchemaTableSource};
 
-const HOLE: &str = "__digua_hole__";
-const TABLE_KEYWORDS: [&str; 4] = ["FROM", "JOIN", "INTO", "UPDATE"];
+pub(crate) const HOLE: &str = "__digua_hole__";
+const HOLE_NAME: &str = "*";
 const MIGRATION_VERSION_SEPARATOR: &str = "__";
 const SYSTEM_SCHEMAS: [&str; 5] = [
     "information_schema",
@@ -38,18 +40,54 @@ const SYSTEM_SCHEMAS: [&str; 5] = [
 #[must_use]
 pub fn parse_table_accesses(sql: &str) -> Vec<TableAccess> {
     let prepared = rewrite_list_parameters(sql);
-    let accesses: BTreeSet<TableAccess> = match Parser::parse_sql(&MySqlDialect {}, &prepared) {
-        Ok(statements) => statements
+    let accesses: BTreeSet<TableAccess> = match parse_statements(&prepared) {
+        Some(statements) => statements
             .iter()
             .flat_map(collect_statement_accesses)
             .collect(),
-        Err(_) => collect_keyword_accesses(&prepared).into_iter().collect(),
+        None => collect_keyword_accesses(&prepared).into_iter().collect(),
     };
 
     accesses
         .into_iter()
-        .filter(|access| !is_system_table(&access.table))
+        .filter(|access| is_application_table(&access.table))
         .collect()
+}
+
+fn parse_statements(prepared: &str) -> Option<Vec<Statement>> {
+    Parser::parse_sql(&MySqlDialect {}, prepared)
+        .ok()
+        .or_else(|| Parser::parse_sql(&MySqlDialect {}, &remove_standalone_holes(prepared)).ok())
+}
+
+fn remove_standalone_holes(sql: &str) -> String {
+    let kept_words: Vec<&str> = sql
+        .split_whitespace()
+        .filter_map(|word| match word.strip_prefix(HOLE) {
+            Some("" | ",") => None,
+            Some(rest) if rest.starts_with(';') => Some(rest),
+            _ => Some(word),
+        })
+        .collect();
+
+    kept_words.join(" ")
+}
+
+/// 兩個表名是不是同一張表：不分大小寫相同，或其中一個沒有 schema 前綴、跟另一個去掉前綴後相同。
+#[must_use]
+pub fn is_same_table_name(left: &str, right: &str) -> bool {
+    let is_one_unqualified = !left.contains('.') || !right.contains('.');
+
+    left.eq_ignore_ascii_case(right)
+        || (is_one_unqualified && strip_schema(left).eq_ignore_ascii_case(strip_schema(right)))
+}
+
+fn strip_schema(table: &str) -> &str {
+    table.rsplit_once('.').map_or(table, |(_, name)| name)
+}
+
+fn is_application_table(table: &str) -> bool {
+    !is_system_table(table) && !table.split('.').any(|part| part == HOLE_NAME)
 }
 
 fn is_system_table(table: &str) -> bool {
@@ -117,45 +155,8 @@ fn collect_statement_accesses(statement: &Statement) -> Vec<TableAccess> {
         .collect()
 }
 
-fn collect_keyword_accesses(sql: &str) -> Vec<TableAccess> {
-    let words: Vec<&str> = sql
-        .split(|character: char| character.is_whitespace() || "(),;".contains(character))
-        .filter(|word| !word.is_empty())
-        .collect();
-    let statement_operation = SqlOperation::classify(words.first().copied().unwrap_or_default());
-
-    words
-        .windows(2)
-        .enumerate()
-        .filter(|(_, pair)| {
-            TABLE_KEYWORDS
-                .iter()
-                .any(|keyword| pair[0].eq_ignore_ascii_case(keyword))
-        })
-        .map(|(position, pair)| TableAccess {
-            table: normalize_table_name(pair[1]),
-            operation: classify_keyword_target(pair[0], position, statement_operation),
-            heuristic: true,
-        })
-        .collect()
-}
-
-fn classify_keyword_target(
-    keyword: &str,
-    position: usize,
-    statement_operation: SqlOperation,
-) -> SqlOperation {
-    let is_statement_target = position <= 2 && statement_operation != SqlOperation::Select;
-
-    if keyword.eq_ignore_ascii_case("JOIN") || !is_statement_target {
-        return SqlOperation::Select;
-    }
-
-    statement_operation
-}
-
 fn normalize_table_name(name: &str) -> String {
-    name.replace(['`', '"'], "").replace(HOLE, "*")
+    name.replace(['`', '"'], "").replace(HOLE, HOLE_NAME)
 }
 
 #[must_use]

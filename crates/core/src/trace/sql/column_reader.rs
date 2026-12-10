@@ -4,11 +4,10 @@ use sqlparser::ast::{
     AssignmentTarget, Expr, FromTable, Ident, ObjectName, Select, SelectItem,
     SelectItemQualifiedWildcardKind, Statement, TableFactor, TableObject, Visit, Visitor,
 };
-use sqlparser::dialect::MySqlDialect;
-use sqlparser::parser::Parser;
 
 use crate::trace::sql::{
-    ColumnUsage, SqlOperation, is_system_table, normalize_table_name, rewrite_list_parameters,
+    ColumnUsage, HOLE, SqlOperation, is_application_table, normalize_table_name, parse_statements,
+    rewrite_list_parameters,
 };
 
 const ALL_COLUMNS: &str = "*";
@@ -136,14 +135,14 @@ impl ColumnReader {
 #[must_use]
 pub fn parse_column_usages(sql: &str) -> Vec<ColumnUsage> {
     let prepared = rewrite_list_parameters(sql);
-    let Ok(statements) = Parser::parse_sql(&MySqlDialect {}, &prepared) else {
+    let Some(statements) = parse_statements(&prepared) else {
         return Vec::new();
     };
 
     statements
         .iter()
         .flat_map(collect_statement_usages)
-        .filter(|usage| !is_system_table(&usage.table))
+        .filter(|usage| is_application_table(&usage.table))
         .collect()
 }
 
@@ -265,9 +264,9 @@ fn is_table_named(table: &NamedTable, qualifier: &str) -> bool {
 }
 
 fn read_last_identifier(name: &ObjectName) -> Option<String> {
-    let text = normalize_object_name(name);
+    let last_part = name.0.last()?.to_string();
 
-    text.rsplit('.').next().map(str::to_owned)
+    (last_part != HOLE).then(|| normalize_table_name(&last_part))
 }
 
 fn normalize_object_name(name: &ObjectName) -> String {
@@ -277,7 +276,11 @@ fn normalize_object_name(name: &ObjectName) -> String {
 fn deduplicate_columns(columns: impl Iterator<Item = String>) -> Vec<String> {
     let mut unique_columns: Vec<String> = Vec::new();
 
-    for column in columns {
+    let named_columns = columns
+        .filter(|column| column != HOLE)
+        .map(|column| normalize_table_name(&column));
+
+    for column in named_columns {
         if !unique_columns
             .iter()
             .any(|known| known.eq_ignore_ascii_case(&column))

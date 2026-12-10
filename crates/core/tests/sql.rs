@@ -146,3 +146,94 @@ fn a_table_merely_named_like_a_system_schema_is_kept() {
         )]
     );
 }
+
+#[test]
+fn a_table_name_that_is_wholly_a_placeholder_is_left_out() {
+    let whole =
+        describe_accesses("SELECT EXISTS(SELECT 1 FROM __digua_hole__ WHERE Name = @Name);");
+    let qualified = describe_accesses(
+        "UPDATE adexchange.__digua_hole__ SET __digua_hole__ = @NewJsonString WHERE __digua_hole__ = @PrimaryKey;",
+    );
+
+    assert_eq!(whole, []);
+    assert_eq!(qualified, []);
+}
+
+#[test]
+fn placeholders_standing_alone_are_dropped_before_parsing() {
+    let accesses = describe_accesses(
+        "SELECT __digua_hole__, SUM(fLandingClick) AS fLandingClick FROM ( SELECT DATE(LogTime) AS LogTime, c.CreativeID, __digua_hole__fLandingClick FROM dsp_report.landing_osdevice_cache c JOIN dsp_report.synced_creative s ON c.CreativeID = s.CreativeId WHERE s.AdvertiserId IN @AdvertiserIds __digua_hole__ ) x GROUP BY __digua_hole__, LogTime",
+    );
+
+    assert_eq!(
+        accesses,
+        [
+            (
+                "dsp_report.landing_osdevice_cache".to_owned(),
+                SqlOperation::Select,
+                false
+            ),
+            (
+                "dsp_report.synced_creative".to_owned(),
+                SqlOperation::Select,
+                false
+            ),
+        ]
+    );
+}
+
+#[test]
+fn keyword_fallback_skips_the_column_after_on_duplicate_key_update() {
+    let accesses = describe_accesses(
+        "INSERT INTO auth.email_domain_blocklist (Domain, Source) VALUES __digua_hole__ ON DUPLICATE KEY UPDATE Domain = Domain",
+    );
+
+    assert_eq!(
+        accesses,
+        [(
+            "auth.email_domain_blocklist".to_owned(),
+            SqlOperation::Insert,
+            true
+        )]
+    );
+}
+
+#[test]
+fn keyword_fallback_reads_the_table_inside_a_derived_table_not_its_select() {
+    let accesses = describe_accesses(
+        "SELECT COUNT(*) FROM ( SELECT id FROM adexchange.coverbanner WHERE id IN @Ids LOCK IN SHARE MODE ) t",
+    );
+
+    assert_eq!(
+        accesses,
+        [(
+            "adexchange.coverbanner".to_owned(),
+            SqlOperation::Select,
+            true
+        )]
+    );
+}
+
+#[test]
+fn keyword_fallback_skips_from_inside_a_function_call_and_for_update() {
+    let accesses = describe_accesses(
+        "SELECT EXTRACT(YEAR FROM created_at) FROM shop.orders WHERE id = ? ??? FOR UPDATE",
+    );
+
+    assert_eq!(
+        accesses,
+        [("shop.orders".to_owned(), SqlOperation::Select, true)]
+    );
+}
+
+#[test]
+fn keyword_fallback_skips_parameters_and_keeps_modifiers_off_the_name() {
+    let accesses = describe_accesses(
+        "UPDATE IGNORE shop.orders SET total = 0 WHERE id = ? ???; SELECT * FROM @Table",
+    );
+
+    assert_eq!(
+        accesses,
+        [("shop.orders".to_owned(), SqlOperation::Update, true)]
+    );
+}
