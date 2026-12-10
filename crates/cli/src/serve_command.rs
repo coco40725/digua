@@ -29,6 +29,10 @@ const LISTEN_HOST: &str = "127.0.0.1";
 const MAX_HEAD_BYTES: usize = 16 * 1024;
 const MAX_BODY_BYTES: usize = 1024 * 1024;
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
+#[cfg(not(windows))]
+const SHELL_VARIABLE: &str = "SHELL";
+#[cfg(windows)]
+const SHELL_VARIABLE: &str = "COMSPEC";
 
 type Responder = dyn Fn(&HttpRequest) -> HttpResponse;
 type RepositoryLocator = dyn Fn() -> Option<PathBuf> + Send + Sync;
@@ -129,7 +133,7 @@ impl ServeCommand {
         registration: Option<&ServeRegistration>,
     ) -> TerminalCommand {
         let search_path = std::env::var_os("PATH");
-        let user_shell = std::env::var_os("SHELL");
+        let user_shell = std::env::var_os(SHELL_VARIABLE);
         let mut command = TerminalCommand::resolve(
             self.terminal_command.as_deref(),
             search_path.as_deref(),
@@ -150,7 +154,7 @@ fn create_registration(report: Option<&Path>, port: u16) -> Result<ServeRegistra
     let executable = std::env::current_exe()
         .map_err(|error| format!("the digua executable could not be located: {error}"))?;
     let report_folder = report
-        .map(|folder| std::fs::canonicalize(folder).or_else(|_| std::path::absolute(folder)))
+        .map(std::path::absolute)
         .transpose()
         .map_err(|error| format!("the report folder could not be resolved: {error}"))?;
     let registration = ServeRegistration::create(
@@ -185,8 +189,8 @@ fn create_directory_locator(
 ) -> Box<dyn Fn() -> PathBuf + Send + Sync> {
     let launch_directory = std::env::current_dir()
         .ok()
-        .or_else(|| std::env::var_os("HOME").map(PathBuf::from))
-        .unwrap_or_else(|| PathBuf::from("/"));
+        .or_else(|| UserDirs::load_home().map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from(std::path::MAIN_SEPARATOR_STR));
 
     Box::new(move || locate_repository().unwrap_or_else(|| launch_directory.clone()))
 }

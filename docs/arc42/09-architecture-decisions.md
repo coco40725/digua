@@ -698,7 +698,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 - 換成 async runtime 加 HTTP 套件（tokio 加 axum 或 hyper）：相依多一大包，也違反「不用 async」的寫法規則。
 - 只有升級成 WebSocket 的那條連線開執行緒：一般請求的行為完全不變，多出來的執行緒只碰終端機自己的狀態（`TerminalSession` 裡用 `Mutex` 保護）。
 
-選最後一種。`tungstenite` 是 MIT 或 Apache-2.0，只管 frame 的編解碼，不綁任何 runtime，可以直接包住已經讀過請求的 `TcpStream`。`pty-process` 是 MIT，只依賴 `rustix`；wezterm 的 `portable-pty` 為了跨平台帶了 `serial2`、`shared_library`、`winapi` 這些用不到的東西，digua 只編 Linux（第 2 章）。兩個都過 `cargo deny check`。
+選最後一種。`tungstenite` 是 MIT 或 Apache-2.0，只管 frame 的編解碼，不綁任何 runtime，可以直接包住已經讀過請求的 `TcpStream`。PTY 當時選了只依賴 `rustix` 的 `pty-process`，因為那時只編 Linux；要支援 Windows 之後換成 `portable-pty`（9.97）。兩個都過 `cargo deny check`。
 
 **代價**　見 11.42。WebSocket 的執行緒用同步 API，沒辦法同時等「畫面送來的訊息」和「程式的新輸出」，所以 socket 設 10 ms 的讀取逾時，兩邊輪流看：輸出最多晚 10 ms 才送出，終端機接著的時候這條執行緒一秒醒來約 100 次。
 
@@ -840,7 +840,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 ## 9.70 沒設 `DIGUA_DOTNET` 時，digua 自己找 dotnet
 
-**決定**　跑 C# extractor 用的 dotnet 依序找：環境變數 `DIGUA_DOTNET`，PATH，`$DOTNET_ROOT`，`~/.dotnet`，`/usr/share/dotnet`，`/usr/lib/dotnet`，`/usr/local/share/dotnet`，用第一個存在的檔案；node 只找 `DIGUA_NODE` 和 PATH。用的是一個完整路徑、而且環境裡沒有 `DOTNET_ROOT` 時，啟動 extractor 前把 `DOTNET_ROOT` 設成那個 dotnet 所在的資料夾。起始頁列出 dotnet、node 各找到哪一個；有 extractor 卻找不到對應的執行程式時，直接寫出要裝什麼、要設哪個環境變數。dotnet 跑不起來時，錯誤訊息寫的是 dotnet 和 `DIGUA_DOTNET`，不是 extractor 的 dll。
+**決定**　跑 C# extractor 用的 dotnet 依序找：環境變數 `DIGUA_DOTNET`，PATH，`$DOTNET_ROOT`，`~/.dotnet`，`/usr/share/dotnet`，`/usr/lib/dotnet`，`/usr/local/share/dotnet`（Windows 是 `C:\Program Files\dotnet`、`C:\Program Files (x86)\dotnet`，檔名照 `PATHEXT` 補成 `dotnet.exe`，見 9.97），用第一個存在的檔案；node 只找 `DIGUA_NODE` 和 PATH。用的是一個完整路徑、而且環境裡沒有 `DOTNET_ROOT` 時，啟動 extractor 前把 `DOTNET_ROOT` 設成那個 dotnet 所在的資料夾。起始頁列出 dotnet、node 各找到哪一個；有 extractor 卻找不到對應的執行程式時，直接寫出要裝什麼、要設哪個環境變數。dotnet 跑不起來時，錯誤訊息寫的是 dotnet 和 `DIGUA_DOTNET`，不是 extractor 的 dll。
 
 **為什麼**　dotnet 官方的安裝腳本預設裝在 `~/.dotnet`，而且不會改 PATH；照著裝完的人，`digua serve` 一分析就失敗，錯誤訊息還說找不到 dll。要每個人自己去改 shell 設定才用得了，太難上手。extractor build repo 時跑的 `dotnet build` 沿用啟動它的那個 dotnet（`DotnetHost`），所以把 dotnet 找對、再補上 `DOTNET_ROOT`，裡面的 MSBuild 也找得到 SDK。
 
@@ -942,11 +942,11 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **決定**　`digua serve` 管一個終端機工作階段（`TerminalSession`），畫面用 `GET /api/terminal` 升級成 WebSocket 接上（9.55）。
 
-- **跑什麼**：`--terminal-command`（或環境變數 `DIGUA_TERMINAL_COMMAND`）用空白切成程式和參數，不支援引號；沒給就找 `PATH` 上能執行的 `claude`，再來是 `$SHELL`，都沒有就 `/bin/sh`。環境變數沿用 `digua serve` 自己的，另外設 `TERM=xterm-256color`，以及 9.86 的 `DIGUA_SERVE_STATE` 和 `PATH`。
+- **跑什麼**：`--terminal-command`（或環境變數 `DIGUA_TERMINAL_COMMAND`）用空白切成程式和參數，不支援引號；沒給就找 `PATH` 上能執行的 `claude`，再來是 `$SHELL`，都沒有就 `/bin/sh`（Windows 是 `%COMSPEC%` 和 `cmd.exe`，見 9.97）。環境變數沿用 `digua serve` 自己的，另外設 `TERM=xterm-256color`，以及 9.86 的 `DIGUA_SERVE_STATE` 和 `PATH`。
 - **在哪裡跑**：起始頁模式下已經開了報告，就在那份報告分析的 repo（`OpenedReport::repository`）；其他情況（還沒開報告、`--report` 模式）用 `digua serve` 啟動時的目錄，讀不到才用家目錄。
 - **什麼時候啟動**：第一個畫面接上時才啟動，不是 `digua serve` 一開就跑。目錄在啟動和重新啟動的那一刻才決定。
 - **重新整理**：一個 serve 只有一個工作階段，所有分頁共用。WebSocket 斷掉不會停掉程式；重新接上時先收到 `attached`，接著是最近 256 KiB 輸出的重播，之後才是新的輸出。
-- **結束與重新啟動**：程式結束時送 `exited`（結束碼、訊號，或啟動失敗的原因），工作階段停在結束狀態，畫面送 `restart` 才重新啟動，重播跟著清空。還在跑的程式也可以 `restart`：先對整個 process group 送 SIGHUP，再對程式本身送 SIGKILL。`digua serve` 結束時 PTY 關掉，裡面的程式收到 SIGHUP。
+- **結束與重新啟動**：程式結束時送 `exited`（結束碼、訊號，或啟動失敗的原因），工作階段停在結束狀態，畫面送 `restart` 才重新啟動，重播跟著清空。還在跑的程式也可以 `restart`：先對整個 process group 送 SIGHUP，再對程式本身送 SIGKILL（Windows 改用 `TerminateProcess`，見 9.97）。`digua serve` 結束時 PTY 關掉，裡面的程式收到 SIGHUP。
 
 WebSocket 上的訊息：
 
@@ -963,7 +963,7 @@ WebSocket 上的訊息：
 
 **代價**　重播是從 256 KiB 的位置硬切，開頭可能是半個跳脫序列，最上面會有幾個亂碼。好幾個分頁同時開著時共用同一個大小，後送 `resize` 的贏。程式把 PTY 交給背景程式之後自己結束，要等背景程式也放掉 PTY 才收得到 `exited`。只有一個工作階段：要多個的話，`/api/terminal` 要帶 id，`TerminalEndpoint` 改放一張表。`--terminal-command` 不支援引號，參數裡有空白就要包一支 script。`digua serve` 重開之後 token 換了，舊的頁面會一直停在 `reconnecting`，要重新載入頁面才拿得到新的 token；瀏覽器不讓頁面看到 WebSocket 被拒絕的狀態碼，畫面分不出「伺服器還沒起來」和「token 不對」。
 
-**落點**　`crates/cli/src/terminal_session.rs` 的 `TerminalSession`（`attach`、`write_input`、`resize`、`restart`、`spawn_process`、`stop_process`），`terminal_command.rs` 的 `TerminalCommand::resolve`，`scrollback.rs` 的 `Scrollback`，`terminal_input.rs` 的 `TerminalInput`，`terminal_event.rs` 的 `TerminalEvent`，`terminal_attachment.rs`，`terminal_exit.rs`，`terminal_connection.rs` 的 `serve_terminal_connection`，`serve_command.rs` 的 `create_directory_locator`、`resolve_terminal_command`，`opened_report.rs` 的 `OpenedReport::repository`；`crates/cli/tests/terminal.rs`；`viewer/src/terminal/terminal-protocol.ts`（`parseServerControl`、`readTerminalToken`、`buildTerminalUrl`）、`terminal-state.ts`（`advanceTerminalState`、`computeRetryDelay`）、`terminal-connection.ts` 的 `TerminalConnection`（`sendBytes` 送 xterm 的二進位輸入），`viewer/src/composables/useTerminalSession.ts`
+**落點**　`crates/cli/src/terminal_session.rs` 的 `TerminalSession`（`attach`、`write_input`、`resize`、`restart`），`terminal_process.rs` 的 `TerminalProcess`（`spawn`、`stop`），`terminal_command.rs` 的 `TerminalCommand::resolve`，`scrollback.rs` 的 `Scrollback`，`terminal_input.rs` 的 `TerminalInput`，`terminal_event.rs` 的 `TerminalEvent`，`terminal_attachment.rs`，`terminal_exit.rs`，`terminal_connection.rs` 的 `serve_terminal_connection`，`serve_command.rs` 的 `create_directory_locator`、`resolve_terminal_command`，`opened_report.rs` 的 `OpenedReport::repository`；`crates/cli/tests/terminal.rs`；`viewer/src/terminal/terminal-protocol.ts`（`parseServerControl`、`readTerminalToken`、`buildTerminalUrl`）、`terminal-state.ts`（`advanceTerminalState`、`computeRetryDelay`）、`terminal-connection.ts` 的 `TerminalConnection`（`sendBytes` 送 xterm 的二進位輸入），`viewer/src/composables/useTerminalSession.ts`
 
 ## 9.81 相依地圖以專案和第一層資料夾為單元，線上的數字是 ViewData 邊的條數
 
@@ -1086,18 +1086,18 @@ DESIGN.md 裡沒寫成測試的規則：語意色只表示一件事、不拿語�
 
 **決定**　兩件事，都為了讓終端機面板裡的 `claude` 不用人教就會用 digua。
 
-- **serve 登記在使用者快取**：`digua serve` 啟動時在 `~/.cache/digua/serve/<pid>/`（照 `XDG_CACHE_HOME`）放三樣東西：`lock`（serve 活著的期間一直持有 `flock` 的獨佔鎖）、`state.json`（`pid`、`port`、`report`），和 `bin/digua`（指向這支執行檔的 symlink）。資料夾先在 `.starting-` 開頭的暫存資料夾裡建好、鎖好，再整個改名成 `<pid>`。`--report` 模式一開始就寫報告資料夾（轉成絕對路徑）；起始頁模式在 `StartState::open_report` 換報告時重寫 `state.json`，打開舊報告和分析完成都走這一支。啟動時順便刪掉鎖已經沒人持有的資料夾。
+- **serve 登記在使用者快取**：`digua serve` 啟動時在 `~/.cache/digua/serve/`（照 `XDG_CACHE_HOME`，Windows 是 `%LOCALAPPDATA%\digua\serve\`）先建 `<pid>.lock`，serve 活著的期間一直持有它的獨佔鎖；鎖住之後才建 `<pid>/` 資料夾，裡面放 `state.json`（`pid`、`port`、`report`）和 `bin/digua`（指向這支執行檔的 symlink；Windows 是 `bin\digua.exe`，見 9.97）。`--report` 模式一開始就寫報告資料夾（轉成絕對路徑）；起始頁模式在 `StartState::open_report` 換報告時重寫 `state.json`，打開舊報告和分析完成都走這一支。啟動時順便刪掉鎖已經沒人持有的資料夾。
 - **面板拿到的環境**：PTY 裡的程式多兩個環境變數：`DIGUA_SERVE_STATE` 指向自己這個 serve 的 `state.json`；`PATH` 最前面加上 `<pid>/bin`。
-- **找報告的順序**：`digua query`、`context`、`note`、`focus` 的 `--report` 改成選填。有給就用。沒給時，`DIGUA_SERVE_STATE` 指到的 serve 還活著，就用它開著的報告；它還沒開報告，或報告資料夾不見了，就失敗，訊息寫那個 serve 的網址和該怎麼做。沒有這個變數，或它指到的 serve 已經結束，就看快取裡所有還活著的 serve：開著的報告（資料夾還在）只有一份就用它，好幾個 serve 開著同一份也算一份；不同的就失敗，列出每個 serve 的網址和資料夾；一份都沒有也失敗。兩種失敗都叫人加 `--report`。「活著」的判斷是對 `lock` 拿共用鎖，拿得到就代表 serve 已經結束。`digua context` 的輸出多一個 `report` 欄位，寫這次讀的資料夾。
+- **找報告的順序**：`digua query`、`context`、`note`、`focus` 的 `--report` 改成選填。有給就用。沒給時，`DIGUA_SERVE_STATE` 指到的 serve 還活著，就用它開著的報告；它還沒開報告，或報告資料夾不見了，就失敗，訊息寫那個 serve 的網址和該怎麼做。沒有這個變數，或它指到的 serve 已經結束，就看快取裡所有還活著的 serve：開著的報告（資料夾還在）只有一份就用它，好幾個 serve 開著同一份也算一份；不同的就失敗，列出每個 serve 的網址和資料夾；一份都沒有也失敗。兩種失敗都叫人加 `--report`。「活著」的判斷是對 `<pid>.lock` 拿共用鎖，拿得到就代表 serve 已經結束。`digua context` 的輸出多一個 `report` 欄位，寫這次讀的資料夾。
 - **skill**：原始檔是 `skills/digua/SKILL.md`，只寫什麼時候用、先跑 `digua guide` 和 `digua context`、`--report` 怎麼省、常見問題對哪個指令；細節一律在 `docs/agent-guide.md`。兩份檔案都用 `include_str!` 編進執行檔：`digua guide` 印說明，`digua skill show` 印 skill，`digua skill install [--dir <skills 資料夾>]` 寫成 `<資料夾>/digua/SKILL.md`，預設是 `CLAUDE_CONFIG_DIR` 或 `~/.claude` 底下的 `skills`。serve 啟動時把 skill 包成只有一個 skill 的 plugin（`.claude-plugin/plugin.json` 加 `skills/digua/SKILL.md`），寫在 `<pid>/claude-plugin/`；面板要跑的程式檔名是 `claude` 時（預設找到的，或 `--terminal-command` 給的都算），參數後面加 `--plugin-dir <那個資料夾>`，skill 在 `claude` 裡叫 `digua:digua`。
 
-**為什麼**　使用者在面板裡問「我想看報表相關的架構」時，`claude` 常常開在別的專案目錄，不知道有 digua；就算知道，也得自己翻 `~/.cache/digua/reports/<repo>/<ref>/` 找報告資料夾。畫面開著哪份報告只有 serve 知道。走 HTTP 問 serve，要多一支不帶 token 的 API（token 只在頁面 HTML 裡，第 8 章），等於把報告路徑交給任何打得到 `127.0.0.1` 的人；寫在使用者自己的快取裡，看得到的人本來就看得到報告。用 `flock` 判斷活著，不看 pid 存不存在：pid 會被重用，鎖則在 process 結束時由 kernel 放掉，`kill -9` 也一樣。Rust 開檔預設 `O_CLOEXEC`，PTY 裡的程式不會繼承這把鎖，serve 死了不會被 `claude` 撐著。暫存資料夾鎖好才改名，別的 serve 清理時不會把建到一半的資料夾當成死的刪掉。`bin/digua` 放在 `PATH` 最前面，是因為 serve 常用絕對路徑或 `./target/debug/digua` 啟動，`PATH` 上不一定有 `digua`，有的話也可能是另一個版本、讀不懂這份報告；資料夾裡只有 `digua`，蓋不到使用者其他的程式。
+**為什麼**　使用者在面板裡問「我想看報表相關的架構」時，`claude` 常常開在別的專案目錄，不知道有 digua；就算知道，也得自己翻 `~/.cache/digua/reports/<repo>/<ref>/` 找報告資料夾。畫面開著哪份報告只有 serve 知道。走 HTTP 問 serve，要多一支不帶 token 的 API（token 只在頁面 HTML 裡，第 8 章），等於把報告路徑交給任何打得到 `127.0.0.1` 的人；寫在使用者自己的快取裡，看得到的人本來就看得到報告。用檔案鎖判斷活著（標準庫的 `File::lock`，Unix 是 `flock`，Windows 是 `LockFileEx`），不看 pid 存不存在：pid 會被重用，鎖則在 process 結束時由 kernel 放掉，`kill -9` 也一樣。Rust 開檔預設不讓子程式繼承（Unix 的 `O_CLOEXEC`），PTY 裡的程式不會繼承這把鎖，serve 死了不會被 `claude` 撐著。鎖檔先建好、鎖住才建資料夾，別的 serve 清理時看到資料夾，鎖一定已經有人拿著，不會把建到一半的資料夾當成死的刪掉。`bin/digua` 放在 `PATH` 最前面，是因為 serve 常用絕對路徑或 `./target/debug/digua` 啟動，`PATH` 上不一定有 `digua`，有的話也可能是另一個版本、讀不懂這份報告；資料夾裡只有 `digua`，蓋不到使用者其他的程式。
 
 skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會漂移，從說明產生 skill 又要多一個產生步驟和一份檢查。`digua guide` 印的是跟這支執行檔同一版的說明，`claude` 在別的專案目錄也讀得到。載入方式選 `--plugin-dir`，因為它只對這次工作階段有效，不寫進使用者的 `~/.claude` 或專案的 `.claude/`。`--append-system-prompt` 會把說明塞進每一輪的 system prompt，跟架構無關的對話也要付這個代價，skill 則是描述對上了才讀；`--add-dir` 和 `--settings` 動到的權限和設定比需要的多。想在自己終端機的 `claude` 也有這份 skill 的人，自己跑 `digua skill install`，寫進設定是他明確要的。
 
-**代價**　serve 被 `kill -9` 或當掉時，`<pid>/` 資料夾留在快取裡，要等下一個 serve 啟動才清；在那之前指令把它當成死的，不會誤用。不在面板裡、又開著兩個不同報告的 serve，一定要給 `--report`。要不要加 `--plugin-dir` 只看檔名是不是 `claude`：用 script 包起來的 `claude` 拿不到 skill，`--terminal-command` 的參數裡已經有別的 `--plugin-dir` 也照樣再加一個。面板標題列顯示的指令因此多一段 `--plugin-dir <路徑>`。使用者自己也用 `digua skill install` 裝過時，面板裡的 `claude` 會同時有 `digua` 和 `digua:digua` 兩份。`digua guide` 印的說明是中文，跟 agent 說明本身一樣。`flock` 和 symlink 只有 Unix 有，跟第 2 章只編 Linux 一致。
+**代價**　serve 被 `kill -9` 或當掉時，`<pid>/` 資料夾留在快取裡，要等下一個 serve 啟動才清；在那之前指令把它當成死的，不會誤用。不在面板裡、又開著兩個不同報告的 serve，一定要給 `--report`。要不要加 `--plugin-dir` 只看檔名是不是 `claude`：用 script 包起來的 `claude` 拿不到 skill，`--terminal-command` 的參數裡已經有別的 `--plugin-dir` 也照樣再加一個。面板標題列顯示的指令因此多一段 `--plugin-dir <路徑>`。使用者自己也用 `digua skill install` 裝過時，面板裡的 `claude` 會同時有 `digua` 和 `digua:digua` 兩份。`digua guide` 印的說明是中文，跟 agent 說明本身一樣。Windows 上做不到硬連結時，`bin\digua.exe` 是複製的一份（9.97）。
 
-**落點**　`crates/cli/src/serve_registration.rs` 的 `ServeRegistration`（`create`、`publish`、`list_terminal_variables`）、`remove_dead_instances`，`serve_record.rs` 的 `ServeRecord`（`is_alive`、`find_live`）、`SERVE_STATE_VARIABLE`，`report_locator.rs` 的 `resolve_report_folder`、`select_report_folder`，`start_state.rs` 的 `StartState::open_report`，`serve_command.rs` 的 `create_registration`、`resolve_terminal_command`，`terminal_command.rs` 的 `TerminalCommand::add_claude_plugin`、`environment`，`user_dirs.rs` 的 `serve_folder`，`agent_docs.rs` 的 `AGENT_GUIDE`、`SKILL_TEXT`、`write_claude_plugin`，`skill_command.rs` 的 `SkillCommand`，`context_command.rs`；`skills/digua/SKILL.md`；`crates/cli/tests/terminal.rs` 的 `digua_in_the_terminal_reads_the_served_report_without_report`，`serve.rs` 的 `without_report_commands_read_the_report_open_in_the_running_serve_until_it_stops`，`start_page.rs` 的 `commands_without_report_follow_the_report_the_start_page_opens`
+**落點**　`crates/cli/src/serve_registration.rs` 的 `ServeRegistration`（`create`、`publish`、`list_terminal_variables`）、`remove_dead_instances`，`serve_record.rs` 的 `ServeRecord`（`is_alive`、`find_live`、`lock_path`）、`SERVE_STATE_VARIABLE`，`report_locator.rs` 的 `resolve_report_folder`、`select_report_folder`，`start_state.rs` 的 `StartState::open_report`，`serve_command.rs` 的 `create_registration`、`resolve_terminal_command`，`terminal_command.rs` 的 `TerminalCommand::add_claude_plugin`、`environment`，`user_dirs.rs` 的 `serve_folder`，`agent_docs.rs` 的 `AGENT_GUIDE`、`SKILL_TEXT`、`write_claude_plugin`，`skill_command.rs` 的 `SkillCommand`，`context_command.rs`；`skills/digua/SKILL.md`；`crates/cli/tests/terminal.rs` 的 `digua_in_the_terminal_reads_the_served_report_without_report`，`serve.rs` 的 `without_report_commands_read_the_report_open_in_the_running_serve_until_it_stops`，`start_page.rs` 的 `commands_without_report_follow_the_report_the_start_page_opens`
 
 ## 9.87 相依地圖收起間接的線、前後端分兩區、測試不當單元，線上不寫數字
 
@@ -1419,3 +1419,27 @@ IMS 前端最上層六個資料夾的循環，算出來要拿掉 105 處引用�
 - 循環框高了 20px；標題下那一行的禁區固定 560px 寬，字比較短時，線也不會走進右邊空出來的地方。
 
 **落點**　`crates/core/src/view/architecture/feedback_arc_set.rs` 的 `FeedbackArcSet`、`find_cheapest_order`、`compute_greedy_order`、`filter_needed_arcs`；`cycle_break.rs` 的 `CycleBreak::new`；`break_edge.rs` 的 `SITE_LIMIT`；`reference_site.rs`；`weighted_arc.rs`；`class_reference.rs` 的 `map_evidence`、`create_site`；`scoped_edges.rs` 的 `list_sites`；`dependency_map_builder.rs` 的 `LevelSources`、`list_cycle_breaks`；`dependency_level.rs` 的 `cycle_breaks`；`crates/core/src/query/dependency_answer.rs`；`schemas/view-data.schema.json` 的 `cycle_break`、`break_edge`、`reference_site`；`viewer/src/filter/dependency-level.ts` 的 `countCycleLinks`、`cycle-break-text.ts`；`viewer/src/layout/cycle-matrix.ts` 的 `cut`，`dependency-canvas.ts` 的 `DEPENDENCY_CYCLE_TOP`、`placeCycleFrame`，`dependency-edges.ts` 的 `CYCLE_BREAK_LABEL`；`viewer/src/components/DependencyCycleMatrix.vue`、`DependencyFrameNode.vue`、`DependencyUnitNode.vue`、`DependencyCanvas.vue` 的 `describeCellTitle`、`describeFrameDetail`；`crates/core/tests/feedback_arc_set.rs`、`cycle_breaks.rs`
+
+## 9.97 Windows 和 macOS 也能跑：PTY 換成 `portable-pty`，serve 的鎖檔放在資料夾旁邊
+
+**決定**　`digua` 不再只顧 Linux，Windows 和 macOS 也要能跑 `digua serve` 和終端機面板。
+
+- **PTY**：`pty-process` 換成 `portable-pty`，Unix 照樣是 openpty，Windows 是 ConPTY。`TerminalProcess` 包住 PTY 和程式，`TerminalSession` 不用知道是哪個平台。「程式結束」和「輸出讀完」各由一條執行緒等：等程式的那條在程式結束時關掉 PTY 的主控端，因為 ConPTY 要關掉，讀輸出的那條才讀得到結尾；兩件事都發生了才送 `exited`。Unix 停程式的方式不變（整個 process group 送 SIGHUP，程式本身送 SIGKILL），結束碼和訊號照舊從標準庫的 `ExitStatus` 讀；Windows 用 `TerminateProcess`，沒有訊號。
+- **找程式**：在 PATH 上找 `claude`、`dotnet`、`node` 時，Windows 照 `PATHEXT` 補副檔名（`claude.cmd`、`dotnet.exe`），不看執行權限。`claude.exe`、`claude.cmd` 也算 `claude`，一樣加 `--plugin-dir`。
+- **預設 shell**：Unix 看 `$SHELL`，沒有就 `/bin/sh`；Windows 看 `%COMSPEC%`，沒有就 `cmd.exe`。
+- **使用者資料夾**：有設 `XDG_CONFIG_HOME`、`XDG_CACHE_HOME` 就用；沒設時 Linux 和 macOS 用 `~/.config`、`~/.cache`，Windows 用 `%APPDATA%`、`%LOCALAPPDATA%`。家目錄在 Windows 讀 `USERPROFILE`。
+- **serve 登記**：鎖檔從 `serve/<pid>/lock` 搬到 `serve/<pid>.lock`，先建好、鎖住，才建 `<pid>/` 資料夾；不再先建暫存資料夾、再整個改名。`bin/digua` 在 Unix 是 symlink；Windows 是 `bin\digua.exe`，先試硬連結，不行就複製一份。
+- **報告資料夾**：`--report` 只轉成絕對路徑，不再 `canonicalize`。
+- **測試**：用 shell script 假裝 extractor 或終端機程式的整合測試（`terminal.rs`、`start_page.rs`、`freshness.rs`、`merge_request_link.rs`、`dependency_query.rs`）只在 Unix 跑。
+
+**為什麼**　同事有人用 Windows、有人用 Mac，只給 Linux 版就得先裝 WSL。`portable-pty` 是 wezterm 的 PTY 套件，MIT，Unix 和 Windows 用同一組 trait，`TerminalSession` 只要寫一份；9.55 當時選 `pty-process`，是因為那時只編 Linux。
+
+鎖檔搬出資料夾，是因為 Windows 不讓人改名裡面還有開著檔案的資料夾，「暫存資料夾鎖好再改名」那一步在 Windows 會失敗。改成鎖檔先存在、資料夾後建，別的 serve 清理時只要看到資料夾，它的鎖一定已經有人拿著，一樣不會誤刪建到一半的資料夾。
+
+Windows 建 symlink 要開發人員模式或系統管理員權限，硬連結不用，同一個磁碟上也不多佔空間。不用 `.cmd` 轉接，是因為面板裡的 `claude` 在 Windows 用 Git Bash 跑指令，Git Bash 打 `digua` 找得到 `digua.exe`，找不到 `digua.cmd`。
+
+`canonicalize` 在 Windows 回的是 `\\?\C:\…` 這種路徑，在 macOS 會把 `/var` 換成 `/private/var`，`digua context` 印出來的路徑就跟使用者給的不一樣。
+
+**代價**　`portable-pty` 帶進 `nix`、`serial2`、`winapi`、`anyhow` 等相依，`cargo deny` 多幾個重複版本的警告（`bitflags`、`thiserror`）。等程式結束多用一條執行緒。Windows 停程式只停面板直接跑的那一支，它自己再開的子程式要等 ConPTY 關掉、收到關閉事件才結束。快取和執行檔不在同一個磁碟、做不了硬連結時，每次 serve 啟動都複製一份執行檔，約 10 MB。Windows 少跑五個整合測試檔。Windows 和 macOS 的實際行為只在 CI 上跑（9.98）；開發機上只確認過 `cargo clippy --target x86_64-pc-windows-gnu` 和 `--target aarch64-apple-darwin` 沒有警告。
+
+**落點**　`crates/cli/src/terminal_process.rs` 的 `TerminalProcess`（`spawn`、`close_console`、`stop`）、`wait_child`、`send_stop_signals`；`terminal_session.rs` 的 `forward_output`、`record_child_exit`、`record_finished_exit`、`remove_process`；`program_search.rs` 的 `list_program_candidates`、`find_executable_on_path`、`is_executable`；`terminal_command.rs` 的 `is_claude`、`FALLBACK_SHELL`；`serve_command.rs` 的 `SHELL_VARIABLE`、`create_registration`；`user_dirs.rs` 的 `UserDirs::load`、`load_home`；`runner/extractor_runtime.rs` 的 `DOTNET_SYSTEM_FOLDERS`；`serve_record.rs` 的 `ServeRecord::lock_path`；`serve_registration.rs` 的 `ServeRegistration::create`、`place_executable`

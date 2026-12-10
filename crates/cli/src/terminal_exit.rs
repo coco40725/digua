@@ -1,6 +1,3 @@
-use std::os::unix::process::ExitStatusExt;
-use std::process::ExitStatus;
-
 use serde::Serialize;
 
 /// 終端機裡的程式怎麼結束的：結束碼、被哪個訊號停掉，或根本沒啟動成功的原因。
@@ -12,10 +9,10 @@ pub struct TerminalExit {
 }
 
 impl TerminalExit {
-    pub fn new(status: ExitStatus) -> Self {
+    pub fn new(code: Option<i32>, signal: Option<i32>) -> Self {
         Self {
-            code: status.code(),
-            signal: status.signal(),
+            code,
+            signal,
             failure: None,
         }
     }

@@ -1,24 +1,21 @@
-use std::io::{ErrorKind, Read, Write};
-use std::path::{Path, PathBuf};
-use std::process::Child;
+use std::io::{ErrorKind, Read};
+use std::path::PathBuf;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-
-use pty_process::Size;
-use pty_process::blocking::{Command, Pty};
-use rustix::process::{Pid, Signal, kill_process_group};
 
 use crate::scrollback::Scrollback;
 use crate::terminal_attachment::TerminalAttachment;
 use crate::terminal_command::TerminalCommand;
 use crate::terminal_event::TerminalEvent;
 use crate::terminal_exit::TerminalExit;
+use crate::terminal_process::{
+    ProcessChild, ProcessOutput, TerminalProcess, wait_child, write_input,
+};
 
 const READ_CHUNK_BYTES: usize = 8192;
 const SCROLLBACK_BYTES: usize = 256 * 1024;
 const INITIAL_ROWS: u16 = 24;
 const INITIAL_COLUMNS: u16 = 80;
-const TERMINAL_TYPE: &str = "xterm-256color";
 
 type DirectoryLocator = dyn Fn() -> PathBuf + Send + Sync;
 
@@ -30,18 +27,15 @@ pub struct TerminalSession {
 }
 
 struct SessionState {
-    process: Option<RunningProcess>,
+    process: Option<TerminalProcess>,
     generation: u64,
     directory: Option<PathBuf>,
     exit: Option<TerminalExit>,
+    child_exit: Option<TerminalExit>,
+    output_closed: bool,
     scrollback: Scrollback,
     listeners: Vec<mpsc::Sender<TerminalEvent>>,
     size: (u16, u16),
-}
-
-struct RunningProcess {
-    pty: Arc<Pty>,
-    child: Child,
 }
 
 impl TerminalSession {
@@ -51,6 +45,8 @@ impl TerminalSession {
             generation: 0,
             directory: None,
             exit: None,
+            child_exit: None,
+            output_closed: false,
             scrollback: Scrollback::new(SCROLLBACK_BYTES),
             listeners: Vec::new(),
             size: (INITIAL_ROWS, INITIAL_COLUMNS),
@@ -84,20 +80,12 @@ impl TerminalSession {
     }
 
     pub fn write_input(&self, input: &[u8]) -> Result<(), String> {
-        let running_pty = lock_session(&self.shared_state)
+        let running_input = lock_session(&self.shared_state)
             .process
             .as_ref()
-            .map(|process| Arc::clone(&process.pty));
+            .map(TerminalProcess::input);
 
-        let Some(pty) = running_pty else {
-            return Ok(());
-        };
-
-        let mut writer = pty.as_ref();
-
-        writer
-            .write_all(input)
-            .map_err(|error| format!("the terminal input could not be written: {error}"))
+        running_input.map_or(Ok(()), |process_input| write_input(&process_input, input))
     }
 
     pub fn resize(&self, rows: u16, columns: u16) -> Result<(), String> {
@@ -105,24 +93,24 @@ impl TerminalSession {
 
         state.size = (rows, columns);
 
-        let Some(process) = state.process.as_ref() else {
-            return Ok(());
-        };
-
-        process
-            .pty
-            .resize(Size::new(rows, columns))
-            .map_err(|error| format!("the terminal could not be resized: {error}"))
+        state
+            .process
+            .as_ref()
+            .map_or(Ok(()), |process| process.resize(rows, columns))
     }
 
     pub fn restart(&self) {
-        let mut state = lock_session(&self.shared_state);
+        let previous = remove_process(&self.shared_state);
 
-        if let Some(process) = state.process.take() {
-            stop_process(process);
+        if let Some(process) = previous {
+            process.stop();
         }
 
-        self.start_process(&mut state);
+        let mut state = lock_session(&self.shared_state);
+
+        if state.process.is_none() {
+            self.start_process(&mut state);
+        }
     }
 
     fn start_process(&self, state: &mut SessionState) {
@@ -131,6 +119,8 @@ impl TerminalSession {
         state.generation += 1;
         state.scrollback.clear();
         state.exit = None;
+        state.child_exit = None;
+        state.output_closed = false;
         state.directory = Some(directory.clone());
         broadcast(
             state,
@@ -140,13 +130,13 @@ impl TerminalSession {
             },
         );
 
-        let started = spawn_process(&self.command, &directory, state.size).and_then(|process| {
-            let pty = Arc::clone(&process.pty);
+        let started = TerminalProcess::spawn(&self.command, &directory, state.size).and_then(
+            |(process, output, child)| {
+                state.process = Some(process);
 
-            state.process = Some(process);
-
-            spawn_reader(pty, Arc::clone(&self.shared_state), state.generation)
-        });
+                spawn_watchers((output, child), &self.shared_state, state.generation)
+            },
+        );
 
         if let Err(message) = started {
             record_exit(state, TerminalExit::create_failure(message));
@@ -156,8 +146,8 @@ impl TerminalSession {
 
 impl Drop for TerminalSession {
     fn drop(&mut self) {
-        if let Some(process) = lock_session(&self.shared_state).process.take() {
-            stop_process(process);
+        if let Some(process) = remove_process(&self.shared_state) {
+            process.stop();
         }
     }
 }
@@ -166,55 +156,41 @@ fn lock_session(shared_state: &Mutex<SessionState>) -> MutexGuard<'_, SessionSta
     shared_state.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn spawn_process(
-    command: &TerminalCommand,
-    directory: &Path,
-    (rows, columns): (u16, u16),
-) -> Result<RunningProcess, String> {
-    let describe_failure = |error: pty_process::Error| {
-        format!(
-            "{} could not start in {}: {error}",
-            command.describe(),
-            directory.display()
-        )
-    };
-    let (pty, pts) = pty_process::blocking::open().map_err(describe_failure)?;
+fn remove_process(shared_state: &Mutex<SessionState>) -> Option<TerminalProcess> {
+    let mut state = lock_session(shared_state);
 
-    pty.resize(Size::new(rows, columns))
-        .map_err(describe_failure)?;
+    state.generation += 1;
 
-    let child = Command::new(&command.program)
-        .args(&command.arguments)
-        .current_dir(directory)
-        .envs(command.environment.iter().cloned())
-        .env("TERM", TERMINAL_TYPE)
-        .spawn(pts)
-        .map_err(describe_failure)?;
-
-    Ok(RunningProcess {
-        pty: Arc::new(pty),
-        child,
-    })
+    state.process.take()
 }
 
-fn spawn_reader(
-    pty: Arc<Pty>,
-    shared_state: Arc<Mutex<SessionState>>,
+fn spawn_watchers(
+    (output, child): (ProcessOutput, ProcessChild),
+    shared_state: &Arc<Mutex<SessionState>>,
     generation: u64,
 ) -> Result<(), String> {
+    let output_state = Arc::clone(shared_state);
+    let child_state = Arc::clone(shared_state);
+    let describe_failure =
+        |error: std::io::Error| format!("the terminal output could not be read: {error}");
+
     std::thread::Builder::new()
         .name("digua-terminal-output".to_owned())
-        .spawn(move || forward_output(&pty, &shared_state, generation))
+        .spawn(move || forward_output(output, &output_state, generation))
+        .map_err(describe_failure)?;
+
+    std::thread::Builder::new()
+        .name("digua-terminal-wait".to_owned())
+        .spawn(move || record_child_exit(child, &child_state, generation))
         .map(|_| ())
-        .map_err(|error| format!("the terminal output could not be read: {error}"))
+        .map_err(describe_failure)
 }
 
-fn forward_output(pty: &Pty, shared_state: &Mutex<SessionState>, generation: u64) {
-    let mut reader = pty;
+fn forward_output(mut output: ProcessOutput, shared_state: &Mutex<SessionState>, generation: u64) {
     let mut chunk = vec![0; READ_CHUNK_BYTES];
 
     loop {
-        match reader.read(&mut chunk) {
+        match output.read(&mut chunk) {
             Ok(0) => break,
             Ok(read_bytes) => publish_output(shared_state, generation, &chunk[..read_bytes]),
             Err(error) if error.kind() == ErrorKind::Interrupted => {}
@@ -222,7 +198,32 @@ fn forward_output(pty: &Pty, shared_state: &Mutex<SessionState>, generation: u64
         }
     }
 
-    finish_process(shared_state, generation);
+    let mut state = lock_session(shared_state);
+
+    if state.generation == generation {
+        state.output_closed = true;
+        record_finished_exit(&mut state);
+    }
+}
+
+fn record_child_exit(child: ProcessChild, shared_state: &Mutex<SessionState>, generation: u64) {
+    let exit = wait_child(child);
+    let mut state = lock_session(shared_state);
+
+    if state.generation != generation {
+        return;
+    }
+
+    state.child_exit = Some(exit);
+
+    let console = state
+        .process
+        .as_mut()
+        .and_then(TerminalProcess::close_console);
+
+    record_finished_exit(&mut state);
+    drop(state);
+    drop(console);
 }
 
 fn publish_output(shared_state: &Mutex<SessionState>, generation: u64, output: &[u8]) {
@@ -236,34 +237,15 @@ fn publish_output(shared_state: &Mutex<SessionState>, generation: u64, output: &
     broadcast(&mut state, &TerminalEvent::Output(output.to_vec()));
 }
 
-fn finish_process(shared_state: &Mutex<SessionState>, generation: u64) {
-    let mut state = lock_session(shared_state);
-
-    if state.generation != generation {
+fn record_finished_exit(state: &mut SessionState) {
+    if !state.output_closed {
         return;
     }
 
-    let exit = state.process.take().map_or_else(
-        || TerminalExit::create_failure("the terminal process was lost".to_owned()),
-        wait_exit,
-    );
-
-    record_exit(&mut state, exit);
-}
-
-fn wait_exit(mut process: RunningProcess) -> TerminalExit {
-    process.child.wait().map_or_else(
-        |error| TerminalExit::create_failure(format!("the exit status is unknown: {error}")),
-        TerminalExit::new,
-    )
-}
-
-fn stop_process(mut process: RunningProcess) {
-    let process_group = Pid::from_child(&process.child);
-
-    let _ = kill_process_group(process_group, Signal::HUP);
-    let _ = process.child.kill();
-    let _ = process.child.wait();
+    if let Some(exit) = state.child_exit.take() {
+        state.process = None;
+        record_exit(state, exit);
+    }
 }
 
 fn record_exit(state: &mut SessionState, exit: TerminalExit) {
@@ -332,6 +314,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn output_reaches_the_listener_and_the_exit_code_follows() {
         let session = create_session("sh", &["-c", "printf hi; exit 3"]);
         let attachment = session.attach();
@@ -349,6 +332,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn a_second_attachment_replays_the_output_and_shares_the_process() {
         let session = create_session("cat", &[]);
         let first = session.attach();
@@ -365,6 +349,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn restarting_clears_the_replay_and_runs_the_command_again() {
         let session = create_session("cat", &[]);
         let attachment = session.attach();
@@ -399,6 +384,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn the_size_set_before_the_start_is_what_the_program_sees() {
         let session = create_session("sh", &["-c", "stty size"]);
 
@@ -408,5 +394,23 @@ mod tests {
         let events = collect_until(&attachment, has_exited);
 
         assert!(collect_output(&events).contains("33 101"));
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn windows_output_reaches_the_listener_and_the_exit_code_follows() {
+        let session = create_session("cmd.exe", &["/d", "/c", "echo hi& exit /b 3"]);
+        let attachment = session.attach();
+        let events = collect_until(&attachment, has_exited);
+
+        assert!(collect_output(&events).contains("hi"));
+        assert_eq!(
+            events.last(),
+            Some(&TerminalEvent::Exited(TerminalExit {
+                code: Some(3),
+                signal: None,
+                failure: None
+            }))
+        );
     }
 }

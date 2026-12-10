@@ -1,13 +1,22 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use crate::program_search::list_program_candidates;
+use crate::user_dirs::UserDirs;
+
 const DOTNET_INSTALL_FOLDER: &str = ".dotnet";
 const DOTNET_VERSION_ARGUMENTS: [&str; 2] = ["--version", "--list-runtimes"];
 const NODE_VERSION_ARGUMENTS: [&str; 1] = ["--version"];
+#[cfg(not(windows))]
 const DOTNET_SYSTEM_FOLDERS: [&str; 3] = [
     "/usr/share/dotnet",
     "/usr/lib/dotnet",
     "/usr/local/share/dotnet",
+];
+#[cfg(windows)]
+const DOTNET_SYSTEM_FOLDERS: [&str; 2] = [
+    "C:\\Program Files\\dotnet",
+    "C:\\Program Files (x86)\\dotnet",
 ];
 
 /// 跑 extractor 用的程式：C# 的 `.dll` 交給 dotnet，TypeScript 的 `.cjs` 交給 node。
@@ -26,7 +35,7 @@ impl ExtractorRuntime {
     }
 
     pub fn locate(self) -> Option<PathBuf> {
-        let home = std::env::var_os("HOME");
+        let home = UserDirs::load_home();
         let dotnet_root = std::env::var_os("DOTNET_ROOT");
         let install_folders = self.list_install_folders(home, dotnet_root);
         let configured = std::env::var_os(self.variable());
@@ -100,7 +109,7 @@ impl ExtractorRuntime {
         path_folders
             .iter()
             .chain(install_folders)
-            .map(|folder| folder.join(self.program_name()))
+            .flat_map(|folder| list_program_candidates(folder, self.program_name()))
             .find(|candidate| candidate.is_file())
     }
 }

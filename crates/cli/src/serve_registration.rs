@@ -3,12 +3,11 @@ use std::fs::File;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-use crate::serve_record::{LOCK_FILE, SERVE_STATE_VARIABLE, STATE_FILE, ServeRecord};
+use crate::serve_record::{SERVE_STATE_VARIABLE, STATE_FILE, ServeRecord};
 
-const STAGING_PREFIX: &str = ".starting-";
 const BIN_FOLDER: &str = "bin";
 const PLUGIN_FOLDER: &str = "claude-plugin";
-const EXECUTABLE_NAME: &str = "digua";
+const EXECUTABLE_STEM: &str = "digua";
 const PATH_VARIABLE: &str = "PATH";
 
 /// 這個 `digua serve` 在使用者快取裡的登記：持有鎖、隨畫面換報告更新 `state.json`，交給終端機面板環境變數。
@@ -34,20 +33,13 @@ impl ServeRegistration {
         std::fs::create_dir_all(serve_folder).map_err(describe_failure)?;
         remove_dead_instances(serve_folder)?;
 
-        let staging = tempfile::Builder::new()
-            .prefix(STAGING_PREFIX)
-            .tempdir_in(serve_folder)
-            .map_err(describe_failure)?;
-        let lock = File::create(staging.path().join(LOCK_FILE)).map_err(describe_failure)?;
-
-        lock.lock().map_err(describe_failure)?;
-        link_executable(&staging.path().join(BIN_FOLDER), executable)?;
-
         let pid = std::process::id();
         let folder = serve_folder.join(pid.to_string());
+        let lock = File::create(ServeRecord::lock_path(&folder)).map_err(describe_failure)?;
 
+        lock.lock().map_err(describe_failure)?;
         remove_instance(&folder)?;
-        std::fs::rename(staging.keep(), &folder).map_err(describe_failure)?;
+        link_executable(&folder.join(BIN_FOLDER), executable)?;
 
         let registration = Self {
             folder,
@@ -101,10 +93,11 @@ fn remove_dead_instances(serve_folder: &Path) -> Result<(), String> {
 
     for entry in entries.flatten() {
         let instance_folder = entry.path();
-        let is_staging = entry.file_name().to_string_lossy().starts_with('.');
+        let is_hidden = entry.file_name().to_string_lossy().starts_with('.');
 
-        if instance_folder.is_dir() && !is_staging && !ServeRecord::is_alive(&instance_folder) {
+        if instance_folder.is_dir() && !is_hidden && !ServeRecord::is_alive(&instance_folder) {
             remove_instance(&instance_folder)?;
+            remove_file_if_present(&ServeRecord::lock_path(&instance_folder))?;
         }
     }
 
@@ -112,11 +105,18 @@ fn remove_dead_instances(serve_folder: &Path) -> Result<(), String> {
 }
 
 fn remove_instance(instance_folder: &Path) -> Result<(), String> {
-    match std::fs::remove_dir_all(instance_folder) {
-        Err(error) if error.kind() != ErrorKind::NotFound => Err(format!(
-            "{} could not be removed: {error}",
-            instance_folder.display()
-        )),
+    describe_removal(instance_folder, std::fs::remove_dir_all(instance_folder))
+}
+
+fn remove_file_if_present(path: &Path) -> Result<(), String> {
+    describe_removal(path, std::fs::remove_file(path))
+}
+
+fn describe_removal(path: &Path, removal: std::io::Result<()>) -> Result<(), String> {
+    match removal {
+        Err(error) if error.kind() != ErrorKind::NotFound => {
+            Err(format!("{} could not be removed: {error}", path.display()))
+        }
         _ => Ok(()),
     }
 }
@@ -125,10 +125,25 @@ fn link_executable(bin_folder: &Path, executable: &Path) -> Result<(), String> {
     let describe_failure =
         |error: std::io::Error| format!("{} could not be written: {error}", bin_folder.display());
 
+    let link = bin_folder.join(format_executable_name());
+
     std::fs::create_dir_all(bin_folder).map_err(describe_failure)?;
 
-    std::os::unix::fs::symlink(executable, bin_folder.join(EXECUTABLE_NAME))
-        .map_err(describe_failure)
+    place_executable(executable, &link).map_err(describe_failure)
+}
+
+fn format_executable_name() -> String {
+    format!("{EXECUTABLE_STEM}{}", std::env::consts::EXE_SUFFIX)
+}
+
+#[cfg(unix)]
+fn place_executable(executable: &Path, link: &Path) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(executable, link)
+}
+
+#[cfg(not(unix))]
+fn place_executable(executable: &Path, link: &Path) -> std::io::Result<()> {
+    std::fs::hard_link(executable, link).or_else(|_| std::fs::copy(executable, link).map(|_| ()))
 }
 
 fn write_atomically(path: &Path, text: &str) -> Result<(), String> {
@@ -150,8 +165,9 @@ fn write_atomically(path: &Path, text: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::serve_record::LOCK_EXTENSION;
 
-    fn list_instance_names(serve_folder: &Path) -> Vec<String> {
+    fn list_entry_names(serve_folder: &Path) -> Vec<String> {
         let mut names: Vec<String> = std::fs::read_dir(serve_folder)
             .unwrap()
             .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
@@ -162,13 +178,31 @@ mod tests {
         names
     }
 
+    fn create_executable(folder: &Path) -> PathBuf {
+        let executable = folder.join("digua-under-test");
+
+        std::fs::write(&executable, "digua").unwrap();
+
+        executable
+    }
+
+    fn create_instance(serve_folder: &Path, name: &str) -> File {
+        let instance_folder = serve_folder.join(name);
+
+        std::fs::create_dir_all(&instance_folder).unwrap();
+
+        File::create(ServeRecord::lock_path(&instance_folder)).unwrap()
+    }
+
     #[test]
     fn a_registration_is_alive_and_publishes_the_opened_report() {
         let serve_folder = tempfile::tempdir().unwrap();
+        let program_folder = tempfile::tempdir().unwrap();
+        let executable = create_executable(program_folder.path());
         let registration =
-            ServeRegistration::create(serve_folder.path(), 5310, None, Path::new("/bin/true"))
-                .unwrap();
-        let instance_folder = serve_folder.path().join(std::process::id().to_string());
+            ServeRegistration::create(serve_folder.path(), 5310, None, &executable).unwrap();
+        let pid = std::process::id().to_string();
+        let instance_folder = serve_folder.path().join(&pid);
 
         registration
             .publish(Some(Path::new("/reports/shop")))
@@ -179,43 +213,50 @@ mod tests {
         assert_eq!(record.report, Some(PathBuf::from("/reports/shop")));
         assert_eq!(record.port, 5310);
         assert_eq!(
-            list_instance_names(serve_folder.path()),
-            [std::process::id().to_string()]
+            list_entry_names(serve_folder.path()),
+            [pid.clone(), format!("{pid}{LOCK_EXTENSION}")]
         );
     }
 
     #[test]
     fn starting_removes_instances_whose_serve_is_gone_but_keeps_live_ones() {
         let serve_folder = tempfile::tempdir().unwrap();
-        let dead_folder = serve_folder.path().join("1");
-        let live_folder = serve_folder.path().join("2");
+        let program_folder = tempfile::tempdir().unwrap();
+        let executable = create_executable(program_folder.path());
 
-        std::fs::create_dir_all(&dead_folder).unwrap();
-        std::fs::create_dir_all(&live_folder).unwrap();
-        File::create(dead_folder.join(LOCK_FILE)).unwrap();
+        create_instance(serve_folder.path(), "1");
 
-        let live_lock = File::create(live_folder.join(LOCK_FILE)).unwrap();
+        let live_lock = create_instance(serve_folder.path(), "2");
 
         live_lock.lock().unwrap();
-        ServeRegistration::create(serve_folder.path(), 0, None, Path::new("/bin/true")).unwrap();
+        ServeRegistration::create(serve_folder.path(), 0, None, &executable).unwrap();
 
-        let mut expected = vec!["2".to_owned(), std::process::id().to_string()];
+        let pid = std::process::id().to_string();
+        let mut expected = vec![
+            "2".to_owned(),
+            format!("2{LOCK_EXTENSION}"),
+            pid.clone(),
+            format!("{pid}{LOCK_EXTENSION}"),
+        ];
 
         expected.sort();
 
-        assert_eq!(list_instance_names(serve_folder.path()), expected);
+        assert_eq!(list_entry_names(serve_folder.path()), expected);
     }
 
     #[test]
     fn the_terminal_finds_the_state_file_and_this_digua_first_on_path() {
         let serve_folder = tempfile::tempdir().unwrap();
+        let program_folder = tempfile::tempdir().unwrap();
+        let executable = create_executable(program_folder.path());
         let registration =
-            ServeRegistration::create(serve_folder.path(), 0, None, Path::new("/bin/true"))
-                .unwrap();
+            ServeRegistration::create(serve_folder.path(), 0, None, &executable).unwrap();
         let search_path = OsString::from("/usr/bin");
         let variables = registration.list_terminal_variables(Some(&search_path));
         let instance_folder = serve_folder.path().join(std::process::id().to_string());
-        let expected_path = format!("{}:/usr/bin", instance_folder.join(BIN_FOLDER).display());
+        let bin_folder = instance_folder.join(BIN_FOLDER);
+        let expected_path =
+            std::env::join_paths([bin_folder.clone(), PathBuf::from("/usr/bin")]).unwrap();
 
         assert_eq!(
             variables,
@@ -224,12 +265,12 @@ mod tests {
                     SERVE_STATE_VARIABLE.to_owned(),
                     instance_folder.join(STATE_FILE).into_os_string()
                 ),
-                (PATH_VARIABLE.to_owned(), OsString::from(expected_path)),
+                (PATH_VARIABLE.to_owned(), expected_path),
             ]
         );
         assert_eq!(
-            std::fs::read_link(instance_folder.join(BIN_FOLDER).join(EXECUTABLE_NAME)).unwrap(),
-            PathBuf::from("/bin/true")
+            std::fs::read_to_string(bin_folder.join(format_executable_name())).unwrap(),
+            "digua"
         );
     }
 }

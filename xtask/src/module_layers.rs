@@ -22,6 +22,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "web_socket_headers",
                 "terminal_exit",
                 "user_dirs",
+                "program_search",
                 "serve_record",
                 "agent_docs",
                 "change_request",
@@ -57,6 +58,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
             ],
             &[
                 "terminal_attachment",
+                "terminal_process",
                 "report",
                 "query_command",
                 "note_command",

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use clap::Subcommand;
 
 use crate::agent_docs::{SKILL_TEXT, write_skill};
+use crate::user_dirs::UserDirs;
 
 const CLAUDE_CONFIG_VARIABLE: &str = "CLAUDE_CONFIG_DIR";
 const CLAUDE_FOLDER: &str = ".claude";
@@ -31,7 +32,7 @@ impl SkillCommand {
                     Some(folder) => folder.clone(),
                     None => resolve_skills_folder(
                         std::env::var_os(CLAUDE_CONFIG_VARIABLE),
-                        std::env::var_os("HOME"),
+                        UserDirs::load_home(),
                     )?,
                 };
                 let skill_path = write_skill(&skills_folder)?;

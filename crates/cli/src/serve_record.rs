@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 pub const SERVE_STATE_VARIABLE: &str = "DIGUA_SERVE_STATE";
 pub const STATE_FILE: &str = "state.json";
-pub const LOCK_FILE: &str = "lock";
+pub const LOCK_EXTENSION: &str = ".lock";
 
 /// 一個開著的 `digua serve` 登記在使用者快取裡的狀態：哪個 process、聽哪個 port、畫面開著哪份報告。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -18,7 +18,7 @@ pub struct ServeRecord {
 
 impl ServeRecord {
     pub fn is_alive(instance_folder: &Path) -> bool {
-        let lock_path = instance_folder.join(LOCK_FILE);
+        let lock_path = Self::lock_path(instance_folder);
         let lock_file = match File::open(&lock_path) {
             Ok(opened) => opened,
             Err(error) => return error.kind() != ErrorKind::NotFound,
@@ -40,6 +40,14 @@ impl ServeRecord {
         serde_json::from_str(&state_text).ok()
     }
 
+    pub fn lock_path(instance_folder: &Path) -> PathBuf {
+        let mut lock_name = instance_folder.as_os_str().to_owned();
+
+        lock_name.push(LOCK_EXTENSION);
+
+        PathBuf::from(lock_name)
+    }
+
     pub fn describe_address(&self) -> String {
         format!("http://127.0.0.1:{}/", self.port)
     }
@@ -57,6 +65,14 @@ mod tests {
         .unwrap();
     }
 
+    fn create_instance(serve_folder: &Path) -> PathBuf {
+        let instance_folder = serve_folder.join("42");
+
+        std::fs::create_dir_all(&instance_folder).unwrap();
+
+        instance_folder
+    }
+
     fn create_record() -> ServeRecord {
         ServeRecord {
             pid: 42,
@@ -67,34 +83,34 @@ mod tests {
 
     #[test]
     fn a_held_lock_means_the_serve_is_alive() {
-        let instance = tempfile::tempdir().unwrap();
-        let lock_file = File::create(instance.path().join(LOCK_FILE)).unwrap();
+        let serve_folder = tempfile::tempdir().unwrap();
+        let instance = create_instance(serve_folder.path());
+        let lock_file = File::create(ServeRecord::lock_path(&instance)).unwrap();
 
         lock_file.lock().unwrap();
-        write_state(instance.path(), &create_record());
+        write_state(&instance, &create_record());
 
-        assert_eq!(
-            ServeRecord::find_live(instance.path()),
-            Some(create_record())
-        );
+        assert_eq!(ServeRecord::find_live(&instance), Some(create_record()));
     }
 
     #[test]
     fn a_lock_nobody_holds_means_the_serve_is_gone() {
-        let instance = tempfile::tempdir().unwrap();
+        let serve_folder = tempfile::tempdir().unwrap();
+        let instance = create_instance(serve_folder.path());
 
-        File::create(instance.path().join(LOCK_FILE)).unwrap();
-        write_state(instance.path(), &create_record());
+        File::create(ServeRecord::lock_path(&instance)).unwrap();
+        write_state(&instance, &create_record());
 
-        assert_eq!(ServeRecord::find_live(instance.path()), None);
+        assert_eq!(ServeRecord::find_live(&instance), None);
     }
 
     #[test]
     fn a_missing_lock_means_the_serve_is_gone() {
-        let instance = tempfile::tempdir().unwrap();
+        let serve_folder = tempfile::tempdir().unwrap();
+        let instance = create_instance(serve_folder.path());
 
-        write_state(instance.path(), &create_record());
+        write_state(&instance, &create_record());
 
-        assert!(!ServeRecord::is_alive(instance.path()));
+        assert!(!ServeRecord::is_alive(&instance));
     }
 }

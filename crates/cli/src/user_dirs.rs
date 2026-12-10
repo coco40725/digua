@@ -4,6 +4,13 @@ use std::path::{Path, PathBuf};
 const APPLICATION_FOLDER: &str = "digua";
 const PROJECTS_FILE: &str = "projects.json";
 const SERVE_FOLDER: &str = "serve";
+const CONFIG_VARIABLE: &str = "XDG_CONFIG_HOME";
+const CACHE_VARIABLE: &str = "XDG_CACHE_HOME";
+#[cfg(not(windows))]
+const PLATFORM_VARIABLES: [Option<&str>; 3] = [None, None, Some("HOME")];
+#[cfg(windows)]
+const PLATFORM_VARIABLES: [Option<&str>; 3] =
+    [Some("APPDATA"), Some("LOCALAPPDATA"), Some("USERPROFILE")];
 
 /// 起始頁用到的使用者資料夾：設定（記得的 repo）、快取（做好的報告）、挑資料夾的起點。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,11 +22,19 @@ pub struct UserDirs {
 
 impl UserDirs {
     pub fn load() -> Result<Self, String> {
+        let [platform_config, platform_cache, _] = PLATFORM_VARIABLES;
+
         Self::resolve(
-            std::env::var_os("XDG_CONFIG_HOME"),
-            std::env::var_os("XDG_CACHE_HOME"),
-            std::env::var_os("HOME"),
+            read_first_variable(&[Some(CONFIG_VARIABLE), platform_config]),
+            read_first_variable(&[Some(CACHE_VARIABLE), platform_cache]),
+            Self::load_home(),
         )
+    }
+
+    pub fn load_home() -> Option<OsString> {
+        let [_, _, home_variable] = PLATFORM_VARIABLES;
+
+        read_first_variable(&[home_variable])
     }
 
     pub fn resolve(
@@ -49,6 +64,13 @@ impl UserDirs {
     }
 }
 
+fn read_first_variable(names: &[Option<&str>]) -> Option<OsString> {
+    names
+        .iter()
+        .flatten()
+        .find_map(|name| std::env::var_os(name).filter(|value| !value.is_empty()))
+}
+
 fn resolve_folder(
     xdg_folder: Option<OsString>,
     home_folder: Option<&Path>,
@@ -60,7 +82,7 @@ fn resolve_folder(
 
     xdg_path
         .or_else(|| home_folder.map(|home| home.join(home_relative)))
-        .ok_or_else(|| "set HOME or XDG_CONFIG_HOME and XDG_CACHE_HOME".to_owned())
+        .ok_or_else(|| format!("set {CONFIG_VARIABLE} and {CACHE_VARIABLE}, or the home folder"))
 }
 
 #[cfg(test)]
