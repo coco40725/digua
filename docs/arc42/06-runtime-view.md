@@ -222,10 +222,10 @@ sequenceDiagram
     opt merge-base 就是 head（MR 已經合併）
         Job->>Git: rev-list --ancestry-path --merges 找出把 head 合進 base 的 merge commit，改用它的第一個 parent 算 merge-base
     end
-    alt 沒帶 force，source.json 記的兩個 commit 和 digua 版本都跟這次一樣
+    alt 沒帶 force，source.json 記的兩個 commit 和 analyzer 指紋都跟這次一樣
         Job->>Cache: 直接用舊的報告
-    else 沒有舊報告、有新的 commit、換了 digua 版本，或帶了 force
-        Job->>Cache: 刪掉 source.json，跑 run_analyze 寫報告，最後寫 source.json（兩個 commit、這次的 branch 與 MR、digua 版本）
+    else 沒有舊報告、有新的 commit、換了 digua 或 extractor，或帶了 force
+        Job->>Cache: 刪掉 source.json，跑 run_analyze 寫報告，最後寫 source.json（兩個 commit、這次的 branch 與 MR、digua 版本、analyzer 指紋）
     end
     Job->>serve: finished，伺服器改服務這份報告
     loop 每秒，直到不是 running
@@ -254,4 +254,4 @@ sequenceDiagram
 
 報告開著的時候，畫面會請伺服器在背景跟 origin 比對（9.93）。比對跟分析一樣在另一條執行緒跑，接請求的主執行緒只看狀態、決定要不要開執行緒，不等 git。兩條執行緒的 `git fetch` 共用一把鎖，不會同時寫同一個 repo 的 ref。fetch 只更新 `origin/` 開頭的 remote-tracking ref 和 digua 自己的 `refs/digua/`，跟分析時一樣，不動使用者的工作目錄、本機 branch 和設定。換了一份報告（包括重新分析完），比對的結果就清掉；之前還在跑的那次比完也不會寫回來。
 
-origin 主機名稱含 `github` 就用 gh，含 `gitlab` 就用 glab，都不是就不列 MR（`unsupported`）。base 預設是 `origin/HEAD` 指的 branch，沒設的話依序找 `origin/main`、`origin/master`、`main`、`master`。報告放在快取資料夾的 `reports/<repo 名稱>-<路徑雜湊>/<mr-編號 或 branch-名稱>/`，只有 `view-data.json` 和 `source.json` 都在、兩個 commit 都沒變、做它的 digua 版本也一樣才直接重用；改版前留下來、只有 `impact.json` 的舊資料夾會重新分析，也不會列在最近的報告裡。為什麼這樣設計，以及 fork 的 PR、一次只跑一個分析這些限制，見 9.65。
+origin 主機名稱含 `github` 就用 gh，含 `gitlab` 就用 glab，都不是就不列 MR（`unsupported`）。base 預設是 `origin/HEAD` 指的 branch，沒設的話依序找 `origin/main`、`origin/master`、`main`、`master`。報告放在快取資料夾的 `reports/<repo 名稱>-<路徑雜湊>/<mr-編號 或 branch-名稱>/`，只有 `view-data.json` 和 `source.json` 都在、兩個 commit 都沒變、做它的 digua 和 extractor 也一樣（9.93 的 `analyzer_fingerprint`）才直接重用；改版前留下來、只有 `impact.json` 的舊資料夾會重新分析，也不會列在最近的報告裡。為什麼這樣設計，以及 fork 的 PR、一次只跑一個分析這些限制，見 9.65。
