@@ -49,7 +49,7 @@ DB 的部分在 PoC 之後補上，驗證結果在最後一節。
 | 外部呼叫移出 transaction | 46 張，會寫入 27 張；1 張 SQL 解析失敗、改用關鍵字推測 | 正確。新增的 Facebook mapping method 只 `INSERT` 那張 mapping 表；新增 AdGroup 的 method 往下會寫入 20 幾張表，也確實是它會做的事，但讀取的表多半是雜訊（11.7） |
 | 限制帳號 email 字元 | 0 張 | 正確。改的是純驗證邏輯，本來就不碰資料庫，沒有誤報 |
 
-整個 repo 有 24 處 SQL 還原不出來（`dynamic-sql`），主要是 `StringBuilder` 和多次賦值（11.8）。
+整個 repo 有 24 處 SQL 還原不出來（`dynamic-sql`），主要是 `StringBuilder` 和多次賦值。這些寫法後來由 9.95、9.96 補上，驗證用的 controlpanelapi 在 5de4c38 剩 0 處。
 
 ## 前後端接線（2026-12-07）
 

@@ -48,14 +48,6 @@ GraphQL 型別和用 DI 註冊的 repository，都是框架在建立物件，程
 
 **落點**　`crates/core/src/trace.rs` 的 `collect_change_tables`
 
-### 11.8 用 `StringBuilder`、分支賦值或 `List` 組出的 SQL 找不到表
-
-SQL 由 `StringBuilder`、在 if 裡用 `=` 換成另一段、條件運算子挑其中一段、或先 `Add` 進 `List` 再 `string.Join` 組出來時，還原不出字串，只記成 `dynamic-sql` 斷點，那段 SQL 碰到的表不會出現在報告裡。方法回傳的 SQL、字串擴充方法、tuple 解構、`string.Join`、`+=`、private 方法的參數已經會還原（9.95）。
-
-controlpanelapi 剩 3 個 `dynamic-sql`：`LayoutStylesFilterInput.BuildSqlWithFilter` 兩處（`SELECT` 那段是條件運算子挑的，`JOIN` 和條件是依 filter 加進 `List` 和 `HashSet` 再接起來），以及 `SqlAction.Sql`（建構子收進 `readonly` 欄位的 SQL，要看每個 `new SqlAction(...)` 傳了什麼，目前不追建構子的呼叫端）。
-
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SqlTextResolver.cs`、`SqlLocalValues.cs`、`SqlJoinParts.cs`、`DbAccessCollector.cs`
-
 ### 11.15 查不到欄位型別的巢狀 GraphQL 欄位只用欄位名對
 
 巢狀欄位照 `graphql_fields` 的型別一層層接（9.28），但型別表只認 HotChocolate，而且介面、union、descriptor 自己改型別的欄位查不到。路徑中間有一層查不到時，那一段退回看最後一段的欄位名，接到所有非根型別上同名的 resolver：`Order.status` 和 `Invoice.status` 都有 resolver 時，前端查 `order { status }` 也會接到 `Invoice.status`，報告會多列頁面和整串後端呼叫。GraphQL.NET 的後端完全沒有型別表，全部走這個退路。
@@ -234,7 +226,7 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 ### 11.27 碰到的欄位有幾種情況算不出來
 
-語句裡有兩張以上的表、欄位又沒寫前綴時，那個欄位不算（9.41）。子查詢的別名跟外層混在一起找，同一個別名在內外層指不同表時會對錯。解析不了的 SQL、用 `StringBuilder` 組的 SQL（11.8）沒有欄位資料。`UPDATE` 只列 `SET` 的欄位，`WHERE` 用到哪些欄位看不到。
+語句裡有兩張以上的表、欄位又沒寫前綴時，那個欄位不算（9.41）。子查詢的別名跟外層混在一起找，同一個別名在內外層指不同表時會對錯。解析不了的 SQL、還原不出來的 SQL（`dynamic-sql`）沒有欄位資料。`UPDATE` 只列 `SET` 的欄位，`WHERE` 用到哪些欄位看不到。
 
 **落點**　`crates/core/src/trace/sql/column_reader.rs` 的 `ColumnReader::find_table_index`、`parse_column_usages`
 

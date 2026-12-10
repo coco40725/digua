@@ -1330,7 +1330,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
   - 字串的擴充方法（第一個參數是 `string`、回傳 `string`）有好幾個 `return`、但每個都以接收者開頭（`return query;`、`$"{query} WHERE ..."`）時，SQL 是接收者的字串，後面有接東西就補一個佔位符。
   - `var (sql, parameters) = 方法()` 取 tuple 裡對應的那一格，方法要只有一個 `return`，而且回傳的是 tuple 寫法。
   - `string.Join` 的每一段都還原得出來時照樣接起來；對 `Select` 的結果做 `Join` 時，lambda 的樣板只取一份。
-  - 區域變數在宣告之後只用 `+=` 接字串時，照順序全部接上；被 `=` 重新賦值過就還原不出來。
+  - 區域變數在宣告之後只用 `+=` 接字串時，照順序全部接上；被 `=` 重新賦值過就還原不出來（9.96 改成分支裡的 `=` 多一個候選）。
   - 沒被賦值過的欄位改成看整個 repo 的原始檔：public、internal 的欄位也算，`readonly` 欄位在建構子裡被賦值過的不算。
   - SQL 是 `private` 方法的參數時，每個呼叫端各還原一次，記在送出 SQL 的那個方法上，證據是送出 SQL 的那一行。
   - 還原出來的 SQL 有佔位符，而且佔位符以外沒有 `FROM`、`JOIN`、`INTO`、`UPDATE` 時，看不出碰哪張表，照樣記成 `dynamic-sql`。
@@ -1354,7 +1354,44 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 擴充方法的「接收者開頭」規則只看 `return` 的寫法：方法裡先把參數改掉（`query = query.Trim()`）再回傳時認不出來，會當成原本的接收者。後面接上的條件看不到，`column_access` 少了那段 `WHERE` 的欄位。
 - `Select` 的樣板只取一份，`UNION ALL` 接幾段看不出來。
 - `+=` 全部接上代表「所有條件都成立」的那一種 SQL，表一定對，但不是任何一次實際送出的樣子。
-- private 方法的參數只往上追一層；呼叫端自己也是拿參數傳進來時還原不出來。
+- private 方法的參數只往上追一層；呼叫端自己也是拿參數傳進來時還原不出來（9.96 改成最多三層）。
 - `[Table]` 的欄位清單是類別的屬性，不是資料庫的實際欄位；類別沒對到的欄位看不到。
 
-**落點**　`crates/core/src/graph/table_aliases.rs` 的 `TableAliases`、`crates/core/src/trace/sql.rs` 的 `collect_table_aliases`、`parse_aliased_accesses`、`parse_aliased_column_usages`、`crates/core/src/trace.rs` 的 `create_code_graphs`、`crates/core/src/query/view_graph_index.rs` 的 `build_view_graph_index`、`crates/core/src/view.rs` 的 `compose_report_extensions`；`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DapperContribAccess.cs`、`EntityTableAttributes.cs`、`EntityAttributeSchema.cs`、`SqlTextResolver.cs` 的 `ResolveThroughCallers`、`SqlInvocations.cs` 的 `FollowReturn`、`ResolveReceiverPrefix`、`ResolveTupleElement`、`SqlJoinParts.cs`、`SqlLocalValues.cs`、`FieldWrites.cs`、`DbAccessCollector.cs` 的 `IsUsable`；`schemas/snapshot.schema.json` 的 `schema_table.source`；`viewer/src/view-data/details.ts` 的 `SchemaSourceKind`
+**落點**　`crates/core/src/graph/table_aliases.rs` 的 `TableAliases`、`crates/core/src/trace/sql.rs` 的 `collect_table_aliases`、`parse_aliased_accesses`、`parse_aliased_column_usages`、`crates/core/src/trace.rs` 的 `create_code_graphs`、`crates/core/src/query/view_graph_index.rs` 的 `build_view_graph_index`、`crates/core/src/view.rs` 的 `compose_report_extensions`；`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DapperContribAccess.cs`、`EntityTableAttributes.cs`、`EntityAttributeSchema.cs`、`SqlParameterValues.cs` 的 `ResolveParameter`、`SqlInvocations.cs` 的 `FollowReturn`、`ResolveReceiverPrefix`、`ResolveTupleElement`、`SqlJoinParts.cs`、`SqlLocalValues.cs`、`FieldWrites.cs`、`DbAccessCollector.cs` 的 `IsUsable`；`schemas/snapshot.schema.json` 的 `schema_table.source`；`viewer/src/view-data/details.ts` 的 `SchemaSourceKind`
+
+## 9.96 SQL 還原成一組候選字串：條件運算子、分支賦值、集合、`StringBuilder`、建構子收下的 SQL
+
+**決定**
+
+- **候選字串**：C# extractor 還原 SQL 時改成給一組候選，最多 32 個，超過的截掉。每個候選各記一筆 `db_access`，證據都是送出 SQL 的那一行。快照格式和 core 都不用改，同一行本來就可能有好幾筆（9.95 的 private 方法參數）。有些分支還原得出來、有些不行時，還原得出來的照記，另外再記一個 `dynamic-sql` 斷點。
+- **條件運算子和 `switch` 運算式**：每一邊都算。條件是 `true`、`false` 常數，或是呼叫端傳布林常數進來的參數（含預設值，也認 `!`）時，只取那一邊。`throw` 的那一邊不算。
+- **區域變數的賦值**：照順序套上去。跟宣告寫在同一層的 `=` 直接換掉前面的值；寫在 `if`、迴圈、`switch` 裡的 `=` 多一個候選；`+=` 接在每個候選後面，跟 9.95 一樣全部接上。`null` 和 `string.Empty` 當成空字串，空白的候選不記。
+- **集合**：`List<string>`、`HashSet<string>` 的初始值和每一次 `Add`（不管在不在 `if` 裡）照程式的順序全部放進去，`HashSet` 去掉重複，再經過 `Select`（lambda 的參數代入每個元素）、`OrderBy`、`Distinct`、`ToArray`、`ToList` 交給 `string.Join`。`Dictionary<string, string>` 用初始值和 `Add` 的內容查 `dict[key]`，key 還原不出來時取每一個值。集合傳給別的方法、`Remove`、重新賦值，或有其他沒列到的用法時，還原不出來。`Select` 的來源還原不出來時，跟以前一樣樣板只取一份。
+- **`StringBuilder`**：區域變數建構時的字串，加上每一個 `Append`、`AppendLine`、`AppendFormat`（格式字串還原得出來時把 `{0}` 換成引數），照程式裡的位置接起來，連著呼叫（`sb.Append(a).Append(b)`）也算。除了這三種呼叫、`ToString()` 和讀 `Length` 之外還有別的用法（傳給別的方法、`Insert`、`Clear`、改 `Length`）時，還原不出來。
+- **建構子收下的 SQL**：`readonly` 欄位和只有 `get` 的自動屬性，值是初始值加上每個建構子裡賦的值；建構子的參數再往每個 `new`、`base(...)`、`this(...)` 的地方追，每個地方各給一個候選。
+- **參數往上追**：private 方法和建構子的參數沒有呼叫端代入時，往每個呼叫端追；呼叫端自己也是拿參數傳進來時再往上，最多三層。從某個呼叫端跟進去的方法（9.95 的「只有一個 `return`」）不往上追，參數就是那個呼叫端傳的值。
+- 數字和字元常數（`(int)AdType.X`、`AppendFormat` 的 `10`）接在 SQL 中間時照字面寫，不再換成佔位符。
+
+**為什麼**　9.95 之後 controlpanelapi 剩 3 個 `dynamic-sql`：`LayoutStylesFilterInput.BuildSqlWithFilter` 兩處（`SELECT` 由條件運算子挑，`JOIN` 和條件依 filter 加進 `List`、`HashSet`，再查 `Dictionary` 接起來），以及 `SqlAction.Sql`（16 個 `new SqlAction(sql, ...)` 傳進來的 `UPDATE`）。照 TypeScript extractor 的作法（9.25）改成候選字串之後，表都找得到，代價是有些候選是實際不會送出的組合。同一個 commit（5de4c38）重跑，base 和 head 相同：
+
+| 項目 | 改之前 | 改之後 |
+|---|---|---|
+| `dynamic-sql` 斷點 | 3 | 0 |
+| 資料庫存取（`db_access`） | 882 | 950 |
+| 帶佔位符的 SQL | 88 | 82 |
+| 方法連到表的線 | 1078 | 1099（多 21 條，沒有少） |
+| 圖上的表節點 | 185 | 185 |
+| `column_access` 用到的表 | 181 | 185 |
+
+多出來的線：`BuildSqlWithFilter` 的兩個呼叫端各連到 `layoutstyle`、`stylegroup`、`creative`、`campaign`、`adtype`、`ui_stylegroup`、`video_layout_style`、`video` 八張表，`SqlAction.ExecuteAsync` 連到 `budgetgroup` 和 `ad_group`，另外 3 條是原本有佔位符、現在補上的 SQL。表節點數沒變，因為這些表都在別的 SQL 裡出現過。分析時間差不多，一次約 40 秒。
+
+**代價**
+
+- 不看 `if` 的條件：`Add`、`Append`、`+=` 全部接上，代表「所有條件都成立」的那一種 SQL。表一定齊，但不是任何一次實際送出的樣子；if 和 else 各加一段時，兩段會接在同一句裡。
+- 候選彼此獨立組合：同一個條件決定的兩個變數（`tableName`、`fieldName` 都看 `typeof(T)`）會組出不存在的搭配，controlpanelapi 的一個遷移腳本因此記了 8 筆，實際只會送出其中 2 種。超過 32 個候選時後面的截掉，報告看不出少了什麼。
+- 布林參數只認呼叫端直接傳的常數；條件要多算一步（`kind == "archive"`）時兩邊都算。
+- 建構子收下的值不分物件：每個 `new` 傳的 SQL 都算在讀欄位的那個方法上。物件初始設定式（`new X { Sql = ... }`）和 `init` 屬性追不到。
+- `Dictionary` 只認區域變數，`static readonly` 的 Dictionary 欄位還原不出來。
+- 往上追最多三層，只走 private 方法和建構子；public 方法的參數還是記成 `dynamic-sql`。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SqlValues.cs`、`SqlFrame.cs`、`SqlConditions.cs`、`SqlTextResolver.cs` 的 `ResolveConditional`、`ResolvePiece`、`SqlLocalValues.cs` 的 `Apply`、`SqlCollections.cs`、`SqlStringBuilders.cs`、`SqlConstructedMembers.cs`、`SqlParameterValues.cs`、`CallerIndex.cs` 的 `ListCallSites`、`DbAccessCollector.cs` 的 `AddAccess`
