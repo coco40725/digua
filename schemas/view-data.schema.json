@@ -1418,7 +1418,8 @@
         "node_limit",
         "cut_at",
         "path_limit",
-        "omitted_paths"
+        "omitted_paths",
+        "unresolved_seeds"
       ],
       "properties": {
         "node_limit": {
@@ -1438,6 +1439,12 @@
         "omitted_paths": {
           "type": "integer",
           "minimum": 0
+        },
+        "unresolved_seeds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     }

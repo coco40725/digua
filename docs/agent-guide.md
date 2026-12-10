@@ -173,6 +173,7 @@ digua view feature --report <dir> --name orders \
 - 起點對到好幾個 symbol 時，跟 `query impact` 一樣以結束碼 2 結束，stdout 寫是哪個 `seed` 和候選清單，什麼都不存。挑一個 `id` 再跑一次。
 - `truncated` 是 `true` 時，有地方因為上限停下來了：每個方向最多 300 個節點，`cut_at` 是停下來的節點；路徑最多 300 條，`omitted_paths` 是沒列出的條數。跟使用者講子圖不完整，或換範圍小一點的起點。
 - `unreached_seeds` 是往上走不到任何入口的起點，可能沒人用、只有測試在用，也可能中間有追不到的呼叫。
+- 之後對同一個報告資料夾重新跑 `digua analyze`（例如 branch 有了新的 commit），每份子圖會用原本的起點自動重算。新版本對不到的起點列在 `unresolved_seeds`，不會被默默拿掉。
 
 畫面會每 2 秒看一次有沒有新的子圖，畫面上怎麼顯示還在做。
 

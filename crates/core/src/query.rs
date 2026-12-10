@@ -1,11 +1,13 @@
 //! 給 agent 和人查詢的問題：找 symbol、影響範圍、誰讀寫一張表、symbol 的上下游、頁面或 API 的路線。
 
 mod candidate_list;
+mod feature_refresh;
 mod note;
 mod note_target;
 mod route_answer;
 mod seed_candidate;
 mod seed_candidates;
+mod seed_lookup;
 mod symbol_description;
 mod symbol_match;
 mod table_user;
@@ -15,11 +17,13 @@ mod view_context;
 mod view_graph_index;
 
 pub use candidate_list::CandidateList;
+pub use feature_refresh::{refresh_feature_view, resolve_feature_seed};
 pub use note::Note;
 pub use note_target::NoteTarget;
 pub use route_answer::RouteAnswer;
 pub use seed_candidate::SeedCandidate;
 pub use seed_candidates::{SeedCandidates, list_seed_candidates};
+pub use seed_lookup::SeedLookup;
 pub use symbol_description::SymbolDescription;
 pub use symbol_match::SymbolMatch;
 pub use table_user::TableUser;

@@ -80,6 +80,7 @@ export interface FeatureCoverage {
   cut_at: string[];
   path_limit: number;
   omitted_paths: number;
+  unresolved_seeds: string[];
 }
 
 export interface FeatureSeed {

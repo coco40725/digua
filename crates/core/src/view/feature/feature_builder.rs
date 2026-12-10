@@ -41,6 +41,7 @@ pub fn build_feature_view(source: &ViewData, request: FeatureRequest) -> ViewDat
             cut_at: reach.cut_at.iter().cloned().collect(),
             path_limit: FEATURE_PATH_LIMIT,
             omitted_paths,
+            unresolved_seeds: list_unresolved_seeds(source, &request),
         }),
         ..source.coverage.clone()
     };
@@ -68,6 +69,17 @@ fn list_seed_nodes(source: &ViewData, request: &FeatureRequest) -> Vec<String> {
         .collect();
 
     seed_nodes.into_iter().collect()
+}
+
+fn list_unresolved_seeds(source: &ViewData, request: &FeatureRequest) -> Vec<String> {
+    let known: BTreeSet<&str> = source.nodes.iter().map(|node| node.id.as_str()).collect();
+
+    request
+        .seeds
+        .iter()
+        .filter(|seed| !seed.nodes.iter().any(|node| known.contains(node.as_str())))
+        .map(|seed| seed.target.clone())
+        .collect()
 }
 
 fn walk_feature(seed_nodes: &[String], graph: &FeatureGraph) -> FeatureReach {

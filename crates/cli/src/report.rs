@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
+use digua_core::query::refresh_feature_view;
 use digua_core::schema::Snapshot;
 use digua_core::summary::render_summary;
 use digua_core::ui_language::UiLanguage;
@@ -10,6 +11,8 @@ use digua_core::view::ViewData;
 use flate2::Compression;
 use flate2::write::GzEncoder;
 
+use crate::clock::read_utc_now;
+use crate::report_folder::{list_view_names, load_view, save_view};
 use crate::report_summary::VIEW_DATA_FILE;
 
 const REPORT_TEMPLATE: &str = include_str!("../assets/report-template.html");
@@ -42,8 +45,36 @@ pub fn write_report(
         .map_err(|error| format!("summary.md could not be written: {error}"))?;
     write_json(&output_directory.join("base-snapshot.json"), base_snapshot)?;
     write_json(&output_directory.join("head-snapshot.json"), head_snapshot)?;
+    refresh_feature_views(view_data, output_directory)?;
 
     Ok(summary_path)
+}
+
+fn refresh_feature_views(view_data: &ViewData, output_directory: &Path) -> Result<(), String> {
+    let created_at = read_utc_now();
+
+    for name in list_view_names(output_directory)? {
+        if let Err(message) = refresh_saved_view(view_data, output_directory, &name, &created_at) {
+            eprintln!("digua: feature view {name} could not be recomputed: {message}");
+        }
+    }
+
+    Ok(())
+}
+
+fn refresh_saved_view(
+    view_data: &ViewData,
+    output_directory: &Path,
+    name: &str,
+    created_at: &str,
+) -> Result<(), String> {
+    let saved_view = load_view(output_directory, name)?;
+    let saved_feature = saved_view
+        .feature
+        .ok_or_else(|| format!("view {name} is not a feature view"))?;
+    let refreshed = refresh_feature_view(view_data, &saved_feature, created_at);
+
+    save_view(output_directory, name, &refreshed).map(|_| ())
 }
 
 fn write_json(path: &Path, snapshot: &Snapshot) -> Result<(), String> {
@@ -101,7 +132,129 @@ mod tests {
     use base64::engine::general_purpose::STANDARD;
     use flate2::read::GzDecoder;
 
-    use super::{DATA_ELEMENT_END, GZIP_DATA_ELEMENT_START, render_html};
+    use digua_core::schema::Snapshot;
+    use digua_core::trace::trace_impact;
+    use digua_core::ui_language::UiLanguage;
+    use digua_core::view::feature::{FeatureRequest, FeatureSeed, build_feature_view};
+    use digua_core::view::{ReportExtensions, ViewData, build_view_data};
+    use serde_json::{Value, json};
+
+    use super::{DATA_ELEMENT_END, GZIP_DATA_ELEMENT_START, render_html, write_report};
+    use crate::report_folder::{load_view, save_view};
+
+    const API: &str = "cs:Api:M:Shop.OrderController.Update";
+    const ORDER_LOAD: &str = "cs:Api:M:Shop.OrderService.Load";
+    const INVOICE_LOAD: &str = "cs:Api:M:Shop.InvoiceService.Load";
+    const NOTIFIER: &str = "cs:Api:M:Shop.OrderNotifier.Send";
+
+    fn build_symbol(id: &str, route: Option<&str>) -> Value {
+        let mut symbol = json!({
+            "id": id,
+            "kind": "method",
+            "name": id.rsplit_once("Shop.").map_or(id, |(_, name)| name),
+            "location": { "path": "Shop.cs", "start_line": 1, "end_line": 2 },
+            "body_hash": "same",
+        });
+
+        if let Some(http_route) = route {
+            symbol["entrypoint"] = json!({ "kind": "http", "route": http_route });
+        }
+
+        symbol
+    }
+
+    fn build_snapshot(revision: &str, symbols: &[Value], calls: &[(&str, &str)]) -> Snapshot {
+        let edges: Vec<Value> = calls
+            .iter()
+            .map(|(from, to)| json!({ "from": from, "to": to, "kind": "calls", "resolution": "exact" }))
+            .collect();
+
+        serde_json::from_value(json!({
+            "schema_version": 1,
+            "revision": revision,
+            "extractor": { "id": "test", "version": "0" },
+            "projects": [],
+            "symbols": symbols,
+            "edges": edges,
+            "db_access": [],
+            "unresolved": [],
+        }))
+        .unwrap()
+    }
+
+    fn write_snapshot_report(directory: &std::path::Path, snapshot: &Snapshot) -> ViewData {
+        let report = trace_impact(snapshot, snapshot);
+        let view_data = build_view_data(&report, (snapshot, snapshot), ReportExtensions::default());
+
+        write_report(
+            &view_data,
+            (snapshot, snapshot),
+            directory,
+            UiLanguage::English,
+        )
+        .unwrap();
+
+        view_data
+    }
+
+    #[test]
+    fn writing_a_report_for_a_new_head_recomputes_saved_feature_views_from_their_seeds() {
+        let report = tempfile::tempdir().unwrap();
+        let first = build_snapshot(
+            "head-1",
+            &[
+                build_symbol(API, Some("PUT /orders/{id}")),
+                build_symbol(ORDER_LOAD, None),
+                build_symbol(INVOICE_LOAD, None),
+            ],
+            &[(API, ORDER_LOAD)],
+        );
+        let first_view = write_snapshot_report(report.path(), &first);
+        let seeds = vec![
+            FeatureSeed {
+                target: "OrderService.Load".to_owned(),
+                nodes: vec![ORDER_LOAD.to_owned()],
+            },
+            FeatureSeed {
+                target: "InvoiceService.Load".to_owned(),
+                nodes: vec![INVOICE_LOAD.to_owned()],
+            },
+        ];
+        let request = FeatureRequest {
+            name: "orders".to_owned(),
+            created_at: "2026-12-10T00:00:00Z".to_owned(),
+            seeds,
+        };
+
+        save_view(
+            report.path(),
+            "orders",
+            &build_feature_view(&first_view, request),
+        )
+        .unwrap();
+
+        let second = build_snapshot(
+            "head-2",
+            &[
+                build_symbol(API, Some("PUT /orders/{id}")),
+                build_symbol(ORDER_LOAD, None),
+                build_symbol(NOTIFIER, None),
+            ],
+            &[(API, ORDER_LOAD), (ORDER_LOAD, NOTIFIER)],
+        );
+
+        write_snapshot_report(report.path(), &second);
+
+        let refreshed = load_view(report.path(), "orders").unwrap();
+        let feature = refreshed.feature.unwrap();
+        let coverage = refreshed.coverage.feature.unwrap();
+
+        assert_eq!(refreshed.head, "head-2");
+        assert!(refreshed.nodes.iter().any(|node| node.id == NOTIFIER));
+        assert_eq!(coverage.unresolved_seeds, ["InvoiceService.Load"]);
+        assert_eq!(feature.seeds[1].target, "InvoiceService.Load");
+        assert_ne!(feature.created_at, "2026-12-10T00:00:00Z");
+    }
 
     fn decode_embedded_data(report_html: &str) -> String {
         let encoded_data = report_html

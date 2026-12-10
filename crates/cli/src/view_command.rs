@@ -1,10 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
-use digua_core::graph::CodeGraph;
-use digua_core::query::{
-    TargetLookup, build_view_graph_index, list_target_nodes, resolve_note_target,
-};
+use digua_core::query::{SeedLookup, build_view_graph_index, resolve_feature_seed};
 use digua_core::view::ViewData;
 use digua_core::view::feature::{FeatureRequest, FeatureSeed, build_feature_view};
 use serde_json::{Value, json};
@@ -43,13 +40,8 @@ impl ViewCommand {
     }
 }
 
-enum SeedLookup {
+enum SeedList {
     Resolved(Vec<FeatureSeed>),
-    Ambiguous(Value),
-}
-
-enum SeedAnswer {
-    Found(FeatureSeed),
     Ambiguous(Value),
 }
 
@@ -58,8 +50,8 @@ fn run_feature(report: &Path, targets: &[String], name: &str) -> Result<(String,
 
     let source = load_view_data(report)?;
     let seeds = match resolve_seeds(&source, targets)? {
-        SeedLookup::Resolved(seeds) => seeds,
-        SeedLookup::Ambiguous(answer) => return Ok((answer.to_string(), AMBIGUOUS_EXIT_CODE)),
+        SeedList::Resolved(seeds) => seeds,
+        SeedList::Ambiguous(answer) => return Ok((answer.to_string(), AMBIGUOUS_EXIT_CODE)),
     };
     let request = FeatureRequest {
         name: name.to_owned(),
@@ -75,46 +67,31 @@ fn run_feature(report: &Path, targets: &[String], name: &str) -> Result<(String,
     Ok((answer.to_string(), 0))
 }
 
-fn resolve_seeds(source: &ViewData, targets: &[String]) -> Result<SeedLookup, String> {
+fn resolve_seeds(source: &ViewData, targets: &[String]) -> Result<SeedList, String> {
     let graph = build_view_graph_index(source);
     let mut seeds: Vec<FeatureSeed> = Vec::new();
 
     for target in targets {
-        match resolve_seed(source, &graph, target)? {
-            SeedAnswer::Found(seed) => seeds.push(seed),
-            SeedAnswer::Ambiguous(candidates) => return Ok(SeedLookup::Ambiguous(candidates)),
+        match resolve_feature_seed(source, &graph, target) {
+            SeedLookup::Found(seed) => seeds.push(seed),
+            SeedLookup::Ambiguous(candidates) => {
+                let answer = json!({ "seed": target, "candidates": candidates });
+
+                return Ok(SeedList::Ambiguous(answer));
+            }
+            SeedLookup::Missing => return Err(format!("nothing in the report matches {target}")),
         }
     }
 
-    Ok(SeedLookup::Resolved(seeds))
-}
-
-fn resolve_seed(source: &ViewData, graph: &CodeGraph, target: &str) -> Result<SeedAnswer, String> {
-    let note_target = match resolve_note_target(graph, target) {
-        TargetLookup::Found(note_target) => note_target,
-        TargetLookup::Ambiguous(candidates) => {
-            return Ok(SeedAnswer::Ambiguous(
-                json!({ "seed": target, "candidates": candidates }),
-            ));
-        }
-        TargetLookup::Missing => return Err(format!("nothing in the report matches {target}")),
-    };
-    let nodes = list_target_nodes(source, &note_target);
-
-    if nodes.is_empty() {
-        return Err(format!("nothing in the report matches {target}"));
-    }
-
-    Ok(SeedAnswer::Found(FeatureSeed {
-        target: target.to_owned(),
-        nodes,
-    }))
+    Ok(SeedList::Resolved(seeds))
 }
 
 pub fn describe_feature_view(view: &ViewData) -> Value {
     let feature_coverage = view.coverage.feature.as_ref();
     let cut_at = feature_coverage.map_or(&[][..], |coverage| coverage.cut_at.as_slice());
     let omitted_paths = feature_coverage.map_or(0, |coverage| coverage.omitted_paths);
+    let unresolved_seeds =
+        feature_coverage.map_or(&[][..], |coverage| coverage.unresolved_seeds.as_slice());
     let Some(feature) = &view.feature else {
         return json!({ "kind": view.kind, "error": "not a feature view" });
     };
@@ -131,6 +108,7 @@ pub fn describe_feature_view(view: &ViewData) -> Value {
         "resource_count": feature.resources.len(),
         "path_count": feature.paths.len(),
         "unreached_seeds": view.coverage.unreached,
+        "unresolved_seeds": unresolved_seeds,
         "truncated": !cut_at.is_empty() || omitted_paths > 0,
         "cut_at": cut_at,
         "omitted_paths": omitted_paths,

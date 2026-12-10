@@ -29,7 +29,7 @@
 - 前端送出的請求有幾個、幾個對不上後端入口；對不上的逐一列在 `<details>` 裡
 - 往上追不到任何入口的改動單獨列成一段
 - 某個專案 build 失敗，只略過那個專案，其他照常分析
-- 功能子圖往上走不到任何入口的起點，列在 `coverage.unreached`；每個方向收滿上限就停，停在哪些節點列在 `coverage.feature.cut_at`，路徑超過上限的條數列在 `omitted_paths`。`digua view feature` 的輸出也直接寫 `truncated`，不會悄悄截掉
+- 功能子圖往上走不到任何入口的起點，列在 `coverage.unreached`；每個方向收滿上限就停，停在哪些節點列在 `coverage.feature.cut_at`，路徑超過上限的條數列在 `omitted_paths`；重新分析之後對不到節點的起點列在 `coverage.feature.unresolved_seeds`。`digua view feature` 的輸出也直接寫 `truncated`，不會悄悄截掉
 
 ## 不下結論
 

@@ -63,6 +63,7 @@ pub const VERBS: &[&str] = &[
     "publish",
     "push",
     "read",
+    "refresh",
     "refuse",
     "remember",
     "remove",

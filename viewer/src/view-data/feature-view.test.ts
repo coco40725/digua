@@ -11,7 +11,7 @@ const FEATURE_JSON = JSON.stringify({
   head: 'abc',
   coverage: {
     projects: [], unresolved_count: 0, request_target_count: 0, unmatched_request_targets: [], unreached: [],
-    feature: { node_limit: 300, cut_at: [], path_limit: 300, omitted_paths: 0 },
+    feature: { node_limit: 300, cut_at: [], path_limit: 300, omitted_paths: 0, unresolved_seeds: [] },
   },
   nodes: [
     { id: 'api', name: 'ReportController.Get', member: 'Get', card: 'cs:ReportController', layer: 'backend-entry' },
@@ -43,7 +43,7 @@ const FEATURE_JSON = JSON.stringify({
 
 const buildSummary = (name: string, createdAt: string): FeatureViewSummary => ({
   name, created_at: createdAt, base: 'abc', head: 'abc', seeds: [], node_count: 1, edge_count: 0, entrypoint_count: 0, resource_count: 0, path_count: 0,
-  unreached_seeds: [], truncated: false, cut_at: [], omitted_paths: 0,
+  unreached_seeds: [], unresolved_seeds: [], truncated: false, cut_at: [], omitted_paths: 0,
 });
 
 describe('parseFeatureView', () => {

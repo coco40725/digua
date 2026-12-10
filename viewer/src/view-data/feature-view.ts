@@ -19,6 +19,7 @@ export interface FeatureViewSummary {
   resource_count: number;
   path_count: number;
   unreached_seeds: string[];
+  unresolved_seeds: string[];
   truncated: boolean;
   cut_at: string[];
   omitted_paths: number;

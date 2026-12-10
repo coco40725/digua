@@ -76,7 +76,7 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 
 `summary` 和 `query` 放在 `view` 上面，參數只收 `ViewData`，不收快照或 `ImpactReport`。`ImpactReport` 是 `trace` 交給 `view` 的中間結果，不寫進報告。
 
-`view/feature` 的輸入不是快照，是 `analyze` 寫好的那份 `ViewData`：`build_feature_view` 收整份 `ViewData` 和已經對到節點的起點（`FeatureRequest`），交出另一份 `kind` 是 `feature` 的 `ViewData`，只含子圖的節點、邊、卡片和補充資料，另外帶 `feature`（起點、每個節點的方向與距離、入口、資料表與外部服務、路徑）。起點字串怎麼對到節點由 `query` 負責（`resolve_note_target` 加 `list_target_nodes`），所以 `view` 不用往上 import。怎麼走、走到哪停見第 6 章，為什麼不直接用 `trace` 的往上追見 9.79。
+`view/feature` 的輸入不是快照，是 `analyze` 寫好的那份 `ViewData`：`build_feature_view` 收整份 `ViewData` 和已經對到節點的起點（`FeatureRequest`），交出另一份 `kind` 是 `feature` 的 `ViewData`，只含子圖的節點、邊、卡片和補充資料，另外帶 `feature`（起點、每個節點的方向與距離、入口、資料表與外部服務、路徑）。起點字串怎麼對到節點由 `query` 負責（`resolve_feature_seed`，裡面是 `resolve_note_target` 加 `list_target_nodes`），所以 `view` 不用往上 import；重新分析後用存著的起點重算一份子圖的 `refresh_feature_view` 也在 `query`。怎麼走、走到哪停見第 6 章，為什麼不直接用 `trace` 的往上追見 9.79。
 
 尚未實作：`view/novelty`（第一次出現的東西，第 1 章目標二，一條規則一個 `NoveltyRule`），會是 `view` 底下的產生器，結果放進 ViewData。
 

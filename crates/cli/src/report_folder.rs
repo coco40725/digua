@@ -78,6 +78,14 @@ pub fn load_view_text(report_directory: &Path, name: &str) -> Result<Option<Stri
     load_report_text(&report_directory.join(VIEWS_DIRECTORY), &file_name)
 }
 
+pub fn load_view(report_directory: &Path, name: &str) -> Result<ViewData, String> {
+    let view_text = load_view_text(report_directory, name)?
+        .ok_or_else(|| format!("no view is named {name}"))?;
+
+    serde_json::from_str(&view_text)
+        .map_err(|error| format!("view {name} is not view data: {error}"))
+}
+
 pub fn load_view_data(report_directory: &Path) -> Result<ViewData, String> {
     let view_data_path = report_directory.join(VIEW_DATA_FILE);
     let view_data_text = std::fs::read_to_string(&view_data_path).map_err(|error| {

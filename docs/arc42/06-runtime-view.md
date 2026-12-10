@@ -86,6 +86,8 @@ sequenceDiagram
 
 `build_feature_view` 對每個起點各走兩次：往下沿著每種邊走，走到資料表、`DbSet`、外部服務；往上沿著反方向走，走到入口就停，經過後端入口時只沿著前端的 `requests` 邊繼續走到頁面，起點本身是入口時照樣往上（跟 `trace` 的往上追同一條規則，9.79）。走到的節點記下往上、往下離最近的起點幾跳，以及是哪幾個起點走到的；子圖的邊是兩端都在子圖裡的 head 的邊。另外交出入口到起點、起點到每張表和每個外部服務的最短路徑，viewer 拿現成的路徑就能標出來，不用自己找。每個方向最多收 300 個起點以外的節點，路徑最多 300 條；收滿時停下的節點寫進 `coverage.feature.cut_at`，往上走不到任何入口的起點寫進 `coverage.unreached`。
 
+每份子圖都存著自己的名稱和起點字串。`digua analyze` 寫報告時（起始頁的分析也是走這一段），寫完 `view-data.json` 會把 `views/` 底下的每一份用存著的起點重新對一次、重新算一次（`refresh_feature_view`），`created_at` 換成這次的時間，畫面的輪詢就會看到它變了。新的 head 已經對不到、或對到好幾個 symbol 的起點不會被丟掉：它留在 `feature.seeds` 裡、節點是空的，寫進 `coverage.feature.unresolved_seeds`，下次重新分析還會再對一次。某一份讀不進來或寫不出去時，只在 stderr 說哪一份沒重算，不讓整個分析失敗。
+
 功能子圖跟 MR 無關，讀的是報告資料夾裡那份 `view-data.json` 的 head。最適合的是只看架構的報告：`digua analyze` 的 `--base` 和 `--head` 給同一個 branch，就只跑一次 extractor、不做比對，跟起始頁的「只看架構」一樣（9.71）。
 
 ## ViewData → viewer：serve

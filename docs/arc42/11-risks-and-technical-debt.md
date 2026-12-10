@@ -180,12 +180,6 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ArchitectureTests.cs` 的 `Layer_DoesNotReferenceAForbiddenLayer`、`extractors/typescript/test/architecture.test.ts` 的 `IMPORT_PATTERN`、`viewer/src/test/graphRules.test.ts` 的 `RULES`
 
-### 11.46 重新分析之後，舊的功能子圖還留在報告資料夾
-
-`views/<名稱>.json` 是從當時的 `view-data.json` 算出來的。起始頁對同一個 branch 重新分析時，`view-data.json` 換成新的 commit，`views/` 底下的子圖不會跟著重算或刪掉，畫面和 agent 讀到的還是舊 commit 的子圖。清單和子圖都帶 `head`，畫面可以拿來跟目前報告的 `head` 比，但畫面還沒做（第 1 章）。
-
-**落點**　`crates/cli/src/report_folder.rs` 的 `save_view`、`list_view_names`；`crates/cli/src/analysis_job.rs` 的 `AnalysisJob::run`；`viewer/src/view-data/feature-view.ts` 的 `FeatureViewSummary`
-
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長
