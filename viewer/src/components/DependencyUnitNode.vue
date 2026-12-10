@@ -2,17 +2,22 @@
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import type { BoundaryChip } from '../filter/dependency-boundary';
+import { describeKindSummary, formatUnitName } from '../filter/unit-facts';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
 import DependencyCardChips from './DependencyCardChips.vue';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 
-const props = defineProps<{ node: PlacedDependencyNode; parentName?: string; selected: boolean; lit: boolean; located: boolean; chips?: { users: BoundaryChip[]; used: BoundaryChip[] }; litChip?: string }>();
+const props = defineProps<{ node: PlacedDependencyNode; parentName?: string; selected: boolean; lit: boolean; located: boolean; chips?: { users: BoundaryChip[]; used: BoundaryChip[] }; litChip?: string; detailed?: boolean }>();
 const emit = defineEmits<{ press: [] }>();
 const { t } = useI18n();
 const unit = computed(() => props.node.unit);
 const isClass = computed(() => unit.value?.kind === 'class');
 const tag = computed(() => (isClass.value && unit.value?.region === 'frontend' ? 'file' : unit.value?.kind));
 const isOutside = computed(() => props.node.kind === 'outside');
+const showsFacts = computed(() => props.detailed === true && !isClass.value && unit.value !== undefined);
+const displayName = computed(() => (showsFacts.value && unit.value !== undefined ? formatUnitName(unit.value) : (unit.value?.name ?? '')));
+const kindSummary = computed(() => (showsFacts.value && unit.value !== undefined ? describeKindSummary(unit.value) : ''));
+const nestedCycles = computed(() => (showsFacts.value ? (unit.value?.nested_cycles ?? 0) : 0));
 
 const subline = computed(() => {
   const count = unit.value?.class_count ?? 0;
@@ -70,13 +75,15 @@ function emitPress(): void {
   >
     <span class="top">
       <span class="kind">{{ tag }}</span>
+      <span v-if="nestedCycles > 0" class="nested-cycles" :title="t('canvas.dependency.nestedCyclesTitle', { name: displayName, count: nestedCycles }, nestedCycles)">{{ t('canvas.dependency.nestedCycles', { count: nestedCycles }, nestedCycles) }}</span>
       <span v-if="unit.layer !== undefined" class="tag" :title="t('canvas.dependency.layerTitle', { number: unit.layer + 1 })">{{ t('canvas.dependency.layer', { number: unit.layer + 1 }) }}</span>
     </span>
     <span class="title-row">
-      <span class="title">{{ unit.name }}</span>
+      <span class="title">{{ displayName }}</span>
       <UiIcon v-if="node.expandable || isClass" :name="goIcon" :size="14" class="go" />
     </span>
     <span class="subline" :title="sublineTitle">{{ subline }}</span>
+    <span v-if="kindSummary" class="kinds" :title="kindSummary">{{ kindSummary }}</span>
     <DependencyCardChips v-if="chips && hasChips" :chips="chips" :lit-key="litChip" :describe-id="chipsId" />
   </button>
 </template>

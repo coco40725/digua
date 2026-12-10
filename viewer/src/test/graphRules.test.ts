@@ -73,6 +73,11 @@ const RULES: readonly GraphRule[] = [
     allowed: {},
   },
   {
+    name: '一張卡底下藏著幾個循環，只讀 core 給的 nested_cycles，不把各層的 cycles 加起來',
+    pattern: /\.levels\b[^;\n]*\.cycles\b|\bnested_cycles\s*(?::|=(?!=))/,
+    allowed: {},
+  },
+  {
     name: 'walk 開頭的函式',
     pattern: /\bfunction walk[A-Z]|\bwalk[A-Z]\w* = /,
     allowed: {},
@@ -127,6 +132,14 @@ describe('判準本身', () => {
     expect(listViolations([{ path: 'src/filter/x.ts', text: 'isolated: !level.edges.some((edge) => edge.from === ranked.id)' }], rule)).toEqual(['src/filter/x.ts']);
     expect(listViolations([{ path: 'src/layout/x.ts', text: 'const isolated = linkedIds.has(card.unit.id);' }], rule)).toEqual(['src/layout/x.ts']);
     expect(listViolations([{ path: 'src/filter/x.ts', text: 'isolated: ranked.isolated === true' }], rule)).toEqual([]);
+  });
+
+  it('從各層的 cycles 數出卡片底下藏著幾個循環抓得到；照抄 core 的 nested_cycles 不算', () => {
+    const rule = findRule('一張卡底下藏著幾個循環，只讀 core 給的 nested_cycles，不把各層的 cycles 加起來');
+
+    expect(listViolations([{ path: 'src/filter/x.ts', text: 'const hidden = map.levels.filter((level) => level.scope?.startsWith(unit.id)).reduce((sum, level) => sum + (level.cycles?.length ?? 0), 0);' }], rule)).toEqual(['src/filter/x.ts']);
+    expect(listViolations([{ path: 'src/filter/x.ts', text: 'nested_cycles: countHiddenCycles(unit.id)' }], rule)).toEqual(['src/filter/x.ts']);
+    expect(listViolations([{ path: 'src/filter/x.ts', text: 'const hidden = unit.nested_cycles ?? 0;' }], rule)).toEqual([]);
   });
 
   it('名單上的檔案照樣放行', () => {

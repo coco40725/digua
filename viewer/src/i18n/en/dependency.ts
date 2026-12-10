@@ -15,6 +15,8 @@ export default {
   edgeTitle: '{from} → {to}: {count} reference | {from} → {to}: {count} references',
   edgeViolation: 'Breaks the declared layers: a lower layer uses a higher one',
   cycleLinks: 'used by {usedBy} · uses {uses}',
+  nestedCycles: '{count} cycle inside | {count} cycles inside',
+  nestedCyclesTitle: 'Open {name}: its level and the levels below it hold {count} cycle | Open {name}: its level and the levels below it hold {count} cycles',
   cycleLinksTitle: 'In this cycle, {usedBy} units use {name} and {name} uses {uses}',
   cycleBreak: {
     cell: 'This line is part of the cheapest way to break the cycle. References:',

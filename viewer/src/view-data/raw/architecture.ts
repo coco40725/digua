@@ -17,6 +17,7 @@ export interface SystemClass {
   key: string;
   name: string;
   path: string;
+  kind?: ClassKind;
   members: string[];
   uses?: SystemUse[];
   member_signatures?: Record<string, string>;
@@ -104,6 +105,7 @@ export interface MapProjectData {
 }
 
 type DependencyUnitKind = 'project' | 'package' | 'namespace' | 'folder' | 'class';
+export type ClassKind = 'class' | 'record' | 'struct' | 'interface' | 'enum' | 'delegate' | 'component' | 'hook' | 'function' | 'operation';
 type ExternalGroupKind = 'database' | 'http' | 'service' | 'other';
 
 export interface DependencyUnit {
@@ -114,6 +116,8 @@ export interface DependencyUnit {
   parent?: string;
   class_count: number;
   layer?: number;
+  kinds?: Partial<Record<ClassKind, number>>;
+  nested_cycles?: number;
 }
 
 export interface ExternalGroup {

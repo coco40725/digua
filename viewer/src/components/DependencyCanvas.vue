@@ -250,6 +250,7 @@ function fitLevelView(): void {
           :lit="neighborIds.has(data.id)"
           :located="data.id === state.dependencyCard.value"
           :chips="findChips(data.id)"
+          :detailed="bounded !== undefined"
           :lit-chip="litChip"
           @press="openDependencyUnit(data.unit)"
           @focus="markHovered(data.id)"

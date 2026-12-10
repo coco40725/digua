@@ -13,7 +13,7 @@ const findFolder = (folders: readonly TreeFolder[], name: string): TreeFolder | 
 
 describe('buildFileTree', () => {
   it('專案在最上層，底下是資料夾、檔案；只有一個子資料夾的層會併成一列', () => {
-    expect(tree.map((project) => project.name)).toEqual(['frontend', 'Shop.Api', '其他']);
+    expect(tree.map((project) => project.name)).toEqual(['frontend', 'Shop.Api']);
     expect(findFolder(tree, 'frontend')?.folders.map((folder) => folder.name)).toEqual(['src']);
     expect(findFolder(tree, 'src')?.folders.map((folder) => folder.name)).toEqual(['api', 'checkout', 'customers', 'orders', 'test']);
     expect(findFolder(tree, 'src')?.files.map((file) => file.name)).toEqual(['App.tsx']);

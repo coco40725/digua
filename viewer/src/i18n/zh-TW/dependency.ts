@@ -17,6 +17,8 @@ export default {
   edgeTitle: '{from} → {to}：{count} 筆引用 | {from} → {to}：{count} 筆引用',
   edgeViolation: '違反宣告的分層：下層用到上層',
   cycleLinks: '被 {usedBy} 個用到 · 用到 {uses} 個',
+  nestedCycles: '內部有循環 {count} | 內部有循環 {count}',
+  nestedCyclesTitle: '打開 {name} 之後，它那一層和底下各層合計有 {count} 個循環 | 打開 {name} 之後，它那一層和底下各層合計有 {count} 個循環',
   cycleLinksTitle: '在這個循環裡，有 {usedBy} 個單元用到 {name}，{name} 用到 {uses} 個單元',
   cycleBreak: {
     cell: '這條線是解開循環最省做法的一部分，引用在：',

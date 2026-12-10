@@ -79,6 +79,19 @@ test.describe('系統架構', () => {
     await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
   });
 
+  test('展開一層後資料夾卡的名字後面加斜線，下面寫出各種卡的張數；最上層照舊', async ({ page }) => {
+    const map = page.locator('.dependency-canvas');
+
+    await expect(map.locator('.dep-card').first()).toBeVisible();
+    await expect(map.locator('.dep-card .kinds')).toHaveCount(0);
+    await map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true }).click();
+
+    const orders = map.getByRole('button', { name: '打開 Orders 的下一層', exact: true });
+
+    await expect(orders.locator('.title')).toHaveText('Orders/');
+    await expect(orders.locator('.kinds')).toHaveText('6 class · 1 interface');
+  });
+
   test('展開一層後外面的單元收成上下兩條和卡上的標籤，可以切成矩陣，上一頁切回圖', async ({ page }) => {
     const map = page.locator('.dependency-canvas');
     const layouts = page.getByRole('group', { name: '這一層怎麼畫' });

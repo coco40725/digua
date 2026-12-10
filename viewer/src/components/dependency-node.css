@@ -151,6 +151,27 @@ button.dep-card:hover .go {
   font-family: var(--font-code);
 }
 
+.kinds {
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-code);
+  font-size: 11px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nested-cycles {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border: 1px dashed var(--problem);
+  border-radius: var(--radius-sm);
+  color: var(--problem);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dep-card {
     transition: none;
