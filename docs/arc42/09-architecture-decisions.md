@@ -984,25 +984,28 @@ WebSocket 上的訊息：
 
 **落點**　`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `build_dependency_map`、`list_unmatched_layers`、`is_violation`；`unit_tree.rs` 的 `UnitTree`、`list_group_steps`；`class_reference.rs` 的 `ClassReference::list`；`scoped_edges.rs` 的 `ScopedEdges`、`locate_chain_end`；`level_ranks.rs` 的 `LevelRanks`；`external_group_index.rs` 的 `ExternalGroupIndex`、`MAX_NAMED_GROUPS`、`create_service_group`；`architecture_config.rs`、`declared_layers.rs`；`crates/core/src/view/view_builder.rs` 的 `describe_architecture_config`；`crates/cli/src/architecture_config.rs` 的 `load_architecture_config`；`crates/core/src/query/dependency_lookup.rs` 的 `find_dependency_level`；`schemas/architecture-config.schema.json`；`viewer/src/filter/dependency-level.ts` 的 `selectDependencyLevel`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`
 
-## 9.82 畫面收到 agent 的聚焦就直接切到局部圖，上一步、下一步只在記憶體
+## 9.82 畫面收到 agent 的聚焦就直接切到局部圖
+
+> 原本的「上一步、下一步只在記憶體」被 9.92 取代：聚焦列上的上一步、下一步拿掉，改用瀏覽器的上一頁、下一頁。
 
 **決定**　`digua serve` 開的畫面讀到新的 `focus.json`，就切到系統架構、打開局部圖，不問使用者：
 
 - 起點換成 `buildAgentFocusPlan` 算出的起點（agent 沒選任何東西時，用第一張卡）。
 - 局部圖只放焦點列出的卡和列，線只畫它們之間的 `uses`，其他卡不畫。只列卡、沒列成員的類別整張展開。
 - 聚焦時的展開另外記一份（`AgentRestriction.expanded`），收合、展開不動系統地圖上的展開。
-- 局部圖標題列下面多一條聚焦列：「agent 聚焦：名稱」、對不到的目標數、走不到入口的起點數、有沒有被截斷，加上上一步、下一步、顯示全部。
+- 局部圖標題列下面多一條聚焦列：「agent 聚焦：名稱」、對不到的目標數、走不到入口的起點數、有沒有被截斷，加上「顯示全部」。
 - 顯示全部只拿掉限制，起點留著，局部圖回到平常的「起點加上直接相連的類別」。關掉局部圖（Esc 或關閉鈕）也一起離開聚焦。
-- 上一步、下一步記的是局部圖的起點和聚焦限制：agent 換一次聚焦、使用者點一張卡、顯示全部，都算一步。最多記 50 步，只在畫面記憶體，重新整理就清掉。
+- 收到聚焦、按顯示全部、使用者改起點，都是瀏覽器歷史的一步（9.92）。網址記著聚焦的 `created_at`，畫面記著最近 20 個收過的聚焦，退回去時把當時的限制套回來；更早的聚焦退回去只剩起點，不再限制。
+- 同一個分頁重新整理時，如果這個聚焦已經套過（網址就停在它，或 `sessionStorage` 記著套過它），就只收下來、不再切過去；狀態列照樣給「回到 agent 聚焦」。
 - agent 用 `digua focus --clear` 清掉焦點時，畫面如果正在聚焦，就關掉局部圖回到完整的地圖。
 - `focus.json` 讀不懂、或一張卡都對不到時，畫面不動，只在狀態列標出來。使用者離開聚焦之後，狀態列留一個「回到 agent 聚焦」的按鈕。
 - 畫面寫回 `context.json` 時多帶 `focus`：正在顯示的聚焦名稱；沒在聚焦時不寫這個欄位。
 
-**為什麼**　使用者要的是 agent 幫忙操作那張圖，agent 寫完焦點就該看到結果；多一個「要不要套用」的確認，等於又要使用者自己點。歷史放在記憶體，是因為焦點本來就只有一份（9.79），存起來的清單沒有人會回頭整理。使用者自己的點選也記成一步，退回去才回得到 agent 剛畫的樣子。聚焦的展開跟系統地圖分開，不然 agent 一聚焦就把使用者在地圖上攤開的卡全部收掉。`context.json` 帶上聚焦名稱，agent 才知道使用者還在看它畫的圖，還是已經按了顯示全部。
+**為什麼**　使用者要的是 agent 幫忙操作那張圖，agent 寫完焦點就該看到結果；多一個「要不要套用」的確認，等於又要使用者自己點。焦點本來就只有一份（9.79），畫面只留最近收過的幾個，夠瀏覽器歷史退回去用。聚焦的展開跟系統地圖分開，不然 agent 一聚焦就把使用者在地圖上攤開的卡全部收掉。`context.json` 帶上聚焦名稱，agent 才知道使用者還在看它畫的圖，還是已經按了顯示全部。重新整理不再切一次，是因為網址已經記著使用者停在哪裡，再切過去等於把他拉走。
 
-**代價**　agent 寫焦點時，使用者正在看的局部圖會被換掉，只能按上一步回去。開著的畫面重新整理時，如果 `focus.json` 還在，會再切一次到聚焦。歷史最多 50 步，更早的點選退不回去。聚焦時使用者另外點的卡只會加上起點的樣式，不會帶出它的上下游，要按顯示全部才看得到。`context.json` 舊檔沒有 `focus`，讀的時候當成沒在聚焦。
+**代價**　agent 寫焦點時，使用者正在看的局部圖會被換掉，只能按上一頁回去。退到 20 個以前的聚焦，或在新分頁貼上有 `agent=` 的網址、而那個聚焦已經不是 `focus.json` 裡的那一份，只看得到起點，限制回不來。聚焦時使用者另外點的卡只會加上起點的樣式，不會帶出它的上下游，要按顯示全部才看得到。`context.json` 舊檔沒有 `focus`，讀的時候當成沒在聚焦。
 
-**落點**　`viewer/src/composables/useAgentRestriction.ts` 的 `useAgentRestriction`、`applyAgentFocus`、`removeAgentFocus`，`useFocusHistory.ts` 的 `useFocusHistory`，`useServeBridge.ts` 的 `subscribeAgentFocus`、`readAgentView`；`viewer/src/filter/focus-history.ts` 的 `recordFocusSnapshot`、`advanceFocusHistory`，`agent-focus-plan.ts` 的 `buildAgentFocusPlan`；`viewer/src/components/AgentFocusBar.vue`、`FocusPane.vue`、`StatusBar.vue`；`crates/core/src/query/view_context.rs` 的 `ViewContext`；`schemas/context.schema.json`
+**落點**　`viewer/src/composables/useAgentRestriction.ts` 的 `useAgentRestriction`、`receiveAgentFocus`、`applyAgentFocus`、`removeAgentFocus`，`useServeBridge.ts` 的 `subscribeAgentFocus`、`receiveFocus`、`readAgentView`；`viewer/src/filter/agent-focus-plan.ts` 的 `buildAgentFocusPlan`、`AgentRestriction`；`viewer/src/components/AgentFocusBar.vue`、`FocusPane.vue`、`StatusBar.vue`；`crates/core/src/query/view_context.rs` 的 `ViewContext`；`schemas/context.schema.json`
 
 ## 9.83 終端機面板用打包進去的 xterm.js，停靠位置由使用者選，預設展開、靠右
 
@@ -1205,3 +1208,38 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - extractor 只看同一個型別裡的賦值；`ref` 傳出去再改、反射改的認不出來。
 
 **落點**　`crates/core/src/view/sql_only_tables.rs` 的 `list_sql_only_tables`、`crates/core/src/view.rs` 的 `compose_report_extensions`、`crates/core/src/schema/schema_table_source.rs` 的 `SqlOnly`、`crates/core/src/trace/sql.rs` 的 `is_same_table_name`、`crates/core/src/trace/sql/keyword_scan.rs` 的 `collect_keyword_accesses`、`is_table_position`、`read_table_name`；`schemas/snapshot.schema.json` 的 `schema_table.source`；`viewer/src/view-data/schema-tables.ts` 的 `findSchemaTable`、`findTableEntry`，`viewer/src/components/TableDetails.vue`、`viewer/src/layout/structure-cards.ts`、`schema-canvas.ts`、`viewer/src/view-data/canvas-captions.ts`；`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SqlTextResolver.cs` 的 `IsNeverReassigned`
+
+## 9.92 畫面停在哪裡寫進網址，瀏覽器的上一頁、下一頁一次退一層
+
+**決定**　viewer 用 vue-router 的 hash 模式（`createWebHashHistory`）記「畫面停在哪裡」（`Place`）。換一個地方就推一筆瀏覽器歷史，上一頁、下一頁（瀏覽器按鈕、滑鼠側鍵、Alt+←／→）一次退一層、進一層。網址就是目前的地方，重新整理或貼到新分頁會回到同一處。
+
+- **算一個地方的**：
+  - 模式：MR 審核、系統架構。
+  - MR 審核選的頁面或 API（單元種類加 `unit`）。
+  - 系統架構的地圖：相依地圖或系統地圖；相依地圖停在哪一層（寫在路徑上，`/architecture/dependencies/<層的 id>`），點卡片往下、點路徑跳回上層都算。
+  - 局部圖：打開、關掉、加減起點、改起點的方向（`start`，寫成 `方向:卡片 id`）；系統架構勾選的路線（`path`）。
+  - agent 的聚焦（`agent`，寫聚焦的 `created_at`）；按「顯示全部」拿掉它也算一步。
+  - 資料表結構圖（`schema`，空字串是全部的表，有值是聚焦在那張表）。
+- **不算的**：停在卡片上、同一張圖裡選卡片看細節、卡片展開收合、路線裡的分段展開、MR 審核裡逐條勾掉路徑、MR 審核裡拿來看上下游的起點、面板大小、局部圖並排或分頁、局部圖分頁和地圖分頁之間切換、終端機面板、語言。
+- **網址長這樣**：`#/review/page?unit=…`、`#/architecture/dependencies/backend:Ims.Api/Health?start=both:class:…&schema=`。層的 id 本身就有 `/`，照原樣放進路徑，只有 `?`、`#` 這類字元編碼。之後要在某一層標出一張卡，在同一個網址加 `card` 就好，不用改路徑的形狀。只寫目前模式那一邊；另一個模式停在哪裡記在畫面記憶體，切回去照樣回到原處，重新整理之後才回到預設。
+- **規則**：
+  - 第一次打開用 `replace` 寫進網址，不多一筆。所以要從第一個地方再按一次上一頁，才會離開報告，回到起始頁或前一個網頁。
+  - 同一個地方不推第二筆，比的是網址（`isSamePlace`，query 順序不算）。同一輪事件裡改了好幾樣，只推一筆。
+  - 按上一頁、下一頁只把畫面換到那個地方，不推新的一筆。
+  - 網址對不上這份報告（單元不存在、層不存在、只看架構的報告卻停在 MR 審核），就換成最近的合法位置，用 `replace` 寫回。
+- **單一來源**：`Place` 是一個 `shallowRef`。`mode`、`unitKind`、`selectedKey`、`architectureMap`、`dependencyScope`、系統架構的起點與路線、`schemaOpen`、`schemaFocus` 都改成讀寫它的 computed，原本各自的 `ref` 拿掉了；寫入時先 `normalizePlace`。畫面改了 `Place` 就 `router.push`；瀏覽器自己換網址（`RouterHistory.listen` 收到 pop）時，才從網址解回 `Place`。網址和 `Place` 的互換、比對、修正都在純邏輯的 `viewer/src/place/`。
+- **拿掉 9.82 的上一步、下一步**：局部圖的記憶體歷史（`focus-history.ts`、`useFocusHistory`）和聚焦列那兩顆按鈕都刪了。瀏覽器歷史已經記到局部圖的每一步，留著會有兩套歷史互相打架：聚焦列的上一步只退局部圖，瀏覽器的上一頁卻連模式、地圖一起退。
+- **只在主視窗**：拉出去的抽屜視窗（`#drawer`）不裝 router，它的 `Place` 只在記憶體，靠 `useWindowSync` 跟主視窗同步。起始頁也不裝。
+
+**為什麼**　使用者在相依地圖點進三層、打開局部圖之後按上一頁，預期回到上一層，結果整個報告被關掉、回到起始頁，因為畫面完全沒碰瀏覽器歷史。hash 模式不用伺服器配合，`digua serve` 和直接打開的 `report.html`（`file://`）都能用，重新整理也不會打到伺服器不認得的路徑。用 vue-router 而不自己包 `pushState`，是因為第一次的 `replace`、`popstate`、`history.state` 這些細節它都處理好了。選 4.x 不選 5.x：5.x 會把檔案式路由的建置工具一起拉進來，這裡用不到。
+
+**代價**
+
+- 多一個執行期套件（vue-router 4.6.5），`report.html` 跟著變大。
+- `mode`、`traceStarts` 這些變成 computed。系統架構的起點寫進 `Place`，MR 審核的起點還是畫面自己的 `shallowRef`，同一個 `traceStarts` 依模式讀寫不同地方。
+- 網址只記目前模式那一邊：從 MR 審核切到系統架構再重新整理，MR 審核原本停在哪個頁面就忘了，回到第一個。
+- 改起點方向、加減起點各推一筆，連續點很多次的話，上一頁要按很多下。
+- 卡片 id 原樣寫在網址裡，namespace 長的話網址很長。複製出來的網址拿去開另一份報告時，不存在的起點不會被拿掉（不走圖就沒辦法確認卡片在不在），局部圖只會是空的。
+- 判斷「瀏覽器自己換網址」靠 `RouterHistory.listen`，它在 vue-router 的 popstate 處理裡同步呼叫。改用 `window` 的 `popstate` 不行：vue-router 的導航在它自己的 listener 之後就跑完了，輪到我們的 listener 時 `afterEach` 早就過了。之後的 vue-router 如果改了這個順序，上一頁會換了網址卻沒換畫面；`viewer/e2e/history.e2e.ts` 守著這件事，jsdom 的單元測試抓不到。
+
+**落點**　`viewer/src/place/place.ts` 的 `Place`、`PlaceRules`、`normalizePlace`、`createFirstPlace`，`place-route.ts` 的 `encodePlace`、`decodePlace`、`isSamePlace`、`formatPlaceRoute`、`PLACE_ROUTE_PATHS`，`place-rules.ts` 的 `buildPlaceRules`；`viewer/src/composables/usePlace.ts` 的 `usePlace`，`usePlaceHistory.ts` 的 `createPlaceRouter`、`linkPlaceRouter`、`usePlaceHistory`；`viewer/src/main.ts`（只有主視窗 `app.use(router)`，等 `router.isReady()` 才掛上）；`useArchitectureFocus.ts` 的 `useTraceStarts`；`useServeBridge.ts` 的 `receiveFocus`；`viewer/.dependency-cruiser.cjs` 的 `place-only-below`；測試 `viewer/src/place/place.test.ts`、`viewer/src/composables/usePlaceHistory.test.ts`、`viewer/e2e/history.e2e.ts`、`viewer/e2e/agent.e2e.ts`。拿掉 `viewer/src/filter/focus-history.ts`、`viewer/src/composables/useFocusHistory.ts`、`AgentFocusBar.vue` 的上一步、下一步。

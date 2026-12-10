@@ -7,7 +7,7 @@ import { findMemberSymbol } from '../view-data/card-keys';
 import { findNode } from '../view-data/lookups';
 import type { Region } from '../view-data/regions';
 import { countFocusItems, selectCanvasTab } from '../filter/canvas-tabs';
-import { describeTraceStart, type TraceDirection } from '../filter/edge-trace';
+import { describeTraceStart } from '../filter/edge-trace';
 import CanvasLegend from './CanvasLegend.vue';
 import DependencyCanvas from './DependencyCanvas.vue';
 import FlowCanvas from './FlowCanvas.vue';
@@ -42,11 +42,7 @@ const showDependencies = computed(() => hasDependencies.value && state.architect
 const startIds = computed((): ReadonlySet<string> => new Set(state.traceStarts.value.keys()));
 const revealCardId = computed(() => state.cardFocus.value?.cardId ?? (state.lastOpenedTable.value && `structure:${state.lastOpenedTable.value}`));
 
-const startsByMode = new Map<string, Map<string, TraceDirection>>();
-
-watch(state.mode, (mode, previousMode) => {
-  startsByMode.set(previousMode, new Map(state.traceStarts.value));
-  state.applyTraceStarts(startsByMode.get(mode) ?? new Map());
+watch(state.mode, () => {
   state.cardFocus.value = undefined;
 });
 

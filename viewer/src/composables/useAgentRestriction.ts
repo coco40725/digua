@@ -1,27 +1,23 @@
-import { computed, nextTick, ref, shallowRef, type Ref } from 'vue';
-import type { AgentFocusPlan } from '../filter/agent-focus-plan';
+import { computed, ref, shallowRef, type Ref } from 'vue';
+import type { AgentFocusPlan, AgentRestriction } from '../filter/agent-focus-plan';
 import type { CanvasTab } from '../filter/canvas-tabs';
-import type { TraceDirection } from '../filter/edge-trace';
-import type { AgentRestriction } from '../filter/focus-history';
 import type { AgentFocus } from '../view-data/agent-focus';
-import type { ReportMode } from './useCanvasNavigation';
-import { useFocusHistory } from './useFocusHistory';
+import type { PlaceStore } from './usePlace';
 
 export interface AgentRestrictionSources {
-  mode: Ref<ReportMode>;
-  traceStarts: Ref<Map<string, TraceDirection>>;
+  place: PlaceStore;
   expandedCards: Ref<Set<string>>;
-  architecturePathKeys: Ref<Set<string>>;
   canvasTab: Ref<CanvasTab>;
-  applyTraceStarts: (starts: ReadonlyMap<string, TraceDirection>) => void;
-  removeTraceStarts: () => void;
   toggleCard: (key: string) => void;
 }
 
 interface ReceivedFocus {
   focus: AgentFocus;
   plan: AgentFocusPlan;
+  expanded: ReadonlySet<string>;
 }
+
+const KEPT_FOCUSES = 20;
 
 function toggleKey(keys: ReadonlySet<string>, key: string): Set<string> {
   const next = new Set(keys);
@@ -33,64 +29,79 @@ function toggleKey(keys: ReadonlySet<string>, key: string): Set<string> {
   return next;
 }
 
-export function useAgentRestriction(sources: AgentRestrictionSources) {
-  const agentRestriction = shallowRef<AgentRestriction>();
-  const receivedFocus = shallowRef<ReceivedFocus>();
+function useReceivedFocuses(place: PlaceStore) {
+  const focuses = shallowRef(new Map<string, ReceivedFocus>());
+  const shownFocus = computed(() => {
+    const agentId = place.place.value.architecture.agent;
 
-  async function applyAgentFocus(focus: AgentFocus, plan: AgentFocusPlan): Promise<void> {
-    receivedFocus.value = { focus, plan };
+    return agentId === undefined ? undefined : focuses.value.get(agentId);
+  });
+
+  function rememberFocus(received: ReceivedFocus): void {
+    const next = new Map(focuses.value);
+
+    next.delete(received.focus.created_at);
+    next.set(received.focus.created_at, received);
+    focuses.value = new Map([...next].slice(-KEPT_FOCUSES));
+  }
+
+  return { shownFocus, rememberFocus };
+}
+
+export function useAgentRestriction(sources: AgentRestrictionSources) {
+  const { place } = sources;
+  const latest = shallowRef<ReceivedFocus>();
+  const { shownFocus, rememberFocus } = useReceivedFocuses(place);
+  const agentRestriction = computed((): AgentRestriction | undefined => shownFocus.value && { focus: shownFocus.value.focus, shown: shownFocus.value.plan.shown, expanded: shownFocus.value.expanded });
+
+  function receiveAgentFocus(focus: AgentFocus, plan: AgentFocusPlan): void {
+    latest.value = { focus, plan, expanded: plan.expandedCards };
+    rememberFocus(latest.value);
+  }
+
+  function applyAgentFocus(focus: AgentFocus, plan: AgentFocusPlan): void {
+    receiveAgentFocus(focus, plan);
 
     if (plan.starts.size === 0) {
       return;
     }
 
-    if (sources.mode.value !== 'architecture') {
-      sources.mode.value = 'architecture';
-      await nextTick();
-    }
-
-    sources.architecturePathKeys.value = new Set();
-    agentRestriction.value = { focus, shown: plan.shown, expanded: plan.expandedCards };
-    sources.applyTraceStarts(plan.starts);
+    place.movePlace((current) => ({ ...current, mode: 'architecture', architecture: { ...current.architecture, paths: new Set(), starts: new Map(plan.starts), agent: focus.created_at } }));
     sources.canvasTab.value = 'focus';
   }
 
-  async function applyLatestAgentFocus(): Promise<void> {
-    const received = receivedFocus.value;
-
-    if (received !== undefined) {
-      await applyAgentFocus(received.focus, received.plan);
+  function applyLatestAgentFocus(): void {
+    if (latest.value !== undefined) {
+      applyAgentFocus(latest.value.focus, latest.value.plan);
     }
   }
 
   function removeAgentFocus(): void {
-    receivedFocus.value = undefined;
+    latest.value = undefined;
 
     if (agentRestriction.value !== undefined) {
-      agentRestriction.value = undefined;
-      sources.removeTraceStarts();
+      place.moveArchitecture({ starts: new Map() });
     }
   }
 
   function toggleFocusExpansion(cardId: string): void {
-    const restriction = agentRestriction.value;
+    const shown = shownFocus.value;
 
-    if (restriction === undefined) {
+    if (shown === undefined) {
       sources.toggleCard(cardId);
     } else {
-      agentRestriction.value = { ...restriction, expanded: toggleKey(restriction.expanded, cardId) };
+      rememberFocus({ ...shown, expanded: toggleKey(shown.expanded, cardId) });
     }
   }
 
   return {
     agentRestriction,
     agentFocusProblem: ref<string>(),
-    latestAgentFocus: computed(() => receivedFocus.value?.focus),
-    agentFocusMissesAll: computed(() => receivedFocus.value !== undefined && receivedFocus.value.plan.starts.size === 0),
+    latestAgentFocus: computed(() => latest.value?.focus),
+    agentFocusMissesAll: computed(() => latest.value !== undefined && latest.value.plan.starts.size === 0),
     agentShown: computed(() => agentRestriction.value?.shown),
     focusExpandedCards: computed((): ReadonlySet<string> => agentRestriction.value?.expanded ?? sources.expandedCards.value),
-    applyAgentFocus, applyLatestAgentFocus, removeAgentFocus, toggleFocusExpansion,
-    showAllFocus: () => (agentRestriction.value = undefined),
-    ...useFocusHistory(sources, agentRestriction),
+    receiveAgentFocus, applyAgentFocus, applyLatestAgentFocus, removeAgentFocus, toggleFocusExpansion,
+    showAllFocus: () => place.moveArchitecture({ agent: undefined }),
   };
 }

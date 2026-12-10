@@ -16,4 +16,25 @@ test.describe('跟 agent 一起審', () => {
     await expect(page.locator('.status-bar')).toContainText('UpdateAsync');
     await expect.poll(() => runDigua(['context', '--report', demo.folder], workspace.env)).toContain('UpdateAsync');
   });
+
+  test('agent 聚焦一到算一步：上一頁回到原本看的地方，下一頁再回到聚焦，在別的地方重新整理也不會被拉回聚焦', async ({ page, demo, workspace }) => {
+    const chip = page.locator('.agent-chip', { hasText: 'agent 聚焦：訂單稽核' });
+
+    await page.goto(demo.server.url);
+    await expect(page.locator('.canvas-header .caption')).toContainText('/orders/:id/edit');
+    runDigua(['focus', '--report', demo.folder, '--seed', 'table:shop.order_audit', '--name', '訂單稽核'], workspace.env);
+    await expect(chip).toBeVisible();
+    await expect(page).toHaveURL(/agent=/);
+
+    await page.reload();
+    await expect(chip).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('tab', { name: 'MR 審核' })).toHaveAttribute('aria-selected', 'true');
+    await expect(chip).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('button', { name: '回到 agent 聚焦：訂單稽核' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'MR 審核' })).toHaveAttribute('aria-selected', 'true');
+    await page.goForward();
+    await expect(chip).toBeVisible();
+  });
 });

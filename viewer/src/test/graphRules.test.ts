@@ -74,7 +74,7 @@ const RULES: readonly GraphRule[] = [
 ];
 
 const RULE_FILES = new Set(['src/test/graphRules.test.ts', 'src/test/codeRules.test.ts']);
-const isScanned = (file: SourceFile) => /^src\/(view-data|filter|layout|i18n|start|test)\/.*\.ts$/.test(file.path) && !RULE_FILES.has(file.path);
+const isScanned = (file: SourceFile) => /^src\/(view-data|filter|layout|place|i18n|start|test)\/.*\.ts$/.test(file.path) && !RULE_FILES.has(file.path);
 
 function listViolations(files: readonly SourceFile[], rule: GraphRule): string[] {
   return files.filter((file) => rule.allowed[file.path] === undefined && rule.pattern.test(file.text)).map((file) => file.path);
@@ -118,7 +118,7 @@ describe('判準本身', () => {
   });
 });
 
-describe('view-data、filter、layout、start 和測試資料不自己走圖：節點、線、路徑、上下層都從 ViewData 來', () => {
+describe('view-data、filter、layout、place、start 和測試資料不自己走圖：節點、線、路徑、上下層都從 ViewData 來', () => {
   const files = sourceFiles().filter(isScanned);
 
   it('掃描範圍不是空的', () => {

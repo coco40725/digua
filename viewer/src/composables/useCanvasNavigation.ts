@@ -1,8 +1,9 @@
 import { computed, ref } from 'vue';
 import { useArchitectureFocus } from './useArchitectureFocus';
 import { useExpansion } from './useExpansion';
+import type { PlaceStore } from './usePlace';
 
-export type ReportMode = 'review' | 'architecture';
+export type { ReportMode } from '../place/place';
 export type SelectionKind = 'symbol' | 'table' | 'external' | 'class';
 export type DrawerTab = 'schema' | 'details';
 
@@ -11,10 +12,8 @@ export interface Selection {
   id: string;
 }
 
-export function useCanvasNavigation(initialMode: ReportMode = 'review') {
-  const mode = ref<ReportMode>(initialMode);
-  const schemaOpen = ref(false);
-  const schemaFocus = ref<string>();
+export function useCanvasNavigation(place: PlaceStore) {
+  const { mode, schemaOpen, schemaFocus } = place;
   const hoveredCardId = ref<string>();
   const selection = ref<Selection>();
   const drawerTab = ref<DrawerTab>('details');
@@ -43,8 +42,7 @@ export function useCanvasNavigation(initialMode: ReportMode = 'review') {
   }
 
   function openSchema(table?: string): void {
-    schemaOpen.value = true;
-    schemaFocus.value = table;
+    place.openSchemaPlace(table);
     openDrawerTab('schema');
   }
 
@@ -54,9 +52,9 @@ export function useCanvasNavigation(initialMode: ReportMode = 'review') {
       return;
     }
 
-    schemaOpen.value = false;
+    place.closeSchemaPlace();
     drawerTab.value = 'details';
   }
 
-  return { mode, schemaOpen, schemaFocus, hoveredCardId, selection, drawerTab, drawerCollapsed, drawerOpen, select, toggleSelect, openSchema, openDrawerTab, closeDrawerTab, ...useExpansion(), ...useArchitectureFocus() };
+  return { mode, schemaOpen, schemaFocus, hoveredCardId, selection, drawerTab, drawerCollapsed, drawerOpen, select, toggleSelect, openSchema, openDrawerTab, closeDrawerTab, ...useExpansion(), ...useArchitectureFocus(place) };
 }

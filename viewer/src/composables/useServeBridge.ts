@@ -1,5 +1,7 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue';
+import type { AgentFocusPlan } from '../filter/agent-focus-plan';
 import type { Note } from '../filter/note-cards';
+import type { AgentFocus } from '../view-data/agent-focus';
 import { useAgentFocus } from './useAgentFocus';
 import type { ReviewState } from './useReviewState';
 
@@ -54,6 +56,36 @@ async function loadNotes(state: ReviewState, lastText: { value: string }): Promi
   state.serveOnline.value = response.ok;
 }
 
+const SHOWN_FOCUS_KEY = 'digua.agentFocus.shown';
+
+function readShownFocus(): string | null {
+  try {
+    return sessionStorage.getItem(SHOWN_FOCUS_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberShownFocus(createdAt: string): void {
+  try {
+    sessionStorage.setItem(SHOWN_FOCUS_KEY, createdAt);
+  } catch {
+    return;
+  }
+}
+
+function receiveFocus(state: ReviewState, focus: AgentFocus, plan: AgentFocusPlan): void {
+  const isShown = readShownFocus() === focus.created_at || state.place.place.value.architecture.agent === focus.created_at;
+
+  rememberShownFocus(focus.created_at);
+
+  if (isShown) {
+    state.receiveAgentFocus(focus, plan);
+  } else {
+    state.applyAgentFocus(focus, plan);
+  }
+}
+
 function subscribeAgentFocus(state: ReviewState): void {
   const { agentFocus, agentFocusPlan, agentFocusProblem } = useAgentFocus(state.report, true);
 
@@ -63,7 +95,7 @@ function subscribeAgentFocus(state: ReviewState): void {
     if (plan === undefined || focus === undefined) {
       state.removeAgentFocus();
     } else {
-      void state.applyAgentFocus(focus, plan);
+      receiveFocus(state, focus, plan);
     }
   });
   watch(agentFocusProblem, (problem) => (state.agentFocusProblem.value = problem));

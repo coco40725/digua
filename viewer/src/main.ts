@@ -6,6 +6,7 @@ import { currentLocale, writeLocaleCookie } from './i18n/locale';
 import { translate } from './i18n/translate';
 import StartPage from './components/StartPage.vue';
 import { DRAWER_HASH } from './composables/useWindowSync';
+import { createPlaceRouter } from './composables/usePlaceHistory';
 import { decodeReportText, parseViewData } from './view-data/parse-view-data';
 import { selectServedView, parseServeSession, type ServeSession } from './start/start-page';
 import './styles/theme.css';
@@ -86,8 +87,16 @@ async function startApp(): Promise<void> {
   }
 
   const text = await readReportText();
+  const app = createApp(App, { report: parseViewData(text), role, served: isServed(), startPage: session.startPage }).use(i18n);
 
-  createApp(App, { report: parseViewData(text), role, served: isServed(), startPage: session.startPage }).use(i18n).mount('#app');
+  if (role === 'main') {
+    const router = createPlaceRouter();
+
+    app.use(router);
+    await router.isReady();
+  }
+
+  app.mount('#app');
 }
 
 function renderStartError(error: unknown): void {

@@ -1,18 +1,35 @@
-import { ref } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import type { TraceDirection } from '../filter/edge-trace';
 import { useArchitecturePaths } from './useArchitecturePaths';
 import { useCardReveals } from './useCardReveals';
+import type { PlaceStore } from './usePlace';
 
 export interface CardFocus {
   cardId: string;
   tick: number;
 }
 
-export function useArchitectureFocus() {
+function useTraceStarts(place: PlaceStore) {
+  const reviewStarts = shallowRef(new Map<string, TraceDirection>());
+  const isArchitecture = () => place.mode.value === 'architecture';
+
+  return computed({
+    get: () => (isArchitecture() ? place.place.value.architecture.starts : reviewStarts.value),
+    set: (starts: Map<string, TraceDirection>) => (isArchitecture() ? place.moveArchitecture({ starts }) : (reviewStarts.value = starts)),
+  });
+}
+
+export function useArchitectureFocus(place: PlaceStore) {
   const architectureFocus = ref<string>();
   const cardFocus = ref<CardFocus>();
-  const traceStarts = ref(new Map<string, TraceDirection>());
+  const traceStarts = useTraceStarts(place);
   const reveals = useCardReveals();
+
+  watch(traceStarts, (starts) => {
+    if (architectureFocus.value === undefined || !starts.has(architectureFocus.value)) {
+      architectureFocus.value = [...starts.keys()].at(-1);
+    }
+  });
 
   function locateCanvasCard(cardId: string): void {
     cardFocus.value = { cardId, tick: (cardFocus.value?.tick ?? 0) + 1 };
@@ -53,11 +70,7 @@ export function useArchitectureFocus() {
     architectureFocus.value = undefined;
   }
 
-  function applyTraceStarts(starts: ReadonlyMap<string, TraceDirection>): void {
-    traceStarts.value = new Map(starts);
-    architectureFocus.value = [...starts.keys()].at(-1);
-  }
-  const architecturePaths = useArchitecturePaths();
+  const architecturePaths = useArchitecturePaths(place);
 
-  return { architectureFocus, cardFocus, focusCanvasCard, locateCanvasCard, traceStarts, ...reveals, toggleTraceStart, applyTraceDirection, removeTraceStart, removeTraceStarts, applyTraceStarts, ...architecturePaths };
+  return { architectureFocus, cardFocus, focusCanvasCard, locateCanvasCard, traceStarts, ...reveals, toggleTraceStart, applyTraceDirection, removeTraceStart, removeTraceStarts, ...architecturePaths };
 }

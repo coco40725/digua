@@ -9,6 +9,12 @@ export interface AgentFocusPlan {
   shown: Set<string>;
 }
 
+export interface AgentRestriction {
+  focus: AgentFocus;
+  shown: ReadonlySet<string>;
+  expanded: ReadonlySet<string>;
+}
+
 interface FocusSpot {
   cardId: string;
   rowId?: string;

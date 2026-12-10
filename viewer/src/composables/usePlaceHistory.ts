@@ -1,0 +1,66 @@
+import { defineComponent, inject, onScopeDispose, watch } from 'vue';
+import { createRouter, createWebHashHistory, routerKey, type RouteLocationNormalizedLoaded, type Router, type RouterHistory } from 'vue-router';
+import { normalizePlace, type Place } from '../place/place';
+import { decodePlace, encodePlace, formatPlaceRoute, PLACE_ROUTE_PATHS } from '../place/place-route';
+import type { PlaceStore } from './usePlace';
+
+const PlaceView = defineComponent({ name: 'PlaceView', render: () => null });
+
+export function createPlaceRouter(history: RouterHistory = createWebHashHistory()): Router {
+  const routes = [...PLACE_ROUTE_PATHS, '/:rest(.*)*'].map((path) => ({ path, component: PlaceView }));
+
+  return createRouter({ history, routes });
+}
+
+function formatPlace(place: Place): string {
+  const route = encodePlace(place);
+
+  return formatPlaceRoute(route.path, route.query);
+}
+
+export function linkPlaceRouter(store: PlaceStore, router: Router): void {
+  let expected = '';
+  let browserMove = false;
+  const markBrowserMove = () => (browserMove = true);
+
+  function applyRoute(route: RouteLocationNormalizedLoaded): void {
+    store.place.value = normalizePlace(decodePlace(route.path, route.query, store.place.value), store.rules);
+    expected = formatPlace(store.place.value);
+
+    if (expected !== formatPlaceRoute(route.path, route.query)) {
+      void router.replace(encodePlace(store.place.value));
+    }
+  }
+
+  applyRoute(router.currentRoute.value);
+
+  const removeListener = router.options.history.listen(markBrowserMove);
+
+  const removeHook = router.afterEach((to) => {
+    if (browserMove) {
+      browserMove = false;
+      applyRoute(to);
+    }
+  });
+
+  watch(store.place, (place) => {
+    const target = formatPlace(place);
+
+    if (target !== expected) {
+      expected = target;
+      void router.push(encodePlace(place));
+    }
+  });
+  onScopeDispose(() => {
+    removeListener();
+    removeHook();
+  });
+}
+
+export function usePlaceHistory(store: PlaceStore): void {
+  const router = inject(routerKey, null);
+
+  if (router !== null) {
+    linkPlaceRouter(store, router);
+  }
+}

@@ -1,17 +1,17 @@
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { selectDependencyLevel } from '../filter/dependency-level';
 import type { ViewData } from '../view-data/view-data';
+import type { PlaceStore } from './usePlace';
 
-export type ArchitectureMap = 'dependencies' | 'system';
+export type { ArchitectureMap } from '../place/place';
 
-export function useDependencyMap(report: ViewData) {
+export function useDependencyMap(report: ViewData, place: PlaceStore) {
   const dependencyMap = report.architecture?.dependencies;
-  const architectureMap = ref<ArchitectureMap>(dependencyMap === undefined ? 'system' : 'dependencies');
-  const dependencyScope = ref<string | null>(null);
+  const { architectureMap, dependencyScope } = place;
   const dependencyLevel = computed(() => dependencyMap && (selectDependencyLevel(dependencyMap, dependencyScope.value) ?? selectDependencyLevel(dependencyMap, null)));
 
   function openDependencyScope(scope: string | null): void {
-    dependencyScope.value = dependencyMap !== undefined && selectDependencyLevel(dependencyMap, scope) !== undefined ? scope : null;
+    dependencyScope.value = scope;
   }
 
   return { hasDependencyMap: dependencyMap !== undefined, architectureMap, dependencyScope, dependencyLevel, openDependencyScope };

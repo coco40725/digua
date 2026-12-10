@@ -1,11 +1,11 @@
 import { computed, ref } from 'vue';
-import { countCountedUnits, type ReviewUnits, type UnitKind } from '../view-data/review-units';
+import type { ReviewUnits } from '../view-data/review-units';
 import { filterUnits } from '../filter/unit-search';
+import type { PlaceStore } from './usePlace';
 
-export function useUnitSelection(units: ReviewUnits) {
-  const unitKind = ref<UnitKind>(countCountedUnits(units.page) > 0 ? 'page' : 'api');
+export function useUnitSelection(units: ReviewUnits, place: PlaceStore) {
+  const { unitKind, selectedKey } = place;
   const query = ref('');
-  const selectedKey = ref<string>();
   const visibleUnits = computed(() => filterUnits(units[unitKind.value], query.value));
   const selectedUnit = computed(() => units[unitKind.value].find((unit) => unit.key === selectedKey.value));
 
