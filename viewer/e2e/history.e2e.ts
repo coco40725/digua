@@ -39,7 +39,7 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
     await map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true }).click();
     await map.getByRole('button', { name: '打開 Orders 的下一層', exact: true }).click();
     await map.getByRole('button', { name: '在局部圖打開 OrderAudit' }).click();
-    await expect(page).toHaveURL(/#\/architecture\/dependencies\/\d+\?start=\d+\.both$/);
+    await expect(page).toHaveURL(/#\/architecture\/dependencies\/\d+\?start=\d+\.both&report=[0-9a-z]{7}$/);
 
     const copied = page.url();
 
@@ -51,6 +51,27 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
 
     await other.goto(copied);
     await expect(other.getByRole('heading', { name: '局部圖：OrderAudit' })).toBeVisible();
+    await other.close();
+  });
+
+  test('別份報告的網址不照號碼走：停在相依地圖最上層，不多一筆', async ({ page, demo }) => {
+    const map = page.locator('.dependency-canvas');
+    const trail = page.getByRole('navigation', { name: '相依地圖的位置' });
+
+    await page.goto(demo.server.url);
+    await page.getByRole('tab', { name: '系統架構' }).click();
+    await map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true }).click();
+    await map.getByRole('button', { name: '打開 Orders 的下一層', exact: true }).click();
+    await expect(page).toHaveURL(/report=[0-9a-z]{7}$/);
+
+    const other = await page.context().newPage();
+    const stale = page.url().replace(/report=[0-9a-z]+/, 'report=zzzzzzz');
+
+    await other.goto(stale);
+    await expect(other).toHaveURL(/#\/architecture\/dependencies\?report=(?!zzzzzzz)[0-9a-z]{7}$/);
+    await expect(other.getByRole('navigation', { name: '相依地圖的位置' }).locator('[aria-current]')).toHaveText('相依地圖');
+    await expect(trail.locator('[aria-current]')).toHaveText('Orders');
+    expect(await other.evaluate(() => window.history.length)).toBe(1);
     await other.close();
   });
 
@@ -78,7 +99,7 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
 
   test('舊的系統地圖網址換成相依地圖的最上層，不多一筆', async ({ page, demo }) => {
     await page.goto(`${demo.server.url}#/architecture/system/backend:Shop.Api?start=both:class:cs:Shop.Api.Orders.OrderAudit`);
-    await expect(page).toHaveURL(/#\/architecture\/dependencies$/);
+    await expect(page).toHaveURL(/#\/architecture\/dependencies\?report=[0-9a-z]{7}$/);
     await expect(page.getByRole('navigation', { name: '相依地圖的位置' }).locator('[aria-current]')).toHaveText('相依地圖');
   });
 });

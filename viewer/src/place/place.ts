@@ -34,6 +34,7 @@ export interface PlaceNumbers {
   targets: NumberedIds;
   paths: NumberedIds;
   tables: NumberedIds;
+  report: string;
 }
 
 export interface PlaceRules {

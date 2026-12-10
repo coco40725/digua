@@ -122,7 +122,7 @@ sequenceDiagram
 
 只聽 `127.0.0.1`，一般請求一次處理一個連線（終端機的 WebSocket 例外，見下一節）。Host 不是 `127.0.0.1` 或 `localhost` 的請求回 403；`/api/context` 只收 `application/json`（9.55）。`/api/focus` 的路徑是寫死的，讀不到報告資料夾裡別的檔案。畫面要知道 agent 剛寫了焦點，跟筆記一樣靠每 2 秒輪詢，內容跟上次不同才重新解碼（11.42）。
 
-瀏覽器拿到 ViewData 之後，viewer 由 `view-data` 解碼、轉成畫面用的型別，`filter` 照現成欄位挑出要顯示的卡片和線，`layout` 交給 ELK 排版（在 Web Worker 裡跑），最後由 Vue 元件畫出來。這一路不會從邊再走出新的節點或線（第 5 章的 viewer 擋法）。agent 的焦點也走 `filter`：`buildAgentFocusPlan` 把 `focus.json` 的卡片 key 和節點 id 查表換成系統架構局部圖的起點、要整張展開的卡和要放的卡與列，`buildFocusStructure` 只放這些、只畫它們之間的 `uses`，不從邊往外找。`useServeBridge` 讀到新的焦點就交給 `useAgentRestriction`，切到系統架構、換掉局部圖的起點、套上限制（9.82）。畫面停在哪裡（模式、相依地圖的層和標出的卡、局部圖的起點、agent 聚焦、資料表結構圖）寫進網址的 hash，值都換成數字，每換一處推一筆瀏覽器歷史，上一頁、下一頁一次退一層（9.92、9.94）。選取清單、筆記、搜尋要「定位」一張卡時，照 ViewData 的 `parent` 和 `service_groups` 查出它在相依地圖的哪一層，換到那一層再把卡標出來，不從邊往外找（9.94）。直接打開 `report.html` 時沒有伺服器，資料改從頁面裡內嵌的那份 ViewData 解開（9.47），筆記、選取和焦點都沒有。
+瀏覽器拿到 ViewData 之後，viewer 由 `view-data` 解碼、轉成畫面用的型別，`filter` 照現成欄位挑出要顯示的卡片和線，`layout` 交給 ELK 排版（在 Web Worker 裡跑），最後由 Vue 元件畫出來。這一路不會從邊再走出新的節點或線（第 5 章的 viewer 擋法）。agent 的焦點也走 `filter`：`buildAgentFocusPlan` 把 `focus.json` 的卡片 key 和節點 id 查表換成系統架構局部圖的起點、要整張展開的卡和要放的卡與列，`buildFocusStructure` 只放這些、只畫它們之間的 `uses`，不從邊往外找。`useServeBridge` 讀到新的焦點就交給 `useAgentRestriction`，切到系統架構、換掉局部圖的起點、套上限制（9.82）。畫面停在哪裡（模式、相依地圖的層和標出的卡、局部圖的起點、agent 聚焦、資料表結構圖）寫進網址的 hash，值都換成數字，再帶一個這份報告的記號（`report`），記號對不上就落到最上層；每換一處推一筆瀏覽器歷史，上一頁、下一頁一次退一層（9.92、9.94）。選取清單、筆記、搜尋要「定位」一張卡時，照 ViewData 的 `parent` 和 `service_groups` 查出它在相依地圖的哪一層，換到那一層再把卡標出來，不從邊往外找（9.94）。直接打開 `report.html` 時沒有伺服器，資料改從頁面裡內嵌的那份 ViewData 解開（9.47），筆記、選取和焦點都沒有。
 
 ## 終端機面板：serve 的 WebSocket
 

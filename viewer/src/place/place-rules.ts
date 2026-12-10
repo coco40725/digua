@@ -2,7 +2,7 @@ import { buildEntryCatalog } from '../view-data/entry-catalog';
 import { listMapProjects } from '../view-data/map-projects';
 import { countCountedUnits, type ReviewUnit, type ReviewUnits, type UnitKind } from '../view-data/review-units';
 import type { ViewData } from '../view-data/view-data';
-import { listNumberedIds } from './numbered-ids';
+import { computeReportMark, listNumberedIds } from './numbered-ids';
 import type { PlaceNumbers, PlaceRules } from './place';
 
 const CLASS_PREFIX = 'class:';
@@ -28,14 +28,15 @@ function listTableNames(report: ViewData): string[] {
 
 export function buildPlaceNumbers(report: ViewData, units: ReviewUnits): PlaceNumbers {
   const dependencies = report.architecture?.dependencies;
-
-  return {
+  const lists = {
     units: listNumberedIds([...units.page, ...units.api].map((unit) => unit.key)),
     spots: listNumberedIds([...(dependencies?.units ?? []), ...(dependencies?.externals ?? [])].map((spot) => spot.id)),
     targets: listNumberedIds(listStartTargets(report)),
     paths: listNumberedIds(buildEntryCatalog(report).flatMap((entry) => entry.paths.map((path) => path.key))),
     tables: listNumberedIds(listTableNames(report)),
   };
+
+  return { ...lists, report: computeReportMark(Object.values(lists)) };
 }
 
 export function buildPlaceRules(report: ViewData, units: ReviewUnits): PlaceRules {

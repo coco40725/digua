@@ -182,12 +182,6 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ArchitectureTests.cs` 的 `Layer_DoesNotReferenceAForbiddenLayer`、`extractors/typescript/test/architecture.test.ts` 的 `IMPORT_PATTERN`、`viewer/src/test/graphRules.test.ts` 的 `RULES`
 
-### 11.50 網址裡的號碼拿到別份報告會指到別的東西
-
-網址裡的層、卡、起點、路線都是號碼，號碼是 id 在那份報告排序後的位置（9.94）。同一份報告怎麼重新整理都一樣，但重新分析之後只要多一個或少一個類別、方法，後面的號碼就整批位移。拿舊網址開新報告不會出錯，只會安靜地停在別一層、標出別張卡、局部圖換了起點，看的人不一定發現。
-
-**落點**　`viewer/src/place/numbered-ids.ts` 的 `listNumberedIds`，`place-rules.ts` 的 `buildPlaceNumbers`
-
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長

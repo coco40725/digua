@@ -3,7 +3,7 @@ import type { UnitKind } from '../view-data/review-units';
 import { findIdNumber, findNumberedId } from './numbered-ids';
 import type { ArchitecturePlace, Place, PlaceNumbers, ReviewPlace, SchemaPlace } from './place';
 
-export type RouteQueryValue = string | null | readonly (string | null)[] | undefined;
+type RouteQueryValue = string | null | readonly (string | null)[] | undefined;
 
 export type RouteQuery = Readonly<Record<string, RouteQueryValue>>;
 
@@ -21,6 +21,8 @@ const UNIT_KINDS: readonly UnitKind[] = ['page', 'api'];
 const DEPENDENCIES = 'dependencies';
 
 const RETIRED_MAP = 'system';
+
+const REPORT_KEY = 'report';
 
 function listValues(value: RouteQueryValue): string[] {
   if (value === undefined || value === null) {
@@ -88,10 +90,16 @@ function encodeArchitecture(architecture: ArchitecturePlace, numbers: PlaceNumbe
   return { path: `/architecture/${DEPENDENCIES}${scope === undefined ? '' : `/${scope}`}`, query };
 }
 
-export function encodePlace(place: Place, numbers: PlaceNumbers): PlaceRoute {
+function encodeView(place: Place, numbers: PlaceNumbers): PlaceRoute {
   const route = place.mode === 'review' ? encodeReview(place.review, numbers) : encodeArchitecture(place.architecture, numbers);
 
   return place.schema === undefined ? route : { path: route.path, query: { ...route.query, schema: findIdNumber(numbers.tables, place.schema.table) ?? '' } };
+}
+
+export function encodePlace(place: Place, numbers: PlaceNumbers): PlaceRoute {
+  const route = encodeView(place, numbers);
+
+  return { path: route.path, query: { ...route.query, [REPORT_KEY]: numbers.report } };
 }
 
 function decodeReview(kind: UnitKind, query: RouteQuery, numbers: PlaceNumbers): ReviewPlace {
@@ -148,8 +156,11 @@ function decodeView(segments: readonly string[], query: RouteQuery, fallback: Pl
 }
 
 export function decodePlace(path: string, query: RouteQuery, fallback: Place, numbers: PlaceNumbers): Place {
-  const decoded = decodeView(path.split('/').filter((segment) => segment !== '').map(decodeSegment), query, fallback, numbers);
-  const schema = decodeSchema(query, numbers);
+  const isThisReport = readValue(query, REPORT_KEY) === numbers.report;
+  const segments = path.split('/').filter((segment) => segment !== '').map(decodeSegment);
+  const kept: RouteQuery = isThisReport ? query : {};
+  const decoded = decodeView(isThisReport ? segments : segments.slice(0, 2), kept, fallback, numbers);
+  const schema = decodeSchema(kept, numbers);
 
   return schema === undefined ? decoded : { ...decoded, schema };
 }

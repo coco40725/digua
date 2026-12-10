@@ -1299,6 +1299,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
   - 相依地圖上沒有的類別（測試、前端根目錄的檔案）定位不了；搜尋到這種類別時改成直接打開局部圖。
   - 換到別一層就拿掉 `card`。定位算一步瀏覽器歷史，上一頁回到定位前的那一層。
 - **網址裡只有數字**：`Place` 裡每個指到報告內容的值（相依地圖的層、標出的卡、局部圖的起點、路線、MR 審核的單元、資料表結構聚焦的表）寫進網址時換成數字，例如 `#/architecture/dependencies/25?card=826&start=774.both`。數字是那個 id 在一份清單裡的位置：viewer 從 ViewData 收集同一類的 id（層和卡是相依地圖的單元加外部群組；起點是所有類別、方法、資料表和外部服務的卡；路線是入口清單的路徑 key；單元是 MR 審核的單元 key；表是 schema 和卡片裡的表名），去重之後照字元碼排序（`listNumberedIds`，不用 `localeCompare`，不受語系影響）。agent 聚焦寫 `created_at` 換成的毫秒數。
+- **網址記著是哪一份報告編的號**：每個網址最後都帶 `report`，是 7 個字元的記號（`computeReportMark`）：把五份清單的 id 依序算成 32 位元的 FNV-1a 雜湊，再寫成 36 進位，例如 `#/architecture/dependencies/25?card=826&report=0k3x9a2`。打開網址時 `report` 對不上這份報告（重新分析後多了或少了 id、拿到別份報告開、舊網址沒有 `report`），層、卡、起點、路線、MR 審核的單元、資料表結構全部不看，只留模式和 MR 審核的種類：系統架構停在相依地圖最上層，MR 審核回到第一個單元。修正後照 9.92 用 `replace` 寫回，不多一筆歷史。
 - **認不得就丟**：不是數字、超出範圍、方向不認得的值一律丟掉，再照 9.92 的規則換成最近的合法位置，用 `replace` 寫回網址。舊網址的 `/architecture/system/…` 和原樣 id（`start=both:class:…`）也這樣處理：落到相依地圖的最上層。
 
 **為什麼**　相依地圖上線之後，系統地圖只剩「定位」這件事撐著：選取清單、筆記、路線卡要找一張類別卡，只有系統地圖有。代價是兩張圖一起排，系統地圖的 ELK 在背景跑（9.84 的代價），定位還會把人從相依地圖切走。相依地圖已經是一棵樹，每個單元都有 `parent`，類別卡要去的那一層是查一次表就知道，不用走圖（`graphRules.test.ts` 照樣擋）；外部服務歸哪個群組要照 core 的分組和「其他」合併規則，viewer 自己算會跟 `digua query deps` 不一致，所以請 core 把對照放進 ViewData。
@@ -1307,13 +1308,14 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 
 **代價**
 
-- 數字只在同一份報告裡有意義。拿網址去開另一份報告（例如重新分析之後），多了或少了一個 id，後面的號碼全部位移，可能落到別張卡、別一層；不會壞掉，但會停在不對的地方（11.50）。
+- 數字只在同一份報告裡有意義。重新分析之後只要多一個或少一個 id，舊網址就停在相依地圖最上層，不會照位移後的號碼落到別張卡、別一層；代價是 id 集合一變，以前複製的網址就失去原本的位置，就算那張卡其實還在。畫面不另外提示「網址是別份報告的」，看到的就是最上層。記號只有 32 位元，兩份 id 不同的報告剛好撞到同一個記號的機會約四十億分之一，撞到時會照號碼走。
+- 打開報告時要多把所有 id 掃一次算記號，跟排序同一個量級。
 - 網址看不出停在哪裡，要打開才知道。
 - 打開報告時要把所有類別、方法、資料表排序一次，驗證的 repo 約一萬多個 id，在主執行緒上花幾十毫秒。
 - 舊網址（系統地圖、原樣 id）一律回到相依地圖最上層，以前分享出去的連結會失去原本的位置。
 - 拿掉系統地圖之後，沒有一張圖能同時看到所有類別；要看一整層的類別只能點進那一層。
 
-**落點**　`viewer/src/place/numbered-ids.ts` 的 `listNumberedIds`、`findIdNumber`、`findNumberedId`，`place.ts` 的 `PlaceNumbers`、`ArchitecturePlace.card`，`place-route.ts` 的 `encodePlace`、`decodePlace`（`RETIRED_MAP`），`place-rules.ts` 的 `buildPlaceNumbers`；`viewer/src/filter/dependency-spot.ts` 的 `findDependencySpot`；`viewer/src/composables/useCardLocator.ts` 的 `locateCanvasCard`、`focusCanvasCard`，`useDependencyMap.ts` 的 `showDependencyCard`、`locateTick`；`DependencyCanvas.vue` 的 `placeLevelInView`，`DependencyUnitNode.vue`、`DependencyExternalNode.vue` 的 `located`；`ClassSearch.vue`、`CanvasPanel.vue`、`StatusBar.vue`、`NotesPanel.vue`、`MainCanvas.vue` 的 `locateRouteCard`；`crates/core/src/view/architecture/external_group_index.rs` 的 `map_service_cards`，`dependency_map.rs` 的 `service_groups`；`schemas/view-data.schema.json`（拿掉 `architecture.databases`）；測試 `viewer/src/place/place.test.ts`、`usePlaceHistory.test.ts`、`dependency-spot.test.ts`、`crates/core/tests/dependency_map.rs`、`viewer/e2e/architecture.e2e.ts`、`history.e2e.ts`。刪掉 `viewer/src/layout/architecture-canvas.ts`、`architecture-cards.ts`、`architecture-edges.ts`、`architecture-folders.ts`、`system-cards.ts`、`viewer/src/filter/route-map-marks.ts`，core 的 `SystemLink`（`map.links`）、`FolderNode`（`groups[].root`）、`frontend_services`、`ArchitectureView.databases`（`database_groups.rs`、`DatabaseGroup`、`DatabaseTable`、`DatabaseSources`）。
+**落點**　`viewer/src/place/numbered-ids.ts` 的 `listNumberedIds`、`findIdNumber`、`findNumberedId`、`computeReportMark`，`place.ts` 的 `PlaceNumbers`（`report`）、`ArchitecturePlace.card`，`place-route.ts` 的 `encodePlace`、`decodePlace`（`RETIRED_MAP`、`REPORT_KEY`），`place-rules.ts` 的 `buildPlaceNumbers`；`viewer/src/filter/dependency-spot.ts` 的 `findDependencySpot`；`viewer/src/composables/useCardLocator.ts` 的 `locateCanvasCard`、`focusCanvasCard`，`useDependencyMap.ts` 的 `showDependencyCard`、`locateTick`；`DependencyCanvas.vue` 的 `placeLevelInView`，`DependencyUnitNode.vue`、`DependencyExternalNode.vue` 的 `located`；`ClassSearch.vue`、`CanvasPanel.vue`、`StatusBar.vue`、`NotesPanel.vue`、`MainCanvas.vue` 的 `locateRouteCard`；`crates/core/src/view/architecture/external_group_index.rs` 的 `map_service_cards`，`dependency_map.rs` 的 `service_groups`；`schemas/view-data.schema.json`（拿掉 `architecture.databases`）；測試 `viewer/src/place/place.test.ts`、`usePlaceHistory.test.ts`、`dependency-spot.test.ts`、`crates/core/tests/dependency_map.rs`、`viewer/e2e/architecture.e2e.ts`、`history.e2e.ts`。刪掉 `viewer/src/layout/architecture-canvas.ts`、`architecture-cards.ts`、`architecture-edges.ts`、`architecture-folders.ts`、`system-cards.ts`、`viewer/src/filter/route-map-marks.ts`，core 的 `SystemLink`（`map.links`）、`FolderNode`（`groups[].root`）、`frontend_services`、`ArchitectureView.databases`（`database_groups.rs`、`DatabaseGroup`、`DatabaseTable`、`DatabaseSources`）。
 
 ## 9.95 同一張表的不同寫法併成一張；Dapper.Contrib 的呼叫和 `[Table]` 類別也算資料表；SQL 多追幾種組法
 

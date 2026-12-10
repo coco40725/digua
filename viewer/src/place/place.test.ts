@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createViewData } from '../test/view-data-fixtures';
-import { listNumberedIds } from './numbered-ids';
+import { computeReportMark, listNumberedIds } from './numbered-ids';
 import { createFirstPlace, normalizePlace, type Place, type PlaceRules } from './place';
 import { decodePlace, encodePlace, formatPlaceRoute, isSamePlace } from './place-route';
 import { buildPlaceNumbers } from './place-rules';
@@ -13,6 +13,7 @@ const NUMBERS = {
   targets: listNumberedIds(['class:cs:Shop.Orders', 'table:shop.orders', 'cs:Shop.Orders#Save', ODD_CLASS]),
   paths: listNumberedIds(['route-1', 'route-2']),
   tables: listNumberedIds(['shop.orders', 'shop.order_audit']),
+  report: 'abc1234',
 };
 const RULES: PlaceRules = {
   modes: ['review', 'architecture'],
@@ -36,7 +37,7 @@ function roundTrip(place: Place): Place {
 }
 
 function decodeAt(path: string, query: Record<string, string | string[] | null> = {}, fallback: Place = first): Place {
-  return decodePlace(path, query, fallback, NUMBERS);
+  return decodePlace(path, { report: NUMBERS.report, ...query }, fallback, NUMBERS);
 }
 
 describe('第一個位置', () => {
@@ -58,7 +59,7 @@ describe('網址裡只有數字', () => {
   });
 
   it('MR 審查寫成 /review/種類，選的入口放 unit 的編號', () => {
-    expect(encodePlace(first, NUMBERS)).toEqual({ path: '/review/page', query: { unit: String(NUMBERS.units.numbers.get('page:/orders')) } });
+    expect(encodePlace(first, NUMBERS)).toEqual({ path: '/review/page', query: { unit: String(NUMBERS.units.numbers.get('page:/orders')), report: 'abc1234' } });
   });
 
   it('層、標出的卡、局部圖的起點和方向、路線、agent 聚焦、資料表結構都換成數字，讀回來一樣', () => {
@@ -125,6 +126,42 @@ describe('網址裡只有數字', () => {
     expect(decodeAt('/', {}, fallback)).toEqual(fallback);
     expect(decodeAt('/review/nothing', {}, fallback).mode).toBe('architecture');
     expect(decodeAt('/review/api', {}, fallback).architecture.scope).toBe('backend:Shop.Api');
+  });
+});
+
+describe('網址記著是哪一份報告編的號', () => {
+  const at = placeAt({ scope: 'backend:Shop.Api/Orders', card: 'cs:Shop.Orders', starts: new Map([['class:cs:Shop.Orders', 'both']]), paths: new Set(['route-1']) });
+  const route = encodePlace({ ...at, schema: { table: 'shop.orders' } }, NUMBERS);
+
+  it('每個網址都帶 report', () => {
+    expect(route.query.report).toBe('abc1234');
+    expect(encodePlace(first, NUMBERS).query.report).toBe('abc1234');
+  });
+
+  it('report 對不上這份報告時，層、卡、起點、路線、資料表都不認，停在最上層', () => {
+    const decoded = decodePlace(route.path, { ...route.query, report: 'zzzzzzz' }, first, NUMBERS);
+
+    expect(decoded.mode).toBe('architecture');
+    expect(decoded.architecture).toEqual({ scope: null, starts: new Map(), paths: new Set() });
+    expect(decoded.schema).toBeUndefined();
+  });
+
+  it('沒寫 report 的舊網址也一樣，MR 審查回到第一個入口', () => {
+    const unit = String(NUMBERS.units.numbers.get('page:/cart'));
+
+    expect(decodePlace(route.path, { ...route.query, report: undefined }, first, NUMBERS).architecture.scope).toBeNull();
+    expect(normalizePlace(decodePlace('/review/page', { unit }, first, NUMBERS), RULES).review.unit).toBe('page:/orders');
+    expect(decodePlace('/review/page', { unit, report: 'abc1234' }, first, NUMBERS).review.unit).toBe('page:/cart');
+  });
+
+  it('同一份 id 編出同一個 report；多一個或少一個 id、換到別一類都不一樣', () => {
+    const lists = [listNumberedIds(['a', 'b']), listNumberedIds(['c'])];
+    const mark = computeReportMark(lists);
+
+    expect(mark).toMatch(/^[0-9a-z]{7}$/);
+    expect(computeReportMark([listNumberedIds(['b', 'a']), listNumberedIds(['c'])])).toBe(mark);
+    expect(computeReportMark([listNumberedIds(['a', 'b', 'x']), listNumberedIds(['c'])])).not.toBe(mark);
+    expect(computeReportMark([listNumberedIds(['a']), listNumberedIds(['b', 'c'])])).not.toBe(mark);
   });
 });
 
