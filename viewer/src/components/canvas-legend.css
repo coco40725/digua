@@ -119,3 +119,28 @@ span.cell-cut {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+
+span.cell-plain,
+span.cell-outside,
+span.cell-violation {
+  width: 18px;
+  border-color: var(--card-divider);
+  color: var(--ink-strong);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+span.cell-plain {
+  background: color-mix(in srgb, var(--ink) 18%, var(--card));
+}
+
+span.cell-outside {
+  background: color-mix(in srgb, var(--line) 22%, var(--card));
+  color: var(--ink);
+}
+
+span.cell-violation {
+  background: var(--problem);
+  color: var(--on-accent);
+  font-weight: 600;
+}

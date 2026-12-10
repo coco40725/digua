@@ -22,6 +22,7 @@ function createRules(mode: ReportMode): PlaceRules {
     units: { page: new Set(), api: new Set() },
     firstUnits: { page: undefined, api: undefined },
     scopes: new Set(),
+    denseScopes: new Set<string>(),
     numbers: buildPlaceNumbers(createViewData({}), { page: [], api: [] }),
   };
 }

@@ -11,7 +11,7 @@ type Point = { x: number; y: number };
 const ARROW_ROOM = 10;
 
 function createCard(id: string, rank: number, region: DependencyUnit['region']): DependencyCard {
-  return { unit: { id, name: id.split(':')[1] ?? id, kind: region === 'backend' ? 'project' : 'folder', region, class_count: 3 }, rank, isolated: false, expandable: true };
+  return { unit: { id, name: id.split(':')[1] ?? id, kind: region === 'backend' ? 'project' : 'folder', region, class_count: 3 }, rank, order: 0, isolated: false, expandable: true };
 }
 
 const link = (from: string, to: string, inCycle?: boolean): DependencyEdge => ({ from, to, count: 1, kinds: { calls: 1 }, in_cycle: inCycle });

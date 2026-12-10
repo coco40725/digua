@@ -6,7 +6,7 @@ import type { PlaceStore } from './usePlace';
 
 export function useDependencyMap(report: ViewData, place: PlaceStore) {
   const dependencyMap = report.architecture?.dependencies;
-  const { dependencyScope, dependencyCard } = place;
+  const { dependencyScope, dependencyCard, dependencyLayout } = place;
   const dependencyLevel = computed(() => dependencyMap && (selectDependencyLevel(dependencyMap, dependencyScope.value) ?? selectDependencyLevel(dependencyMap, null)));
   const locateTick = ref(0);
 
@@ -19,9 +19,9 @@ export function useDependencyMap(report: ViewData, place: PlaceStore) {
   }
 
   function showDependencyCard(spot: Extract<DependencySpot, { card: string }>): void {
-    place.moveArchitecture({ scope: spot.scope, card: spot.card });
+    place.moveArchitecture({ scope: spot.scope, card: spot.card, ...(spot.scope === dependencyScope.value ? {} : { layout: undefined }) });
     locateTick.value += 1;
   }
 
-  return { dependencyScope, dependencyCard, dependencyLevel, locateTick, openDependencyScope, findCardSpot, showDependencyCard };
+  return { dependencyScope, dependencyCard, dependencyLayout, dependencyLevel, locateTick, openDependencyScope, findCardSpot, showDependencyCard };
 }

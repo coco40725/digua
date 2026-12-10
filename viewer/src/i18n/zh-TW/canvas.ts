@@ -54,6 +54,7 @@ export default {
     title: '圖例',
     lines: '連線',
     cards: '卡片',
+    cells: '格子',
     whenSelected: '選取後',
     downstream: '下游',
     upstream: '上游',

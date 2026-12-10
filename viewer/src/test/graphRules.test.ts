@@ -58,6 +58,16 @@ const RULES: readonly GraphRule[] = [
     allowed: {},
   },
   {
+    name: '相依地圖的上下順序只讀 core 給的 rank 和 order，矩陣不自己排',
+    pattern: /\b(?:card|ranked|unit)\.rank\b|\.sort\(\([^)]*\)\s*=>[^;\n]*\brank\b/,
+    allowed: {
+      'src/filter/dependency-level.ts': '把 core 的 rank、order 抄到卡片上',
+      'src/filter/review-depth.ts': 'MR 審核的深度，跟相依地圖無關',
+      'src/filter/collapse-ranks.ts': 'MR 審核收合時的排名，跟相依地圖無關',
+      'src/layout/dependency-canvas.ts': '照 core 的 rank 分列擺卡片，不重算',
+    },
+  },
+  {
     name: 'walk 開頭的函式',
     pattern: /\bfunction walk[A-Z]|\bwalk[A-Z]\w* = /,
     allowed: {},

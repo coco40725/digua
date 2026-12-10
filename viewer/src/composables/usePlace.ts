@@ -1,5 +1,5 @@
 import { computed, shallowRef, type WritableComputedRef } from 'vue';
-import { createFirstPlace, normalizePlace, type ArchitecturePlace, type Place, type PlaceRules, type ReviewPlace } from '../place/place';
+import { createFirstPlace, normalizePlace, selectScopeLayout, type ArchitecturePlace, type Place, type PlaceRules, type ReviewPlace } from '../place/place';
 
 export type PlaceStore = ReturnType<typeof usePlace>;
 
@@ -35,7 +35,8 @@ export function usePlace(rules: PlaceRules) {
     mode: placeField(() => place.value.mode, (mode) => movePlace((current) => ({ ...current, mode }))),
     unitKind: placeField(() => place.value.review.kind, (kind) => moveReview({ kind })),
     selectedKey: placeField(() => place.value.review.unit, (unit) => moveReview({ unit })),
-    dependencyScope: placeField(() => place.value.architecture.scope, (scope) => moveArchitecture({ scope, card: undefined })),
+    dependencyScope: placeField(() => place.value.architecture.scope, (scope) => moveArchitecture({ scope, card: undefined, layout: undefined })),
+    dependencyLayout: placeField(() => place.value.architecture.layout ?? selectScopeLayout(place.value.architecture.scope, rules), (layout) => moveArchitecture({ layout })),
     dependencyCard: placeField(() => place.value.architecture.card, (card) => moveArchitecture({ card })),
     schemaOpen: placeField(() => place.value.schema !== undefined, (open) => (open ? openSchemaPlace(place.value.schema?.table) : closeSchemaPlace())),
     schemaFocus: placeField(() => place.value.schema?.table, (table) => place.value.schema !== undefined && openSchemaPlace(table)),

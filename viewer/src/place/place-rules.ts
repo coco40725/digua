@@ -1,3 +1,4 @@
+import { selectDefaultLayout } from '../filter/dependency-level';
 import { buildEntryCatalog } from '../view-data/entry-catalog';
 import { listMapProjects } from '../view-data/map-projects';
 import { countCountedUnits, type ReviewUnit, type ReviewUnits, type UnitKind } from '../view-data/review-units';
@@ -49,6 +50,7 @@ export function buildPlaceRules(report: ViewData, units: ReviewUnits): PlaceRule
     units: { page: new Set(units.page.map((unit) => unit.key)), api: new Set(units.api.map((unit) => unit.key)) },
     firstUnits: { page: findFirstUnit(units.page), api: findFirstUnit(units.api) },
     scopes: new Set(dependencies?.levels.flatMap((level) => (level.scope === undefined || level.scope === null ? [] : [level.scope])) ?? []),
+    denseScopes: new Set(dependencies?.levels.flatMap((level) => (level.scope !== undefined && selectDefaultLayout(level) === 'matrix' ? [level.scope] : [])) ?? []),
     numbers: buildPlaceNumbers(report, units),
   };
 }

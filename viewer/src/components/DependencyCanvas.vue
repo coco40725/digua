@@ -2,23 +2,28 @@
 import { useI18n } from 'vue-i18n';
 import { MarkerType, VueFlow, useVueFlow, type Edge, type Node, type NodeMouseEvent } from '@vue-flow/core';
 import { computed, nextTick, ref, watch } from 'vue';
+import { useDependencyText } from '../composables/useDependencyText';
 import { useReviewContext } from '../composables/useReviewState';
+import type { BoundaryItem } from '../filter/dependency-boundary';
+import { describeCycleBreak } from '../filter/cycle-break-text';
+import { placeBoundedNodes, splitBoundedLevel } from '../layout/bounded-canvas';
 import { placeDependencyNodes, type PlacedDependencyEdge, type PlacedDependencyNode } from '../layout/dependency-canvas';
 import { routeDependencyEdges, showDependencyEdges } from '../layout/dependency-edges';
 import { findDependencyLine } from '../layout/dependency-edge-style';
 import type { CycleMatrixCell } from '../layout/cycle-matrix';
-import { describeCycleBreak, listCutSiteLines } from '../filter/cycle-break-text';
-import type { BreakEdge, DependencyEdge as DependencyLink, DependencyUnit, SystemUseKind } from '../view-data/architecture';
-import { findNode } from '../view-data/lookups';
+import type { MatrixHeader } from '../layout/dependency-matrix';
+import type { DependencyUnit } from '../view-data/architecture';
 import { REGION_LABELS } from '../view-data/regions';
 import CanvasLegend from './CanvasLegend.vue';
 import CanvasZoom from './CanvasZoom.vue';
+import DependencyBoundaryStrip from './DependencyBoundaryStrip.vue';
 import DependencyCycleMatrix from './DependencyCycleMatrix.vue';
 import DependencyEdge from './DependencyEdge.vue';
 import DependencyExternalNode from './DependencyExternalNode.vue';
 import DependencyFrameNode from './DependencyFrameNode.vue';
+import DependencyMatrixView from './DependencyMatrixView.vue';
+import DependencyTrail from './DependencyTrail.vue';
 import DependencyUnitNode from './DependencyUnitNode.vue';
-import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ selectedIds: ReadonlySet<string> }>();
 const emit = defineEmits<{ focus: [cardId: string] }>();
@@ -31,76 +36,44 @@ const { fitView, setCenter, onNodesInitialized } = useVueFlow(FLOW_ID);
 const LOCATE_DURATION_MS = 300;
 const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
 const allUnits = new Map((state.report.architecture?.dependencies?.units ?? []).map((unit) => [unit.id, unit]));
-const config = state.report.coverage.architecture_config;
 const level = computed(() => state.dependencyLevel.value);
-const placedNodes = computed(() => (level.value === undefined ? [] : placeDependencyNodes(level.value)));
+const text = useDependencyText(state.report, level);
+const isRoot = computed(() => level.value?.scope === undefined);
+const isMatrix = computed(() => !isRoot.value && state.dependencyLayout.value === 'matrix');
+const bounded = computed(() => (level.value === undefined || isRoot.value || isMatrix.value ? undefined : splitBoundedLevel(level.value)));
+const drawnLevel = computed(() => bounded.value?.level ?? level.value);
+const placedNodes = computed(() => {
+  if (level.value === undefined || isMatrix.value) {
+    return [];
+  }
+
+  return bounded.value === undefined ? placeDependencyNodes(level.value) : placeBoundedNodes(bounded.value);
+});
 const hoveredId = ref<string>();
 const hoveredPair = ref<CycleMatrixCell>();
-const routedEdges = computed(() => (level.value === undefined ? [] : routeDependencyEdges(level.value, placedNodes.value)));
+const hoveredItem = ref<BoundaryItem>();
+const routedEdges = computed(() => (drawnLevel.value === undefined || isMatrix.value ? [] : routeDependencyEdges(drawnLevel.value, placedNodes.value)));
 const placedEdges = computed(() => showDependencyEdges(routedEdges.value, placedNodes.value));
-const KIND_ORDER: readonly SystemUseKind[] = ['calls', 'requests', 'references', 'implements', 'overrides', 'reads', 'writes', 'maps'];
-
-const trail = computed(() => level.value?.trail ?? []);
-const cycleCount = computed(() => level.value?.cycles.length ?? 0);
-const violationCount = computed(() => level.value?.edges.filter((edge) => edge.violation === true).length ?? 0);
-const isRoot = computed(() => level.value?.scope === undefined);
-const skippedText = computed(() => {
-  const tests = level.value?.skippedTestClasses ?? 0;
-  const rootFiles = level.value?.skippedRootFiles ?? 0;
-  const parts = [tests > 0 ? t('canvas.dependency.skippedTests', { count: tests }, tests) : '', rootFiles > 0 ? t('canvas.dependency.skippedRootFiles', { count: rootFiles }, rootFiles) : ''].filter(Boolean);
-
-  return isRoot.value && parts.length > 0 ? t('canvas.dependency.skipped', { parts: parts.join(t('canvas.listSeparator')) }) : '';
-});
-const configClasses = computed(() => ({ problem: config?.error !== undefined }));
-const configText = computed(() => {
-  if (config === undefined) {
-    return t('canvas.dependency.config.missing');
-  }
-
-  if (config.error !== undefined) {
-    return t('canvas.dependency.config.error', { path: config.path, error: config.error });
-  }
-
-  const unmatched = config.unmatched_layers ?? [];
-
-  return unmatched.length > 0
-    ? t('canvas.dependency.config.unmatched', { path: config.path, count: unmatched.length, names: unmatched.join(t('canvas.listSeparator')) }, unmatched.length)
-    : t('canvas.dependency.config.checked', { path: config.path });
-});
+const formatItemKey = (item: BoundaryItem) => `${item.direction}:${item.id}`;
 
 const neighborIds = computed((): ReadonlySet<string> => {
   const hovered = hoveredId.value;
-
   const pair = hoveredPair.value;
-  const edgeEnds = hovered === undefined ? [] : (level.value?.edges ?? []).flatMap((edge) => (edge.from === hovered || edge.to === hovered ? [edge.from, edge.to] : []));
+  const edgeEnds = hovered === undefined ? [] : (drawnLevel.value?.edges ?? []).flatMap((edge) => (edge.from === hovered || edge.to === hovered ? [edge.from, edge.to] : []));
+  const itemEnds = hoveredItem.value?.insideIds ?? [];
 
-  return new Set(pair === undefined ? edgeEnds : [...edgeEnds, pair.from, pair.to]);
+  return new Set([...edgeEnds, ...itemEnds, ...(pair === undefined ? [] : [pair.from, pair.to])]);
 });
 
-function describeNodeName(nodeId: string): string {
-  const node = placedNodes.value.find((candidate) => candidate.id === nodeId);
+const litItemKeys = computed((): ReadonlySet<string> => {
+  const hovered = hoveredId.value;
+  const boundaryItems = [...(bounded.value?.boundary.users ?? []), ...(bounded.value?.boundary.used ?? [])];
+  const touched = hovered === undefined ? [] : boundaryItems.filter((item) => item.insideIds.includes(hovered));
 
-  return node?.unit?.name ?? node?.external?.name ?? nodeId;
-}
+  return new Set([...touched, ...(hoveredItem.value === undefined ? [] : [hoveredItem.value])].map(formatItemKey));
+});
 
-function describeEdgeTitle(edge: DependencyLink): string {
-  const kinds = KIND_ORDER.flatMap((kind) => (edge.kinds[kind] === undefined ? [] : [t(`canvas.dependency.kind.${kind}`, { count: edge.kinds[kind] })]));
-  const notes = edge.violation === true ? [t('canvas.dependency.edgeViolation')] : [];
-
-  return [t('canvas.dependency.edgeTitle', { from: describeNodeName(edge.from), to: describeNodeName(edge.to), count: edge.count }, edge.count), kinds.join(' · '), ...notes].join('\n');
-}
-
-const describeMemberName = (symbolId: string) => findNode(state.report, symbolId)?.member ?? symbolId.split(':').at(-1) ?? symbolId;
-const cutsByPair = computed((): ReadonlyMap<string, BreakEdge> => new Map((level.value?.cycleBreaks ?? []).flatMap((cycleBreak) => cycleBreak.edges).map((cut) => [`${cut.from}->${cut.to}`, cut])));
-
-function describeCellTitle(edge: DependencyLink): string {
-  const cut = cutsByPair.value.get(`${edge.from}->${edge.to}`);
-  const cutLines = cut === undefined ? [] : listCutSiteLines(cut, describeMemberName);
-
-  return [describeEdgeTitle(edge), ...cutLines].join('\n');
-}
-
-const cellTitles = computed((): ReadonlyMap<string, string> => new Map((level.value?.edges ?? []).filter((edge) => edge.in_cycle === true).map((edge) => [`${edge.from}->${edge.to}`, describeCellTitle(edge)])));
+const cellTitles = computed((): ReadonlyMap<string, string> => new Map((level.value?.edges ?? []).filter((edge) => edge.in_cycle === true).map((edge) => [`${edge.from}->${edge.to}`, text.describeCellTitle(edge)])));
 
 function describeEdgeState(placedEdge: PlacedDependencyEdge): 'lit' | 'faded' | 'rest' {
   const hovered = hoveredId.value;
@@ -112,7 +85,7 @@ function describeEdgeState(placedEdge: PlacedDependencyEdge): 'lit' | 'faded' | 
   return placedEdge.edge.from === hovered || placedEdge.edge.to === hovered ? 'lit' : 'faded';
 }
 
-const NODE_TYPES: Record<PlacedDependencyNode['kind'], string> = { unit: 'unit', outside: 'unit', external: 'external', region: 'frame', cycle: 'frame', matrix: 'matrix' };
+const NODE_TYPES: Record<PlacedDependencyNode['kind'], string> = { unit: 'unit', outside: 'unit', external: 'external', region: 'frame', cycle: 'frame', matrix: 'matrix', strip: 'strip' };
 const FRAME_LAYER = -1;
 const EDGE_OPACITY: Record<'lit' | 'faded' | 'rest', number> = { lit: 1, faded: 0.15, rest: 1 };
 
@@ -128,24 +101,23 @@ function measureEdgeWidth(placedEdge: PlacedDependencyEdge, edgeState: 'lit' | '
   return edgeState === 'lit' ? width + 1 : width;
 }
 
-function describeEdgeOpacity(edgeState: 'lit' | 'faded' | 'rest'): number {
-  return EDGE_OPACITY[edgeState];
-}
-
 const edges = computed<Edge[]>(() => placedEdges.value.map((placedEdge) => {
   const line = findDependencyLine(placedEdge.tone);
   const edgeState = describeEdgeState(placedEdge);
 
   return {
     id: placedEdge.id, source: placedEdge.edge.from, target: placedEdge.edge.to, type: 'dependency', zIndex: placedEdge.tone === 'plain' ? 0 : 1,
-    'data': { path: placedEdge.path, title: describeEdgeTitle(placedEdge.edge) },
-    style: { stroke: line.color, strokeWidth: String(measureEdgeWidth(placedEdge, edgeState)), strokeDasharray: line.dash, opacity: describeEdgeOpacity(edgeState) },
+    'data': { path: placedEdge.path, title: text.describeEdgeTitle(placedEdge.edge) },
+    style: { stroke: line.color, strokeWidth: String(measureEdgeWidth(placedEdge, edgeState)), strokeDasharray: line.dash, opacity: EDGE_OPACITY[edgeState] },
     markerEnd: { type: MarkerType.ArrowClosed, color: line.color, width: 14, height: 14 },
   };
 }));
 
 const findParentName = (unit: DependencyUnit | undefined) => (unit?.parent === undefined ? undefined : allUnits.get(unit.parent)?.name);
 const listCycleNames = (cycle: number | undefined) => (cycle === undefined ? '' : (level.value?.cycles[cycle] ?? []).map((unitId) => allUnits.get(unitId)?.name ?? unitId).join(t('canvas.listSeparator')));
+const findChips = (nodeId: string) => bounded.value?.boundary.chipsByCard.get(nodeId);
+const legendView = computed(() => (isMatrix.value ? 'dependency-matrix' : 'dependencies'));
+const litChip = computed(() => (hoveredItem.value === undefined ? undefined : formatItemKey(hoveredItem.value)));
 
 function describeFrameLabel(node: PlacedDependencyNode): string {
   if (node.kind === 'cycle') {
@@ -156,16 +128,14 @@ function describeFrameLabel(node: PlacedDependencyNode): string {
 }
 
 function describeFrameDetail(node: PlacedDependencyNode): string | undefined {
-  return node.kind === 'cycle' && node.cycleBreak !== undefined ? describeCycleBreak(node.cycleBreak, describeNodeName) : undefined;
+  return node.kind === 'cycle' && node.cycleBreak !== undefined ? describeCycleBreak(node.cycleBreak, text.describeName) : undefined;
 }
 
 function describeFrameHint(node: PlacedDependencyNode): string | undefined {
   return node.kind === 'cycle' ? t('canvas.dependency.cycleTitle', { number: (node.cycle ?? 0) + 1, names: listCycleNames(node.cycle) }) : undefined;
 }
 
-function openUnit(node: PlacedDependencyNode): void {
-  const unit = node.unit;
-
+function openDependencyUnit(unit: DependencyUnit | undefined): void {
   if (unit === undefined) {
     return;
   }
@@ -174,6 +144,22 @@ function openUnit(node: PlacedDependencyNode): void {
     emit('focus', `${CLASS_PREFIX}${unit.id}`);
   } else {
     state.openDependencyScope(unit.id);
+  }
+}
+
+function openBoundaryItem(item: BoundaryItem): void {
+  if (item.unit === undefined) {
+    state.openSchema();
+  } else {
+    openDependencyUnit(item.unit);
+  }
+}
+
+function openMatrixHeader(header: MatrixHeader): void {
+  if (header.item === undefined) {
+    openDependencyUnit(header.card?.unit);
+  } else {
+    openBoundaryItem(header.item);
   }
 }
 
@@ -194,9 +180,10 @@ async function placeLevelInView(): Promise<void> {
 watch(placedNodes, () => void placeLevelInView(), { flush: 'post' });
 watch(() => state.locateTick.value, () => void placeLevelInView(), { flush: 'post' });
 onNodesInitialized(() => void placeLevelInView());
-watch(() => state.dependencyScope.value, () => {
+watch(() => [state.dependencyScope.value, isMatrix.value], () => {
   hoveredId.value = undefined;
   hoveredPair.value = undefined;
+  hoveredItem.value = undefined;
 });
 
 function markHovered(nodeId: string): void {
@@ -215,6 +202,10 @@ function markHoveredPair(cell: CycleMatrixCell): void {
   hoveredPair.value = cell;
 }
 
+function markHoveredItem(item: BoundaryItem | undefined): void {
+  hoveredItem.value = item;
+}
+
 function removePairHover(): void {
   hoveredPair.value = undefined;
 }
@@ -227,18 +218,15 @@ function openAllTables(): void {
   state.openSchema();
 }
 
-function openRootScope(): void {
-  state.openDependencyScope(null);
-}
-
 function fitLevelView(): void {
   void placeLevelInView();
 }
 </script>
 
 <template>
-  <div class="dependency-canvas">
+  <div class="dependency-canvas" :class="{ matrix: isMatrix }">
     <VueFlow
+      v-if="!isMatrix"
       :id="FLOW_ID"
       :nodes="nodes"
       :edges="edges"
@@ -258,7 +246,9 @@ function fitLevelView(): void {
           :selected="props.selectedIds.has(`${CLASS_PREFIX}${data.id}`)"
           :lit="neighborIds.has(data.id)"
           :located="data.id === state.dependencyCard.value"
-          @press="openUnit(data)"
+          :chips="findChips(data.id)"
+          :lit-chip="litChip"
+          @press="openDependencyUnit(data.unit)"
           @focus="markHovered(data.id)"
           @blur="removeHover"
         />
@@ -268,6 +258,9 @@ function fitLevelView(): void {
       </template>
       <template #node-matrix="{ data }">
         <DependencyCycleMatrix :node="data" :active-id="hoveredId" :pair="hoveredPair" :titles="cellTitles" @pair="markHoveredPair" @leave="removePairHover" />
+      </template>
+      <template #node-strip="{ data }">
+        <DependencyBoundaryStrip :node="data" :lit-keys="litItemKeys" @hover="markHoveredItem" @press="openBoundaryItem" />
       </template>
       <template #node-external="{ data }">
         <DependencyExternalNode :node="data" :lit="neighborIds.has(data.id)" :located="data.id === state.dependencyCard.value" @press="openAllTables" />
@@ -282,28 +275,18 @@ function fitLevelView(): void {
         />
       </template>
     </VueFlow>
-    <nav class="dep-trail" :aria-label="t('canvas.dependency.trail')">
-      <ol>
-        <li>
-          <button v-if="trail.length > 0" type="button" @click="openRootScope">{{ t('canvas.dependency.root') }}</button>
-          <span v-else aria-current="location">{{ t('canvas.dependency.root') }}</span>
-        </li>
-        <li v-for="(unit, index) in trail" :key="unit.id">
-          <UiIcon name="chevron-right" :size="12" class="separator" />
-          <button v-if="index < trail.length - 1" type="button" @click="state.openDependencyScope(unit.id)">{{ unit.name }}</button>
-          <span v-else aria-current="location">{{ unit.name }}</span>
-        </li>
-      </ol>
-      <p class="facts">
-        <span v-if="cycleCount > 0" class="problem">{{ t('canvas.dependency.cycles', { count: cycleCount }, cycleCount) }}</span>
-        <span v-if="violationCount > 0" class="problem">{{ t('canvas.dependency.violations', { count: violationCount }, violationCount) }}</span>
-        <span v-if="skippedText" :title="t('canvas.dependency.skippedHint')">{{ skippedText }}</span>
-        <span class="config" :class="configClasses" :title="configText">{{ configText }}</span>
-      </p>
-    </nav>
-    <p v-if="nodes.length === 0" class="empty">{{ t('canvas.dependency.empty') }}</p>
-    <CanvasLegend view="dependencies" />
-    <CanvasZoom :flow-id="FLOW_ID" :default-zoom="DEFAULT_ZOOM" @fit="fitLevelView" />
+    <DependencyTrail :docked="isMatrix" />
+    <DependencyMatrixView
+      v-if="isMatrix && level"
+      :level="level"
+      :selected-ids="props.selectedIds"
+      :located-id="state.dependencyCard.value"
+      :locate-tick="state.locateTick.value"
+      @open="openMatrixHeader"
+    />
+    <p v-if="!isMatrix && nodes.length === 0" class="empty">{{ t('canvas.dependency.empty') }}</p>
+    <CanvasLegend :view="legendView" />
+    <CanvasZoom v-if="!isMatrix" :flow-id="FLOW_ID" :default-zoom="DEFAULT_ZOOM" @fit="fitLevelView" />
   </div>
 </template>
 
@@ -318,93 +301,14 @@ function fitLevelView(): void {
   background: var(--bg);
 }
 
+.dependency-canvas.matrix {
+  display: flex;
+  flex-direction: column;
+}
+
 :deep(.vue-flow),
 :deep(.vue-flow__pane) {
   background: var(--bg);
-}
-
-.dep-trail {
-  position: absolute;
-  top: var(--space-4);
-  left: var(--space-4);
-  z-index: 5;
-  max-width: min(640px, calc(100% - 2 * var(--space-4)));
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: 0 8px 24px var(--shadow);
-}
-
-ol {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-ol button,
-ol span[aria-current] {
-  max-width: 220px;
-  overflow: hidden;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-ol button {
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--accent);
-  cursor: pointer;
-}
-
-ol button:hover {
-  border-color: var(--border-strong);
-  background: var(--subtle);
-}
-
-ol span[aria-current] {
-  color: var(--ink-strong);
-  font-weight: 600;
-}
-
-.separator {
-  color: var(--faint);
-}
-
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  margin: var(--space-1) 0 0;
-  padding: 0 6px;
-  color: var(--faint);
-  font-size: var(--text-xs);
-}
-
-.facts .config {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.facts .problem {
-  color: var(--problem);
-  font-weight: 500;
 }
 
 .empty {

@@ -1,0 +1,262 @@
+.matrix-area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  margin: 0 var(--space-4) 60px;
+}
+
+.matrix-info {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-height: 22px;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.matrix-info .caption {
+  flex: none;
+  color: var(--ink-strong);
+  font-weight: 600;
+}
+
+.matrix-info .prefix {
+  flex: none;
+  color: var(--muted);
+}
+
+.matrix-info .hovered {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.matrix-scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--card-edge);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 1px 3px var(--shadow);
+  scrollbar-color: var(--border-strong) var(--surface);
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: var(--row-header) var(--body-width);
+  grid-template-rows: var(--column-header) var(--body-height);
+  width: max-content;
+  padding-right: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+
+.corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  border-right: 1px solid var(--card-divider);
+  border-bottom: 1px solid var(--card-divider);
+  background: var(--card);
+}
+
+.column-heads {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  border-bottom: 1px solid var(--card-divider);
+  background: var(--card);
+}
+
+.row-heads {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  border-right: 1px solid var(--card-divider);
+  background: var(--card);
+}
+
+.column-head,
+.row-head {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.column-head {
+  top: 0;
+  width: var(--cell);
+  height: var(--column-header);
+  color: var(--faint);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.row-head {
+  left: 0;
+  display: flex;
+  align-items: center;
+  width: var(--row-header);
+  height: var(--row);
+  padding: 0 var(--space-3) 0 0;
+  font-size: 12px;
+  line-height: 15px;
+  text-align: left;
+}
+
+.row-head .label {
+  flex: none;
+  width: var(--label-width);
+  padding-right: var(--space-2);
+  box-sizing: border-box;
+  color: var(--faint);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.column-head.outside,
+.row-head.outside {
+  color: var(--muted);
+}
+
+.column-head.database,
+.row-head.database {
+  color: var(--database-ink);
+}
+
+.column-head.external,
+.row-head.external {
+  color: var(--external-ink);
+}
+
+.column-head:hover,
+.row-head:hover,
+.column-head.lit,
+.row-head.lit {
+  background: color-mix(in srgb, var(--ink) 10%, var(--card));
+  color: var(--ink-strong);
+}
+
+.row-head.lit .label,
+.row-head:hover .label {
+  color: var(--ink);
+}
+
+.column-head.selected,
+.row-head.selected {
+  background: var(--accent-soft);
+  color: var(--ink-strong);
+}
+
+.body {
+  position: relative;
+  background-color: var(--card);
+  background-image: linear-gradient(to right, var(--card-divider) 1px, transparent 1px), linear-gradient(to bottom, var(--card-divider) 1px, transparent 1px);
+  background-size: var(--cell) var(--row);
+}
+
+.band {
+  position: absolute;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.row-band {
+  left: 0;
+  width: 100%;
+  height: var(--row);
+}
+
+.column-band {
+  top: 0;
+  width: var(--cell);
+  height: 100%;
+}
+
+.band.located {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  background: transparent;
+}
+
+.diagonal {
+  position: absolute;
+  width: var(--cell);
+  height: var(--row);
+  background: var(--surface);
+  pointer-events: none;
+}
+
+.divider {
+  position: absolute;
+  pointer-events: none;
+}
+
+.divider.vertical {
+  top: 0;
+  left: var(--inside-x);
+  height: 100%;
+  border-left: 1px dashed var(--line);
+}
+
+.divider.horizontal {
+  top: var(--inside-y);
+  left: 0;
+  width: 100%;
+  border-top: 1px dashed var(--line);
+}
+
+.cell {
+  position: absolute;
+  box-sizing: border-box;
+  width: var(--cell);
+  height: var(--row);
+  padding: 0;
+  border: 1px solid var(--card-divider);
+  background: color-mix(in srgb, var(--ink) 18%, var(--card));
+  color: var(--ink-strong);
+  font: inherit;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.cell.outside {
+  background: color-mix(in srgb, var(--line) 22%, var(--card));
+  color: var(--ink);
+}
+
+.cell.cycle {
+  background: color-mix(in srgb, var(--problem) 22%, var(--card));
+}
+
+.cell.cut {
+  background: color-mix(in srgb, var(--problem) 22%, var(--card));
+  outline: 2px dashed var(--problem);
+  outline-offset: -2px;
+}
+
+.cell.violation {
+  background: var(--problem);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.cell:hover,
+.cell.current {
+  outline: 2px solid var(--ink-strong);
+  outline-offset: -2px;
+}

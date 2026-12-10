@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
 import type { DependencyMap, DependencyUnit } from '../view-data/architecture';
 import { parseViewData } from '../view-data/parse-view-data';
-import { selectDependencyLevel } from './dependency-level';
+import { MATRIX_UNIT_THRESHOLD, selectDefaultLayout, selectDependencyLevel } from './dependency-level';
 
 const createUnit = (id: string, kind: DependencyUnit['kind'], parent?: string): DependencyUnit => ({
   id, name: id.split(/[:/]/).at(-1) ?? id, kind, region: 'backend', parent, class_count: 1,
@@ -115,5 +115,15 @@ describe('示範資料的相依地圖', () => {
     expect(level?.cards.map((card) => card.unit.name)).not.toContain('test');
     expect([level?.skippedTestClasses, level?.skippedRootFiles]).toEqual([1, 1]);
     expect(ordersToBackend?.kinds).toEqual({ requests: 3 });
+  });
+});
+
+describe('一層預設怎麼畫', () => {
+  const createLevel = (count: number, scope?: string) => ({ scope, units: Array.from({ length: count }, (_, index) => ({ id: `u${index}`, rank: 0 })) });
+
+  it('展開的一層超過門檻才預設畫成矩陣，最上層一律是圖', () => {
+    expect(selectDefaultLayout(createLevel(MATRIX_UNIT_THRESHOLD, 'frontend:eform'))).toBe('graph');
+    expect(selectDefaultLayout(createLevel(MATRIX_UNIT_THRESHOLD + 1, 'frontend:eform'))).toBe('matrix');
+    expect(selectDefaultLayout(createLevel(MATRIX_UNIT_THRESHOLD + 1))).toBe('graph');
   });
 });

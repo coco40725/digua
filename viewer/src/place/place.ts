@@ -1,3 +1,4 @@
+import type { DependencyLayout } from '../filter/dependency-level';
 import type { TraceDirection } from '../filter/edge-trace';
 import type { UnitKind } from '../view-data/review-units';
 import type { NumberedIds } from './numbered-ids';
@@ -12,6 +13,7 @@ export interface ReviewPlace {
 export interface ArchitecturePlace {
   scope: string | null;
   card?: string;
+  layout?: DependencyLayout;
   starts: Map<string, TraceDirection>;
   paths: Set<string>;
   agent?: number;
@@ -43,6 +45,7 @@ export interface PlaceRules {
   units: Readonly<Record<UnitKind, ReadonlySet<string>>>;
   firstUnits: Readonly<Record<UnitKind, string | undefined>>;
   scopes: ReadonlySet<string>;
+  denseScopes: ReadonlySet<string>;
   numbers: PlaceNumbers;
 }
 
@@ -57,13 +60,22 @@ function normalizeReview(review: ReviewPlace, rules: PlaceRules): ReviewPlace {
   return unit === undefined ? { kind } : { kind, unit };
 }
 
+export function selectScopeLayout(scope: string | null, rules: Pick<PlaceRules, 'denseScopes'>): DependencyLayout {
+  return scope !== null && rules.denseScopes.has(scope) ? 'matrix' : 'graph';
+}
+
+function normalizeLayout(scope: string | null, layout: DependencyLayout | undefined, rules: PlaceRules): DependencyLayout | undefined {
+  return scope === null || layout === selectScopeLayout(scope, rules) ? undefined : layout;
+}
+
 function normalizeArchitecture(architecture: ArchitecturePlace, rules: PlaceRules): ArchitecturePlace {
   const scope = architecture.scope !== null && rules.scopes.has(architecture.scope) ? architecture.scope : null;
   const card = architecture.card !== undefined && rules.numbers.spots.numbers.has(architecture.card) ? architecture.card : undefined;
   const agent = architecture.starts.size > 0 ? architecture.agent : undefined;
+  const layout = normalizeLayout(scope, architecture.layout, rules);
   const normalized: ArchitecturePlace = { scope, starts: architecture.starts, paths: architecture.paths };
 
-  return { ...normalized, ...(card === undefined ? {} : { card }), ...(agent === undefined ? {} : { agent }) };
+  return { ...normalized, ...(card === undefined ? {} : { card }), ...(layout === undefined ? {} : { layout }), ...(agent === undefined ? {} : { agent }) };
 }
 
 export function normalizePlace(place: Place, rules: PlaceRules): Place {

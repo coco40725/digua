@@ -11,7 +11,7 @@ const createUnit = (id: string, kind: DependencyUnit['kind'] = 'project', region
 function createLevel(ranks: Record<string, number>, edges: DependencyEdge[], extra: Partial<DependencyLevelView> = {}): DependencyLevelView {
   return {
     trail: [],
-    cards: Object.entries(ranks).map(([id, rank]) => ({ unit: createUnit(id), rank, isolated: false, expandable: true })),
+    cards: Object.entries(ranks).map(([id, rank]) => ({ unit: createUnit(id), rank, order: 0, isolated: false, expandable: true })),
     outside: [],
     externals: [],
     edges,
@@ -69,7 +69,7 @@ describe('placeDependencyCanvas', () => {
   });
 
   it('循環裡的線不畫成線，放進框裡的表格：每條剛好一格，列和欄照卡片由左到右的順序，對角線空著', () => {
-    const cycleCard = (id: string) => ({ unit: createUnit(id), rank: 0, cycle: 0, isolated: false, expandable: true });
+    const cycleCard = (id: string) => ({ unit: createUnit(id), rank: 0, cycle: 0, order: 0, isolated: false, expandable: true });
     const inCycle = [
       { from: 'Orders', to: 'Billing', count: 2, kinds: { calls: 2 }, in_cycle: true },
       { from: 'Billing', to: 'Orders', count: 1, kinds: { calls: 1 }, in_cycle: true, violation: true },
@@ -92,7 +92,7 @@ describe('placeDependencyCanvas', () => {
   });
 
   it('core 給的解法標在對應的格子上，框也帶著它，別的格子不標', () => {
-    const cycleCard = (id: string) => ({ unit: createUnit(id), rank: 0, cycle: 0, isolated: false, expandable: true });
+    const cycleCard = (id: string) => ({ unit: createUnit(id), rank: 0, cycle: 0, order: 0, isolated: false, expandable: true });
     const inCycle = [
       { from: 'Orders', to: 'Billing', count: 9, kinds: { calls: 9 }, in_cycle: true },
       { from: 'Billing', to: 'Orders', count: 1, kinds: { implements: 1 }, in_cycle: true },
@@ -108,7 +108,7 @@ describe('placeDependencyCanvas', () => {
   });
 
   it('表格排在卡片旁邊、跟第一行卡片頂端對齊：前端在卡片左邊，後端在右邊，都不壓到卡片', () => {
-    const cycleCard = (id: string, region: DependencyUnit['region']) => ({ unit: createUnit(id, 'folder', region), rank: 0, cycle: region === 'frontend' ? 0 : 1, isolated: false, expandable: true });
+    const cycleCard = (id: string, region: DependencyUnit['region']) => ({ unit: createUnit(id, 'folder', region), rank: 0, cycle: region === 'frontend' ? 0 : 1, order: 0, isolated: false, expandable: true });
     const level = createLevel({}, [
       { from: 'web:a', to: 'web:b', count: 1, kinds: { calls: 1 }, in_cycle: true },
       { from: 'web:b', to: 'web:a', count: 1, kinds: { calls: 1 }, in_cycle: true },
@@ -181,9 +181,9 @@ describe('placeDependencyCanvas', () => {
       { from: 'web', to: 'Api', count: 1, kinds: { requests: 1 } },
       { from: 'Api', to: 'Core', count: 1, kinds: { calls: 1 } },
     ], { cards: [
-      { unit: createUnit('web', 'folder', 'frontend'), rank: 0, isolated: false, expandable: true },
-      { unit: createUnit('Api'), rank: 0, isolated: false, expandable: true },
-      { unit: createUnit('Core'), rank: 1, isolated: false, expandable: true },
+      { unit: createUnit('web', 'folder', 'frontend'), rank: 0, order: 0, isolated: false, expandable: true },
+      { unit: createUnit('Api'), rank: 0, order: 0, isolated: false, expandable: true },
+      { unit: createUnit('Core'), rank: 1, order: 0, isolated: false, expandable: true },
     ] });
     const canvas = placeDependencyCanvas(level);
     const [web, api, core] = ['web', 'Api', 'Core'].map((id) => findNode(canvas, id));
@@ -210,19 +210,19 @@ describe('placeDependencyCanvas', () => {
 
   it('沒有線的單元排在自己那一區的最下面', () => {
     const level = createLevel({ Api: 0, Core: 1 }, [{ from: 'Api', to: 'Core', count: 1, kinds: { calls: 1 } }]);
-    const withIsolated = { ...level, cards: [...level.cards, { unit: createUnit('Analyzers'), rank: 0, isolated: true, expandable: true }] };
+    const withIsolated = { ...level, cards: [...level.cards, { unit: createUnit('Analyzers'), rank: 0, order: 0, isolated: true, expandable: true }] };
     const canvas = placeDependencyCanvas(withIsolated);
 
     expect(findNode(canvas, 'Analyzers')?.y).toBeGreaterThan(findNode(canvas, 'Core')?.y ?? 0);
   });
 
   it('一個循環的單元排在一起，外面一個框包住卡片和表格；循環裡的線只在表格，進出循環的線照樣畫', () => {
-    const cycleCard = (id: string) => ({ unit: createUnit(id), rank: 0, cycle: 0, isolated: false, expandable: true });
+    const cycleCard = (id: string) => ({ unit: createUnit(id), rank: 0, cycle: 0, order: 0, isolated: false, expandable: true });
     const level = createLevel({}, [
       { from: 'Orders', to: 'Billing', count: 1, kinds: { calls: 1 }, in_cycle: true },
       { from: 'Billing', to: 'Orders', count: 1, kinds: { calls: 1 }, in_cycle: true },
       { from: 'Lone', to: 'Orders', count: 1, kinds: { calls: 1 } },
-    ], { cards: [cycleCard('Orders'), { unit: createUnit('Lone'), rank: 0, isolated: false, expandable: true }, cycleCard('Billing')] });
+    ], { cards: [cycleCard('Orders'), { unit: createUnit('Lone'), rank: 0, order: 0, isolated: false, expandable: true }, cycleCard('Billing')] });
     const canvas = placeDependencyCanvas(level);
     const frame = findNode(canvas, 'frame:cycle:0');
     const inside = listCards(canvas).filter((node) => frame !== undefined && node.x >= frame.x && node.x + node.width <= frame.x + frame.width && node.y >= frame.y && node.y + node.height <= frame.y + frame.height);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-export type UiIconName = 'chevron-right' | 'chevron-down' | 'chevron-up' | 'chevron-left' | 'close' | 'arrow-right' | 'fit' | 'copy' | 'more' | 'level-down' | 'plus' | 'minus' | 'eye' | 'eye-off' | 'dock-right' | 'dock-bottom' | 'restart' | 'arrow-left' | 'external';
+export type UiIconName = 'chevron-right' | 'chevron-down' | 'chevron-up' | 'chevron-left' | 'close' | 'arrow-right' | 'fit' | 'copy' | 'more' | 'level-down' | 'plus' | 'minus' | 'eye' | 'eye-off' | 'dock-right' | 'dock-bottom' | 'restart' | 'arrow-left' | 'arrow-up' | 'arrow-down' | 'external';
 
 const STROKES: Record<UiIconName, string[]> = {
   'chevron-right': ['M6 3.5L10.5 8L6 12.5'],
@@ -20,6 +20,8 @@ const STROKES: Record<UiIconName, string[]> = {
   'dock-bottom': ['M2 3.5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5z', 'M2 9.5h12'],
   restart: ['M13 8a5 5 0 1 1-1.5-3.55', 'M13 2.5v3h-3'],
   'arrow-left': ['M13.5 8h-11', 'M6.5 4l-4 4l4 4'],
+  'arrow-up': ['M8 13.5v-11', 'M4 6.5l4-4l4 4'],
+  'arrow-down': ['M8 2.5v11', 'M4 9.5l4 4l4-4'],
   external: ['M9 2.5h4.5V7', 'M13.5 2.5L7.5 8.5', 'M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3'],
 };
 

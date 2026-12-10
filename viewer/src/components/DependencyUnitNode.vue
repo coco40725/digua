@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
+import type { BoundaryChip } from '../filter/dependency-boundary';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
+import DependencyCardChips from './DependencyCardChips.vue';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 
-const props = defineProps<{ node: PlacedDependencyNode; parentName?: string; selected: boolean; lit: boolean; located: boolean }>();
+const props = defineProps<{ node: PlacedDependencyNode; parentName?: string; selected: boolean; lit: boolean; located: boolean; chips?: { users: BoundaryChip[]; used: BoundaryChip[] }; litChip?: string }>();
 const emit = defineEmits<{ press: [] }>();
 const { t } = useI18n();
 const unit = computed(() => props.node.unit);
@@ -39,7 +41,10 @@ const sublineTitle = computed(() => {
   return links === undefined ? undefined : t('canvas.dependency.cycleLinksTitle', { ...links, name: unit.value?.name ?? '' });
 });
 
-const cardClasses = computed(() => ({ [unit.value?.region ?? 'backend']: true, outside: isOutside.value, isolated: props.node.isolated === true, selected: props.selected, lit: props.lit, located: props.located }));
+const hasChips = computed(() => props.chips !== undefined && props.chips.users.length + props.chips.used.length > 0);
+const chipsId = computed(() => `chips-${props.node.id}`);
+const describedBy = computed(() => (hasChips.value ? chipsId.value : undefined));
+const cardClasses = computed(() => ({ [unit.value?.region ?? 'backend']: true, bounded: props.chips !== undefined, outside: isOutside.value, isolated: props.node.isolated === true, selected: props.selected, lit: props.lit, located: props.located }));
 const cardSize = computed(() => ({ width: `${props.node.width}px`, height: `${props.node.height}px` }));
 
 const actionLabel = computed(() => t(isClass.value ? 'canvas.dependency.openFocus' : 'canvas.dependency.openLevel', { name: unit.value?.name ?? '' }));
@@ -59,6 +64,7 @@ function emitPress(): void {
     :class="cardClasses"
     :style="cardSize"
     :aria-label="actionLabel"
+    :aria-describedby="describedBy"
     :title="actionLabel"
     @click="emitPress"
   >
@@ -71,6 +77,7 @@ function emitPress(): void {
       <UiIcon v-if="node.expandable || isClass" :name="goIcon" :size="14" class="go" />
     </span>
     <span class="subline" :title="sublineTitle">{{ subline }}</span>
+    <DependencyCardChips v-if="chips && hasChips" :chips="chips" :lit-key="litChip" :describe-id="chipsId" />
   </button>
 </template>
 

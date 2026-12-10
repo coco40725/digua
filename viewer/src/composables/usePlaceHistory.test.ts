@@ -20,6 +20,7 @@ const RULES: PlaceRules = {
   units: { page: new Set(['page:/orders', 'page:/cart']), api: new Set(['api:GET /orders']) },
   firstUnits: { page: 'page:/orders', api: 'api:GET /orders' },
   scopes: new Set(['backend:Shop.Api', 'backend:Shop.Api/Orders']),
+  denseScopes: new Set<string>(),
   numbers: NUMBERS,
 };
 const unitNumber = (key: string) => NUMBERS.units.numbers.get(key);

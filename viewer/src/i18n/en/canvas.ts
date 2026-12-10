@@ -53,6 +53,7 @@ export default {
     title: 'Legend',
     lines: 'Lines',
     cards: 'Cards',
+    cells: 'Cells',
     whenSelected: 'When selected',
     downstream: 'Downstream',
     upstream: 'Upstream',

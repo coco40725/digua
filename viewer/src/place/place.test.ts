@@ -21,6 +21,7 @@ const RULES: PlaceRules = {
   units: { page: new Set(['page:/orders', 'page:/cart']), api: new Set(['api:GET /orders']) },
   firstUnits: { page: 'page:/orders', api: 'api:GET /orders' },
   scopes: new Set(['backend:Shop.Api', 'backend:Shop.Api/Orders', ODD_SCOPE]),
+  denseScopes: new Set<string>(),
   numbers: NUMBERS,
 };
 
@@ -222,5 +223,36 @@ describe('從報告編號', () => {
     expect(buildPlaceNumbers(report, units).targets.keys).toEqual(['external:Redis', 'table:shop.orders']);
     expect(buildPlaceNumbers(report, units).spots.keys).toEqual(['backend:Shop.Api', 'database']);
     expect(buildPlaceNumbers(report, units).tables.keys).toEqual(['shop.orders']);
+  });
+});
+
+describe('一層畫成圖還是矩陣', () => {
+  const DENSE = 'backend:Shop.Api/Orders';
+  const rules: PlaceRules = { ...RULES, denseScopes: new Set([DENSE]) };
+
+  it('跟這一層的預設一樣就不寫進網址；不一樣才寫 matrix=0 或 1，讀回來一樣', () => {
+    const graphOnDense = normalizePlace(placeAt({ scope: DENSE, layout: 'graph' }), rules);
+    const matrixOnSparse = normalizePlace(placeAt({ scope: 'backend:Shop.Api', layout: 'matrix' }), rules);
+
+    expect(normalizePlace(placeAt({ scope: DENSE, layout: 'matrix' }), rules).architecture.layout).toBeUndefined();
+    expect(encodePlace(graphOnDense, NUMBERS).query.matrix).toBe('0');
+    expect(encodePlace(matrixOnSparse, NUMBERS).query.matrix).toBe('1');
+    expect(roundTrip(graphOnDense).architecture.layout).toBe('graph');
+    expect(roundTrip(matrixOnSparse).architecture.layout).toBe('matrix');
+  });
+
+  it('最上層一律畫成圖，網址裡的 matrix 不算', () => {
+    expect(normalizePlace(placeAt({ scope: null, layout: 'matrix' }), rules).architecture.layout).toBeUndefined();
+  });
+
+  it('不認得的值丟掉', () => {
+    expect(decodeAt('/architecture/dependencies', { matrix: '2' }).architecture.layout).toBeUndefined();
+  });
+
+  it('同一層換畫法就是不同位置', () => {
+    const graph = normalizePlace(placeAt({ scope: 'backend:Shop.Api' }), rules);
+    const matrix = normalizePlace(placeAt({ scope: 'backend:Shop.Api', layout: 'matrix' }), rules);
+
+    expect(isSamePlace(graph, matrix, NUMBERS)).toBe(false);
   });
 });

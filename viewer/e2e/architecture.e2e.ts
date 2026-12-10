@@ -79,6 +79,30 @@ test.describe('系統架構', () => {
     await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
   });
 
+  test('展開一層後外面的單元收成上下兩條和卡上的標籤，可以切成矩陣，上一頁切回圖', async ({ page }) => {
+    const map = page.locator('.dependency-canvas');
+    const layouts = page.getByRole('group', { name: '這一層怎麼畫' });
+
+    await map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true }).click();
+    await expect(map.locator('.dep-strip')).not.toHaveCount(0);
+    await expect(map.locator('.dep-card.outside')).toHaveCount(0);
+    await expect(map.locator('.dep-card .chip')).not.toHaveCount(0);
+    await map.locator('.dep-strip .item').first().focus();
+    await expect(map.locator('.dep-card .chip.lit')).not.toHaveCount(0);
+
+    await layouts.getByRole('button', { name: '矩陣' }).click();
+    await expect(page).toHaveURL(/matrix=1/);
+    await expect(map.locator('.matrix-scroll .cell')).not.toHaveCount(0);
+    await map.locator('.matrix-scroll .cell').first().focus();
+    await expect(map.locator('.matrix-info .hovered')).toContainText('用到');
+    await map.locator('.matrix-scroll .cell').first().press('Enter');
+    await expect(map.getByRole('region', { name: '引用細節' })).toBeVisible();
+
+    await page.goBack();
+    await expect(map.locator('.matrix-scroll')).toHaveCount(0);
+    await expect(layouts.getByRole('button', { name: '圖' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('搜尋類別直接跳到列著它的那一層，把卡標出來，網址只有數字', async ({ page }) => {
     const map = page.locator('.dependency-canvas');
     const trail = page.getByRole('navigation', { name: '相依地圖的位置' });

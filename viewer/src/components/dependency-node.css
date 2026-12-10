@@ -24,6 +24,11 @@ button.dep-card:hover,
   background: var(--card-hover);
 }
 
+.dep-card.bounded {
+  justify-content: flex-start;
+  padding-top: 11px;
+}
+
 .dep-card.outside {
   border-style: dashed;
   background: var(--surface);

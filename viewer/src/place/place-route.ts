@@ -1,3 +1,4 @@
+import type { DependencyLayout } from '../filter/dependency-level';
 import type { TraceDirection } from '../filter/edge-trace';
 import type { UnitKind } from '../view-data/review-units';
 import { findIdNumber, findNumberedId } from './numbered-ids';
@@ -23,6 +24,10 @@ const DEPENDENCIES = 'dependencies';
 const RETIRED_MAP = 'system';
 
 const REPORT_KEY = 'report';
+
+const LAYOUT_KEY = 'matrix';
+
+const LAYOUT_NUMBERS: Readonly<Record<DependencyLayout, string>> = { graph: '0', matrix: '1' };
 
 function listValues(value: RouteQueryValue): string[] {
   if (value === undefined || value === null) {
@@ -64,16 +69,18 @@ function encodeReview(review: ReviewPlace, numbers: PlaceNumbers): PlaceRoute {
   return { path: `/review/${review.kind}`, query: unit === undefined ? {} : { unit } };
 }
 
-function encodeArchitecture(architecture: ArchitecturePlace, numbers: PlaceNumbers): PlaceRoute {
-  const query: Record<string, string | string[]> = {};
-  const scope = architecture.scope === null ? undefined : findIdNumber(numbers.spots, architecture.scope);
+function encodeLevelView(architecture: ArchitecturePlace, numbers: PlaceNumbers): Record<string, string> {
   const card = findIdNumber(numbers.spots, architecture.card);
+  const layout = architecture.layout === undefined ? undefined : LAYOUT_NUMBERS[architecture.layout];
+
+  return { ...(card === undefined ? {} : { card }), ...(layout === undefined ? {} : { [LAYOUT_KEY]: layout }) };
+}
+
+function encodeArchitecture(architecture: ArchitecturePlace, numbers: PlaceNumbers): PlaceRoute {
+  const query: Record<string, string | string[]> = encodeLevelView(architecture, numbers);
+  const scope = architecture.scope === null ? undefined : findIdNumber(numbers.spots, architecture.scope);
   const starts = [...architecture.starts].flatMap((start) => encodeStart(numbers, start));
   const paths = [...architecture.paths].flatMap((key) => findIdNumber(numbers.paths, key) ?? []);
-
-  if (card !== undefined) {
-    query.card = card;
-  }
 
   if (starts.length > 0) {
     query.start = starts;
@@ -114,8 +121,15 @@ function decodeAgent(query: RouteQuery): number | undefined {
   return text !== undefined && /^\d+$/.test(text) ? Number(text) : undefined;
 }
 
+function decodeLayout(query: RouteQuery): DependencyLayout | undefined {
+  const text = readValue(query, LAYOUT_KEY);
+
+  return (Object.keys(LAYOUT_NUMBERS) as DependencyLayout[]).find((layout) => LAYOUT_NUMBERS[layout] === text);
+}
+
 function decodeArchitecture(scopeSegment: string | undefined, query: RouteQuery, numbers: PlaceNumbers): ArchitecturePlace {
   const agent = decodeAgent(query);
+  const layout = decodeLayout(query);
   const card = findNumberedId(numbers.spots, readValue(query, 'card'));
   const architecture: ArchitecturePlace = {
     scope: findNumberedId(numbers.spots, scopeSegment) ?? null,
@@ -123,7 +137,7 @@ function decodeArchitecture(scopeSegment: string | undefined, query: RouteQuery,
     paths: new Set(listValues(query.path).flatMap((text) => findNumberedId(numbers.paths, text) ?? [])),
   };
 
-  return { ...architecture, ...(card === undefined ? {} : { card }), ...(agent === undefined ? {} : { agent }) };
+  return { ...architecture, ...(card === undefined ? {} : { card }), ...(layout === undefined ? {} : { layout }), ...(agent === undefined ? {} : { agent }) };
 }
 
 function decodeSchema(query: RouteQuery, numbers: PlaceNumbers): SchemaPlace | undefined {

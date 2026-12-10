@@ -3,7 +3,8 @@ export type LegendMark =
   | 'badge-added' | 'badge-modified' | 'badge-removed'
   | 'line-calls' | 'line-references' | 'line-requests' | 'line-renders' | 'line-implements' | 'line-reads' | 'line-writes' | 'line-maps'
   | 'line-upstream' | 'line-downstream'
-  | 'dependency-plain' | 'dependency-external' | 'dependency-violation' | 'cell-cycle' | 'cell-cut';
+  | 'dependency-plain' | 'dependency-external' | 'dependency-violation' | 'cell-cycle' | 'cell-cut'
+  | 'cell-plain' | 'cell-outside' | 'cell-violation';
 
 export interface LegendGroup {
   title: string;
@@ -48,11 +49,26 @@ const DEPENDENCY_GROUPS: LegendGroup[] = [{
   ],
 }];
 
-export type LegendView = 'review' | 'architecture' | 'dependencies';
+const MATRIX_GROUPS: LegendGroup[] = [{
+  title: translate('canvas.legend.cells'),
+  entries: [
+    { mark: 'cell-plain', label: translate('canvas.dependency.legend.cellPlain') },
+    { mark: 'cell-outside', label: translate('canvas.dependency.legend.cellOutside') },
+    { mark: 'cell-cycle', label: translate('canvas.dependency.legend.cellCycle') },
+    { mark: 'cell-cut', label: translate('canvas.dependency.legend.cellCut') },
+    { mark: 'cell-violation', label: translate('canvas.dependency.legend.cellViolation') },
+  ],
+}];
+
+export type LegendView = 'review' | 'architecture' | 'dependencies' | 'dependency-matrix';
 
 export function listLegendGroups(view: LegendView): LegendGroup[] {
   if (view === 'dependencies') {
     return DEPENDENCY_GROUPS;
+  }
+
+  if (view === 'dependency-matrix') {
+    return MATRIX_GROUPS;
   }
 
   return view === 'architecture' ? ARCHITECTURE_GROUPS : REVIEW_GROUPS;

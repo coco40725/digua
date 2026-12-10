@@ -130,6 +130,7 @@ interface RankedUnit {
   rank: number;
   cycle?: number;
   isolated?: boolean;
+  order?: number;
 }
 
 export interface DependencyEdge {
@@ -139,6 +140,7 @@ export interface DependencyEdge {
   kinds: Partial<Record<SystemUseKind, number>>;
   in_cycle?: boolean;
   violation?: boolean;
+  upward?: boolean;
 }
 
 interface ReferenceSite {
