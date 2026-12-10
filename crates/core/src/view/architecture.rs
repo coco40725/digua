@@ -72,6 +72,6 @@ pub use system_use::SystemUse;
 pub use system_use_kind::SystemUseKind;
 pub use test_location::is_test_location;
 
-use member_placement::MemberPlacement;
-use project_lookup::ProjectLookup;
+pub(crate) use member_placement::MemberPlacement;
+pub(crate) use project_lookup::ProjectLookup;
 use system_graph::SystemGraph;

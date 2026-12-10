@@ -9,7 +9,7 @@ use crate::trace::{
 };
 use crate::view::{
     CardIdentity, NodeSql, ViewCard, ViewEdge, ViewEdgeKind, ViewGraph, ViewNode, ViewRegion,
-    format_member_name,
+    format_member_name, list_unplaced_db_set_edges,
 };
 
 const EXTERNAL_PREFIX: &str = "external:";
@@ -59,8 +59,10 @@ fn collect_edges(
         .sql_by_symbol
         .iter()
         .flat_map(|(id, statements)| build_table_edges(id, statements, head));
+    let direct_table_edges = list_unplaced_db_set_edges(head, &report.projects);
     let head_edges = code_edges
         .chain(table_edges)
+        .chain(direct_table_edges)
         .map(|edge| create_view_edge(&edge, change_reach));
     let external_edges = external_calls.iter().map(|call| {
         ViewEdge::new(
