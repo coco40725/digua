@@ -1556,6 +1556,8 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 
 > 單元改照真的資料夾分之後（9.105），超過 15 個單元的層從 45% 降到 25%，但檔案平鋪的大層還在，矩陣和門檻都留著。下面 `guideRoller` 的 94 個檔案現在分在 6 個資料夾卡裡。
 
+> 卡上的小標籤改成卡片下緣的純文字名字，長條和卡片的順序改成照連到幾張卡排，長條的項目改成點一下標出卡片、旁邊一顆箭頭打開，見 9.106。
+
 **決定**　最上層照舊（9.87–9.90）。點進任何一層之後改成這樣：
 
 - **外面不畫成線**：一端在這一層外面的線（外面的單元、資料庫、外部服務，跨區的也一樣）不畫成線，外面的東西也不畫成卡。上面一條「用到這一層的」、下面一條「這一層用到的」列出它們，每一項後面的數字是連到這一層的幾個單元，停在上面看引用數合計。每張卡下面多兩排小標籤，向上箭頭是外面用到它的、向下箭頭是它用到的外面單元，停在標籤上看那條線的引用數。停在長條的一項上，它連到的卡和那些卡上的同名標籤變亮；停在卡上，長條裡跟它有關的項目變亮；Tab 移過去也一樣。只有兩端都在這一層的線照舊畫。
@@ -1582,7 +1584,7 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 - 共同前綴只認開頭；`useGuideRoller…`、`createGuideRoller…` 這種中間才有的不拿掉。一半以上才拿，所以少數名字共用的開頭還是會重複出現。
 - `order` 是新欄位，舊報告沒有時畫面照 `units` 的順序排，循環裡的格子不一定在左下方。
 
-**落點**　`crates/core/src/view/architecture/level_order.rs` 的 `LevelOrder`（`new`、`mark_units`、`mark_upward`、`sort_cycle_members`）；`ranked_unit.rs` 的 `order`；`dependency_edge.rs` 的 `upward`；`dependency_map_builder.rs` 的 `build_level`；`schemas/view-data.schema.json`；`crates/core/tests/dependency_order.rs`；`viewer/src/filter/dependency-boundary.ts` 的 `splitDependencyBoundary`，`dependency-level.ts` 的 `MATRIX_UNIT_THRESHOLD`、`selectDefaultLayout`；`viewer/src/layout/bounded-canvas.ts` 的 `splitBoundedLevel`、`placeBoundedNodes`，`boundary-layout.ts` 的 `measureChipArea`、`measureStripHeight`，`dependency-matrix.ts` 的 `buildDependencyMatrix`、`findNextCell`、`formatOutsideLabel`，`matrix-names.ts` 的 `findCommonPrefix`、`shortenMatrixName`、`placeMatrixNames`，`cycle-matrix.ts` 的 `measureMatrixSize`，`dependency-canvas.ts` 的 `sortSegment`；`viewer/src/place/place.ts` 的 `ArchitecturePlace.layout`、`selectScopeLayout`，`place-route.ts` 的 `LAYOUT_KEY`，`place-rules.ts` 的 `denseScopes`；`viewer/src/components/DependencyCanvas.vue`、`DependencyTrail.vue`、`DependencyBoundaryStrip.vue`、`DependencyCardChips.vue`、`DependencyMatrixView.vue`、`DependencyMatrixDetail.vue`、`MatrixRowName.vue`、`DependencyCycleMatrix.vue`；`viewer/src/composables/useDependencyText.ts`；`viewer/src/test/graphRules.test.ts`；測試 `viewer/src/layout/dependency-matrix.test.ts`、`matrix-names.test.ts`、`viewer/src/place/place.test.ts`、`viewer/e2e/architecture.e2e.ts`
+**落點**　`crates/core/src/view/architecture/level_order.rs` 的 `LevelOrder`（`new`、`mark_units`、`mark_upward`、`sort_cycle_members`）；`ranked_unit.rs` 的 `order`；`dependency_edge.rs` 的 `upward`；`dependency_map_builder.rs` 的 `build_level`；`schemas/view-data.schema.json`；`crates/core/tests/dependency_order.rs`；`viewer/src/filter/dependency-boundary.ts` 的 `splitDependencyBoundary`，`dependency-level.ts` 的 `MATRIX_UNIT_THRESHOLD`、`selectDefaultLayout`；`viewer/src/layout/bounded-canvas.ts` 的 `splitBoundedLevel`、`placeBoundedNodes`，`boundary-layout.ts` 的 `measureStripHeight`，`dependency-matrix.ts` 的 `buildDependencyMatrix`、`findNextCell`、`formatOutsideLabel`，`matrix-names.ts` 的 `findCommonPrefix`、`shortenMatrixName`、`placeMatrixNames`，`cycle-matrix.ts` 的 `measureMatrixSize`，`dependency-canvas.ts` 的 `sortSegment`；`viewer/src/place/place.ts` 的 `ArchitecturePlace.layout`、`selectScopeLayout`，`place-route.ts` 的 `LAYOUT_KEY`，`place-rules.ts` 的 `denseScopes`；`viewer/src/components/DependencyCanvas.vue`、`DependencyTrail.vue`、`DependencyBoundaryStrip.vue`、`DependencyMatrixView.vue`、`DependencyMatrixDetail.vue`、`MatrixRowName.vue`、`DependencyCycleMatrix.vue`；`viewer/src/composables/useDependencyText.ts`；`viewer/src/test/graphRules.test.ts`；測試 `viewer/src/layout/dependency-matrix.test.ts`、`matrix-names.test.ts`、`viewer/src/place/place.test.ts`、`viewer/e2e/architecture.e2e.ts`
 
 ## 9.104 跟同一層其他單元沒有線的單元收在分區旁邊；矩陣上面不再跟著滑鼠寫全名
 
@@ -1649,3 +1651,24 @@ IMS 報告展開的層數從 87 層變成 366 層；超過 15 個單元的從 39
 - 「內部有循環」只出現在展開的一層；最上層的卡不變，要點進去才看到。
 
 **落點**　`crates/core/src/view/architecture/unit_tree.rs` 的 `UnitTree`（`place_class`、`list_folder_steps`、`list_backend_folders`、`find_file_folders`、`split_inner_namespace`、`add_nested_cycles`、`count_class`），`folder_index.rs` 的 `FolderIndex`（`is_pass_through`），`dependency_unit.rs` 的 `kinds`、`nested_cycles`，`dependency_map_builder.rs` 的 `count_nested_cycles`，`class_kind.rs` 的 `ClassKind`，`system_class.rs` 的 `kind`，`system_graph.rs` 的 `declarations_by_class_key`、`map_declarations`，`system_map_builder.rs` 的 `create_class_draft`、`classify_file_symbol`、`select_file_kind`，`member_placement.rs` 的 `locate_csharp_member`；`crates/core/src/view/extension_block.rs` 的 `strip_extension_block`、`remove_extension_segments`、`find_extension_member`，`card_identity.rs` 的 `resolve_csharp_card`，`member_names.rs`；`crates/core/src/schema/type_declaration.rs`、`type_declaration_kind.rs`，`snapshot.rs` 的 `type_declarations`，`merge.rs`；`crates/core/src/query/dependency_lookup.rs`；`schemas/snapshot.schema.json`、`schemas/view-data.schema.json`；`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/TypeDeclarations.cs`（`CollectDeclaration`、`DescribeOwner`），`CompilationWalker.cs`，`Snapshot/TypeDeclarationEntry.cs`、`TypeDeclarationKind.cs`、`SnapshotBuilder.cs` 的 `AddTypeDeclaration`；`fixtures/csharp/call-graph/Shop/Pricing/Extensions/PriceRuleExtensions.cs`；`viewer/src/filter/unit-facts.ts`（`describeKindSummary`、`formatUnitName`、`hasUnitFacts`），`viewer/src/layout/bounded-canvas.ts` 的 `UNIT_FACTS_LINE`，`viewer/src/components/DependencyUnitNode.vue`、`DependencyCanvas.vue`、`dependency-node.css`；`viewer/src/test/graphRules.test.ts`；`docs/agent-guide.md`；測試 `crates/core/tests/dependency_folders.rs`、`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/TypeDeclarationTests.cs`、`viewer/src/filter/unit-facts.test.ts`、`viewer/e2e/architecture.e2e.ts`
+
+## 9.106 卡上外面的名字改成純文字，照長條的順序排，放不下的收成「還有 N 個」
+
+**決定**　點進去的一層（9.103）：
+
+- **純文字，順序固定**：每張卡下排後面隔一條細線，寫「↑ Api　Service　Infrastructure」（外面用到它的）和「↓ …」（它用到的外面單元），不再是一個個有框的標籤。名字一律寫出來，不寫「除了 X 都有」。名字的順序整層固定，跟長條一樣：先照連到這一層幾張卡由多到少，一樣多再照名字（不分大小寫）。所以同一組外面單元在每張卡上排出一樣的樣子，看得出哪幾張卡不一樣。長條原本先分區再照名字、資料庫和外部服務排最後，現在也改成這個順序；矩陣外面的列和欄跟著長條，字母編號也跟著換。
+- **共同開頭只寫一次**：外面的名字一半以上用同一段開頭時，沿用矩陣的規則（9.103 的 `findCommonPrefix`、`shortenMatrixName`）在卡上拿掉，第一條長條的說明寫「卡上的名字省略開頭的 Ims.」。拿掉後剩不到 3 個字的留全名，不會整個名字都拿掉。長條本身寫全名。
+- **放不下的收起來**：一個方向最多兩行，放不下時寫到放得下的地方，後面接一顆按鈕「還有 3 個」。點下去（或 Enter、空白鍵）這張卡往下長出全部名字，最後多一行「收起」。只有那張卡變，疊在下面的東西上面，整層不重排，線也不動。一層的卡高照收起來的樣子算，所以一張名字特別多的卡不會讓每張卡都變高。卡片多了資料夾的種類行（9.105）時，名字從種類行下面開始。名字不截斷，真的比一行還長就在字裡折行。
+- **不靠滑鼠停**：長條的項目分成兩顆按鈕：名字那顆點一下標出它連到的卡和卡上的同名名字，再點一次取消；右邊的箭頭打開那個單元或資料表結構。停在上面或 Tab 移過去照樣會暫時標出。數字的意思直接寫在長條標題後面，不放在 `title`。違反分層的名字照舊用問題粉。
+
+**為什麼**　使用者看了 9.103 的標籤，覺得框太多、每張卡都一樣吵，而且同一組單元在不同卡上的位置會跳，看不出哪張卡不一樣。IMS 的 `Ims.Core` 這一層，14 張卡幾乎都寫「Api、Service、Infrastructure」，固定順序之後一眼就看到 `GuideRoller`、`HomeList` 少了 `Infrastructure`，`Postback` 多了 `MesRedo`。`eform` 這一層用到外面八個單元，一張卡最多要寫四行，原本每張卡都跟著被撐高；每個方向收到兩行、要看再一張一張展開之後，卡高回到差不多一般的樣子。開頭的 `Ims.` 在每張卡重複出現，佔掉快一半的寬度，拿掉之後同樣的寬度放得下更多名字。平板沒辦法停滑鼠，所以要看的東西都要點得到；按鈕寫「還有 3 個」而不是「… +3」，一看就知道能點、點了會怎樣。
+
+**代價**
+
+- 名字寬度是估的（跟 `card-width.ts` 同一套，偏寬一點），有時擠得下的名字也被收進「還有 N 個」。
+- 展開的卡會蓋住下面的線和卡，看完要收起來；換一層時全部收回去。
+- 每個名字的引用數只剩 `title` 和螢幕閱讀器念得到，要看數字得切到矩陣。
+- 長條的項目從一顆按鈕變成兩顆，點名字不再直接打開，要點旁邊的箭頭。
+- 共同開頭是整層一起算的，只有少數名字用的開頭不會拿掉。
+
+**落點**　`viewer/src/filter/dependency-boundary.ts` 的 `splitDependencyBoundary`、`BoundaryLink`；`viewer/src/layout/outside-names.ts` 的 `placeOutsideNames`、`wrapLines`、`describeBoundaryName`、`formatOutsideKey`、`OUTSIDE_NAMES`；`boundary-layout.ts` 的 `measureStripHeight`、`isBoundaryOpenable`；`bounded-canvas.ts` 的 `splitBoundedLevel`、`placeBoundedNodes`；`viewer/src/components/DependencyCardNames.vue`、`DependencyUnitNode.vue`、`DependencyBoundaryStrip.vue`、`DependencyCanvas.vue`、`dependency-node.css`；`DESIGN.md` 的 Dependency map；測試 `viewer/src/layout/outside-names.test.ts`、`dependency-matrix.test.ts`、`viewer/e2e/architecture.e2e.ts`

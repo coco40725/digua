@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { splitDependencyBoundary } from '../filter/dependency-boundary';
 import type { DependencyCard, DependencyLevelView } from '../filter/dependency-level';
 import type { DependencyEdge, DependencyUnit } from '../view-data/architecture';
-import { countWrappedLines } from './boundary-layout';
 import { splitBoundedLevel } from './bounded-canvas';
 import { buildDependencyMatrix, findNextCell, formatOutsideLabel } from './dependency-matrix';
 
@@ -103,17 +102,11 @@ describe('這一層外面收成標籤', () => {
     expect(boundary.used.map((item) => [item.id, item.insideIds, item.count])).toEqual([['frontend:i18n', ['a', 'b'], 8], ['database', ['c'], 2]]);
   });
 
-  it('每張卡的標籤分成被用到和用到，帶著那條線的引用數', () => {
-    const chips = splitDependencyBoundary(LEVEL).chipsByCard;
+  it('每張卡外面的名字分成被用到和用到，帶著那條線的引用數', () => {
+    const links = splitDependencyBoundary(LEVEL).linksByCard;
 
-    expect(chips.get('a')?.users.map((chip) => [chip.item.id, chip.edge.count])).toEqual([['frontend:api', 5]]);
-    expect(chips.get('a')?.used.map((chip) => [chip.item.id, chip.edge.count])).toEqual([['frontend:i18n', 7]]);
-    expect(chips.get('c')?.used.map((chip) => chip.item.id)).toEqual(['database']);
-  });
-
-  it('標籤照寬度折行，一個放不下的標籤自己一行', () => {
-    expect(countWrappedLines([], 100, 4)).toBe(0);
-    expect(countWrappedLines([40, 40, 40], 100, 4)).toBe(2);
-    expect(countWrappedLines([120, 20], 100, 4)).toBe(2);
+    expect(links.get('a')?.users.map((one) => [one.item.id, one.edge.count])).toEqual([['frontend:api', 5]]);
+    expect(links.get('a')?.used.map((one) => [one.item.id, one.edge.count])).toEqual([['frontend:i18n', 7]]);
+    expect(links.get('c')?.used.map((one) => one.item.id)).toEqual(['database']);
   });
 });

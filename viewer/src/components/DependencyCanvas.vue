@@ -9,6 +9,7 @@ import { placeBoundedNodes, splitBoundedLevel } from '../layout/bounded-canvas';
 import { placeDependencyNodes, type PlacedDependencyEdge, type PlacedDependencyNode } from '../layout/dependency-canvas';
 import { routeDependencyEdges, showDependencyEdges } from '../layout/dependency-edges';
 import { findDependencyLine } from '../layout/dependency-edge-style';
+import { formatOutsideKey } from '../layout/outside-names';
 import type { CycleMatrixCell } from '../layout/cycle-matrix';
 import type { MatrixHeader } from '../layout/dependency-matrix';
 import type { DependencyUnit } from '../view-data/architecture';
@@ -51,15 +52,17 @@ const placedNodes = computed(() => {
 const hoveredId = ref<string>();
 const hoveredPair = ref<CycleMatrixCell>();
 const hoveredItem = ref<BoundaryItem>();
+const pinnedItem = ref<BoundaryItem>();
+const activeItem = computed(() => hoveredItem.value ?? pinnedItem.value);
+const expandedIds = ref<ReadonlySet<string>>(new Set());
 const routedEdges = computed(() => (drawnLevel.value === undefined || isMatrix.value ? [] : routeDependencyEdges(drawnLevel.value, placedNodes.value)));
 const placedEdges = computed(() => showDependencyEdges(routedEdges.value, placedNodes.value));
-const formatItemKey = (item: BoundaryItem) => `${item.direction}:${item.id}`;
 
 const neighborIds = computed((): ReadonlySet<string> => {
   const hovered = hoveredId.value;
   const pair = hoveredPair.value;
   const edgeEnds = hovered === undefined ? [] : (drawnLevel.value?.edges ?? []).flatMap((edge) => (edge.from === hovered || edge.to === hovered ? [edge.from, edge.to] : []));
-  const itemEnds = hoveredItem.value?.insideIds ?? [];
+  const itemEnds = activeItem.value?.insideIds ?? [];
 
   return new Set([...edgeEnds, ...itemEnds, ...(pair === undefined ? [] : [pair.from, pair.to])]);
 });
@@ -69,7 +72,7 @@ const litItemKeys = computed((): ReadonlySet<string> => {
   const boundaryItems = [...(bounded.value?.boundary.users ?? []), ...(bounded.value?.boundary.used ?? [])];
   const touched = hovered === undefined ? [] : boundaryItems.filter((item) => item.insideIds.includes(hovered));
 
-  return new Set([...touched, ...(hoveredItem.value === undefined ? [] : [hoveredItem.value])].map(formatItemKey));
+  return new Set([...touched, ...(activeItem.value === undefined ? [] : [activeItem.value])].map(formatOutsideKey));
 });
 
 const cellTitles = computed((): ReadonlyMap<string, string> => new Map((level.value?.edges ?? []).filter((edge) => edge.in_cycle === true).map((edge) => [`${edge.from}->${edge.to}`, text.describeCellTitle(edge)])));
@@ -86,9 +89,14 @@ function describeEdgeState(placedEdge: PlacedDependencyEdge): 'lit' | 'faded' | 
 
 const NODE_TYPES: Record<PlacedDependencyNode['kind'], string> = { unit: 'unit', outside: 'unit', external: 'external', region: 'frame', cycle: 'frame', shelf: 'frame', matrix: 'matrix', strip: 'strip' };
 const FRAME_LAYER = -1;
+const EXPANDED_LAYER = 10;
 const EDGE_OPACITY: Record<'lit' | 'faded' | 'rest', number> = { lit: 1, faded: 0.15, rest: 1 };
 
 function describeNodeLayer(node: PlacedDependencyNode): number | undefined {
+  if (expandedIds.value.has(node.id)) {
+    return EXPANDED_LAYER;
+  }
+
   return NODE_TYPES[node.kind] === 'frame' ? FRAME_LAYER : undefined;
 }
 
@@ -114,9 +122,30 @@ const edges = computed<Edge[]>(() => placedEdges.value.map((placedEdge) => {
 
 const findParentName = (unit: DependencyUnit | undefined) => (unit?.parent === undefined ? undefined : allUnits.get(unit.parent)?.name);
 const listCycleNames = (cycle: number | undefined) => (cycle === undefined ? '' : (level.value?.cycles[cycle] ?? []).map((unitId) => allUnits.get(unitId)?.name ?? unitId).join(t('canvas.listSeparator')));
-const findChips = (nodeId: string) => bounded.value?.boundary.chipsByCard.get(nodeId);
+const findOutside = (nodeId: string) => bounded.value?.names.byCard.get(nodeId);
 const legendView = computed(() => (isMatrix.value ? 'dependency-matrix' : 'dependencies'));
-const litChip = computed(() => (hoveredItem.value === undefined ? undefined : formatItemKey(hoveredItem.value)));
+const litName = computed(() => (activeItem.value === undefined ? undefined : formatOutsideKey(activeItem.value)));
+const pinnedKey = computed(() => (pinnedItem.value === undefined ? undefined : formatOutsideKey(pinnedItem.value)));
+
+function togglePinnedItem(item: BoundaryItem): void {
+  pinnedItem.value = pinnedKey.value === formatOutsideKey(item) ? undefined : item;
+}
+const stripPrefix = computed(() => bounded.value?.names.prefix ?? '');
+const prefixStripId = computed(() => (bounded.value?.boundary.users.length === 0 ? 'strip:used' : 'strip:users'));
+
+function describeStripPrefix(node: PlacedDependencyNode): string | undefined {
+  return node.id === prefixStripId.value && stripPrefix.value !== '' ? stripPrefix.value : undefined;
+}
+
+function toggleExpanded(nodeId: string): void {
+  const next = new Set(expandedIds.value);
+
+  if (!next.delete(nodeId)) {
+    next.add(nodeId);
+  }
+
+  expandedIds.value = next;
+}
 
 function describeFrameLabel(node: PlacedDependencyNode): string {
   if (node.kind === 'cycle') {
@@ -187,6 +216,8 @@ watch(() => [state.dependencyScope.value, isMatrix.value], () => {
   hoveredId.value = undefined;
   hoveredPair.value = undefined;
   hoveredItem.value = undefined;
+  pinnedItem.value = undefined;
+  expandedIds.value = new Set();
 });
 
 function markHovered(nodeId: string): void {
@@ -249,10 +280,12 @@ function fitLevelView(): void {
           :selected="props.selectedIds.has(`${CLASS_PREFIX}${data.id}`)"
           :lit="neighborIds.has(data.id)"
           :located="data.id === state.dependencyCard.value"
-          :chips="findChips(data.id)"
           :detailed="bounded !== undefined"
-          :lit-chip="litChip"
+          :outside="findOutside(data.id)"
+          :expanded="expandedIds.has(data.id)"
+          :lit-name="litName"
           @press="openDependencyUnit(data.unit)"
+          @toggle="toggleExpanded(data.id)"
           @focus="markHovered(data.id)"
           @blur="removeHover"
         />
@@ -264,7 +297,7 @@ function fitLevelView(): void {
         <DependencyCycleMatrix :node="data" :active-id="hoveredId" :pair="hoveredPair" :titles="cellTitles" @pair="markHoveredPair" @leave="removePairHover" />
       </template>
       <template #node-strip="{ data }">
-        <DependencyBoundaryStrip :node="data" :lit-keys="litItemKeys" @hover="markHoveredItem" @press="openBoundaryItem" />
+        <DependencyBoundaryStrip :node="data" :lit-keys="litItemKeys" :pinned-key="pinnedKey" :prefix="describeStripPrefix(data)" @pin="togglePinnedItem" @hover="markHoveredItem" @press="openBoundaryItem" />
       </template>
       <template #node-external="{ data }">
         <DependencyExternalNode :node="data" :lit="neighborIds.has(data.id)" :located="data.id === state.dependencyCard.value" @press="openAllTables" />

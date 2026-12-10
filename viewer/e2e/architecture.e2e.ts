@@ -99,9 +99,16 @@ test.describe('系統架構', () => {
     await map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true }).click();
     await expect(map.locator('.dep-strip')).not.toHaveCount(0);
     await expect(map.locator('.dep-card.outside')).toHaveCount(0);
-    await expect(map.locator('.dep-card .chip')).not.toHaveCount(0);
-    await map.locator('.dep-strip .item').first().focus();
-    await expect(map.locator('.dep-card .chip.lit')).not.toHaveCount(0);
+    await expect(map.locator('.dep-node .names .name')).not.toHaveCount(0);
+    await map.locator('.dep-strip .pick').first().focus();
+    await expect(map.locator('.dep-node .name.lit')).not.toHaveCount(0);
+    await map.locator('.dep-strip .pick').first().blur();
+    await expect(map.locator('.dep-node .name.lit')).toHaveCount(0);
+    await map.locator('.dep-strip .pick').first().press('Enter');
+    await map.locator('.dep-strip .pick').first().blur();
+    await expect(map.locator('.dep-strip .pick').first()).toHaveAttribute('aria-pressed', 'true');
+    await page.mouse.move(0, 0);
+    await expect(map.locator('.dep-node .name.lit')).not.toHaveCount(0);
 
     await layouts.getByRole('button', { name: '矩陣' }).click();
     await expect(page).toHaveURL(/matrix=1/);

@@ -2,12 +2,14 @@ import { isInsideEdge, splitDependencyBoundary, type BoundaryDirection, type Bou
 import type { DependencyLevelView } from '../filter/dependency-level';
 import { hasUnitFacts } from '../filter/unit-facts';
 import { REGION_ORDER } from '../view-data/regions';
-import { BOUNDARY_STRIP, measureChipArea, measureStripHeight } from './boundary-layout';
+import { BOUNDARY_STRIP, measureStripHeight } from './boundary-layout';
 import { DEPENDENCY_CARD_HEIGHT, DEPENDENCY_CARD_WIDTH, placeColumnLines, placeColumns, type PlacedDependencyNode } from './dependency-canvas';
+import { placeOutsideNames, type OutsideNames } from './outside-names';
 
 export interface BoundedLevel {
   level: DependencyLevelView;
   boundary: DependencyBoundary;
+  names: OutsideNames;
 }
 
 const MIN_STRIP_WIDTH = 760;
@@ -17,16 +19,17 @@ const normalizeCoordinate = (value: number) => Math.round(value * 10) / 10;
 export function splitBoundedLevel(level: DependencyLevelView): BoundedLevel {
   const insideIds = new Set(level.cards.map((card) => card.unit.id));
 
-  return { boundary: splitDependencyBoundary(level), level: { ...level, edges: level.edges.filter((edge) => isInsideEdge(edge, insideIds)), outside: [], externals: [] } };
+  const boundary = splitDependencyBoundary(level);
+
+  return { boundary, names: placeOutsideNames(boundary, hasUnitFacts(level.cards.map((card) => card.unit)) ? UNIT_FACTS_LINE : 0), level: { ...level, edges: level.edges.filter((edge) => isInsideEdge(edge, insideIds)), outside: [], externals: [] } };
 }
 
 function placeStrip(direction: BoundaryDirection, boundaryItems: BoundaryItem[], box: { top: number; width: number; height: number }): PlacedDependencyNode[] {
   return boundaryItems.length === 0 ? [] : [{ id: `strip:${direction}`, kind: 'strip', strip: { direction, entries: boundaryItems }, x: 0, y: box.top, width: box.width, height: box.height, expandable: false }];
 }
 
-export function placeBoundedNodes({ level, boundary }: BoundedLevel): PlacedDependencyNode[] {
-  const factsHeight = hasUnitFacts(level.cards.map((card) => card.unit)) ? UNIT_FACTS_LINE : 0;
-  const cardHeight = DEPENDENCY_CARD_HEIGHT + factsHeight + Math.max(0, ...level.cards.map((card) => measureChipArea(boundary, card.unit.id)));
+export function placeBoundedNodes({ level, boundary, names }: BoundedLevel): PlacedDependencyNode[] {
+  const cardHeight = Math.max(DEPENDENCY_CARD_HEIGHT + names.factsHeight, ...level.cards.map((card) => names.byCard.get(card.unit.id)?.height ?? 0));
   const regions = REGION_ORDER.filter((region) => level.cards.some((card) => card.unit.region === region));
   const columns = regions.map((region) => placeColumnLines(region, level.cards.filter((card) => card.unit.region === region), level, cardHeight));
   const columnsWidth = Math.max(DEPENDENCY_CARD_WIDTH, ...placeColumns(columns, 0).map((node) => node.x + node.width));

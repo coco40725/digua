@@ -20,8 +20,17 @@ button.dep-card {
 }
 
 button.dep-card:hover,
+.dep-node:hover > .dep-card,
 .dep-card.lit {
   background: var(--card-hover);
+}
+
+.dep-node {
+  position: relative;
+}
+
+.dep-card.expanded {
+  box-shadow: 0 6px 18px var(--shadow);
 }
 
 .dep-card.bounded {
@@ -134,7 +143,8 @@ button.dep-card:hover,
   color: var(--faint);
 }
 
-button.dep-card:hover .go {
+button.dep-card:hover .go,
+.dep-node:hover > .dep-card .go {
   color: var(--accent);
 }
 

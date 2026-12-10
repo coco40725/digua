@@ -1,7 +1,7 @@
 import { splitDependencyBoundary, type BoundaryItem } from '../filter/dependency-boundary';
 import type { DependencyCard, DependencyLevelView } from '../filter/dependency-level';
 import type { BreakEdge, DependencyEdge } from '../view-data/architecture';
-import { describeBoundaryName } from './boundary-layout';
+import { describeBoundaryName } from './outside-names';
 import { placeMatrixNames, shortenMatrixName, type MatrixName, type MatrixNames } from './matrix-names';
 
 type MatrixTone = 'plain' | 'cycle' | 'cut' | 'violation' | 'outside';

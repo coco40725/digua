@@ -1,5 +1,4 @@
 import type { DependencyEdge, DependencyUnit, ExternalGroup } from '../view-data/architecture';
-import { REGION_ORDER } from '../view-data/regions';
 import type { DependencyLevelView } from './dependency-level';
 
 export type BoundaryDirection = 'users' | 'used';
@@ -13,21 +12,27 @@ export interface BoundaryItem {
   count: number;
 }
 
-export interface BoundaryChip {
+export interface BoundaryLink {
   item: BoundaryItem;
   edge: DependencyEdge;
+}
+
+interface CardLinks {
+  users: BoundaryLink[];
+  used: BoundaryLink[];
 }
 
 export interface DependencyBoundary {
   users: BoundaryItem[];
   used: BoundaryItem[];
-  chipsByCard: ReadonlyMap<string, { users: BoundaryChip[]; used: BoundaryChip[] }>;
+  linksByCard: ReadonlyMap<string, CardLinks>;
 }
 
+const describeSortName = (item: BoundaryItem) => (item.unit?.name ?? item.external?.name ?? item.id).toLowerCase();
 const compareNames = (one: string, other: string) => (one < other ? -1 : Number(one > other));
 
-function compareUnits(one: DependencyUnit, other: DependencyUnit): number {
-  return REGION_ORDER.indexOf(one.region) - REGION_ORDER.indexOf(other.region) || compareNames(one.name, other.name);
+function compareItems(one: BoundaryItem, other: BoundaryItem): number {
+  return other.insideIds.length - one.insideIds.length || compareNames(describeSortName(one), describeSortName(other)) || compareNames(one.id, other.id);
 }
 
 function createItem(direction: BoundaryDirection, outsideId: string, edges: readonly DependencyEdge[], ends: { unit?: DependencyUnit; external?: ExternalGroup }): BoundaryItem {
@@ -40,18 +45,18 @@ function listItems(direction: BoundaryDirection, level: DependencyLevelView, edg
   const findOutsideId = (edge: DependencyEdge) => (direction === 'users' ? edge.from : edge.to);
   const listOutsideEdges = (outsideId: string) => edges.filter((edge) => findOutsideId(edge) === outsideId);
   const outsideIds = new Set(edges.map(findOutsideId));
-  const units = level.outside.filter((unit) => outsideIds.has(unit.id)).sort(compareUnits);
+  const units = level.outside.filter((unit) => outsideIds.has(unit.id));
   const externals = level.externals.filter((group) => outsideIds.has(group.id));
 
   return [
     ...units.map((unit) => createItem(direction, unit.id, listOutsideEdges(unit.id), { unit })),
     ...externals.map((external) => createItem(direction, external.id, listOutsideEdges(external.id), { external })),
-  ];
+  ].sort(compareItems);
 }
 
 const formatPairKey = (from: string, to: string) => `${from}->${to}`;
 
-function listCardChips(boundaryItems: readonly BoundaryItem[], edgesByPair: ReadonlyMap<string, DependencyEdge>, cardId: string): BoundaryChip[] {
+function listCardLinks(boundaryItems: readonly BoundaryItem[], edgesByPair: ReadonlyMap<string, DependencyEdge>, cardId: string): BoundaryLink[] {
   return boundaryItems.flatMap((item) => {
     const edge = edgesByPair.get(item.direction === 'users' ? formatPairKey(item.id, cardId) : formatPairKey(cardId, item.id));
 
@@ -70,7 +75,7 @@ export function splitDependencyBoundary(level: DependencyLevelView): DependencyB
   const users = listItems('users', level, userEdges);
   const used = listItems('used', level, usedEdges);
   const edgesByPair = new Map(level.edges.map((edge) => [formatPairKey(edge.from, edge.to), edge]));
-  const chipsByCard = new Map([...insideIds].map((cardId) => [cardId, { users: listCardChips(users, edgesByPair, cardId), used: listCardChips(used, edgesByPair, cardId) }]));
+  const linksByCard = new Map([...insideIds].map((cardId) => [cardId, { users: listCardLinks(users, edgesByPair, cardId), used: listCardLinks(used, edgesByPair, cardId) }]));
 
-  return { users, used, chipsByCard };
+  return { users, used, linksByCard };
 }
