@@ -11,6 +11,7 @@ mod branch_lag;
 mod browser_launch;
 mod change_listing;
 mod change_request;
+mod checksum_list;
 mod clock;
 mod context_command;
 mod doctor_command;
@@ -26,6 +27,7 @@ mod host_platform;
 mod http_exchange;
 mod http_request;
 mod http_response;
+mod install_swap;
 mod merge_request;
 mod merge_request_link;
 mod merge_request_lookup;
@@ -35,6 +37,7 @@ mod plain_text;
 mod program_search;
 mod query_command;
 mod recent_projects;
+mod release_asset;
 mod report;
 mod report_cache;
 mod report_folder;
@@ -47,6 +50,7 @@ mod runner;
 mod saved_report;
 mod schema_files;
 mod scrollback;
+mod self_update_command;
 mod serve_command;
 mod serve_record;
 mod serve_registration;
@@ -82,6 +86,7 @@ use doctor_command::DoctorCommand;
 use focus_command::FocusCommand;
 use note_command::NoteCommand;
 use query_command::QueryCommand;
+use self_update_command::SelfUpdateCommand;
 use serve_command::ServeCommand;
 use skill_command::SkillCommand;
 
@@ -117,6 +122,8 @@ enum DiguaCommand {
     Skill(SkillCommand),
     /// Check that git, .NET SDK, Node, the cache folder, the port and the extractors are ready.
     Doctor(DoctorCommand),
+    /// Replace this install with the latest release for this platform, after checking its SHA-256.
+    SelfUpdate(SelfUpdateCommand),
 }
 
 fn main() -> ExitCode {
@@ -133,6 +140,7 @@ fn main() -> ExitCode {
         DiguaCommand::Guide => Ok((AGENT_GUIDE.trim_end().to_owned(), 0)),
         DiguaCommand::Skill(skill) => skill.run(),
         DiguaCommand::Doctor(doctor) => Ok(doctor.run(language)),
+        DiguaCommand::SelfUpdate(update) => update.run(language),
     };
 
     match outcome {

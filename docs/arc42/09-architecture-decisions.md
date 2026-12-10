@@ -1502,3 +1502,26 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 **代價**　只做 TypeScript 的人，`digua doctor` 也會因為少了 .NET SDK 而結束碼是 1。版本門檻（8.0.100、20.0.0）寫在 `setup_item.rs`，跟第 2 章、`extractors/csharp/global.json` 是各自的一份，要一起改。每開一次起始頁、每換一次語言，伺服器都跑一輪 `git`、`dotnet`、`node`、`gh`、`glab`，要幾百毫秒；結果不快取，裝好之後重新整理就看得到。只檢查 dotnet 的 SDK 版本，不檢查被分析的 repo 指定哪一版（`global.json`）。起始頁原本列 dotnet、node 的「分析環境」區塊留著，兩邊有一部分重疊。
 
 **落點**　`crates/cli/src/doctor_command.rs` 的 `DoctorCommand`、`render_setup_report`、`compute_exit_code`；`setup_probe.rs` 的 `SetupProbe`（`run`、`inspect`）、`find_newest_sdk`、`inspect_version`；`setup_item.rs` 的 `SetupItem`（`describe_fix`、`is_required`）、`MINIMUM_DOTNET_SDK`、`MINIMUM_NODE`；`setup_check.rs` 的 `SetupCheck`；`version_number.rs` 的 `VersionNumber`；`host_platform.rs` 的 `HostPlatform`；`start_session.rs` 的 `describe_setup`；`crates/cli/tests/start_page.rs` 的 `the_start_page_learns_what_is_missing_without_the_port_it_already_holds`；`viewer/src/start/setup-checks.ts` 的 `parseSetupChecks`、`listFailedChecks`，`viewer/src/composables/useSetupChecks.ts`，`viewer/src/components/StartSetupPanel.vue`
+
+## 9.102 `digua self-update` 換成最新版：先比對 SHA-256，舊檔改名留著，失敗就換回去
+
+**決定**　新增 `digua self-update`：
+
+1. 照這台電腦的系統和架構挑壓縮檔名（第 7 章的表），沒有對應的平台就失敗。網址預設是 GitHub release 的 `latest/download`，可以用 `DIGUA_RELEASE_URL` 換掉（測試用 `file://`）。
+2. 下載 `VERSION`，跟編進執行檔的版本比；不比較新就說已經是最新版。`--check` 只說有沒有新版，什麼都不換。
+3. 安裝資料夾是這支執行檔（解開 symlink 之後）所在的資料夾，旁邊要有 `extractor/`；沒有就不動，叫人用安裝腳本裝，避免把 `target/debug` 這類開發用的資料夾換掉。
+4. 在安裝資料夾裡開一個 `.digua-update-` 開頭的暫存資料夾，下載壓縮檔和 `SHA256SUMS`，比對 SHA-256，用系統的 `tar -xf` 解開（Windows 10 以後內建的 `tar` 也解得開 zip），確認裡面有 `digua`（Windows 是 `digua.exe`），Unix 補上執行權限。
+5. 解開的每一項逐一換進安裝資料夾：同名的舊檔或舊資料夾先改名成 `<名字>.old-digua`，再把新的搬進來；任何一步失敗，搬進來的刪掉、改名的換回去。全部換好才刪 `.old-digua`；刪不掉的（Windows 上正在跑的 `digua.exe`）留著，下次 `self-update` 開始時清。
+6. 印「digua 舊版 → 新版（安裝資料夾）」，提醒重新開 `digua serve`。
+
+下載交給 `curl`，SHA-256 用 `sha2`。
+
+**為什麼**　同事裝好之後，最容易一直停在舊版；重跑安裝腳本也行，但要記得那一行。`self-update` 跟安裝腳本做的是同一件事、同一組檔案（9.99），驗證的規則也一樣：先比對雜湊，沒問題才換。
+
+全部檔案都在同一個資料夾裡改名，同一個檔案系統上的改名是原子的；Windows 不准刪除或覆蓋正在執行的 `digua.exe`，但准改名，所以「舊的改名、新的搬進來」在三個平台都能用，正在跑的那支 `digua` 不受影響，下次啟動才是新版。暫存資料夾開在安裝資料夾裡，就是為了讓最後一步是改名、不是跨磁碟複製。
+
+下載用系統的 `curl`，不用 Rust 的 HTTP 套件：HTTPS 要 TLS，常見的 `rustls` 帶著要 C 編譯器的 `ring`，違反第 2 章「相依套件不能帶 C 程式碼」；Windows 10 以後、macOS、大多數 Linux 都內建 `curl`，安裝腳本本來也要它。解壓縮也用系統的 `tar`，理由一樣，還省掉 zip 的套件。`sha2` 是 RustCrypto 的純 Rust 套件，跟 `tungstenite` 用的 `sha1` 同一套。
+
+**代價**　沒有 `curl` 或 `tar` 的機器更新不了（錯誤訊息會說是哪一個）。不檢查簽章，只信 GitHub release 上的 `SHA256SUMS`：release 本身被換掉就擋不住。逐項替換在兩項之間被中斷（例如斷電），會留下一半新一半舊，要重跑一次或重新安裝。壓縮檔裡沒有、安裝資料夾裡有的舊檔案不會刪。Windows 上別的 `digua` 正開著 `extractor/` 裡的檔案時，改名會失敗，整次換回去，訊息叫人關掉 digua 再試。實際的 GitHub 網址、Windows 的改名和 zip 解壓都還沒在真的環境跑過；整合測試只在 Unix 上用 `file://` 的假 release 跑。
+
+**落點**　`crates/cli/src/self_update_command.rs` 的 `SelfUpdateCommand`、`locate_install_folder`、`load_latest_version`、`replace_install`、`extract_archive`、`ensure_executable_inside`；`release_asset.rs` 的 `ReleaseAsset`（`locate`、`fetch`）、`find_archive_name`；`checksum_list.rs` 的 `ChecksumList`（`ensure_matches`）、`compute_sha256`；`install_swap.rs` 的 `InstallSwap`（`apply`、`remove_leftovers`）；`crates/cli/tests/self_update.rs`

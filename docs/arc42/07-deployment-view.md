@@ -31,3 +31,7 @@ release-please 打好 tag 之後（9.75），`.github/workflows/release.yml` 呼
 兩支腳本都先下載壓縮檔和 `SHA256SUMS`，比對過才解開；解到旁邊的暫存資料夾，再把舊的整個換掉。`DIGUA_RELEASE_URL` 可以換掉下載的網址（測試用 `file://`），`DIGUA_INSTALL_DIR`、`DIGUA_BIN_DIR` 可以換掉安裝位置。
 
 也可以直接到 release 下載壓縮檔自己解開，`digua` 照樣找得到旁邊的 `extractor/`。兩個 extractor 都附，repo 裡沒有對應語言的專案時，那個 extractor 回傳空快照。C# extractor 要 build 被分析的專案，本機要有對應版本的 .NET SDK；TypeScript extractor 要 Node 20 以上。
+
+## 更新與檢查
+
+裝好之後跑 `digua doctor`，列出 git、.NET SDK、Node、gh、glab、快取資料夾、port 和 extractor 齊不齊，缺的寫怎麼補（9.101）。`digua self-update` 下載這個平台最新的壓縮檔，比對 `SHA256SUMS` 之後換掉安裝資料夾裡的檔案，`--check` 只說有沒有新版（9.102）。
