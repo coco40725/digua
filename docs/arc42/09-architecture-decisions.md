@@ -958,3 +958,28 @@ WebSocket 上的訊息：
 **代價**　重播是從 256 KiB 的位置硬切，開頭可能是半個跳脫序列，最上面會有幾個亂碼。好幾個分頁同時開著時共用同一個大小，後送 `resize` 的贏。程式把 PTY 交給背景程式之後自己結束，要等背景程式也放掉 PTY 才收得到 `exited`。只有一個工作階段：要多個的話，`/api/terminal` 要帶 id，`TerminalEndpoint` 改放一張表。`--terminal-command` 不支援引號，參數裡有空白就要包一支 script。`digua serve` 重開之後 token 換了，舊的頁面會一直停在 `reconnecting`，要重新載入頁面才拿得到新的 token；瀏覽器不讓頁面看到 WebSocket 被拒絕的狀態碼，畫面分不出「伺服器還沒起來」和「token 不對」。
 
 **落點**　`crates/cli/src/terminal_session.rs` 的 `TerminalSession`（`attach`、`write_input`、`resize`、`restart`、`spawn_process`、`stop_process`），`terminal_command.rs` 的 `TerminalCommand::resolve`，`scrollback.rs` 的 `Scrollback`，`terminal_input.rs` 的 `TerminalInput`，`terminal_event.rs` 的 `TerminalEvent`，`terminal_attachment.rs`，`terminal_exit.rs`，`terminal_connection.rs` 的 `serve_terminal_connection`，`serve_command.rs` 的 `create_directory_locator`、`resolve_terminal_command`，`opened_report.rs` 的 `OpenedReport::repository`；`crates/cli/tests/terminal.rs`；`viewer/src/terminal/terminal-protocol.ts`（`parseServerControl`、`readTerminalToken`、`buildTerminalUrl`）、`terminal-state.ts`（`advanceTerminalState`、`computeRetryDelay`）、`terminal-connection.ts` 的 `TerminalConnection`，`viewer/src/composables/useTerminalSession.ts`
+
+## 9.81 相依地圖以專案和第一層資料夾為單元，線上的數字是 ViewData 邊的條數
+
+**決定**　系統架構的第一層改成分層的相依地圖（`architecture.dependencies`），全部在 core 算好：
+
+- 單元分三層。後端：C# 專案（assembly 名稱）→ 專案名稱後面的第一段 namespace（`Ims.Service.Orders.Queries` 歸 `Orders`，直接在 `Ims.Service` 底下的類別不分組）→ 類別。前端只有一個專案時：`src` 底下第一層資料夾 → 第二層資料夾 → 檔案；`src` 根目錄的檔案歸在 `src`，專案根目錄的檔案歸在專案名稱。前端有好幾個專案時：套件（專案資料夾名稱）→ `src` 底下第一層資料夾 → 檔案。類別沒有下一層，點下去是原本的局部圖。
+- 一筆引用是 `ViewData.edges` 裡 head 的一條邊，兩端放到卡片上；同一張卡裡的邊不算。實作和覆寫反過來，由實作的一方指向介面或父類別（第 8 章）。`kinds` 照 `SystemUseKind` 分開數。
+- 最上層和每個非類別的單元各有一層：`units` 是它底下的單元，`edges` 是至少一端在它裡面的線，另一端換成跟它分岔的那一層祖先（例如展開 `Ims.Service` 時，`Ims.Api` 裡的類別換成 `Ims.Api`），或外部群組。
+- 每一層用 `petgraph` 的 `tarjan_scc` 找強連通元件：兩個以上單元的元件就是一個循環，兩端在同一個循環裡的線標 `in_cycle`。把循環收成一點之後，照最長路徑排列：被用到的排在用它的下面，沒有線的在第 0 列。外部群組不排列，畫面一律放最下面。
+- 宣告的分層：單元的層取它自己或祖先裡最上面那個名字對得到的，類別只繼承、不比名字；同一區（前端或後端）兩端都有層、而且起點的層在終點下面，這條線標 `violation`。沒列到的單元不受限制，前端和後端不互相比。
+- 外部群組：所有資料表一組（`database`），種類是 `http` 的外部服務一組（`http`），其他外部服務照服務名稱的第一個字分組（`service:Elasticsearch` 收 `Elasticsearch shop-orders`、`Elasticsearch legacy-orders`）。依引用數排，超過 6 組時第 7 組以後併成 `other`，`members` 列出併進去的群組；只多出 1 組時不併。
+- `.digua/architecture.yml` 讀 head 那一版。
+
+**為什麼**　使用者看系統架構時，第一眼要看出相依方向（`Api → Service → Infrastructure → Core`），方向錯了要在第一層就看得到；原本的系統地圖是類別和資料夾塞滿的矩形，看不出誰在誰上面。專案和第一層資料夾是寫分層規則時用的單位。引用數直接是邊的條數，agent 拿 `ViewData.edges` 數得出一樣的數字，不用另外解釋「一次引用」是什麼。外部服務原本一個服務名一張卡，Elasticsearch 每個索引各有一個服務名，C# fixture 的前六名幾乎全被 Elasticsearch 的索引佔走；extractor 給的服務名是「產品名」或「產品名 加上索引、bucket、topic」，取第一個字就能收回同一家。設定檔跟程式碼讀同一版，MR 同時改了分層和設定時，比的是同一件事。
+
+**代價**
+
+- 畫不出 NuGet 套件這一種外部群組（`MySqlConnector`、`HotChocolate.Types` 這種）：C# extractor 的 `SnapshotBuilder.ListAnalyzedEdges` 只留打到被分析專案的邊，呼叫套件的邊不進快照，只有 9.36、9.37 表上認得的 SDK 會變成外部服務。要畫，得先讓 extractor 留下這些邊，快照會大很多。
+- 第一個字當產品名：服務名本身有空格的（`Azure Blob`）群組名稱是 `Azure`；gRPC 的服務名是 client 型別名，每個 client 一組。
+- 沒有 DI 這一種關係：快照沒有 DI 註冊的邊，透過介面注入的依賴是「呼叫介面方法」加上「實作」兩條線。
+- 單元固定三層，namespace 很深的專案，第二層底下的類別會很多。
+- 設定檔沒 commit 的修改不會生效；起始頁看兩個 commit 決定要不要重新分析，只改了工作目錄裡的設定檔，會直接開舊的報告。
+- fixture 裡 EF Core、Dapper 的空殼型別寫在專案裡，會變成專案底下的 namespace。
+
+**落點**　`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `build_dependency_map`、`list_unmatched_layers`、`is_violation`；`unit_tree.rs` 的 `UnitTree`、`list_group_steps`；`class_reference.rs` 的 `ClassReference::list`；`scoped_edges.rs` 的 `ScopedEdges`、`locate_chain_end`；`level_ranks.rs` 的 `LevelRanks`；`external_group_index.rs` 的 `ExternalGroupIndex`、`MAX_NAMED_GROUPS`、`create_service_group`；`architecture_config.rs`、`declared_layers.rs`；`crates/core/src/view/view_builder.rs` 的 `describe_architecture_config`；`crates/cli/src/architecture_config.rs` 的 `load_architecture_config`；`crates/core/src/query/dependency_lookup.rs` 的 `find_dependency_level`；`schemas/architecture-config.schema.json`；`viewer/src/filter/dependency-level.ts` 的 `selectDependencyLevel`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`

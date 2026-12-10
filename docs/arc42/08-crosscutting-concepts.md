@@ -7,6 +7,8 @@
 - 快照：Rust 有測試確認快照讀得進來、寫回去欄位不遺失；TypeScript extractor 的測試用 ajv 拿 schema 驗證 fixture 的快照。C# 的輸出用 schema 自動驗證尚未實作。
 - `ViewData`：Rust 的 `crates/core/src/view/view_data.rs`、`schemas/view-data.schema.json`、viewer 的 `viewer/src/view-data/raw/` 三份。`crates/core/tests/view_schema.rs` 用一個只認 `type`、`required`、`properties`、`additionalProperties`、`items`、`enum`、`const`、`anyOf`、`$ref` 的小驗證器，對測試組出的資料和 `viewer/demo/report.json` 各驗一次；Rust 型別多了欄位、schema 沒跟上，測試就會紅。viewer 那邊靠 `vue-tsc` 和用 demo 資料跑的測試。改格式時三邊要一起改。
 
+`schemas/architecture-config.schema.json` 不是三層之間的格式，是被分析的 repo 寫給 digua 的 `.digua/architecture.yml`。Rust 那份是 `crates/core/src/view/architecture/architecture_config.rs`，兩邊都不收不認得的欄位；`view_schema.rs` 用同一個小驗證器確認 digua 讀得懂的設定也過得了 schema。之後的約定（某類功能用哪個套件、某類操作要經過哪個 class）會加成新的頂層區塊，三份一起改。
+
 `ViewData` 只有一種，就是 `analyze` 寫的 `view-data.json`，描述程式碼本身。agent 和畫面之間的狀態另外存小檔，不塞進 `ViewData`：`context.json`（畫面目前的選取）和 `focus.json`（agent 要畫面聚焦的地方）。`focus.json` 照 `schemas/focus.schema.json`，Rust 的型別在 `crates/core/src/query/focus.rs`，viewer 的在 `viewer/src/view-data/agent-focus.ts`；`crates/core/tests/view_schema.rs` 拿同一個小驗證器驗測試組出的焦點和 `viewer/demo/focus.json`。`viewer/demo/focus.json` 由 `npm run demo:data` 跟 `demo/report.json` 一起產生。
 
 `review` 那份是一份檔案裝全部：圖、審查單元、系統架構，加上資料表結構、碰到的欄位、外部呼叫、diff、symbol 說明、原始碼連結這些補充資料。補充資料由 `compose_report_extensions` 組出、`build_view_data` 攤平到最上層；空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`；`external_calls` 多帶 extractor 給的 `location`。只有一份，是因為 `report.html` 只嵌一份 JSON，agent 查詢也只讀一份（原 9.45）。`version` 跟這版 digua 不同時要重新分析。
@@ -29,6 +31,7 @@
 - 前端送出的請求有幾個、幾個對不上後端入口；對不上的逐一列在 `<details>` 裡
 - 往上追不到任何入口的改動單獨列成一段
 - 某個專案 build 失敗，只略過那個專案，其他照常分析
+- `.digua/architecture.yml` 讀不懂時照樣分析，原因寫進 `coverage.architecture_config.error`，這次不套用任何分層；宣告了卻對不到單元的名稱列在 `unmatched_layers`。`digua query deps` 的回答也帶這一段
 - 焦點的起點往上走不到任何入口時，列在 `focus.json` 的 `unreached`；每個方向收滿 `node_limit` 就停，停在哪些節點列在 `cut_at`，`truncated` 是 `true`；對不到或對到好幾個 symbol 的目標列在 `unresolved`，附它原本的用途。`digua focus` 的輸出也直接寫這幾項，不會悄悄截掉或丟掉
 
 ## 不下結論
@@ -74,6 +77,8 @@ token 每次啟動 `digua serve` 都不一樣，伺服器重開之後舊頁面�
 | 打外部服務 | `寫出網址或 SDK 呼叫的方法 → 外部服務` |
 
 MR 報告的「改動碰到哪些表、哪些欄位」照舊算在寫查詢的方法上；第 2 條只決定圖怎麼畫，不改影響範圍怎麼算。
+
+相依地圖的線是這些線加總出來的，不另外定：一條線的引用數是兩端之間有幾條 head 的邊，`kinds` 照上面的種類分開數（`renders` 和外部呼叫算 `calls`）。只有實作和覆寫的方向反過來：程式碼上是實作的一方依賴介面或父類別，所以相依地圖畫成「實作 → 介面」，不照原本的「介面方法 → 實作」，不然 `Core` 的介面會看起來依賴 `Infrastructure` 的實作（9.74、9.81）。
 
 線的樣式定在 `viewer/src/layout/edge-style.ts` 的 `EDGE_LINES`，畫布和圖例都讀這一張表：呼叫是實線、引用值是點劃線、前端打後端是較粗的實線、渲染是長虛線、實作和覆寫是點線、讀取是虛線、寫入是粗實線、`DbSet` 對應資料表是細點線。
 

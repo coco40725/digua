@@ -177,6 +177,7 @@ Give the target branch as `--base`; digua compares its merge-base with `--head`,
 | `digua context --report <dir>` | What you are looking at on the page and what you selected |
 | `digua query symbol\|impact\|table\|route <name> --report <dir>` | A method, the impact of changing it, who reads or writes a table, the route of a page or API |
 | `digua query search <keyword> --report <dir>` | Starting points for a focus: symbols, routes, tables and classes matching a keyword |
+| `digua query deps [<unit>] --report <dir>` | One level of the layered dependency map: units, ranks, counted edges, cycles, and edges against the layers declared in `.digua/architecture.yml` |
 | `digua focus --report <dir> --seed <target> [--show card:<key>] [--expand …] [--select …] [--name <name>]` | Focus the architecture map: digua expands each seed down to tables and up to pages and APIs, and you can list cards, members and selections directly |
 | `digua focus --report <dir> --clear` | Back to the full map |
 | `digua note add --report <dir> --target <target> --text "…"` | Pin a note onto the page |

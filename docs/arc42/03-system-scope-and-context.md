@@ -15,7 +15,7 @@ flowchart LR
     user -->|請 agent 分析、問問題| agent
     user -->|看圖、點選| viewer
     agent -->|analyze、query、note、context、focus| cli
-    cli -->|git archive 抽出兩個版本| repo
+    cli -->|git archive 抽出兩個版本，讀 .digua/architecture.yml| repo
     cli -->|ExtractorRequest JSON| ext
     ext -->|讀原始碼、dotnet build| repo
     ext -->|Snapshot JSON| cli
@@ -39,6 +39,7 @@ viewer 和 agent 之間另外有兩份很小的狀態檔，方向剛好相反：
 |---|---|---|
 | 命令列 | 進 | `digua analyze --repo --base --head --csharp-extractor --typescript-extractor --out`（兩個 extractor 至少給一個；`--base` 和 `--head` 給同一個 branch 就是只看架構的報告）；`digua focus --report --seed … --show … --expand … --select …` 從 agent 挑的起點算出焦點，`--clear` 拿掉；查詢、筆記、畫面伺服器的指令見第 6 章 |
 | 被分析的 repo | 讀 | 用 `git archive` 把兩個版本抽到暫存目錄，不動工作目錄（9.14） |
+| 被分析的 repo 的架構設定檔 | 讀 | head 那一版根目錄的 `.digua/architecture.yml`（格式見 `schemas/architecture-config.schema.json`），團隊寫下的架構約定。目前只有 `layers`：前後端各一串由上到下的單元名稱。沒有這個檔就不套用；讀不懂時照樣分析，原因寫進 `coverage.architecture_config` 和 stderr（9.81） |
 | cli 和 extractor | 雙向 | stdin 送 `ExtractorRequest`（`schemas/extractor-request.schema.json`），stdout 收快照（`schemas/snapshot.schema.json`）（9.3）；C# 用 `dotnet`（`DIGUA_DOTNET`，沒設就自己找，見 9.70）執行，TypeScript 用 `node`（`DIGUA_NODE`）執行 |
 | analyzer 交給 render 和 agent | 出 | `ViewData`（`schemas/view-data.schema.json`），寫成 `view-data.json`。viewer、`summary.md`、`digua query` 都讀這一份。它取代了原本的 `impact.json`；只有 `impact.json` 的舊報告資料夾要重新分析 |
 | 報告資料夾 | 出 | `summary.md`、`view-data.json`、`report.html`（同一份 ViewData 壓縮後內嵌，瀏覽器直接打開，見 9.47）、`base-snapshot.json`、`head-snapshot.json`；`digua note` 寫 `notes.json`（`schemas/notes.schema.json`），`digua serve` 寫 `context.json`（`schemas/context.schema.json`），`digua focus` 寫 `focus.json`（`schemas/focus.schema.json`），重新分析時照原本的目標字串重算 |

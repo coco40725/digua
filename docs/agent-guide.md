@@ -193,6 +193,52 @@ digua focus --report <dir> --clear
 
 畫面上怎麼顯示焦點（名稱、上一步下一步、顯示全部）還在設計，目前畫面只把資料讀進來。
 
+## 7. 看整個 codebase 的相依方向
+
+使用者問「Api、Service、Core 之間怎麼依賴」「哪裡有循環」「有沒有下層反過來用上層」時，讀相依地圖：
+
+```bash
+digua query deps --report <dir>                           # 最上層
+digua query deps Shop.Api --report <dir>                  # 展開一個專案：namespace
+digua query deps backend:Shop.Api/Orders --report <dir>   # 再往下：類別
+```
+
+最上層是後端的 C# 專案和前端 `src` 底下的第一層資料夾（有好幾個前端專案時是套件）；展開專案看到的是 namespace，展開資料夾看到的是子資料夾，再往下是類別。類別沒有下一層，要看它的成員用 `query symbol`。
+
+虛構商店最上層的回答（排版過，只列幾項）：
+
+```json
+{
+  "scope": null,
+  "units": [
+    { "id": "frontend:orders", "name": "orders", "kind": "folder", "class_count": 8, "rank": 1 },
+    { "id": "frontend:api", "name": "api", "kind": "folder", "class_count": 1, "rank": 2 },
+    { "id": "backend:Shop.Api", "name": "Shop.Api", "kind": "project", "class_count": 29, "rank": 3 }
+  ],
+  "externals": [ { "id": "database", "kind": "database", "members": ["shop.customers", "shop.orders", "..."], "count": 6 } ],
+  "edges": [
+    { "from": "frontend:orders", "to": "backend:Shop.Api", "count": 3, "kinds": { "requests": 3 } },
+    { "from": "backend:Shop.Api", "to": "database", "count": 6, "kinds": { "reads": 2, "writes": 4 } }
+  ],
+  "cycles": [],
+  "violations": []
+}
+```
+
+- `count` 是兩端之間有幾條方法層級的邊，`kinds` 依關係分開數。實作和覆寫由實作的一方指向介面或父類別。
+- `rank` 是建議由上往下排第幾列，被用到的在下面。外部群組（`database`、`http`、`service:<產品>`、`other`）一律在最下面。
+- `cycles` 是互相依賴的單元，裡面的線 `in_cycle` 是 `true`。
+- `violations` 是違反宣告分層的線。分層寫在被分析的 repo 根目錄的 `.digua/architecture.yml`（格式見 `schemas/architecture-config.schema.json`），由上到下列，沒列到的單元不受限制：
+
+  ```yaml
+  layers:
+    backend: [Ims.Api, Ims.Service, Ims.Infrastructure, Ims.Core]
+    frontend: [pages, features, components, hooks, api]
+  ```
+
+  digua 讀的是 head 那一版，改了要 commit 再重新分析。`config.error` 有值代表檔案讀不懂、這次沒套用任何分層；`config.unmatched_layers` 是對不到任何單元的名稱，多半是拼錯。
+- 名稱對到好幾個單元時結束碼 2，附候選，挑一個 `id` 再問。
+
 ## 寫筆記的原則
 
 - 只寫查得到的事實和你的推論，推論要講清楚是推論。digua 本身不下「安全」「可以 merge」這種結論，筆記也不要替使用者下。

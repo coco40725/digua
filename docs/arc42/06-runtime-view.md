@@ -19,7 +19,7 @@ sequenceDiagram
         Ext->>Ext: reader 讀專案，collectors 收集，SnapshotBuilder 組快照
         Ext-->>cli: Snapshot（stdout）
     end
-    cli->>Git: 整個 repo 的 diff；另外讀 schema dump、migration
+    cli->>Git: 整個 repo 的 diff；另外讀 schema dump、migration、head 的 .digua/architecture.yml
     cli->>Core: 兩份 Snapshot 和補充資料
     Core->>Core: merge，link，CodeGraph，compare，trace
     Core->>Core: view：組出 ViewData；summary：ViewData 寫成文字
@@ -29,6 +29,8 @@ sequenceDiagram
 ```
 
 `analyze` 不需要任何 token。cli 只負責讀檔、跑 git、跑 extractor、寫檔，中間的計算全部在 core。
+
+架構設定檔讀的是抽出來的 head 那一版，跟分析的程式碼同一個版本；起始頁的分析也走 `run_analyze`，讀法一樣。cli 用 `serde_yaml_ng` 把它解析成 core 的 `ArchitectureConfig`，放進 `ReportInputs` 交給 core。檔案不在就當成沒有宣告；格式不對（多了不認得的欄位、清單寫成字串）時，stderr 印一行原因、`coverage.architecture_config.error` 記同一段，這次不套用任何分層，分析照常做完。宣告了卻對不到任何單元的名稱列在 `coverage.architecture_config.unmatched_layers`。
 
 ## ViewData → agent：query、note、context
 
@@ -51,6 +53,8 @@ sequenceDiagram
 ```
 
 每次查詢都重讀 `view-data.json`，用裡面 head 這邊的節點、程式之間的邊和 SQL 重建查詢用的圖（`build_view_graph_index`），不留常駐的狀態。刪掉的 symbol 和只在 base 才有的邊（`from_base`）不算。`view-data.json` 的 `version` 跟這版 digua 不同時，請使用者重新分析。筆記的目標依序認 `table:`、`card:`、頁面或 API 的 route，最後才當 symbol 名稱找（9.56）。
+
+`digua query deps [<單元>]` 不重建圖，直接交出 `architecture.dependencies` 裡的一層：沒給單元是最上層，給了就找 id 或名稱一樣的單元（名稱對到好幾個時結束碼 2，附候選；對到類別時結束碼 1，請 agent 改用 `query symbol`）。回答裡有這層的單元與建議的列、線另一端的單元和外部群組、每條線的引用數與關係種類、循環、違反分層的線，以及設定檔讀得怎樣，數字跟畫面要畫的是同一份。
 
 查詢用的圖跟 analyzer 追蹤用的是同一種 `CodeGraph`、同一套往上往下的函式，所以 agent 說「這條路徑會經過 X」，viewer 畫得出同一條（第 8 章）。
 
