@@ -1,6 +1,6 @@
 mod support;
 
-use digua_core::query::{FocusRequest, build_focus};
+use digua_core::query::{FocusRequest, ViewContext, build_focus};
 use digua_core::schema::Snapshot;
 use digua_core::schema::{EdgeKind, EntrypointKind};
 use digua_core::trace::trace_impact;
@@ -17,6 +17,8 @@ const FOCUS_SCHEMA: &str = "focus.schema.json";
 const VIEW_DATA_SCHEMA_TEXT: &str = include_str!("../../../schemas/view-data.schema.json");
 const SNAPSHOT_SCHEMA_TEXT: &str = include_str!("../../../schemas/snapshot.schema.json");
 const FOCUS_SCHEMA_TEXT: &str = include_str!("../../../schemas/focus.schema.json");
+const CONTEXT_SCHEMA: &str = "context.schema.json";
+const CONTEXT_SCHEMA_TEXT: &str = include_str!("../../../schemas/context.schema.json");
 const ARCHITECTURE_CONFIG_SCHEMA: &str = "architecture-config.schema.json";
 const ARCHITECTURE_CONFIG_SCHEMA_TEXT: &str =
     include_str!("../../../schemas/architecture-config.schema.json");
@@ -165,6 +167,7 @@ fn load_schemas() -> Map<String, Value> {
         (SNAPSHOT_SCHEMA, SNAPSHOT_SCHEMA_TEXT),
         (VIEW_DATA_SCHEMA, VIEW_DATA_SCHEMA_TEXT),
         (FOCUS_SCHEMA, FOCUS_SCHEMA_TEXT),
+        (CONTEXT_SCHEMA, CONTEXT_SCHEMA_TEXT),
         (ARCHITECTURE_CONFIG_SCHEMA, ARCHITECTURE_CONFIG_SCHEMA_TEXT),
     ]
     .into_iter()
@@ -263,6 +266,29 @@ fn focus_field_outside_the_schema_is_reported() {
     assert!(
         validate_against(FOCUS_SCHEMA, &focus).is_some_and(|problem| problem.contains("edges"))
     );
+}
+
+#[test]
+fn view_context_with_and_without_an_agent_focus_matches_the_schema() {
+    let focused = ViewContext {
+        mode: "architecture".to_owned(),
+        unit: None,
+        selected: vec!["class:cs:Shop.Api.Orders.OrderAudit".to_owned()],
+        focus: Some("order-audit".to_owned()),
+        updated_at: "2026-12-10T10:00:00Z".to_owned(),
+    };
+    let left = ViewContext {
+        focus: None,
+        ..focused.clone()
+    };
+    let problems = [focused, left].map(|context| {
+        validate_against(
+            CONTEXT_SCHEMA,
+            &serde_json::to_value(context).unwrap_or(Value::Null),
+        )
+    });
+
+    assert_eq!(problems, [None, None]);
 }
 
 #[test]

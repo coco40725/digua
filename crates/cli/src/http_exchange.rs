@@ -174,6 +174,31 @@ mod tests {
     }
 
     #[test]
+    fn posted_context_keeps_the_agent_focus_the_viewer_shows() {
+        let report = tempfile::tempdir().unwrap();
+        let post_context = |body: &[u8]| {
+            let request = HttpRequest {
+                content_type: JSON.to_owned(),
+                body: body.to_vec(),
+                ..build_request("POST", "/api/context")
+            };
+
+            route_request(&request, report.path(), NOW, PAGE_TOKEN);
+
+            std::fs::read_to_string(report.path().join("context.json")).unwrap()
+        };
+        let focused = post_context(
+            br#"{"mode":"architecture","unit":null,"selected":[],"focus":"order-audit"}"#,
+        );
+        let left =
+            post_context(br#"{"mode":"architecture","unit":null,"selected":[],"focus":null}"#);
+        let focused_context: ViewContext = serde_json::from_str(&focused).unwrap();
+
+        assert_eq!(focused_context.focus.as_deref(), Some("order-audit"));
+        assert!(!left.contains("focus"), "{left}");
+    }
+
+    #[test]
     fn context_must_be_sent_as_json() {
         let report = tempfile::tempdir().unwrap();
         let request = HttpRequest {

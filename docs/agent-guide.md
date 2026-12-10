@@ -47,6 +47,7 @@ digua context --report <報告資料夾>
 - `mode`：`review` 是 MR 審核，`architecture` 是系統架構
 - `unit`：MR 審核模式下正在看的頁面或 API
 - `selected`：使用者點選的卡片或方法，是完整的 symbol id，可以直接拿去查
+- `focus`：畫面正在顯示你用 `digua focus` 寫的聚焦時，是那個聚焦的名稱；使用者按了「顯示全部」、關掉局部圖，或從來沒聚焦過，就沒有這個欄位
 
 畫面還沒送過選取時（報告資料夾裡沒有 `context.json`）會回 `{"mode":null}`。關掉畫面後，`context.json` 留著的是最後一次的選取，看 `updated_at` 判斷新舊。加 `--format text` 是給人看的格式。
 
