@@ -23,6 +23,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "terminal_exit",
                 "user_dirs",
                 "program_search",
+                "browser_launch",
                 "serve_record",
                 "agent_docs",
                 "change_request",

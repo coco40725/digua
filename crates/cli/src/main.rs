@@ -8,6 +8,7 @@ mod analyze_arguments;
 mod analyzer_fingerprint;
 mod architecture_config;
 mod branch_lag;
+mod browser_launch;
 mod change_listing;
 mod change_request;
 mod clock;
@@ -119,7 +120,7 @@ fn main() -> ExitCode {
         DiguaCommand::Note(note) => note.run(language),
         DiguaCommand::Context(context) => context.run(language),
         DiguaCommand::Focus(focus) => focus.run(),
-        DiguaCommand::Serve(serve) => serve.run(),
+        DiguaCommand::Serve(serve) => serve.run(language),
         DiguaCommand::Guide => Ok((AGENT_GUIDE.trim_end().to_owned(), 0)),
         DiguaCommand::Skill(skill) => skill.run(),
     };

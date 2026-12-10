@@ -1466,3 +1466,15 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 **代價**　每次 push 和 PR 都要多跑五個平台的 release build，加上 Windows、macOS 的測試，CI 時間和 runner 用量都變多。macOS 版沒有簽章也沒有公證：從瀏覽器下載的壓縮檔會被 Gatekeeper 擋，要先 `xattr -dr com.apple.quarantine <資料夾>`；用 `install.sh` 下載的不會帶隔離標記。Windows 的 SmartScreen 也可能對沒簽章的 `digua.exe` 跳警告。`digua.desktop` 搬到選單資料夾後 `%k` 就指不到安裝資料夾，所以 `install.sh` 印的加入選單指令會把 `Exec` 改成絕對路徑。`install.ps1` 只在 Linux 的 PowerShell 7 上用假的 release 跑過，Windows PowerShell 5.1 的實際行為、五個平台的 runner、啟動檔點兩下的行為都要等 CI 和真的電腦才看得到。release-please 的 `version` 輸出也是第一次用。
 
 **落點**　`.github/workflows/package.yml`（`extractors`、`build` 兩個 job）、`release.yml` 的 `package`、`publish`、`ci.yml` 的 `rust-platforms`、`package`、`install-script`；`packaging/launchers/digua.bat`、`digua.command`、`digua.desktop`，`packaging/.gitattributes`；`install.sh`、`install.ps1`；`packaging/tests/test-install.sh`
+
+## 9.99 `digua serve` 自己打開瀏覽器，從啟動檔開的視窗先說關掉就停
+
+**決定**　`digua serve` 開好 port、印出網址之後，直接叫系統打開瀏覽器：macOS 用 `open`，Windows 用 `cmd /c start`，其他用 `xdg-open`。以下情況不開：給了 `--no-open`；環境變數 `DIGUA_NO_OPEN` 有值；`CI` 有值；stdout 不是終端機（被別的程式接走、跑在背景）；Linux 這類要圖形環境的系統，`DISPLAY` 和 `WAYLAND_DISPLAY` 都沒有。port 開不起來時在打開之前就結束了，不會開一個連不上的頁面。打開失敗只在 stderr 印一行，請人自己打開網址，serve 照樣跑。
+
+環境變數 `DIGUA_LAUNCHER` 有值時（點兩下的啟動檔會設，9.98），第一行先印「digua 正在執行，關掉這個視窗就會停止 digua。」，第二行才是網址；語言照終端機的 locale（9.78）。
+
+**為什麼**　點兩下的人看到的是一個印著網址的黑視窗，不知道要自己開瀏覽器，也不知道這個視窗不能關。網址照舊印出來，是因為測試、`playwright` 和其他程式讀第一行網址；啟動檔才多印提示，不影響它們。stdout 不是終端機就不開，是因為那通常是別的程式在跑 `digua serve`，跳出瀏覽器只會干擾；CI 同理。Linux 沒有圖形環境時（SSH 進去的機器），`xdg-open` 可能在同一個終端機裡開文字瀏覽器，把 serve 的畫面蓋掉，所以先看有沒有 display。用系統內建的程式，不加套件：三個平台都有現成的指令，套件做的也是同一件事。
+
+**代價**　WSL 裡沒有 WSLg 時沒有 `DISPLAY`，不會自動開，要自己點網址；有 WSLg 時 `xdg-open` 打開的是 Linux 那邊的瀏覽器（有裝的話），不是 Windows 的。不想要瀏覽器的人每次都要加 `--no-open` 或設 `DIGUA_NO_OPEN`。打開瀏覽器的那一步沒有自動測試，只測了「什麼時候開」的判斷；Windows 和 macOS 的實際行為要在真的電腦上看。
+
+**落點**　`crates/cli/src/browser_launch.rs` 的 `BrowserLaunch`（`is_wanted`、`open`）、`list_opener`；`serve_command.rs` 的 `ServeCommand::run`、`open_browser`、`show_launcher_notice`、`LAUNCHER_VARIABLE`、`NEEDS_DISPLAY`；`crates/cli/tests/serve.rs` 的 `a_launcher_window_first_says_that_closing_it_stops_digua`

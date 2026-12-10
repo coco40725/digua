@@ -1,14 +1,16 @@
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, IsTerminal, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use clap::Args;
+use digua_core::ui_language::UiLanguage;
 
 use crate::agent_docs::write_claude_plugin;
 use crate::analysis_job::lock_state;
 use crate::analyzer_fingerprint::AnalyzerFingerprint;
+use crate::browser_launch::BrowserLaunch;
 use crate::clock::read_utc_now;
 use crate::extractor_paths::ExtractorPaths;
 use crate::freshness_status::FreshnessStatus;
@@ -33,6 +35,8 @@ const READ_TIMEOUT: Duration = Duration::from_secs(5);
 const SHELL_VARIABLE: &str = "SHELL";
 #[cfg(windows)]
 const SHELL_VARIABLE: &str = "COMSPEC";
+const LAUNCHER_VARIABLE: &str = "DIGUA_LAUNCHER";
+const NEEDS_DISPLAY: bool = cfg!(not(any(target_os = "macos", windows)));
 
 type Responder = dyn Fn(&HttpRequest) -> HttpResponse;
 type RepositoryLocator = dyn Fn() -> Option<PathBuf> + Send + Sync;
@@ -52,10 +56,13 @@ pub struct ServeCommand {
     /// Seconds between background checks of origin for new commits on the open report; 0 turns them off.
     #[arg(long, env = "DIGUA_FRESHNESS_INTERVAL", default_value_t = 300)]
     freshness_interval: u64,
+    /// Don't open the browser; it also stays closed without a terminal, in CI or with `DIGUA_NO_OPEN` set.
+    #[arg(long)]
+    no_open: bool,
 }
 
 impl ServeCommand {
-    pub fn run(&self) -> Result<(String, u8), String> {
+    pub fn run(&self, language: UiLanguage) -> Result<(String, u8), String> {
         let listener = TcpListener::bind((LISTEN_HOST, self.port))
             .map_err(|error| format!("{LISTEN_HOST}:{} could not be opened: {error}", self.port))?;
         let address = listener
@@ -64,10 +71,14 @@ impl ServeCommand {
         let token = TerminalToken::generate()?;
         let registration = self.start_registration(address.port()).map(Arc::new);
 
-        println!("http://{address}/");
+        let url = format!("http://{address}/");
+
+        show_launcher_notice(language);
+        println!("{url}");
         std::io::stdout()
             .flush()
             .map_err(|error| format!("stdout could not be flushed: {error}"))?;
+        self.open_browser(&url, language);
 
         let (respond, locate_repository) =
             self.create_responder(token.as_str(), registration.clone())?;
@@ -84,6 +95,29 @@ impl ServeCommand {
 }
 
 impl ServeCommand {
+    fn open_browser(&self, url: &str, language: UiLanguage) {
+        let launch = BrowserLaunch {
+            requested: !self.no_open,
+            is_interactive: std::io::stdout().is_terminal(),
+            needs_display: NEEDS_DISPLAY,
+        };
+
+        if !launch.is_wanted(&|name| std::env::var_os(name)) {
+            return;
+        }
+
+        if let Err(message) = BrowserLaunch::open(url) {
+            let failure = language.select(
+                format!(
+                    "digua serve: the browser could not be opened ({message}); open {url} yourself"
+                ),
+                format!("digua serve：瀏覽器打不開（{message}），請自己打開 {url}"),
+            );
+
+            eprintln!("{failure}");
+        }
+    }
+
     fn start_registration(&self, port: u16) -> Option<ServeRegistration> {
         match create_registration(self.report.as_deref(), port) {
             Ok(registration) => Some(registration),
@@ -147,6 +181,20 @@ impl ServeCommand {
 
         command
     }
+}
+
+fn show_launcher_notice(language: UiLanguage) {
+    if std::env::var_os(LAUNCHER_VARIABLE).is_none_or(|value| value.is_empty()) {
+        return;
+    }
+
+    println!(
+        "{}",
+        language.select(
+            "digua is running. Closing this window stops digua.",
+            "digua 正在執行，關掉這個視窗就會停止 digua。",
+        )
+    );
 }
 
 fn create_registration(report: Option<&Path>, port: u16) -> Result<ServeRegistration, String> {
