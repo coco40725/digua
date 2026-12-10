@@ -18,7 +18,7 @@ public static class ExternalCallCollector
 
         foreach (var found in targets)
         {
-            context.Buffer.AddExternalCall(new ExternalCallEntry(ownerId, found.Service, found.Kind, found.Target, found.Heuristic, location));
+            context.Builder.AddExternalCall(new ExternalCallEntry(ownerId, found.Service, found.Kind, found.Target, found.Heuristic, location));
         }
     }
 

@@ -9,6 +9,11 @@ public static class GraphTypeNames
 {
     private const string TypeSuffix = "Type";
 
+    public static bool IsGraphType(INamedTypeSymbol? type)
+    {
+        return SymbolTraits.EnumerateBaseTypes(type).Any(baseType => baseType.Name.EndsWith("GraphType", StringComparison.Ordinal));
+    }
+
     public static string GetTypeName(INamedTypeSymbol type)
     {
         var declaredName = type.DeclaringSyntaxReferences

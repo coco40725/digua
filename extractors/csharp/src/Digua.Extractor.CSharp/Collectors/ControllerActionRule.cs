@@ -3,53 +3,26 @@ using Microsoft.CodeAnalysis;
 
 namespace Digua.Extractor.CSharp.Collectors;
 
-/// <summary>判斷一個 method 是不是入口：Controller action、Main（含 top-level statements）、背景工作。</summary>
-public static class EntrypointDetector
+/// <summary>Controller 的 public action 是 HTTP 入口；路由取 attribute，沒有就套 MVC 的慣例路由。</summary>
+public sealed class ControllerActionRule(string conventionalTemplate) : IEntrypointRule
 {
     private static readonly string[] HttpVerbs = ["Get", "Post", "Put", "Delete", "Patch", "Head", "Options"];
 
-    public static EntrypointEntry? FindEntrypoint(IMethodSymbol method, string conventionalTemplate)
+    public EntrypointEntry? FindEntrypoint(IMethodSymbol method)
     {
-        if (method.Name is "Main" or WellKnownMemberNames.TopLevelStatementsEntryPointMethodName && method.IsStatic)
-        {
-            return new EntrypointEntry(EntrypointKind.Main, method.ContainingAssembly.Name);
-        }
-
-        if (IsBackgroundWork(method))
-        {
-            return new EntrypointEntry(EntrypointKind.Job, method.ContainingType.Name);
-        }
-
-        if (IsControllerAction(method))
-        {
-            return new EntrypointEntry(EntrypointKind.Http, ResolveHttpRoute(method, conventionalTemplate));
-        }
-
-        return null;
-    }
-
-    public static bool IsGraphType(INamedTypeSymbol? type)
-    {
-        return EnumerateBaseTypes(type).Any(baseType => baseType.Name.EndsWith("GraphType", StringComparison.Ordinal));
-    }
-
-    private static bool IsBackgroundWork(IMethodSymbol method)
-    {
-        var isExecuteOverride = method.Name == "ExecuteAsync" && method.IsOverride;
-
-        return isExecuteOverride && EnumerateBaseTypes(method.ContainingType).Any(baseType => baseType.Name == "BackgroundService");
+        return IsControllerAction(method) ? new EntrypointEntry(EntrypointKind.Http, ResolveHttpRoute(method)) : null;
     }
 
     private static bool IsControllerAction(IMethodSymbol method)
     {
         var isPublicAction = method.MethodKind == MethodKind.Ordinary && method.DeclaredAccessibility == Accessibility.Public && !method.IsStatic;
-        var isController = EnumerateBaseTypes(method.ContainingType).Any(baseType => baseType.Name is "ControllerBase" or "Controller")
-            || HasAttribute(method.ContainingType, "ApiControllerAttribute");
+        var isController = SymbolTraits.EnumerateBaseTypes(method.ContainingType).Any(baseType => baseType.Name is "ControllerBase" or "Controller")
+            || SymbolTraits.HasAttribute(method.ContainingType, "ApiControllerAttribute");
 
-        return isPublicAction && isController && !HasAttribute(method, "NonActionAttribute");
+        return isPublicAction && isController && !SymbolTraits.HasAttribute(method, "NonActionAttribute");
     }
 
-    private static string ResolveHttpRoute(IMethodSymbol method, string conventionalTemplate)
+    private string ResolveHttpRoute(IMethodSymbol method)
     {
         var verbAttribute = method.GetAttributes().FirstOrDefault(attribute => FindHttpVerb(attribute) is not null);
         var verb = verbAttribute is null ? "ANY" : FindHttpVerb(verbAttribute)!.ToUpperInvariant();
@@ -92,18 +65,5 @@ public static class EntrypointDetector
         }
 
         return methodTemplate.Length == 0 ? classTemplate : $"{classTemplate.TrimEnd('/')}/{methodTemplate}";
-    }
-
-    private static bool HasAttribute(ISymbol symbol, string attributeName)
-    {
-        return symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == attributeName);
-    }
-
-    private static IEnumerable<INamedTypeSymbol> EnumerateBaseTypes(INamedTypeSymbol? type)
-    {
-        for (var current = type?.BaseType; current is not null; current = current.BaseType)
-        {
-            yield return current;
-        }
     }
 }

@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Digua.Extractor.CSharp.Collectors;
 
 /// <summary>ASP.NET Minimal API 的端點：app.MapGet("/path", handler)，路徑含 MapGroup 的前綴。</summary>
-public sealed class MinimalApiRoutes
+public sealed class MinimalApiRoutes : IEntrypointRule
 {
     private const int MaxPrefixDepth = 8;
 
@@ -47,7 +47,7 @@ public sealed class MinimalApiRoutes
 
     public EntrypointEntry? FindHandlerEntrypoint(SyntaxNode handler) => entrypointsByHandler.GetValueOrDefault(handler);
 
-    public EntrypointEntry? FindMethodEntrypoint(IMethodSymbol method) => entrypointsByMethod.GetValueOrDefault(method.OriginalDefinition.ToDisplayString());
+    public EntrypointEntry? FindEntrypoint(IMethodSymbol method) => entrypointsByMethod.GetValueOrDefault(method.OriginalDefinition.ToDisplayString());
 
     private static bool IsEndpointMapping(InvocationExpressionSyntax invocation)
     {

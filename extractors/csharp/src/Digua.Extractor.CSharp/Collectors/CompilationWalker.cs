@@ -8,17 +8,17 @@ namespace Digua.Extractor.CSharp.Collectors;
 /// <summary>走訪一份 Compilation 裡 repo 自己的原始檔，收集 symbol 與邊。</summary>
 public static class CompilationWalker
 {
-    public static void WalkCompilation(Compilation compilation, string repositoryRoot, SnapshotBuilder buffer, EfCoreModel efCoreModel, HttpBaseAddresses httpBaseAddresses, SearchDefaultIndexes searchDefaultIndexes, StringValueEvaluator stringValues)
+    public static void WalkCompilation(Compilation compilation, string repositoryRoot, SnapshotBuilder builder, EfCoreModel efCoreModel, HttpBaseAddresses httpBaseAddresses, SearchDefaultIndexes searchDefaultIndexes, StringValueEvaluator stringValues)
     {
         var sourceTrees = compilation.SyntaxTrees.Where(tree => IsRepositorySource(repositoryRoot, tree.FilePath));
         var hotChocolateRoots = HotChocolateRoots.Collect(compilation);
         var minimalApiRoutes = MinimalApiRoutes.Collect(compilation);
-        var conventionalTemplate = ConventionalRoutes.FindTemplate(compilation);
+        var entrypointRules = EntrypointRules.Create(hotChocolateRoots, minimalApiRoutes, ConventionalRoutes.FindTemplate(compilation));
 
         foreach (var tree in sourceTrees)
         {
             var relativePath = Path.GetRelativePath(repositoryRoot, tree.FilePath).Replace('\\', '/');
-            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, buffer, hotChocolateRoots, minimalApiRoutes, efCoreModel, conventionalTemplate, httpBaseAddresses, searchDefaultIndexes, stringValues);
+            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, builder, hotChocolateRoots, minimalApiRoutes, efCoreModel, entrypointRules, httpBaseAddresses, searchDefaultIndexes, stringValues);
 
             WalkTree(tree.GetRoot(), context);
         }
@@ -70,17 +70,17 @@ public static class CompilationWalker
         }
 
         var id = SymbolIds.CreateId(method);
-        var hotChocolateEntrypoint = HotChocolateResolvers.FindEntrypoint(method, context.HotChocolateRoots);
+        var entrypoint = EntrypointRules.FindEntrypoint(context.EntrypointRules, method);
         var symbol = new SymbolEntry(
             id,
-            hotChocolateEntrypoint is null ? ClassifySymbol(method) : SymbolKind.Resolver,
+            entrypoint?.Kind == EntrypointKind.Graphql ? SymbolKind.Resolver : ClassifySymbol(method),
             $"{method.ContainingType.Name}.{method.Name}",
             LocateMember(member, context),
             BodyHasher.ComputeHash(member),
-            hotChocolateEntrypoint ?? EntrypointDetector.FindEntrypoint(method, context.ConventionalRouteTemplate) ?? context.MinimalApiRoutes.FindMethodEntrypoint(method),
+            entrypoint,
             SymbolDocs.CreateMemberDoc(method, member));
 
-        context.Buffer.AddSymbol(symbol);
+        context.Builder.AddSymbol(symbol);
         ReferenceCollector.CollectReferences(id, member, context);
     }
 
@@ -94,10 +94,10 @@ public static class CompilationWalker
         }
 
         var id = SymbolIds.CreateId(method);
-        var entrypoint = EntrypointDetector.FindEntrypoint(method, context.ConventionalRouteTemplate);
+        var entrypoint = EntrypointRules.FindEntrypoint(context.EntrypointRules, method);
         var doc = SymbolDocs.CreateMemberDoc(method, root);
 
-        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Method, $"{method.ContainingType.Name}.Main", LocateStatements(statements, context), BodyHasher.ComputeHash(statements), entrypoint, doc));
+        context.Builder.AddSymbol(new SymbolEntry(id, SymbolKind.Method, $"{method.ContainingType.Name}.Main", LocateStatements(statements, context), BodyHasher.ComputeHash(statements), entrypoint, doc));
 
         foreach (var statement in statements)
         {
@@ -117,13 +117,13 @@ public static class CompilationWalker
         }
 
         var fieldName = ResolverLambdas.FindFieldName(invocation) ?? $"line{context.LocateLine(lambda)}";
-        var id = CreateUniqueResolverId(SymbolIds.CreateId(ownerMethod), fieldName, context.Buffer);
+        var id = CreateUniqueResolverId(SymbolIds.CreateId(ownerMethod), fieldName, context.Builder);
         var name = $"{ownerMethod.ContainingType.Name}.{fieldName}";
         var route = $"{typeName}.{fieldName}";
         var entrypoint = new EntrypointEntry(EntrypointKind.Graphql, route);
         var doc = SymbolDocs.CreateLambdaDoc(context.Model.GetSymbolInfo(lambda).Symbol as IMethodSymbol);
 
-        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Resolver, name, LocateMember(lambda, context), BodyHasher.ComputeHash(lambda), entrypoint, doc));
+        context.Builder.AddSymbol(new SymbolEntry(id, SymbolKind.Resolver, name, LocateMember(lambda, context), BodyHasher.ComputeHash(lambda), entrypoint, doc));
         ReferenceCollector.CollectReferences(id, lambda, context);
     }
 
@@ -141,7 +141,7 @@ public static class CompilationWalker
         var name = $"{ownerMethod.ContainingType.Name}.{entrypoint.Route}";
         var doc = SymbolDocs.CreateLambdaDoc(context.Model.GetSymbolInfo(handler).Symbol as IMethodSymbol);
 
-        context.Buffer.AddSymbol(new SymbolEntry(id, SymbolKind.Method, name, LocateMember(handler, context), BodyHasher.ComputeHash(handler), entrypoint, doc));
+        context.Builder.AddSymbol(new SymbolEntry(id, SymbolKind.Method, name, LocateMember(handler, context), BodyHasher.ComputeHash(handler), entrypoint, doc));
         ReferenceCollector.CollectReferences(id, handler, context);
     }
 
@@ -155,7 +155,7 @@ public static class CompilationWalker
 
     private static string? FindResolverTypeName(INamedTypeSymbol type, SourceContext context)
     {
-        if (EntrypointDetector.IsGraphType(type))
+        if (GraphTypeNames.IsGraphType(type))
         {
             return GraphTypeNames.GetTypeName(type);
         }
@@ -167,15 +167,15 @@ public static class CompilationWalker
     {
         if (context.Model.GetDeclaredSymbol(typeDeclaration) is INamedTypeSymbol type)
         {
-            InheritanceCollector.CollectInheritance(type, context.Buffer);
+            InheritanceCollector.CollectInheritance(type, context.Builder);
         }
     }
 
-    private static string CreateUniqueResolverId(string ownerId, string fieldName, SnapshotBuilder buffer)
+    private static string CreateUniqueResolverId(string ownerId, string fieldName, SnapshotBuilder builder)
     {
         var id = SymbolIds.CreateResolverId(ownerId, fieldName);
 
-        for (var ordinal = 2; buffer.HasSymbol(id); ordinal++)
+        for (var ordinal = 2; builder.HasSymbol(id); ordinal++)
         {
             id = SymbolIds.CreateResolverId(ownerId, $"{fieldName}#{ordinal}");
         }

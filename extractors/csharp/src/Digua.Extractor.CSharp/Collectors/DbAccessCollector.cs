@@ -84,14 +84,14 @@ public static class DbAccessCollector
         {
             var database = databaseKind ?? ConnectionKinds.FindEnclosingKind(sqlExpression, context.Model);
 
-            context.Buffer.AddDbAccess(new DbAccessEntry(ownerId, sql, connectionHint, evidence, Database: database));
+            context.Builder.AddDbAccess(new DbAccessEntry(ownerId, sql, connectionHint, evidence, Database: database));
 
             return;
         }
 
         var detail = sqlExpression.ToString();
 
-        context.Buffer.AddUnresolved(new UnresolvedEntry(ownerId, UnresolvedReason.DynamicSql, detail.Length > DetailLength ? detail[..DetailLength] : detail, evidence));
+        context.Builder.AddUnresolved(new UnresolvedEntry(ownerId, UnresolvedReason.DynamicSql, detail.Length > DetailLength ? detail[..DetailLength] : detail, evidence));
     }
 
     private static string? ReadConnectionHint(InvocationExpressionSyntax invocation)

@@ -73,7 +73,7 @@ public static class ReferenceCollector
         var detail = invocation.Expression.ToString();
         var evidence = new EvidenceEntry(context.RelativePath, context.LocateLine(invocation));
 
-        context.Buffer.AddUnresolved(new UnresolvedEntry(ownerId, reason, detail.Length > DetailLength ? detail[..DetailLength] : detail, evidence));
+        context.Builder.AddUnresolved(new UnresolvedEntry(ownerId, reason, detail.Length > DetailLength ? detail[..DetailLength] : detail, evidence));
     }
 
     private static IMethodSymbol? FindMethod(SyntaxNode node, SourceContext context)
@@ -122,7 +122,7 @@ public static class ReferenceCollector
 
         if (targetId != ownerId)
         {
-            context.Buffer.AddEdge(new EdgeEntry(ownerId, targetId, EdgeKind.Calls, resolution, evidence));
+            context.Builder.AddEdge(new EdgeEntry(ownerId, targetId, EdgeKind.Calls, resolution, evidence));
         }
     }
 }

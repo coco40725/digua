@@ -6,20 +6,20 @@ namespace Digua.Extractor.CSharp.Collectors;
 /// <summary>收集介面方法到實作、基底方法到覆寫的邊。</summary>
 public static class InheritanceCollector
 {
-    public static void CollectInheritance(INamedTypeSymbol type, SnapshotBuilder buffer)
+    public static void CollectInheritance(INamedTypeSymbol type, SnapshotBuilder builder)
     {
         foreach (var method in type.GetMembers().OfType<IMethodSymbol>().Where(method => !method.IsImplicitlyDeclared))
         {
-            AddOverride(method, buffer);
+            AddOverride(method, builder);
         }
 
         foreach (var interfaceMethod in type.AllInterfaces.SelectMany(interfaceType => interfaceType.GetMembers().OfType<IMethodSymbol>()))
         {
-            AddImplementation(type, interfaceMethod, buffer);
+            AddImplementation(type, interfaceMethod, builder);
         }
     }
 
-    private static void AddOverride(IMethodSymbol method, SnapshotBuilder buffer)
+    private static void AddOverride(IMethodSymbol method, SnapshotBuilder builder)
     {
         if (method.OverriddenMethod is null)
         {
@@ -28,10 +28,10 @@ public static class InheritanceCollector
 
         var baseId = SymbolIds.CreateId(method.OverriddenMethod);
 
-        buffer.AddEdge(new EdgeEntry(baseId, SymbolIds.CreateId(method), EdgeKind.Overrides, EdgeResolution.Exact, null));
+        builder.AddEdge(new EdgeEntry(baseId, SymbolIds.CreateId(method), EdgeKind.Overrides, EdgeResolution.Exact, null));
     }
 
-    private static void AddImplementation(INamedTypeSymbol type, IMethodSymbol interfaceMethod, SnapshotBuilder buffer)
+    private static void AddImplementation(INamedTypeSymbol type, IMethodSymbol interfaceMethod, SnapshotBuilder builder)
     {
         var implementation = type.FindImplementationForInterfaceMember(interfaceMethod) as IMethodSymbol;
 
@@ -42,6 +42,6 @@ public static class InheritanceCollector
 
         var interfaceId = SymbolIds.CreateId(interfaceMethod);
 
-        buffer.AddEdge(new EdgeEntry(interfaceId, SymbolIds.CreateId(implementation), EdgeKind.Implements, EdgeResolution.Exact, null));
+        builder.AddEdge(new EdgeEntry(interfaceId, SymbolIds.CreateId(implementation), EdgeKind.Implements, EdgeResolution.Exact, null));
     }
 }

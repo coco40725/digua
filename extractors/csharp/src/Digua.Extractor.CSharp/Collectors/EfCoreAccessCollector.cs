@@ -97,6 +97,6 @@ public static class EfCoreAccessCollector
         var connectionHint = contextType is null ? "ef-core" : $"ef-core:{contextType.Name}";
         var sql = string.Format(System.Globalization.CultureInfo.InvariantCulture, statement, tableName);
 
-        context.Buffer.AddDbAccess(new DbAccessEntry(ownerId, sql, connectionHint, evidence, dbSetId ?? context.EfCoreModel.FindDbSetId(entity)));
+        context.Builder.AddDbAccess(new DbAccessEntry(ownerId, sql, connectionHint, evidence, dbSetId ?? context.EfCoreModel.FindDbSetId(entity)));
     }
 }
