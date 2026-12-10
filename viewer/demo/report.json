@@ -1,7 +1,8 @@
 {
   "version": 1,
-  "base": "aa7b3eb459491b17e45fef0ddb83d80f14facbfa",
-  "head": "3bd668d1c4fef19478b19451f873127dcffdb740",
+  "kind": "review",
+  "base": "a2306791e7bbfecdc9aaf08bc010e4ba896aae9b",
+  "head": "4cb9633816820214c4ec5d3f76f882d8409848fc",
   "coverage": {
     "projects": [
       {
@@ -1689,7 +1690,8 @@
       "id": "ts:frontend/src/orders/OrderForm.tsx:OrderForm>ts:frontend/src/api/orderApi.ts:saveOrder|calls",
       "from": "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
       "to": "ts:frontend/src/api/orderApi.ts:saveOrder",
-      "kind": "calls"
+      "kind": "calls",
+      "off_change": true
     },
     {
       "id": "ts:frontend/src/orders/OrderForm.tsx:OrderForm>ts:frontend/src/orders/useOrder.ts:useOrder|calls",
@@ -10301,6 +10303,1866 @@
       "ts:frontend/src/orders/OrderForm.tsx": {
         "OrderForm": "body"
       }
+    },
+    "dependencies": {
+      "units": [
+        {
+          "id": "frontend:src",
+          "name": "src",
+          "kind": "folder",
+          "region": "frontend",
+          "class_count": 1
+        },
+        {
+          "id": "ts:frontend/src/App.tsx",
+          "name": "App.tsx",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:src",
+          "class_count": 0
+        },
+        {
+          "id": "frontend:api",
+          "name": "api",
+          "kind": "folder",
+          "region": "frontend",
+          "class_count": 1
+        },
+        {
+          "id": "ts:frontend/src/api/orderApi.ts",
+          "name": "orderApi.ts",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:api",
+          "class_count": 0
+        },
+        {
+          "id": "frontend:checkout",
+          "name": "checkout",
+          "kind": "folder",
+          "region": "frontend",
+          "class_count": 1
+        },
+        {
+          "id": "ts:frontend/src/checkout/CheckoutPage.tsx",
+          "name": "CheckoutPage.tsx",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:checkout",
+          "class_count": 0
+        },
+        {
+          "id": "frontend:customers",
+          "name": "customers",
+          "kind": "folder",
+          "region": "frontend",
+          "class_count": 1
+        },
+        {
+          "id": "ts:frontend/src/customers/CustomerPage.tsx",
+          "name": "CustomerPage.tsx",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:customers",
+          "class_count": 0
+        },
+        {
+          "id": "frontend:orders",
+          "name": "orders",
+          "kind": "folder",
+          "region": "frontend",
+          "class_count": 8
+        },
+        {
+          "id": "ts:frontend/src/orders/EditOrderPage.tsx",
+          "name": "EditOrderPage.tsx",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:orders",
+          "class_count": 0
+        },
+        {
+          "id": "ts:frontend/src/orders/OrderForm.tsx",
+          "name": "OrderForm.tsx",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:orders",
+          "class_count": 0
+        },
+        {
+          "id": "ts:frontend/src/orders/OrderList.tsx",
+          "name": "OrderList.tsx",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:orders",
+          "class_count": 0
+        },
+        {
+          "id": "ts:frontend/src/orders/OrdersPage.tsx",
+          "name": "OrdersPage.tsx",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:orders",
+          "class_count": 0
+        },
+        {
+          "id": "ts:frontend/src/orders/queries.ts",
+          "name": "queries.ts",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:orders",
+          "class_count": 0
+        },
+        {
+          "id": "ts:frontend/src/orders/useOrder.ts",
+          "name": "useOrder.ts",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:orders",
+          "class_count": 0
+        },
+        {
+          "id": "ts:frontend/src/orders/useOrders.ts",
+          "name": "useOrders.ts",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:orders",
+          "class_count": 0
+        },
+        {
+          "id": "ts:frontend/src/orders/useUpdateOrder.ts",
+          "name": "useUpdateOrder.ts",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:orders",
+          "class_count": 0
+        },
+        {
+          "id": "frontend:test",
+          "name": "test",
+          "kind": "folder",
+          "region": "frontend",
+          "class_count": 1
+        },
+        {
+          "id": "ts:frontend/src/test/TestRoutes.tsx",
+          "name": "TestRoutes.tsx",
+          "kind": "class",
+          "region": "frontend",
+          "parent": "frontend:test",
+          "class_count": 0
+        },
+        {
+          "id": "backend:Shop.Api",
+          "name": "Shop.Api",
+          "kind": "project",
+          "region": "backend",
+          "class_count": 29
+        },
+        {
+          "id": "backend:Shop.Api/Dapper",
+          "name": "Dapper",
+          "kind": "namespace",
+          "region": "backend",
+          "parent": "backend:Shop.Api",
+          "class_count": 1
+        },
+        {
+          "id": "cs:Dapper.SqlMapper",
+          "name": "SqlMapper",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Dapper",
+          "class_count": 0
+        },
+        {
+          "id": "backend:Shop.Api/Google",
+          "name": "Google",
+          "kind": "namespace",
+          "region": "backend",
+          "parent": "backend:Shop.Api",
+          "class_count": 1
+        },
+        {
+          "id": "cs:Google.Cloud.Storage.V1.StorageClient",
+          "name": "StorageClient",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Google",
+          "class_count": 0
+        },
+        {
+          "id": "backend:Shop.Api/Microsoft",
+          "name": "Microsoft",
+          "kind": "namespace",
+          "region": "backend",
+          "parent": "backend:Shop.Api",
+          "class_count": 10
+        },
+        {
+          "id": "cs:Microsoft.EntityFrameworkCore.DbContext",
+          "name": "DbContext",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Microsoft",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Microsoft.EntityFrameworkCore.DbSet`1",
+          "name": "DbSet",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Microsoft",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Microsoft.EntityFrameworkCore.IEntityTypeConfiguration`1",
+          "name": "IEntityTypeConfiguration",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Microsoft",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Microsoft.EntityFrameworkCore.ModelBuilder",
+          "name": "ModelBuilder",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Microsoft",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+          "name": "EntityTypeBuilder",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Microsoft",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder`1",
+          "name": "IndexBuilder",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Microsoft",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1",
+          "name": "PropertyBuilder",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Microsoft",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder`2",
+          "name": "ReferenceCollectionBuilder",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Microsoft",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceNavigationBuilder`2",
+          "name": "ReferenceNavigationBuilder",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Microsoft",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder`1",
+          "name": "TableBuilder",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Microsoft",
+          "class_count": 0
+        },
+        {
+          "id": "backend:Shop.Api/Checkout",
+          "name": "Checkout",
+          "kind": "namespace",
+          "region": "backend",
+          "parent": "backend:Shop.Api",
+          "class_count": 4
+        },
+        {
+          "id": "cs:Shop.Api.Checkout.CheckoutController",
+          "name": "CheckoutController",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Checkout",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Shop.Api.Checkout.CheckoutService",
+          "name": "CheckoutService",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Checkout",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Shop.Api.Checkout.PaymentConfiguration",
+          "name": "PaymentConfiguration",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Checkout",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Shop.Api.Checkout.PaymentRepository",
+          "name": "PaymentRepository",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Checkout",
+          "class_count": 0
+        },
+        {
+          "id": "backend:Shop.Api/Customers",
+          "name": "Customers",
+          "kind": "namespace",
+          "region": "backend",
+          "parent": "backend:Shop.Api",
+          "class_count": 1
+        },
+        {
+          "id": "cs:Shop.Api.Customers.CustomerService",
+          "name": "CustomerService",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Customers",
+          "class_count": 0
+        },
+        {
+          "id": "backend:Shop.Api/Data",
+          "name": "Data",
+          "kind": "namespace",
+          "region": "backend",
+          "parent": "backend:Shop.Api",
+          "class_count": 1
+        },
+        {
+          "id": "cs:Shop.Api.Data.ShopDbContext",
+          "name": "ShopDbContext",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Data",
+          "class_count": 0
+        },
+        {
+          "id": "backend:Shop.Api/GraphQL",
+          "name": "GraphQL",
+          "kind": "namespace",
+          "region": "backend",
+          "parent": "backend:Shop.Api",
+          "class_count": 2
+        },
+        {
+          "id": "cs:Shop.Api.GraphQL.FieldBuilder",
+          "name": "FieldBuilder",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/GraphQL",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Shop.Api.GraphQL.ObjectGraphType",
+          "name": "ObjectGraphType",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/GraphQL",
+          "class_count": 0
+        },
+        {
+          "id": "backend:Shop.Api/Orders",
+          "name": "Orders",
+          "kind": "namespace",
+          "region": "backend",
+          "parent": "backend:Shop.Api",
+          "class_count": 7
+        },
+        {
+          "id": "cs:Shop.Api.Orders.IOrderRepository",
+          "name": "IOrderRepository",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Orders",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Shop.Api.Orders.OrderAudit",
+          "name": "OrderAudit",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Orders",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Shop.Api.Orders.OrderController",
+          "name": "OrderController",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Orders",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Shop.Api.Orders.OrderRepository",
+          "name": "OrderRepository",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Orders",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Shop.Api.Orders.OrderService",
+          "name": "OrderService",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Orders",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Shop.Api.Orders.ShopMutation",
+          "name": "ShopMutation",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Orders",
+          "class_count": 0
+        },
+        {
+          "id": "cs:Shop.Api.Orders.ShopQuery",
+          "name": "ShopQuery",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/Orders",
+          "class_count": 0
+        },
+        {
+          "id": "backend:Shop.Api/StackExchange",
+          "name": "StackExchange",
+          "kind": "namespace",
+          "region": "backend",
+          "parent": "backend:Shop.Api",
+          "class_count": 2
+        },
+        {
+          "id": "cs:StackExchange.Redis.IDatabase",
+          "name": "IDatabase",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/StackExchange",
+          "class_count": 0
+        },
+        {
+          "id": "cs:StackExchange.Redis.RedisKey",
+          "name": "RedisKey",
+          "kind": "class",
+          "region": "backend",
+          "parent": "backend:Shop.Api/StackExchange",
+          "class_count": 0
+        }
+      ],
+      "externals": [
+        {
+          "id": "database",
+          "kind": "database",
+          "name": "database",
+          "members": [
+            "shop.customers",
+            "shop.order_audit",
+            "shop.order_items",
+            "shop.orders",
+            "shop.payments"
+          ],
+          "count": 6
+        },
+        {
+          "id": "http",
+          "kind": "http",
+          "name": "http",
+          "service_kind": "http",
+          "members": [
+            "Sentry",
+            "Stripe.js",
+            "notification-service",
+            "payments.example.com"
+          ],
+          "count": 4
+        },
+        {
+          "id": "service:GCS",
+          "kind": "service",
+          "name": "GCS",
+          "service_kind": "storage",
+          "members": [
+            "GCS shop-audit-archive"
+          ],
+          "count": 1
+        },
+        {
+          "id": "service:Redis",
+          "kind": "service",
+          "name": "Redis",
+          "service_kind": "cache",
+          "members": [
+            "Redis"
+          ],
+          "count": 1
+        }
+      ],
+      "levels": [
+        {
+          "units": [
+            {
+              "id": "frontend:src",
+              "rank": 0
+            },
+            {
+              "id": "frontend:api",
+              "rank": 2
+            },
+            {
+              "id": "frontend:checkout",
+              "rank": 1
+            },
+            {
+              "id": "frontend:customers",
+              "rank": 1
+            },
+            {
+              "id": "frontend:orders",
+              "rank": 1
+            },
+            {
+              "id": "frontend:test",
+              "rank": 0
+            },
+            {
+              "id": "backend:Shop.Api",
+              "rank": 3
+            }
+          ],
+          "edges": [
+            {
+              "from": "backend:Shop.Api",
+              "to": "database",
+              "count": 6,
+              "kinds": {
+                "reads": 2,
+                "writes": 4
+              }
+            },
+            {
+              "from": "backend:Shop.Api",
+              "to": "http",
+              "count": 2,
+              "kinds": {
+                "calls": 2
+              }
+            },
+            {
+              "from": "backend:Shop.Api",
+              "to": "service:GCS",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api",
+              "to": "service:Redis",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "frontend:api",
+              "to": "backend:Shop.Api",
+              "count": 2,
+              "kinds": {
+                "requests": 2
+              }
+            },
+            {
+              "from": "frontend:checkout",
+              "to": "frontend:api",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "frontend:checkout",
+              "to": "http",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "frontend:customers",
+              "to": "backend:Shop.Api",
+              "count": 1,
+              "kinds": {
+                "requests": 1
+              }
+            },
+            {
+              "from": "frontend:orders",
+              "to": "backend:Shop.Api",
+              "count": 3,
+              "kinds": {
+                "requests": 3
+              }
+            },
+            {
+              "from": "frontend:orders",
+              "to": "frontend:api",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "frontend:orders",
+              "to": "http",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "frontend:src",
+              "to": "frontend:checkout",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "frontend:src",
+              "to": "frontend:customers",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "frontend:src",
+              "to": "frontend:orders",
+              "count": 2,
+              "kinds": {
+                "calls": 2
+              }
+            },
+            {
+              "from": "frontend:test",
+              "to": "frontend:orders",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": "frontend:src",
+          "units": [
+            {
+              "id": "ts:frontend/src/App.tsx",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "ts:frontend/src/App.tsx",
+              "to": "frontend:checkout",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/App.tsx",
+              "to": "frontend:customers",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/App.tsx",
+              "to": "frontend:orders",
+              "count": 2,
+              "kinds": {
+                "calls": 2
+              }
+            }
+          ]
+        },
+        {
+          "scope": "frontend:api",
+          "units": [
+            {
+              "id": "ts:frontend/src/api/orderApi.ts",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "frontend:checkout",
+              "to": "ts:frontend/src/api/orderApi.ts",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "frontend:orders",
+              "to": "ts:frontend/src/api/orderApi.ts",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/api/orderApi.ts",
+              "to": "backend:Shop.Api",
+              "count": 2,
+              "kinds": {
+                "requests": 2
+              }
+            }
+          ]
+        },
+        {
+          "scope": "frontend:checkout",
+          "units": [
+            {
+              "id": "ts:frontend/src/checkout/CheckoutPage.tsx",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "frontend:src",
+              "to": "ts:frontend/src/checkout/CheckoutPage.tsx",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/checkout/CheckoutPage.tsx",
+              "to": "frontend:api",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/checkout/CheckoutPage.tsx",
+              "to": "http",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": "frontend:customers",
+          "units": [
+            {
+              "id": "ts:frontend/src/customers/CustomerPage.tsx",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "frontend:src",
+              "to": "ts:frontend/src/customers/CustomerPage.tsx",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/customers/CustomerPage.tsx",
+              "to": "backend:Shop.Api",
+              "count": 1,
+              "kinds": {
+                "requests": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": "frontend:orders",
+          "units": [
+            {
+              "id": "ts:frontend/src/orders/EditOrderPage.tsx",
+              "rank": 0
+            },
+            {
+              "id": "ts:frontend/src/orders/OrderForm.tsx",
+              "rank": 1
+            },
+            {
+              "id": "ts:frontend/src/orders/OrderList.tsx",
+              "rank": 1
+            },
+            {
+              "id": "ts:frontend/src/orders/OrdersPage.tsx",
+              "rank": 0
+            },
+            {
+              "id": "ts:frontend/src/orders/queries.ts",
+              "rank": 3
+            },
+            {
+              "id": "ts:frontend/src/orders/useOrder.ts",
+              "rank": 2
+            },
+            {
+              "id": "ts:frontend/src/orders/useOrders.ts",
+              "rank": 2
+            },
+            {
+              "id": "ts:frontend/src/orders/useUpdateOrder.ts",
+              "rank": 2
+            }
+          ],
+          "edges": [
+            {
+              "from": "frontend:src",
+              "to": "ts:frontend/src/orders/EditOrderPage.tsx",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "frontend:src",
+              "to": "ts:frontend/src/orders/OrdersPage.tsx",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "frontend:test",
+              "to": "ts:frontend/src/orders/EditOrderPage.tsx",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/orders/EditOrderPage.tsx",
+              "to": "ts:frontend/src/orders/OrderForm.tsx",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderForm.tsx",
+              "to": "frontend:api",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderForm.tsx",
+              "to": "http",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderForm.tsx",
+              "to": "ts:frontend/src/orders/useOrder.ts",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderForm.tsx",
+              "to": "ts:frontend/src/orders/useUpdateOrder.ts",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/orders/OrderList.tsx",
+              "to": "ts:frontend/src/orders/useOrders.ts",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/orders/OrdersPage.tsx",
+              "to": "ts:frontend/src/orders/OrderList.tsx",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/orders/queries.ts",
+              "to": "backend:Shop.Api",
+              "count": 3,
+              "kinds": {
+                "requests": 3
+              }
+            },
+            {
+              "from": "ts:frontend/src/orders/useOrder.ts",
+              "to": "ts:frontend/src/orders/queries.ts",
+              "count": 1,
+              "kinds": {
+                "references": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/orders/useOrders.ts",
+              "to": "ts:frontend/src/orders/queries.ts",
+              "count": 1,
+              "kinds": {
+                "references": 1
+              }
+            },
+            {
+              "from": "ts:frontend/src/orders/useUpdateOrder.ts",
+              "to": "ts:frontend/src/orders/queries.ts",
+              "count": 1,
+              "kinds": {
+                "references": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": "frontend:test",
+          "units": [
+            {
+              "id": "ts:frontend/src/test/TestRoutes.tsx",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "ts:frontend/src/test/TestRoutes.tsx",
+              "to": "frontend:orders",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": "backend:Shop.Api",
+          "units": [
+            {
+              "id": "backend:Shop.Api/Dapper",
+              "rank": 4
+            },
+            {
+              "id": "backend:Shop.Api/Google",
+              "rank": 3
+            },
+            {
+              "id": "backend:Shop.Api/Microsoft",
+              "rank": 2
+            },
+            {
+              "id": "backend:Shop.Api/Checkout",
+              "rank": 1
+            },
+            {
+              "id": "backend:Shop.Api/Customers",
+              "rank": 3
+            },
+            {
+              "id": "backend:Shop.Api/Data",
+              "rank": 0
+            },
+            {
+              "id": "backend:Shop.Api/GraphQL",
+              "rank": 3
+            },
+            {
+              "id": "backend:Shop.Api/Orders",
+              "rank": 2
+            },
+            {
+              "id": "backend:Shop.Api/StackExchange",
+              "rank": 3
+            }
+          ],
+          "edges": [
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "backend:Shop.Api/Dapper",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "backend:Shop.Api/Microsoft",
+              "count": 11,
+              "kinds": {
+                "calls": 10,
+                "implements": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "backend:Shop.Api/Orders",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "database",
+              "count": 1,
+              "kinds": {
+                "writes": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "http",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Customers",
+              "to": "backend:Shop.Api/Dapper",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Customers",
+              "to": "database",
+              "count": 1,
+              "kinds": {
+                "reads": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Data",
+              "to": "backend:Shop.Api/Checkout",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Data",
+              "to": "backend:Shop.Api/Microsoft",
+              "count": 7,
+              "kinds": {
+                "calls": 6,
+                "overrides": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "backend:Shop.Api/Customers",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "backend:Shop.Api/Dapper",
+              "count": 4,
+              "kinds": {
+                "calls": 4
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "backend:Shop.Api/Google",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "backend:Shop.Api/GraphQL",
+              "count": 4,
+              "kinds": {
+                "calls": 4
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "backend:Shop.Api/StackExchange",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "database",
+              "count": 4,
+              "kinds": {
+                "reads": 1,
+                "writes": 3
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "http",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "service:GCS",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "service:Redis",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "frontend:api",
+              "to": "backend:Shop.Api/Checkout",
+              "count": 1,
+              "kinds": {
+                "requests": 1
+              }
+            },
+            {
+              "from": "frontend:api",
+              "to": "backend:Shop.Api/Orders",
+              "count": 1,
+              "kinds": {
+                "requests": 1
+              }
+            },
+            {
+              "from": "frontend:customers",
+              "to": "backend:Shop.Api/Orders",
+              "count": 1,
+              "kinds": {
+                "requests": 1
+              }
+            },
+            {
+              "from": "frontend:orders",
+              "to": "backend:Shop.Api/Orders",
+              "count": 3,
+              "kinds": {
+                "requests": 3
+              }
+            }
+          ]
+        },
+        {
+          "scope": "backend:Shop.Api/Dapper",
+          "units": [
+            {
+              "id": "cs:Dapper.SqlMapper",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "cs:Dapper.SqlMapper",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Customers",
+              "to": "cs:Dapper.SqlMapper",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "cs:Dapper.SqlMapper",
+              "count": 4,
+              "kinds": {
+                "calls": 4
+              }
+            }
+          ]
+        },
+        {
+          "scope": "backend:Shop.Api/Google",
+          "units": [
+            {
+              "id": "cs:Google.Cloud.Storage.V1.StorageClient",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "cs:Google.Cloud.Storage.V1.StorageClient",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": "backend:Shop.Api/Microsoft",
+          "units": [
+            {
+              "id": "cs:Microsoft.EntityFrameworkCore.DbContext",
+              "rank": 0
+            },
+            {
+              "id": "cs:Microsoft.EntityFrameworkCore.DbSet`1",
+              "rank": 1
+            },
+            {
+              "id": "cs:Microsoft.EntityFrameworkCore.IEntityTypeConfiguration`1",
+              "rank": 0
+            },
+            {
+              "id": "cs:Microsoft.EntityFrameworkCore.ModelBuilder",
+              "rank": 0
+            },
+            {
+              "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+              "rank": 0
+            },
+            {
+              "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder`1",
+              "rank": 1
+            },
+            {
+              "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1",
+              "rank": 1
+            },
+            {
+              "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder`2",
+              "rank": 2
+            },
+            {
+              "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceNavigationBuilder`2",
+              "rank": 1
+            },
+            {
+              "id": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder`1",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "cs:Microsoft.EntityFrameworkCore.IEntityTypeConfiguration`1",
+              "count": 1,
+              "kinds": {
+                "implements": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+              "count": 5,
+              "kinds": {
+                "calls": 5
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder`1",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1",
+              "count": 2,
+              "kinds": {
+                "calls": 2
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder`2",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceNavigationBuilder`2",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Data",
+              "to": "cs:Microsoft.EntityFrameworkCore.DbContext",
+              "count": 1,
+              "kinds": {
+                "overrides": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Data",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+              "count": 2,
+              "kinds": {
+                "calls": 2
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Data",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Data",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder`1",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Data",
+              "to": "cs:Microsoft.EntityFrameworkCore.ModelBuilder",
+              "count": 2,
+              "kinds": {
+                "calls": 2
+              }
+            },
+            {
+              "from": "cs:Microsoft.EntityFrameworkCore.DbContext",
+              "to": "cs:Microsoft.EntityFrameworkCore.DbSet`1",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder`1",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceNavigationBuilder`2",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceNavigationBuilder`2",
+              "to": "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder`2",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": "backend:Shop.Api/Checkout",
+          "units": [
+            {
+              "id": "cs:Shop.Api.Checkout.CheckoutController",
+              "rank": 0
+            },
+            {
+              "id": "cs:Shop.Api.Checkout.CheckoutService",
+              "rank": 1
+            },
+            {
+              "id": "cs:Shop.Api.Checkout.PaymentConfiguration",
+              "rank": 0
+            },
+            {
+              "id": "cs:Shop.Api.Checkout.PaymentRepository",
+              "rank": 2
+            }
+          ],
+          "edges": [
+            {
+              "from": "backend:Shop.Api/Data",
+              "to": "cs:Shop.Api.Checkout.PaymentConfiguration",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Checkout.CheckoutController",
+              "to": "cs:Shop.Api.Checkout.CheckoutService",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Checkout.CheckoutService",
+              "to": "backend:Shop.Api/Orders",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Checkout.CheckoutService",
+              "to": "cs:Shop.Api.Checkout.PaymentRepository",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Checkout.CheckoutService",
+              "to": "http",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Checkout.PaymentConfiguration",
+              "to": "backend:Shop.Api/Microsoft",
+              "count": 11,
+              "kinds": {
+                "calls": 10,
+                "implements": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Checkout.PaymentRepository",
+              "to": "backend:Shop.Api/Dapper",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Checkout.PaymentRepository",
+              "to": "database",
+              "count": 1,
+              "kinds": {
+                "writes": 1
+              }
+            },
+            {
+              "from": "frontend:api",
+              "to": "cs:Shop.Api.Checkout.CheckoutController",
+              "count": 1,
+              "kinds": {
+                "requests": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": "backend:Shop.Api/Customers",
+          "units": [
+            {
+              "id": "cs:Shop.Api.Customers.CustomerService",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "cs:Shop.Api.Customers.CustomerService",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Customers.CustomerService",
+              "to": "backend:Shop.Api/Dapper",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Customers.CustomerService",
+              "to": "database",
+              "count": 1,
+              "kinds": {
+                "reads": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": "backend:Shop.Api/Data",
+          "units": [
+            {
+              "id": "cs:Shop.Api.Data.ShopDbContext",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "cs:Shop.Api.Data.ShopDbContext",
+              "to": "backend:Shop.Api/Checkout",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Data.ShopDbContext",
+              "to": "backend:Shop.Api/Microsoft",
+              "count": 7,
+              "kinds": {
+                "calls": 6,
+                "overrides": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": "backend:Shop.Api/GraphQL",
+          "units": [
+            {
+              "id": "cs:Shop.Api.GraphQL.FieldBuilder",
+              "rank": 1
+            },
+            {
+              "id": "cs:Shop.Api.GraphQL.ObjectGraphType",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "cs:Shop.Api.GraphQL.FieldBuilder",
+              "count": 2,
+              "kinds": {
+                "calls": 2
+              }
+            },
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "cs:Shop.Api.GraphQL.ObjectGraphType",
+              "count": 2,
+              "kinds": {
+                "calls": 2
+              }
+            },
+            {
+              "from": "cs:Shop.Api.GraphQL.ObjectGraphType",
+              "to": "cs:Shop.Api.GraphQL.FieldBuilder",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": "backend:Shop.Api/Orders",
+          "units": [
+            {
+              "id": "cs:Shop.Api.Orders.IOrderRepository",
+              "rank": 2
+            },
+            {
+              "id": "cs:Shop.Api.Orders.OrderAudit",
+              "rank": 2
+            },
+            {
+              "id": "cs:Shop.Api.Orders.OrderController",
+              "rank": 0
+            },
+            {
+              "id": "cs:Shop.Api.Orders.OrderRepository",
+              "rank": 0
+            },
+            {
+              "id": "cs:Shop.Api.Orders.OrderService",
+              "rank": 1
+            },
+            {
+              "id": "cs:Shop.Api.Orders.ShopMutation",
+              "rank": 0
+            },
+            {
+              "id": "cs:Shop.Api.Orders.ShopQuery",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "backend:Shop.Api/Checkout",
+              "to": "cs:Shop.Api.Orders.IOrderRepository",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderAudit",
+              "to": "backend:Shop.Api/Dapper",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderAudit",
+              "to": "backend:Shop.Api/Google",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderAudit",
+              "to": "database",
+              "count": 1,
+              "kinds": {
+                "writes": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderAudit",
+              "to": "service:GCS",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderController",
+              "to": "cs:Shop.Api.Orders.OrderService",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderRepository",
+              "to": "backend:Shop.Api/Dapper",
+              "count": 3,
+              "kinds": {
+                "calls": 3
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderRepository",
+              "to": "backend:Shop.Api/StackExchange",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderRepository",
+              "to": "cs:Shop.Api.Orders.IOrderRepository",
+              "count": 3,
+              "kinds": {
+                "implements": 3
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderRepository",
+              "to": "database",
+              "count": 3,
+              "kinds": {
+                "reads": 1,
+                "writes": 2
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderRepository",
+              "to": "service:Redis",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderService",
+              "to": "cs:Shop.Api.Orders.IOrderRepository",
+              "count": 4,
+              "kinds": {
+                "calls": 4
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderService",
+              "to": "cs:Shop.Api.Orders.OrderAudit",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.OrderService",
+              "to": "http",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.ShopMutation",
+              "to": "backend:Shop.Api/GraphQL",
+              "count": 2,
+              "kinds": {
+                "calls": 2
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.ShopMutation",
+              "to": "cs:Shop.Api.Orders.OrderService",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.ShopQuery",
+              "to": "backend:Shop.Api/Customers",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.ShopQuery",
+              "to": "backend:Shop.Api/GraphQL",
+              "count": 2,
+              "kinds": {
+                "calls": 2
+              }
+            },
+            {
+              "from": "cs:Shop.Api.Orders.ShopQuery",
+              "to": "cs:Shop.Api.Orders.OrderService",
+              "count": 2,
+              "kinds": {
+                "calls": 2
+              }
+            },
+            {
+              "from": "frontend:api",
+              "to": "cs:Shop.Api.Orders.OrderController",
+              "count": 1,
+              "kinds": {
+                "requests": 1
+              }
+            },
+            {
+              "from": "frontend:customers",
+              "to": "cs:Shop.Api.Orders.ShopQuery",
+              "count": 1,
+              "kinds": {
+                "requests": 1
+              }
+            },
+            {
+              "from": "frontend:orders",
+              "to": "cs:Shop.Api.Orders.ShopMutation",
+              "count": 1,
+              "kinds": {
+                "requests": 1
+              }
+            },
+            {
+              "from": "frontend:orders",
+              "to": "cs:Shop.Api.Orders.ShopQuery",
+              "count": 2,
+              "kinds": {
+                "requests": 2
+              }
+            }
+          ]
+        },
+        {
+          "scope": "backend:Shop.Api/StackExchange",
+          "units": [
+            {
+              "id": "cs:StackExchange.Redis.IDatabase",
+              "rank": 0
+            },
+            {
+              "id": "cs:StackExchange.Redis.RedisKey",
+              "rank": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "backend:Shop.Api/Orders",
+              "to": "cs:StackExchange.Redis.IDatabase",
+              "count": 1,
+              "kinds": {
+                "calls": 1
+              }
+            }
+          ]
+        }
+      ]
     }
   },
   "docs": {

@@ -132,6 +132,62 @@ export interface DatabaseGroup {
   tables: DatabaseTable[];
 }
 
+export type DependencyUnitKind = 'project' | 'package' | 'namespace' | 'folder' | 'class';
+export type ExternalGroupKind = 'database' | 'http' | 'service' | 'other';
+
+export interface DependencyUnit {
+  id: string;
+  name: string;
+  kind: DependencyUnitKind;
+  region: SystemRegion;
+  parent?: string;
+  class_count: number;
+  layer?: number;
+}
+
+export interface ExternalGroup {
+  id: string;
+  kind: ExternalGroupKind;
+  name: string;
+  service_kind?: 'http' | 'grpc' | 'storage' | 'cache' | 'queue' | 'search';
+  members: string[];
+  count: number;
+}
+
+export interface RankedUnit {
+  id: string;
+  rank: number;
+  cycle?: number;
+}
+
+export interface DependencyEdge {
+  from: string;
+  to: string;
+  count: number;
+  kinds: Partial<Record<SystemUseKind, number>>;
+  in_cycle?: boolean;
+  violation?: boolean;
+}
+
+export interface DependencyLevel {
+  scope?: string;
+  units: RankedUnit[];
+  edges: DependencyEdge[];
+  cycles?: string[][];
+}
+
+export interface DependencyMap {
+  units: DependencyUnit[];
+  externals: ExternalGroup[];
+  levels: DependencyLevel[];
+}
+
+export interface ArchitectureConfigCoverage {
+  path: string;
+  error?: string;
+  unmatched_layers?: string[];
+}
+
 export interface ArchitectureView {
   map: SystemMap;
   lineage?: Record<string, ClassLineage>;
@@ -140,4 +196,5 @@ export interface ArchitectureView {
   frontend_services?: string[];
   databases?: DatabaseGroup[];
   member_changes?: Record<string, Record<string, ReviewChangeKind>>;
+  dependencies?: DependencyMap;
 }

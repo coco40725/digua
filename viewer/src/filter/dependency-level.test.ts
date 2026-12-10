@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import demoText from '../../demo/report.json?raw';
+import type { DependencyMap, DependencyUnit } from '../view-data/architecture';
+import { parseViewData } from '../view-data/parse-view-data';
+import { selectDependencyLevel } from './dependency-level';
+
+const createUnit = (id: string, kind: DependencyUnit['kind'], parent?: string): DependencyUnit => ({
+  id, name: id.split(/[:/]/).at(-1) ?? id, kind, region: 'backend', parent, class_count: 1,
+});
+
+const MAP: DependencyMap = {
+  units: [
+    createUnit('backend:Ims.Api', 'project'),
+    createUnit('cs:Ims.Api.OrderController', 'class', 'backend:Ims.Api'),
+    createUnit('backend:Ims.Service', 'project'),
+    createUnit('backend:Ims.Service/Orders', 'namespace', 'backend:Ims.Service'),
+    createUnit('cs:Ims.Service.Orders.OrderService', 'class', 'backend:Ims.Service/Orders'),
+  ],
+  externals: [
+    { id: 'database', kind: 'database', name: 'database', members: ['orders'], count: 3 },
+    { id: 'http', kind: 'http', name: 'http', members: ['payments.example.com'], count: 1 },
+  ],
+  levels: [
+    {
+      units: [{ id: 'backend:Ims.Api', rank: 0 }, { id: 'backend:Ims.Service', rank: 1 }],
+      edges: [
+        { from: 'backend:Ims.Api', to: 'backend:Ims.Service', count: 85, kinds: { calls: 85 } },
+        { from: 'backend:Ims.Service', to: 'database', count: 3, kinds: { reads: 2, writes: 1 } },
+      ],
+    },
+    { scope: 'backend:Ims.Api', units: [{ id: 'cs:Ims.Api.OrderController', rank: 0 }], edges: [] },
+    {
+      scope: 'backend:Ims.Service',
+      units: [{ id: 'backend:Ims.Service/Orders', rank: 0 }],
+      edges: [{ from: 'backend:Ims.Api', to: 'backend:Ims.Service/Orders', count: 85, kinds: { calls: 85 } }],
+    },
+    {
+      scope: 'backend:Ims.Service/Orders',
+      units: [{ id: 'cs:Ims.Service.Orders.OrderService', rank: 0 }],
+      edges: [{ from: 'cs:Ims.Service.Orders.OrderService', to: 'database', count: 3, kinds: { reads: 2, writes: 1 }, violation: true }],
+      cycles: [],
+    },
+  ],
+};
+
+describe('selectDependencyLevel', () => {
+  it('最上層交出每個專案的排法，外部群組只留有線連到的', () => {
+    const level = selectDependencyLevel(MAP, null);
+
+    expect(level?.scope).toBeUndefined();
+    expect(level?.cards.map((card) => [card.unit.id, card.rank, card.expandable])).toEqual([
+      ['backend:Ims.Api', 0, true],
+      ['backend:Ims.Service', 1, true],
+    ]);
+    expect(level?.externals.map((group) => group.id)).toEqual(['database']);
+    expect(level?.edges.map((edge) => edge.count)).toEqual([85, 3]);
+  });
+
+  it('展開一個 namespace：交出從專案一路到它的路徑，類別卡不能再展開', () => {
+    const level = selectDependencyLevel(MAP, 'backend:Ims.Service/Orders');
+
+    expect(level?.trail.map((unit) => unit.id)).toEqual(['backend:Ims.Service', 'backend:Ims.Service/Orders']);
+    expect(level?.cards.map((card) => card.expandable)).toEqual([false]);
+    expect(level?.edges[0]?.violation).toBe(true);
+  });
+
+  it('線另一端在外面的單元另外列出來，讓畫面畫在展開的框外', () => {
+    const level = selectDependencyLevel(MAP, 'backend:Ims.Service');
+
+    expect(level?.outside.map((unit) => unit.id)).toEqual(['backend:Ims.Api']);
+    expect(level?.externals).toEqual([]);
+  });
+
+  it('類別或不存在的單元沒有下一層', () => {
+    expect(selectDependencyLevel(MAP, 'cs:Ims.Service.Orders.OrderService')).toBeUndefined();
+    expect(selectDependencyLevel(MAP, 'backend:Missing')).toBeUndefined();
+  });
+});
+
+describe('示範資料的相依地圖', () => {
+  const demoMap = parseViewData(demoText).architecture?.dependencies;
+
+  it('解得開，最上層的後端排在前端資料夾下面，線上帶著引用數', () => {
+    const level = demoMap === undefined ? undefined : selectDependencyLevel(demoMap, null);
+    const backend = level?.cards.find((card) => card.unit.id === 'backend:Shop.Api');
+    const ordersToBackend = level?.edges.find((edge) => edge.from === 'frontend:orders' && edge.to === 'backend:Shop.Api');
+
+    expect(backend?.rank).toBe(3);
+    expect(ordersToBackend?.kinds).toEqual({ requests: 3 });
+  });
+});

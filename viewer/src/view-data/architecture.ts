@@ -1,7 +1,8 @@
 import type * as Raw from './raw/architecture';
 
 export type {
-  CatalogSectionKind, ClassLineage, DatabaseGroup, DatabaseTable, FolderNodeData, MapModuleData, MapProjectData, PathHop, PathHopKind, RouteEnd, RouteEndKind,
+  ArchitectureConfigCoverage, CatalogSectionKind, ClassLineage, DatabaseGroup, DatabaseTable, DependencyEdge, DependencyLevel, DependencyMap, DependencyUnit,
+  DependencyUnitKind, ExternalGroup, ExternalGroupKind, FolderNodeData, MapModuleData, MapProjectData, PathHop, PathHopKind, RankedUnit, RouteEnd, RouteEndKind,
   SystemEntrypoint, SystemEntrypointKind, SystemLink, SystemRegion, SystemUse, SystemUseKind,
 } from './raw/architecture';
 
