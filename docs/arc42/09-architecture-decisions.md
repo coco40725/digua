@@ -346,7 +346,7 @@
 
 **決定**　`viewer/` 從手寫 DOM 加 Cytoscape 改成 Vue 3 加 Vue Flow（`@vue-flow/core`，MIT），排版自己寫（9.34），Vite 加 `vite-plugin-singlefile` 輸出單一 HTML，再由 `scripts/build-template.mjs` 寫成 `crates/cli/assets/report-template.html`。lint 分四層：
 - ESLint：函式長度、陳述式數、巢狀、參數、複雜度、檔案大小、縮寫、註解。
-- dependency-cruiser：`i18n`、`view-data`、`filter`、`layout`、`start` 是純邏輯不碰 Vue，只能往下 import（`i18n` → `view-data` → `filter` → `layout`，`start` 只用 `i18n`）；`view-data/raw/` 只有 `view-data` 自己能 import；`composables` 不 import 畫面。
+- dependency-cruiser：`i18n`、`view-data`、`filter`、`layout`、`start` 是純邏輯，直接或間接都不碰 `vue`、`@vue` 開頭的套件（Vue、Vue Flow、vue-i18n），只能往下 import（`i18n` → `view-data` → `filter` → `layout`，`start` 只用 `i18n`）；`view-data/raw/` 只有 `view-data` 自己能 import；`composables` 不 import 畫面。
 - vitest 規則測試：函式名動詞開頭、不夾介系詞、`useXxx` 要用到 reactivity、template 和 CSS 不寫註解。動詞和介系詞清單直接讀 `xtask/src/verbs.rs`，前後端共用一份。
 - `vue-tsc` 的 strict 型別檢查。
 

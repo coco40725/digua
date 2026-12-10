@@ -1,16 +1,16 @@
 const forbid = (name, comment, from, to) => ({ name, comment, severity: 'error', from, to });
 
 const PURE = '^src/(i18n|view-data|filter|layout|start)/';
-const VUE = '^node_modules/(vue|@vue|@vue-flow)/';
+const VUE = '^node_modules/(vue[^/]*|@vue[^/]*)/';
 const onlyBelow = (layer, allowed, comment) =>
   forbid(`${layer}-only-below`, comment, { path: `^src/${layer}/` }, { path: '^src/', pathNot: `^src/(${[layer, ...allowed].join('|')})/` });
 
 module.exports = {
   forbidden: [
     forbid('no-circular', '不准循環 import：共用的東西搬到下層', {}, { circular: true }),
-    forbid('pure-layers', 'i18n、view-data、filter、layout、start 是純邏輯：不碰 Vue、Vue Flow，也不 import composables、components',
+    forbid('pure-layers', 'i18n、view-data、filter、layout、start 是純邏輯：不碰 vue 開頭和 @vue 開頭的套件（Vue、Vue Flow、vue-i18n），也不 import composables、components',
       { path: PURE }, { path: [VUE, '^src/(composables|components)/'] }),
-    forbid('pure-layers-reachable', '純邏輯的資料夾連間接都不能碰到 Vue',
+    forbid('pure-layers-reachable', '純邏輯的資料夾連間接都不能碰到 vue 開頭和 @vue 開頭的套件',
       { path: PURE }, { path: VUE, reachable: true }),
     onlyBelow('i18n', [], 'i18n 在最下層，不 import 我們自己的其他資料夾'),
     onlyBelow('view-data', ['i18n'], 'view-data 只用翻譯'),
