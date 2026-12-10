@@ -251,10 +251,7 @@ fn create_start_session(
     let user_dirs = UserDirs::load()?;
     let executable = std::env::current_exe()
         .map_err(|error| format!("the digua executable could not be located: {error}"))?;
-    let overrides = ExtractorPaths {
-        csharp: std::env::var_os("DIGUA_CSHARP_EXTRACTOR").map(PathBuf::from),
-        typescript: std::env::var_os("DIGUA_TYPESCRIPT_EXTRACTOR").map(PathBuf::from),
-    };
+    let overrides = ExtractorPaths::read_overrides();
 
     let fingerprint = AnalyzerFingerprint::new(
         ExtractorPaths::locate(&executable, overrides),

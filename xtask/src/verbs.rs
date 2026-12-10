@@ -45,6 +45,7 @@ pub const VERBS: &[&str] = &[
     "has",
     "hide",
     "insert",
+    "inspect",
     "into",
     "is",
     "link",

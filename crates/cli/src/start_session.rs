@@ -28,6 +28,7 @@ use crate::repository_failure::{RepositoryFailure, find_repository, trust_reposi
 use crate::runner::ExtractorRuntime;
 use crate::saved_report::SavedReport;
 use crate::serve_registration::ServeRegistration;
+use crate::setup_probe::SetupProbe;
 use crate::start_state::StartState;
 use crate::user_dirs::UserDirs;
 
@@ -108,6 +109,7 @@ impl StartSession {
             }
             ("GET", "/api/session") => Ok(self.describe_session()),
             ("GET", "/api/projects") => self.list_projects(),
+            ("GET", "/api/doctor") => Ok(describe_setup(request.language)),
             ("POST", "/api/projects") => self.add_project(request),
             ("POST", "/api/folders") => Ok(self.list_folders(request)),
             ("POST", "/api/merge-request-link") => self.load_link_target(request),
@@ -412,6 +414,12 @@ fn respond_repository_failure(failure: &RepositoryFailure, language: UiLanguage)
         ),
         _ => HttpResponse::new(400, TEXT, failure.describe(language)),
     }
+}
+
+fn describe_setup(language: UiLanguage) -> HttpResponse {
+    let checks = SetupProbe::new(language, None).run();
+
+    respond_json(200, &json!({ "checks": checks }))
 }
 
 fn describe_project(repository: &Path) -> Value {

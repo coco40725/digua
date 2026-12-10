@@ -98,6 +98,13 @@ export default {
     baseLabel: 'base：要合進去的 branch',
     headLabel: 'head：要審的 branch',
   },
+  setupPanel: {
+    title: '環境檢查',
+    intro: 'digua doctor 發現這台電腦少了下面這些。裝好之後重新整理這一頁。',
+    required: '必要',
+    optional: '選用',
+    notFound: '找不到',
+  },
   runtimeStatus: {
     title: '分析環境',
     noExtractor: '沒有 extractor',

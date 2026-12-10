@@ -23,7 +23,7 @@ digua analyze --repo <repo> --base origin/main --head HEAD \
   --csharp-extractor <dll> --typescript-extractor <cjs> --out <報告資料夾>
 ```
 
-兩個 extractor 至少給一個：C# 是 `digua-extractor-csharp.dll`，TypeScript 是 `digua-extractor-typescript.cjs`，release 的 tarball 放在 `extractor/` 底下。`--base` 可以填目標 branch，實際比的是它和 `--head` 的 merge-base。選用的參數有 `--schema-dump <檔案>`（匯出的資料表結構）和 `--source-url <網址樣板>`（畫面上原始碼連結的樣板），完整說明看 `digua analyze --help`。
+兩個 extractor 至少給一個：C# 是 `digua-extractor-csharp.dll`，TypeScript 是 `digua-extractor-typescript.cjs`，release 的壓縮檔放在 `extractor/` 底下。分析失敗、或不確定 git、.NET SDK、Node 和 extractor 齊不齊時，先跑 `digua doctor`：每一項印一行，缺的下一行寫怎麼補，必要的有缺時結束碼是 1。`--base` 可以填目標 branch，實際比的是它和 `--head` 的 merge-base。選用的參數有 `--schema-dump <檔案>`（匯出的資料表結構）和 `--source-url <網址樣板>`（畫面上原始碼連結的樣板），完整說明看 `digua analyze --help`。
 
 報告資料夾裡會有 `view-data.json`、`summary.md`、`report.html`，和兩份完整快照 `base-snapshot.json`、`head-snapshot.json`。`view-data.json` 就是畫面畫的那一份資料（格式見 `schemas/view-data.schema.json`），之後的查詢都讀它，所以你查到的跟使用者在畫面上看到的是同一份，也不用重跑分析。
 
@@ -35,7 +35,7 @@ digua analyze --repo <repo> --base origin/main --head HEAD \
 digua serve --report <報告資料夾>
 ```
 
-第一行會印出網址（預設 `http://127.0.0.1:5310/`），把網址轉給使用者。這個指令會一直跑，請放在背景。digua 不會自己開瀏覽器。
+第一行會印出網址（預設 `http://127.0.0.1:5310/`），把網址轉給使用者。這個指令會一直跑，請放在背景。stdout 接著終端機時 digua 會自己打開瀏覽器；放在背景、stdout 被接走時不會，不想開也可以加 `--no-open`。
 
 只聽 `127.0.0.1`。port 被占用時加 `--port <別的號碼>`，`--port 0` 由系統挑一個空的。
 

@@ -32,6 +32,13 @@ impl ExtractorPaths {
         }
     }
 
+    pub fn read_overrides() -> Self {
+        Self {
+            csharp: std::env::var_os("DIGUA_CSHARP_EXTRACTOR").map(PathBuf::from),
+            typescript: std::env::var_os("DIGUA_TYPESCRIPT_EXTRACTOR").map(PathBuf::from),
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
         self.csharp.is_none() && self.typescript.is_none()
     }

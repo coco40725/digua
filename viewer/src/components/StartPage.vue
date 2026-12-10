@@ -7,6 +7,7 @@ import StartAddProject from './StartAddProject.vue';
 import StartAnalysisPanel from './StartAnalysisPanel.vue';
 import StartProjectRail from './StartProjectRail.vue';
 import StartProjectWorkspace from './StartProjectWorkspace.vue';
+import StartSetupPanel from './StartSetupPanel.vue';
 import StartTrustDialog from './StartTrustDialog.vue';
 import StartWelcome from './StartWelcome.vue';
 
@@ -59,6 +60,7 @@ function removeLinkTarget(): void {
       <p v-if="props.reportTitle" class="current-report">
         <span>{{ t('start.page.currentReport', { title: props.reportTitle }) }}</span><a href="/">{{ t('start.page.back') }}</a>
       </p>
+      <StartSetupPanel />
       <StartAnalysisPanel :analysis="state.analysis.value" :error="state.analysisError.value" />
       <Transition name="workspace-swap" mode="out-in">
       <StartAddProject v-if="isAdding" :error="state.projectError.value" :can-cancel="hasProjects" @add="page.addProject" @cancel="stopAdding" />

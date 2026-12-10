@@ -13,6 +13,7 @@ mod change_listing;
 mod change_request;
 mod clock;
 mod context_command;
+mod doctor_command;
 mod extractor_paths;
 mod focus_command;
 mod folder_listing;
@@ -21,6 +22,7 @@ mod freshness_check;
 mod freshness_status;
 mod freshness_watch;
 mod git;
+mod host_platform;
 mod http_exchange;
 mod http_request;
 mod http_response;
@@ -48,6 +50,9 @@ mod scrollback;
 mod serve_command;
 mod serve_record;
 mod serve_registration;
+mod setup_check;
+mod setup_item;
+mod setup_probe;
 mod skill_command;
 mod start_session;
 mod start_state;
@@ -63,6 +68,7 @@ mod terminal_session;
 mod terminal_token;
 mod terminal_upgrade;
 mod user_dirs;
+mod version_number;
 mod web_socket_headers;
 
 use std::process::ExitCode;
@@ -72,6 +78,7 @@ use analyze_arguments::{AnalyzeArguments, run_analyze};
 use clap::{Parser, Subcommand};
 use context_command::ContextCommand;
 use digua_core::ui_language::UiLanguage;
+use doctor_command::DoctorCommand;
 use focus_command::FocusCommand;
 use note_command::NoteCommand;
 use query_command::QueryCommand;
@@ -108,6 +115,8 @@ enum DiguaCommand {
     /// Show or install the Claude Code skill that teaches an agent to use digua.
     #[command(subcommand)]
     Skill(SkillCommand),
+    /// Check that git, .NET SDK, Node, the cache folder, the port and the extractors are ready.
+    Doctor(DoctorCommand),
 }
 
 fn main() -> ExitCode {
@@ -123,6 +132,7 @@ fn main() -> ExitCode {
         DiguaCommand::Serve(serve) => serve.run(language),
         DiguaCommand::Guide => Ok((AGENT_GUIDE.trim_end().to_owned(), 0)),
         DiguaCommand::Skill(skill) => skill.run(),
+        DiguaCommand::Doctor(doctor) => Ok(doctor.run(language)),
     };
 
     match outcome {

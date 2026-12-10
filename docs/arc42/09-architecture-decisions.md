@@ -1478,3 +1478,27 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 **代價**　WSL 裡沒有 WSLg 時沒有 `DISPLAY`，不會自動開，要自己點網址；有 WSLg 時 `xdg-open` 打開的是 Linux 那邊的瀏覽器（有裝的話），不是 Windows 的。不想要瀏覽器的人每次都要加 `--no-open` 或設 `DIGUA_NO_OPEN`。打開瀏覽器的那一步沒有自動測試，只測了「什麼時候開」的判斷；Windows 和 macOS 的實際行為要在真的電腦上看。
 
 **落點**　`crates/cli/src/browser_launch.rs` 的 `BrowserLaunch`（`is_wanted`、`open`）、`list_opener`；`serve_command.rs` 的 `ServeCommand::run`、`open_browser`、`show_launcher_notice`、`LAUNCHER_VARIABLE`、`NEEDS_DISPLAY`；`crates/cli/tests/serve.rs` 的 `a_launcher_window_first_says_that_closing_it_stops_digua`
+
+## 9.101 `digua doctor` 一次查完缺什麼，起始頁用同一份結果列出來
+
+**決定**　新增 `digua doctor`，查九樣東西，每樣印一行結果，沒過的下一行寫怎麼補：
+
+| 項目 | 必要 | 怎麼查 |
+|---|---|---|
+| git | 是 | 跑 `git --version` |
+| .NET SDK | 是 | 用 9.70 的順序找到 dotnet，跑 `dotnet --list-sdks`，取最新的一版，要 8.0.100 以上 |
+| Node.js | 是 | 用 9.70 的順序找到 node，跑 `node --version`，要 20 以上 |
+| gh、glab | 否 | 跑 `--version`；貼 MR 連結、列 MR 時才用得到 |
+| 快取資料夾 | 是 | 建得出來、寫得進暫存檔 |
+| port | 否 | `127.0.0.1` 上的 `--port`（預設 5310）綁得起來 |
+| C#、TypeScript extractor | 是 | `ExtractorPaths::locate` 找到的檔案真的存在 |
+
+補救的說明照平台給：Windows 寫 `winget` 指令，macOS 寫 `brew` 指令，Linux 給官方安裝頁或套件管理員的指令；dotnet、node 另外提醒可以設 `DIGUA_DOTNET`、`DIGUA_NODE`。必要的有一樣沒過，結束碼就是 1，否則是 0。文字照終端機的 locale（9.78）。
+
+起始頁打開時打 `GET /api/doctor`，拿同一份檢查（不查 port，因為 serve 自己正占著），只要有沒過的項目，工作區最上面就出現「環境檢查」小面板，必要的排前面、框線變紅；全部都過就不出現。說明文字由伺服器照這次請求的語言（9.77 的 cookie）寫好，畫面換語言時重新要一次。
+
+**為什麼**　原本要等分析失敗，才知道少裝了 .NET 或 Node，錯誤訊息還常常在講 extractor。同事第一次裝好時，最需要的是一張「還缺什麼、怎麼補」的清單。CLI 和起始頁用同一個 `SetupProbe`，兩邊不會說不一樣的話；補救說明只寫在 Rust 這一份（`SetupItem::describe_fix`），畫面直接顯示伺服器給的字，不在語系檔再抄一份要跟著改的安裝指令。.NET 和 Node 都算必要，是照使用者的要求：digua 的用途就是分析 C# 和 TypeScript，只會碰到其中一種的人，看到另一種缺著會是 1，但說明裡寫了那一項只有哪種 repo 才用得到。port 不算必要，因為被占用多半是另一個 `digua serve` 開著，換個 port 就好。
+
+**代價**　只做 TypeScript 的人，`digua doctor` 也會因為少了 .NET SDK 而結束碼是 1。版本門檻（8.0.100、20.0.0）寫在 `setup_item.rs`，跟第 2 章、`extractors/csharp/global.json` 是各自的一份，要一起改。每開一次起始頁、每換一次語言，伺服器都跑一輪 `git`、`dotnet`、`node`、`gh`、`glab`，要幾百毫秒；結果不快取，裝好之後重新整理就看得到。只檢查 dotnet 的 SDK 版本，不檢查被分析的 repo 指定哪一版（`global.json`）。起始頁原本列 dotnet、node 的「分析環境」區塊留著，兩邊有一部分重疊。
+
+**落點**　`crates/cli/src/doctor_command.rs` 的 `DoctorCommand`、`render_setup_report`、`compute_exit_code`；`setup_probe.rs` 的 `SetupProbe`（`run`、`inspect`）、`find_newest_sdk`、`inspect_version`；`setup_item.rs` 的 `SetupItem`（`describe_fix`、`is_required`）、`MINIMUM_DOTNET_SDK`、`MINIMUM_NODE`；`setup_check.rs` 的 `SetupCheck`；`version_number.rs` 的 `VersionNumber`；`host_platform.rs` 的 `HostPlatform`；`start_session.rs` 的 `describe_setup`；`crates/cli/tests/start_page.rs` 的 `the_start_page_learns_what_is_missing_without_the_port_it_already_holds`；`viewer/src/start/setup-checks.ts` 的 `parseSetupChecks`、`listFailedChecks`，`viewer/src/composables/useSetupChecks.ts`，`viewer/src/components/StartSetupPanel.vue`

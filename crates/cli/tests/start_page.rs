@@ -451,3 +451,48 @@ fn a_page_in_chinese_gets_failure_messages_in_chinese_and_others_in_english() {
         "{unspecified}"
     );
 }
+
+#[test]
+fn the_start_page_learns_what_is_missing_without_the_port_it_already_holds() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = fixture.start_server().unwrap();
+    let setup = read_json(&server.address, "/api/doctor").unwrap();
+    let checks = setup["checks"].as_array().unwrap();
+    let ids: Vec<&str> = checks
+        .iter()
+        .map(|check| check["id"].as_str().unwrap())
+        .collect();
+    let find_check = |id: &str| {
+        checks
+            .iter()
+            .find(|check| check["id"] == id)
+            .cloned()
+            .unwrap()
+    };
+
+    assert_eq!(
+        ids,
+        [
+            "git",
+            "dotnet",
+            "node",
+            "gh",
+            "glab",
+            "cache",
+            "csharp-extractor",
+            "typescript-extractor"
+        ]
+    );
+    assert_eq!(find_check("git")["passed"], true);
+    assert_eq!(find_check("typescript-extractor")["passed"], true);
+    assert_eq!(find_check("cache")["required"], true);
+    assert_eq!(
+        find_check("cache")["found"],
+        fixture
+            .root
+            .path()
+            .join("cache/digua")
+            .display()
+            .to_string()
+    );
+}

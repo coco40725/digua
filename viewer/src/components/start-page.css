@@ -214,6 +214,64 @@
     color: var(--write);
   }
 
+  .setup-panel {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+  }
+
+  .setup-panel.blocking {
+    border-color: var(--write);
+  }
+
+  .setup-panel h2 {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .setup-intro {
+    margin: 0 0 var(--space-2);
+    color: var(--muted);
+  }
+
+  .setup-panel ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .setup-panel li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .setup-level {
+    color: var(--muted);
+    font-size: var(--text-xs);
+  }
+
+  .setup-panel li.required .setup-level {
+    color: var(--write);
+  }
+
+  .setup-found {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .setup-hint {
+    flex-basis: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
   .workspace {
     display: flex;
     flex-direction: column;

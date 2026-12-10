@@ -92,7 +92,7 @@ fn run_version_query(
         .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
-fn find_missing_root(runtime: ExtractorRuntime, program: &str) -> Option<std::path::PathBuf> {
+pub fn find_missing_root(runtime: ExtractorRuntime, program: &str) -> Option<std::path::PathBuf> {
     if std::env::var_os("DOTNET_ROOT").is_some() {
         return None;
     }

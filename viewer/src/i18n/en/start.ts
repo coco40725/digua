@@ -96,6 +96,13 @@ export default {
     baseLabel: 'base: the branch to merge into',
     headLabel: 'head: the branch to review',
   },
+  setupPanel: {
+    title: 'Setup check',
+    intro: 'digua doctor found these missing on this computer. Install them, then reload this page.',
+    required: 'Required',
+    optional: 'Optional',
+    notFound: 'Not found',
+  },
   runtimeStatus: {
     title: 'Analysis environment',
     noExtractor: 'No extractor',
