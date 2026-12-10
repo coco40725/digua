@@ -96,11 +96,11 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 | 資料夾 | 做什麼 |
 |---|---|
 | `i18n` | 翻譯，最下層（9.77） |
-| `view-data` | 讀 ViewData：解碼（`parse-view-data.ts` 的 `decodeReportText`）、查表、轉成畫面用的型別。完整的 ViewData 型別放在 `view-data/raw/` |
+| `view-data` | 讀 ViewData：解碼（`parse-view-data.ts` 的 `decodeReportText`）、查表、轉成畫面用的型別。完整的 ViewData 型別放在 `view-data/raw/`。功能子圖在 `feature-view.ts`：`parseFeatureView` 檢查版本和 `kind`，另有起點、每個節點的方向與距離、路徑上的邊的查表，以及清單裡哪幾份是新的 |
 | `filter` | 照 ViewData 現成的欄位挑要顯示的：深度、收合、只看改動、搜尋、筆記對到哪張卡 |
 | `layout` | 卡片大小、ELK 排版、繞線、線的樣式 |
 | `start` | 起始頁的資料，只用 `i18n` |
-| `composables`、`components` | Vue 的狀態和元件 |
+| `composables`、`components` | Vue 的狀態和元件。`useFeatureViews` 每 2 秒向 `digua serve` 要一次功能子圖的清單，交出清單、新出現或重新產生的名稱、讀一份子圖的函式；還沒有元件用它 |
 
 `i18n`、`view-data`、`filter`、`layout`、`start` 是純邏輯，不碰 Vue。
 

@@ -42,7 +42,7 @@ const RULES: readonly GraphRule[] = [
   },
   {
     name: '解開完整的 ViewData 型別',
-    pattern: /\breadRaw(?:ViewData|Class|Path)\(/,
+    pattern: /\breadRaw(?:ViewData|Class|Path|FeaturePath)\(/,
     allowed: {
       'src/view-data/lookups.ts': '建邊的 id 查表',
       'src/view-data/review-units.ts': '把審查路徑換成畫面用的路徑',
@@ -51,6 +51,7 @@ const RULES: readonly GraphRule[] = [
       'src/view-data/entry-catalog.ts': '把 ViewData 的架構路徑換成清單用的路徑',
       'src/view-data/route-parts.ts': '把一條路徑拆成頁面、API、後端、終點',
       'src/view-data/class-uses.ts': '交出一個類別自己的 uses',
+      'src/view-data/feature-view.ts': '交出功能子圖 ViewData 裡 core 算好的邊；路徑只把邊 id 換成邊，不往外找',
     },
   },
   {
