@@ -2,19 +2,30 @@
 
 ```mermaid
 flowchart LR
-    user[審 MR 的人] -->|請 agent 分析、問問題| agent[AI agent]
-    agent -->|analyze、query、note、context| digua[digua]
-    user -->|看圖、點選| viewer[viewer（digua serve）]
-    viewer <-->|報告、筆記、目前的選取| digua
-    digua -->|git archive 抽出兩個版本| repo[(被分析的 repo)]
-    digua -->|request JSON| extractor[C# extractor]
-    extractor -->|快照 JSON| digua
-    extractor -->|dotnet build| repo
-    digua -->|request JSON| tsextractor[TypeScript extractor]
-    tsextractor -->|快照 JSON| digua
-    tsextractor -->|讀 tsconfig 與原始檔| repo
-    digua -->|summary.md、view-data.json、快照| out[(報告資料夾)]
+    user[審 MR 或想看架構的人]
+    agent[AI agent]
+    repo[(被分析的 repo)]
+    out[(報告資料夾)]
+    subgraph digua
+        cli[cli：digua 執行檔]
+        ext[① extractor<br/>C#、TypeScript]
+        core[② analyzer<br/>digua-core]
+        viewer[③ viewer]
+    end
+    user -->|請 agent 分析、問問題| agent
+    user -->|看圖、點選| viewer
+    agent -->|analyze、query、note、context| cli
+    cli -->|git archive 抽出兩個版本| repo
+    cli -->|ExtractorRequest JSON| ext
+    ext -->|讀原始碼、dotnet build| repo
+    ext -->|Snapshot JSON| cli
+    cli -->|兩份 Snapshot| core
+    core -->|ViewData、summary.md 的文字| cli
+    cli -->|view-data.json、summary.md、report.html、兩份快照| out
+    viewer <-->|ViewData、筆記、目前的選取（digua serve）| cli
 ```
+
+digua 自己分三層（第 4 章），層與層之間交換的東西都在對外介面上看得到：extractor 交出 Snapshot，analyzer 交出 ViewData。viewer 和 agent 讀的都是 ViewData，不讀快照，也不讀 analyzer 中間的資料。
 
 ## 對外介面
 
@@ -22,5 +33,7 @@ flowchart LR
 |---|---|---|
 | 命令列 | 進 | `digua analyze --repo --base --head --csharp-extractor --typescript-extractor --out`（兩個 extractor 至少給一個）；查詢、筆記、畫面伺服器的指令見第 6 章 |
 | 被分析的 repo | 讀 | 用 `git archive` 把兩個版本抽到暫存目錄，不動工作目錄（9.14） |
-| extractor | 雙向 | stdin 送 request JSON，stdout 收快照 JSON（9.3）；C# 用 `dotnet`（`DIGUA_DOTNET`，沒設就自己找，見 9.70）執行，TypeScript 用 `node`（`DIGUA_NODE`）執行 |
-| 報告資料夾 | 出 | `summary.md`、`view-data.json`（畫面、`summary.md`、`digua query` 共用的資料，格式見 `schemas/view-data.schema.json`）、`report.html`（同一份資料內嵌，瀏覽器直接打開）、`base-snapshot.json`、`head-snapshot.json`；`digua note` 寫 `notes.json`，`digua serve` 寫 `context.json` |
+| cli 和 extractor | 雙向 | stdin 送 `ExtractorRequest`（`schemas/extractor-request.schema.json`），stdout 收快照（`schemas/snapshot.schema.json`）（9.3）；C# 用 `dotnet`（`DIGUA_DOTNET`，沒設就自己找，見 9.70）執行，TypeScript 用 `node`（`DIGUA_NODE`）執行 |
+| analyzer 交給 render 和 agent | 出 | `ViewData`（`schemas/view-data.schema.json`），寫成 `view-data.json`。viewer、`summary.md`、`digua query` 都讀這一份。它取代了原本的 `impact.json`；只有 `impact.json` 的舊報告資料夾要重新分析 |
+| 報告資料夾 | 出 | `summary.md`、`view-data.json`、`report.html`（同一份 ViewData 壓縮後內嵌，瀏覽器直接打開，見 9.47）、`base-snapshot.json`、`head-snapshot.json`；`digua note` 寫 `notes.json`（`schemas/notes.schema.json`），`digua serve` 寫 `context.json`（`schemas/context.schema.json`） |
+| viewer 和 `digua serve` | 雙向 | 只聽 `127.0.0.1` 的 HTTP：`GET /api/report` 回 `view-data.json`，`GET /api/notes` 回筆記，`POST /api/context` 寫畫面目前的選取（9.55）；起始頁另有選 repo、選 MR、跑分析的 API（第 6 章） |
