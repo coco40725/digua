@@ -170,6 +170,8 @@ git -C ~/work/shop fetch origin
 
 指令用空白切開，不支援引號，參數裡有空白就包成一支 script。程式在分析的那個 repo 裡跑（`--report` 模式則是下 `digua serve` 的目錄），第一次打開面板才啟動，重新整理頁面會接回同一個工作階段。
 
+面板裡的 `claude` 已經會用 digua：`digua serve` 用 `--plugin-dir` 替這次工作階段載入一份 digua skill，不會改你的 `~/.claude` 或專案設定。問它「我想看報表相關的架構」，它會自己讀 agent 說明、下指令。面板裡的 `digua` 指令也不用給 `--report`，讀的是畫面開著的那份報告，你在起始頁換一份，它就跟著換。
+
 面板標題列的按鈕可以改停在右邊或下面、收起來，程式結束後也從這裡重新啟動；左邊圖示列最下面的按鈕或 `` Ctrl+` `` 再打開。位置、大小和收合都會記住。`digua serve` 重開過的話，舊的頁面要重新載入才連得上。直接打開的 `report.html` 沒有終端機。
 
 ### 分享報告
@@ -186,15 +188,19 @@ git -C ~/work/shop fetch origin
 
 | 指令 | 用途 |
 |---|---|
-| `digua context --report <dir>` | 你現在在畫面上看哪裡、選了什麼 |
-| `digua query symbol\|impact\|table\|route <名稱> --report <dir>` | 查一個方法、改它的影響、誰讀寫某張表、某個頁面或 API 的路線 |
-| `digua query search <關鍵字> --report <dir>` | 用關鍵字找焦點的起點：symbol、route、資料表、類別 |
-| `digua query deps [<單元>] --report <dir>` | 分層相依地圖的一層：單元、由上往下的列、線上的引用數、循環，以及違反 `.digua/architecture.yml` 宣告分層的線 |
-| `digua focus --report <dir> --seed <目標> [--show card:<key>] [--expand …] [--select …] [--name <名稱>]` | 讓架構圖聚焦：digua 從起點往下找到資料表、往上找到頁面和 API，也可以直接列出要看的卡、成員和選取 |
-| `digua focus --report <dir> --clear` | 回到完整的架構圖 |
-| `digua note add --report <dir> --target <目標> --text "…"` | 把筆記釘到畫面上 |
+| `digua context` | 你現在在畫面上看哪裡、選了什麼 |
+| `digua query symbol\|impact\|table\|route <名稱>` | 查一個方法、改它的影響、誰讀寫某張表、某個頁面或 API 的路線 |
+| `digua query search <關鍵字>` | 用關鍵字找焦點的起點：symbol、route、資料表、類別 |
+| `digua query deps [<單元>]` | 分層相依地圖的一層：單元、由上往下的列、線上的引用數、循環，以及違反 `.digua/architecture.yml` 宣告分層的線 |
+| `digua focus --seed <目標> [--show card:<key>] [--expand …] [--select …] [--name <名稱>]` | 讓架構圖聚焦：digua 從起點往下找到資料表、往上找到頁面和 API，也可以直接列出要看的卡、成員和選取 |
+| `digua focus --clear` | 回到完整的架構圖 |
+| `digua note add --target <目標> --text "…"` | 把筆記釘到畫面上 |
 
-完整說明在 [`docs/agent-guide.md`](docs/agent-guide.md)。
+`--report <dir>` 可以不給：在終端機面板裡，這些指令讀畫面開著的那份報告；在別的地方，本機只有一個 `digua serve` 開著報告時就用那份，一個都沒有或有好幾個時會請你加上 `--report`。`digua context` 會印出這次讀的資料夾。
+
+想讓自己終端機裡的 `claude` 也有同一份 skill，跑一次 `digua skill install`（寫到 `~/.claude/skills/digua/SKILL.md`；加 `--dir .claude/skills` 就只裝在某個專案）。
+
+完整說明在 [`docs/agent-guide.md`](docs/agent-guide.md)，`digua guide` 也印得出來。
 
 ## Repo 結構
 
@@ -208,4 +214,5 @@ git -C ~/work/shop fetch origin
 | `xtask` | `cargo xtask lint` 和模組分層表 |
 | `schemas` | 快照、筆記、畫面選取的 JSON Schema |
 | `fixtures` | 測試和示範用的小專案 |
+| `skills/digua` | 給 Claude Code 的 skill，`digua serve` 載入終端機面板，`digua skill install` 也是寫這一份 |
 | `docs` | 架構文件、agent 說明、設計計畫 |

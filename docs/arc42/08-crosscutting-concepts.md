@@ -56,6 +56,8 @@ token 每次啟動 `digua serve` 都不一樣，伺服器重開之後舊頁面�
 
 落點：`crates/cli/src/terminal_upgrade.rs` 的 `ensure_terminal_upgrade`、`terminal_token.rs` 的 `TerminalToken`、`report.rs` 的 `render_serve_page`、`http_exchange.rs` 的 `is_local_host`、`LOCAL_HOSTS`。
 
+面板裡的 `digua` 指令要知道畫面開著哪份報告，但這件事不走 HTTP：多開一支不帶 token 的 API，本機任何程式、任何能讓瀏覽器打 `127.0.0.1` 的網站都能問到報告資料夾的路徑。serve 改把報告資料夾寫在使用者快取裡的 `serve/<pid>/state.json`，資料夾和檔案的權限照使用者的 umask，看得到的人本來就看得到報告本身（9.86）。
+
 ## 圖上的線
 
 系統架構頁、局部圖、MR 頁的線都照同一套規則畫，前端後端一樣：

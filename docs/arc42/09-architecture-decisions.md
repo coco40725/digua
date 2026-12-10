@@ -936,7 +936,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **決定**　`digua serve` 管一個終端機工作階段（`TerminalSession`），畫面用 `GET /api/terminal` 升級成 WebSocket 接上（9.55）。
 
-- **跑什麼**：`--terminal-command`（或環境變數 `DIGUA_TERMINAL_COMMAND`）用空白切成程式和參數，不支援引號；沒給就找 `PATH` 上能執行的 `claude`，再來是 `$SHELL`，都沒有就 `/bin/sh`。環境變數沿用 `digua serve` 自己的，另外設 `TERM=xterm-256color`。
+- **跑什麼**：`--terminal-command`（或環境變數 `DIGUA_TERMINAL_COMMAND`）用空白切成程式和參數，不支援引號；沒給就找 `PATH` 上能執行的 `claude`，再來是 `$SHELL`，都沒有就 `/bin/sh`。環境變數沿用 `digua serve` 自己的，另外設 `TERM=xterm-256color`，以及 9.86 的 `DIGUA_SERVE_STATE` 和 `PATH`。
 - **在哪裡跑**：起始頁模式下已經開了報告，就在那份報告分析的 repo（`OpenedReport::repository`）；其他情況（還沒開報告、`--report` 模式）用 `digua serve` 啟動時的目錄，讀不到才用家目錄。
 - **什麼時候啟動**：第一個畫面接上時才啟動，不是 `digua serve` 一開就跑。目錄在啟動和重新啟動的那一刻才決定。
 - **重新整理**：一個 serve 只有一個工作階段，所有分頁共用。WebSocket 斷掉不會停掉程式；重新接上時先收到 `attached`，接著是最近 256 KiB 輸出的重播，之後才是新的輸出。
@@ -1069,3 +1069,20 @@ WebSocket 上的訊息：
 DESIGN.md 裡沒寫成測試的規則：語意色只表示一件事、不拿語意色鋪大面積、畫布兩側不加常駐面板、不自己刻聊天介面、種類字寫 11px 等寬小寫英文、程式碼名稱字重 400、圖示線寬 1.3–1.5、狀態列只講事實。這幾條要看用途或畫出來的樣子才判斷得了，正規表示式分不出「這個橘色是改動還是裝飾」。`cargo doc` 沒放進 CI：文件沒有對外發布，而且 `focus_command.rs`、`note_command.rs` 的 clap 說明裡有 `table:<name>`，rustdoc 會當成沒關的 HTML 標籤；改成反引號，反引號又會跑進 `--help`。
 
 **落點**　`viewer/eslint.config.js` 的 `templateSyntax`、`conditionalClassItem`；`viewer/src/test/designRules.test.ts`、`viewer/src/test/fail-on-warning.ts`；`viewer/vite.config.ts` 的 `createStrictLogger`；`viewer/package.json` 的 `lint`；`xtask/src/verbs.rs`；`viewer/src/components/UiIcon.vue` 的 `external`、`arrow-left`
+
+## 9.86 沒給 `--report` 時讀 `digua serve` 開著的報告，面板裡的 `claude` 用 `--plugin-dir` 載入 digua skill
+
+**決定**　兩件事，都為了讓終端機面板裡的 `claude` 不用人教就會用 digua。
+
+- **serve 登記在使用者快取**：`digua serve` 啟動時在 `~/.cache/digua/serve/<pid>/`（照 `XDG_CACHE_HOME`）放三樣東西：`lock`（serve 活著的期間一直持有 `flock` 的獨佔鎖）、`state.json`（`pid`、`port`、`report`），和 `bin/digua`（指向這支執行檔的 symlink）。資料夾先在 `.starting-` 開頭的暫存資料夾裡建好、鎖好，再整個改名成 `<pid>`。`--report` 模式一開始就寫報告資料夾（轉成絕對路徑）；起始頁模式在 `StartState::open_report` 換報告時重寫 `state.json`，打開舊報告和分析完成都走這一支。啟動時順便刪掉鎖已經沒人持有的資料夾。
+- **面板拿到的環境**：PTY 裡的程式多兩個環境變數：`DIGUA_SERVE_STATE` 指向自己這個 serve 的 `state.json`；`PATH` 最前面加上 `<pid>/bin`。
+- **找報告的順序**：`digua query`、`context`、`note`、`focus` 的 `--report` 改成選填。有給就用。沒給時，`DIGUA_SERVE_STATE` 指到的 serve 還活著，就用它開著的報告；它還沒開報告，或報告資料夾不見了，就失敗，訊息寫那個 serve 的網址和該怎麼做。沒有這個變數，或它指到的 serve 已經結束，就看快取裡所有還活著的 serve：開著的報告（資料夾還在）只有一份就用它，好幾個 serve 開著同一份也算一份；不同的就失敗，列出每個 serve 的網址和資料夾；一份都沒有也失敗。兩種失敗都叫人加 `--report`。「活著」的判斷是對 `lock` 拿共用鎖，拿得到就代表 serve 已經結束。`digua context` 的輸出多一個 `report` 欄位，寫這次讀的資料夾。
+- **skill**：原始檔是 `skills/digua/SKILL.md`，只寫什麼時候用、先跑 `digua guide` 和 `digua context`、`--report` 怎麼省、常見問題對哪個指令；細節一律在 `docs/agent-guide.md`。兩份檔案都用 `include_str!` 編進執行檔：`digua guide` 印說明，`digua skill show` 印 skill，`digua skill install [--dir <skills 資料夾>]` 寫成 `<資料夾>/digua/SKILL.md`，預設是 `CLAUDE_CONFIG_DIR` 或 `~/.claude` 底下的 `skills`。serve 啟動時把 skill 包成只有一個 skill 的 plugin（`.claude-plugin/plugin.json` 加 `skills/digua/SKILL.md`），寫在 `<pid>/claude-plugin/`；面板要跑的程式檔名是 `claude` 時（預設找到的，或 `--terminal-command` 給的都算），參數後面加 `--plugin-dir <那個資料夾>`，skill 在 `claude` 裡叫 `digua:digua`。
+
+**為什麼**　使用者在面板裡問「我想看報表相關的架構」時，`claude` 常常開在別的專案目錄，不知道有 digua；就算知道，也得自己翻 `~/.cache/digua/reports/<repo>/<ref>/` 找報告資料夾。畫面開著哪份報告只有 serve 知道。走 HTTP 問 serve，要多一支不帶 token 的 API（token 只在頁面 HTML 裡，第 8 章），等於把報告路徑交給任何打得到 `127.0.0.1` 的人；寫在使用者自己的快取裡，看得到的人本來就看得到報告。用 `flock` 判斷活著，不看 pid 存不存在：pid 會被重用，鎖則在 process 結束時由 kernel 放掉，`kill -9` 也一樣。Rust 開檔預設 `O_CLOEXEC`，PTY 裡的程式不會繼承這把鎖，serve 死了不會被 `claude` 撐著。暫存資料夾鎖好才改名，別的 serve 清理時不會把建到一半的資料夾當成死的刪掉。`bin/digua` 放在 `PATH` 最前面，是因為 serve 常用絕對路徑或 `./target/debug/digua` 啟動，`PATH` 上不一定有 `digua`，有的話也可能是另一個版本、讀不懂這份報告；資料夾裡只有 `digua`，蓋不到使用者其他的程式。
+
+skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會漂移，從說明產生 skill 又要多一個產生步驟和一份檢查。`digua guide` 印的是跟這支執行檔同一版的說明，`claude` 在別的專案目錄也讀得到。載入方式選 `--plugin-dir`，因為它只對這次工作階段有效，不寫進使用者的 `~/.claude` 或專案的 `.claude/`。`--append-system-prompt` 會把說明塞進每一輪的 system prompt，跟架構無關的對話也要付這個代價，skill 則是描述對上了才讀；`--add-dir` 和 `--settings` 動到的權限和設定比需要的多。想在自己終端機的 `claude` 也有這份 skill 的人，自己跑 `digua skill install`，寫進設定是他明確要的。
+
+**代價**　serve 被 `kill -9` 或當掉時，`<pid>/` 資料夾留在快取裡，要等下一個 serve 啟動才清；在那之前指令把它當成死的，不會誤用。不在面板裡、又開著兩個不同報告的 serve，一定要給 `--report`。要不要加 `--plugin-dir` 只看檔名是不是 `claude`：用 script 包起來的 `claude` 拿不到 skill，`--terminal-command` 的參數裡已經有別的 `--plugin-dir` 也照樣再加一個。面板標題列顯示的指令因此多一段 `--plugin-dir <路徑>`。使用者自己也用 `digua skill install` 裝過時，面板裡的 `claude` 會同時有 `digua` 和 `digua:digua` 兩份。`digua guide` 印的說明是中文，跟 agent 說明本身一樣。`flock` 和 symlink 只有 Unix 有，跟第 2 章只編 Linux 一致。
+
+**落點**　`crates/cli/src/serve_registration.rs` 的 `ServeRegistration`（`create`、`publish`、`list_terminal_variables`）、`remove_dead_instances`，`serve_record.rs` 的 `ServeRecord`（`is_alive`、`find_live`）、`SERVE_STATE_VARIABLE`，`report_locator.rs` 的 `resolve_report_folder`、`select_report_folder`，`start_state.rs` 的 `StartState::open_report`，`serve_command.rs` 的 `create_registration`、`resolve_terminal_command`，`terminal_command.rs` 的 `TerminalCommand::add_claude_plugin`、`environment`，`user_dirs.rs` 的 `serve_folder`，`agent_docs.rs` 的 `AGENT_GUIDE`、`SKILL_TEXT`、`write_claude_plugin`，`skill_command.rs` 的 `SkillCommand`，`context_command.rs`；`skills/digua/SKILL.md`；`crates/cli/tests/terminal.rs` 的 `digua_in_the_terminal_reads_the_served_report_without_report`，`serve.rs` 的 `without_report_commands_read_the_report_open_in_the_running_serve_until_it_stops`，`start_page.rs` 的 `commands_without_report_follow_the_report_the_start_page_opens`

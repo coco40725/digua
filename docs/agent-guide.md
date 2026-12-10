@@ -4,6 +4,18 @@
 
 下面的範例都來自 `fixtures/demo` 的虛構商店。
 
+## 讀哪一份報告
+
+`digua query`、`digua context`、`digua note`、`digua focus` 都讀一份報告資料夾。範例都沒寫 `--report`，digua 照這個順序找：
+
+1. 有給 `--report <報告資料夾>` 就用它。
+2. 你在 `digua serve` 畫面的終端機面板裡：用那個 serve 現在開著的報告。使用者在起始頁換一份報告，下一個指令就跟著換。那個 serve 還沒開報告，或開著的報告資料夾被刪掉了，指令會失敗，訊息會寫 serve 的網址和該怎麼做。
+3. 不在面板裡（例如使用者自己開的終端機）：本機開著報告的 `digua serve` 只有一個，或好幾個都開著同一份，就用那一份。
+
+都找不到、或好幾個 serve 開著不同的報告時，結束碼 1，stderr 列出每個 serve 的網址和報告資料夾，請加上 `--report`。已經關掉的 serve 不算。`digua context` 的輸出有 `report` 欄位，寫的是這次讀的報告資料夾，要讀 `summary.md` 時看這裡。
+
+這份說明也可以用 `digua guide` 印出來，內容跟你用的 digua 版本一致。
+
 ## 1. 分析
 
 ```bash
@@ -29,12 +41,23 @@ digua serve --report <報告資料夾>
 
 畫面右邊有終端機面板，第一次打開時在 PTY 裡啟動 `PATH` 上的 `claude`（找不到就是 `$SHELL`），工作目錄是 `digua serve` 啟動的目錄。要跑別的指令，加 `--terminal-command "<指令和參數>"`（或設環境變數 `DIGUA_TERMINAL_COMMAND`），用空白切開、不支援引號。你已經在使用者的終端機裡跑、不需要面板的話，使用者可以把它收起來，面板不會影響你下的指令。
 
+面板裡的程式多拿到兩樣東西：環境變數 `DIGUA_SERVE_STATE`（指向這個 serve 的狀態檔，上面「讀哪一份報告」的第 2 步靠它），以及 `PATH` 最前面多一個只放 `digua` 的資料夾，所以面板裡的 `digua` 一定是開這個畫面的那一個。程式是 `claude` 時，serve 另外加上 `--plugin-dir`，載入只在這次有效的 digua skill（`digua:digua`），使用者問架構或 MR 時它會叫你先讀這份說明；不會寫進使用者的 `~/.claude` 或專案設定。
+
+在面板以外的 `claude` 也想有這個 skill，請使用者自己跑一次：
+
+```bash
+digua skill install                      # 寫到 ~/.claude/skills/digua/SKILL.md（有設 CLAUDE_CONFIG_DIR 就寫那裡）
+digua skill install --dir .claude/skills # 只給某個專案
+```
+
+`digua skill show` 印出 skill 的內容。
+
 使用者不需要筆記和選取時，也可以直接用瀏覽器打開報告資料夾裡的 `report.html`；單獨打開時畫面不會送出選取，也看不到筆記。
 
 ## 3. 使用者說「這裡」時，先看畫面
 
 ```bash
-digua context --report <報告資料夾>
+digua context
 ```
 
 ```json
@@ -50,8 +73,9 @@ digua context --report <報告資料夾>
 - `unit`：MR 審核模式下正在看的頁面或 API
 - `selected`：使用者點選的卡片或方法，是完整的 symbol id，可以直接拿去查
 - `focus`：畫面正在顯示你用 `digua focus` 寫的聚焦時，是那個聚焦的名稱；使用者按了「顯示全部」、關掉局部圖，或從來沒聚焦過，就沒有這個欄位
+- `report`：這次讀的報告資料夾（上面的範例省略了）
 
-畫面還沒送過選取時（報告資料夾裡沒有 `context.json`）會回 `{"mode":null}`。關掉畫面後，`context.json` 留著的是最後一次的選取，看 `updated_at` 判斷新舊。加 `--format text` 是給人看的格式。
+畫面還沒送過選取時（報告資料夾裡沒有 `context.json`）會回 `{"mode":null,"report":"<報告資料夾>"}`。關掉畫面後，`context.json` 留著的是最後一次的選取，看 `updated_at` 判斷新舊。加 `--format text` 是給人看的格式。
 
 ## 4. 回答問題
 
@@ -59,10 +83,10 @@ digua context --report <報告資料夾>
 
 | 問題 | 指令 |
 |---|---|
-| 這個方法是什麼、誰呼叫它、它呼叫誰、它的 SQL 碰哪些表 | `digua query symbol <名稱或 id> --report <dir>` |
-| 改了它會影響哪些入口、往下會碰哪些表 | `digua query impact <名稱或 id> --report <dir>` |
-| 這張表被誰讀寫 | `digua query table <表名> --report <dir>` |
-| 這個頁面或 API 走了哪些路 | `digua query route <route> --report <dir>` |
+| 這個方法是什麼、誰呼叫它、它呼叫誰、它的 SQL 碰哪些表 | `digua query symbol <名稱或 id>` |
+| 改了它會影響哪些入口、往下會碰哪些表 | `digua query impact <名稱或 id>` |
+| 這張表被誰讀寫 | `digua query table <表名>` |
+| 這個頁面或 API 走了哪些路 | `digua query route <route>` |
 
 名稱可以只寫方法名（`SaveAsync`）、類別加方法名（`OrderRepository.SaveAsync`），或完整 id。表名可以不帶 schema（`orders` 會對到 `shop.orders`）。
 
@@ -112,7 +136,7 @@ digua context --report <報告資料夾>
 ## 5. 把結論留在畫面上
 
 ```bash
-digua note add --report <dir> --target <目標> --text "<內容>"
+digua note add --target <目標> --text "<內容>"
 ```
 
 `--target` 可以是：
@@ -135,8 +159,8 @@ digua note add --report <dir> --target <目標> --text "<內容>"
 其他指令：
 
 ```bash
-digua note list --report <dir> [--format text]
-digua note remove --report <dir> n1
+digua note list [--format text]
+digua note remove n1
 ```
 
 ## 6. 看一個功能的架構
@@ -153,7 +177,7 @@ digua analyze --repo <repo> --base HEAD --head HEAD \
 用關鍵字找起點候選：
 
 ```bash
-digua query search order --report <dir>
+digua query search order
 ```
 
 回傳四類：`symbols`、`entrypoints`（頁面和 API 的 route）、`tables`、`cards`（類別、介面、前端檔案、頁面）。每類最多 20 個，`total` 是總共對到幾個；候選的 `seed` 欄位可以原樣交給 `--seed` 或 `--show`。名稱、route、id、檔案路徑含有關鍵字（不分大小寫）就算對到。
@@ -169,7 +193,7 @@ digua query search order --report <dir>
 | `--name <名稱>` | 畫面上顯示的名字，預設 `focus` |
 
 ```bash
-digua focus --report <dir> --name order-audit \
+digua focus --name order-audit \
   --seed card:cs:Shop.Api.Orders.OrderAudit --seed table:shop.orders \
   --show card:external:Sentry
 ```
@@ -191,7 +215,7 @@ digua focus --report <dir> --name order-audit \
 要回到完整的架構圖：
 
 ```bash
-digua focus --report <dir> --clear
+digua focus --clear
 ```
 
 `--clear` 時，如果畫面正停在你的聚焦，局部圖會關掉，回到完整的地圖。
@@ -210,9 +234,9 @@ digua focus --report <dir> --clear
 使用者問「Api、Service、Core 之間怎麼依賴」「哪裡有循環」「有沒有下層反過來用上層」時，讀相依地圖：
 
 ```bash
-digua query deps --report <dir>                           # 最上層
-digua query deps Shop.Api --report <dir>                  # 展開一個專案：namespace
-digua query deps backend:Shop.Api/Orders --report <dir>   # 再往下：類別
+digua query deps                          # 最上層
+digua query deps Shop.Api                 # 展開一個專案：namespace
+digua query deps backend:Shop.Api/Orders  # 再往下：類別
 ```
 
 最上層是後端的 C# 專案和前端 `src` 底下的第一層資料夾（有好幾個前端專案時是套件）；展開專案看到的是 namespace，展開資料夾看到的是子資料夾，再往下是類別。類別沒有下一層，要看它的成員用 `query symbol`。

@@ -119,14 +119,14 @@ core 的 `summary` 從 ViewData 組出文字，cli 的 `report.rs` 寫檔。語�
 
 ### AI 的入口
 
-core 的 `query` 加上 cli 的 `query_command`、`note_command`、`context_command`、`focus_command`。查詢每次都重讀 `view-data.json`；筆記、畫面選取、焦點存在報告資料夾的 `notes.json`、`context.json`（9.56）、`focus.json`，讀寫都由 cli 的 `report_folder` 負責。
+core 的 `query` 加上 cli 的 `query_command`、`note_command`、`context_command`、`focus_command`。查詢每次都重讀 `view-data.json`；筆記、畫面選取、焦點存在報告資料夾的 `notes.json`、`context.json`（9.56）、`focus.json`，讀寫都由 cli 的 `report_folder` 負責。沒給 `--report` 時讀哪份報告由 `report_locator` 決定：它讀 `serve_registration` 寫在使用者快取裡的 `digua serve` 登記（9.86）。`digua guide` 和 `digua skill` 的文字由 `agent_docs` 在編譯時從 `docs/agent-guide.md`、`skills/digua/SKILL.md` 嵌進執行檔。
 
 ## cli：串接的外殼
 
 cli 依序做：`git` 抽版本、`runner` 啟動 extractor、交給 core、`report` 寫報告資料夾；`serve_command` 加上起始頁的那些模組（`start_session`、`analysis_job` 等）把 ViewData 和筆記交給 viewer。終端機面板也全部在 cli：它開 PTY、跑子 process、管 socket，跟比對和追蹤的規則無關，core 不需要知道它（9.80）。模組由低到高（`xtask/src/module_layers.rs`）：
 
-1. `report_summary`、`web_socket_headers`、`terminal_exit`
-2. `git`、`architecture_config`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_stage`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`user_dirs`、`extractor_paths`、`folder_listing`、`opened_report`
+1. `report_summary`、`web_socket_headers`、`terminal_exit`、`user_dirs`、`serve_record`、`agent_docs`
+2. `git`、`architecture_config`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_stage`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`report_locator`、`serve_registration`、`skill_command`、`extractor_paths`、`folder_listing`、`opened_report`
 3. `terminal_attachment`、`report`、`query_command`、`note_command`、`context_command`、`focus_command`、`change_listing`、`repository_failure`、`saved_report`、`merge_request_link`、`analysis_status`
 4. `http_exchange`、`analyze_arguments`、`start_state`、`merge_request_lookup`、`terminal_session`
 5. `analysis_job`、`terminal_upgrade`、`terminal_connection`

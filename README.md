@@ -170,6 +170,8 @@ When you open the page with `digua serve`, a terminal panel on the right runs yo
 
 The command is split on spaces and quotes are not supported; wrap arguments that contain spaces in a script. It runs in the analyzed repository (in `--report` mode, the directory you started `digua serve` in), starts the first time the panel opens, and reloading the page reattaches to the same session.
 
+`claude` in the panel already knows digua: `digua serve` loads a digua skill for that session only with `--plugin-dir`, without touching your `~/.claude` or the project's settings. Ask it something like "show me the reporting architecture" and it reads the agent guide and runs the commands itself. The `digua` commands in the panel also need no `--report`: they read the report the page has open, and follow it when you open another one on the start page.
+
 The buttons in the panel header dock it on the right or at the bottom and hide it, and restart the command after it exits; the button at the bottom of the icon rail on the left, or `` Ctrl+` ``, shows it again. Position, size and whether it is hidden are remembered. After `digua serve` restarts, reload old pages to reconnect. A `report.html` opened directly has no terminal.
 
 ### Share a report
@@ -186,15 +188,19 @@ The buttons in the panel header dock it on the right or at the bottom and hide i
 
 | Command | Purpose |
 |---|---|
-| `digua context --report <dir>` | What you are looking at on the page and what you selected |
-| `digua query symbol\|impact\|table\|route <name> --report <dir>` | A method, the impact of changing it, who reads or writes a table, the route of a page or API |
-| `digua query search <keyword> --report <dir>` | Starting points for a focus: symbols, routes, tables and classes matching a keyword |
-| `digua query deps [<unit>] --report <dir>` | One level of the layered dependency map: units, ranks, counted edges, cycles, and edges against the layers declared in `.digua/architecture.yml` |
-| `digua focus --report <dir> --seed <target> [--show card:<key>] [--expand …] [--select …] [--name <name>]` | Focus the architecture map: digua expands each seed down to tables and up to pages and APIs, and you can list cards, members and selections directly |
-| `digua focus --report <dir> --clear` | Back to the full map |
-| `digua note add --report <dir> --target <target> --text "…"` | Pin a note onto the page |
+| `digua context` | What you are looking at on the page and what you selected |
+| `digua query symbol\|impact\|table\|route <name>` | A method, the impact of changing it, who reads or writes a table, the route of a page or API |
+| `digua query search <keyword>` | Starting points for a focus: symbols, routes, tables and classes matching a keyword |
+| `digua query deps [<unit>]` | One level of the layered dependency map: units, ranks, counted edges, cycles, and edges against the layers declared in `.digua/architecture.yml` |
+| `digua focus --seed <target> [--show card:<key>] [--expand …] [--select …] [--name <name>]` | Focus the architecture map: digua expands each seed down to tables and up to pages and APIs, and you can list cards, members and selections directly |
+| `digua focus --clear` | Back to the full map |
+| `digua note add --target <target> --text "…"` | Pin a note onto the page |
 
-The full guide is [`docs/agent-guide.md`](docs/agent-guide.md).
+`--report <dir>` is optional: inside the terminal panel these commands read the report the page has open; elsewhere they use the report of the only running `digua serve`, and ask for `--report` when there are none or several. `digua context` prints the folder it read.
+
+To give `claude` in your own terminal the same skill, run `digua skill install` once (it writes `~/.claude/skills/digua/SKILL.md`; `--dir .claude/skills` installs it for one project instead).
+
+The full guide is [`docs/agent-guide.md`](docs/agent-guide.md), and `digua guide` prints it.
 
 ## Repository layout
 
@@ -208,4 +214,5 @@ The full guide is [`docs/agent-guide.md`](docs/agent-guide.md).
 | `xtask` | `cargo xtask lint` and the module layer table |
 | `schemas` | JSON Schemas for snapshots, notes and page selection |
 | `fixtures` | Small projects for tests and the demo |
+| `skills/digua` | The Claude Code skill `digua serve` loads into the terminal panel and `digua skill install` writes |
 | `docs` | Architecture documentation, the agent guide, design plans |
