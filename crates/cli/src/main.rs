@@ -1,5 +1,6 @@
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
+mod agent_docs;
 mod analysis_job;
 mod analysis_stage;
 mod analysis_status;
@@ -27,6 +28,7 @@ mod recent_projects;
 mod report;
 mod report_cache;
 mod report_folder;
+mod report_locator;
 mod report_source;
 mod report_summary;
 mod repository_failure;
@@ -35,6 +37,9 @@ mod saved_report;
 mod schema_files;
 mod scrollback;
 mod serve_command;
+mod serve_record;
+mod serve_registration;
+mod skill_command;
 mod start_session;
 mod start_state;
 mod terminal_attachment;
@@ -52,6 +57,7 @@ mod web_socket_headers;
 
 use std::process::ExitCode;
 
+use agent_docs::AGENT_GUIDE;
 use analyze_arguments::{AnalyzeArguments, run_analyze};
 use clap::{Parser, Subcommand};
 use context_command::ContextCommand;
@@ -60,6 +66,7 @@ use focus_command::FocusCommand;
 use note_command::NoteCommand;
 use query_command::QueryCommand;
 use serve_command::ServeCommand;
+use skill_command::SkillCommand;
 
 /// digua: trace a merge request's changes up to the pages and APIs they affect.
 #[derive(Parser)]
@@ -86,6 +93,11 @@ enum DiguaCommand {
     Focus(FocusCommand),
     /// Open the viewer locally, sharing notes and the current selection with the agent.
     Serve(ServeCommand),
+    /// Print the guide for agents: commands, output formats, exit codes.
+    Guide,
+    /// Show or install the Claude Code skill that teaches an agent to use digua.
+    #[command(subcommand)]
+    Skill(SkillCommand),
 }
 
 fn main() -> ExitCode {
@@ -99,6 +111,8 @@ fn main() -> ExitCode {
         DiguaCommand::Context(context) => context.run(language),
         DiguaCommand::Focus(focus) => focus.run(),
         DiguaCommand::Serve(serve) => serve.run(),
+        DiguaCommand::Guide => Ok((AGENT_GUIDE.trim_end().to_owned(), 0)),
+        DiguaCommand::Skill(skill) => skill.run(),
     };
 
     match outcome {

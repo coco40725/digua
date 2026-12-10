@@ -1,16 +1,18 @@
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 const PREFERRED_PROGRAM: &str = "claude";
 const FALLBACK_SHELL: &str = "/bin/sh";
 const EXECUTE_BITS: u32 = 0o111;
+const PLUGIN_DIR_FLAG: &str = "--plugin-dir";
 
-/// 終端機面板裡要跑的程式與參數。
+/// 終端機面板裡要跑的程式、參數，與 serve 另外交給它的環境變數。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TerminalCommand {
     pub program: String,
     pub arguments: Vec<String>,
+    pub environment: Vec<(String, OsString)>,
 }
 
 impl TerminalCommand {
@@ -40,7 +42,17 @@ impl TerminalCommand {
         Some(Self {
             program,
             arguments: words.collect(),
+            environment: Vec::new(),
         })
+    }
+
+    pub fn add_claude_plugin(&mut self, plugin_folder: &Path) {
+        let program_name = Path::new(&self.program).file_name();
+
+        if program_name == Some(OsStr::new(PREFERRED_PROGRAM)) {
+            self.arguments.push(PLUGIN_DIR_FLAG.to_owned());
+            self.arguments.push(plugin_folder.display().to_string());
+        }
     }
 
     pub fn describe(&self) -> String {
@@ -56,6 +68,7 @@ fn create_fallback_shell() -> TerminalCommand {
     TerminalCommand {
         program: FALLBACK_SHELL.to_owned(),
         arguments: Vec::new(),
+        environment: Vec::new(),
     }
 }
 
@@ -132,5 +145,22 @@ mod tests {
         let command = TerminalCommand::resolve(Some("  "), None, None);
 
         assert_eq!(command.describe(), FALLBACK_SHELL);
+    }
+
+    #[test]
+    fn only_claude_gets_the_digua_plugin() {
+        let plugin_folder = Path::new("/cache/digua/serve/7/claude-plugin");
+        let mut claude =
+            TerminalCommand::resolve(Some("/usr/local/bin/claude --model opus"), None, None);
+        let mut shell = TerminalCommand::resolve(Some("bash -i"), None, None);
+
+        claude.add_claude_plugin(plugin_folder);
+        shell.add_claude_plugin(plugin_folder);
+
+        assert_eq!(
+            claude.describe(),
+            "/usr/local/bin/claude --model opus --plugin-dir /cache/digua/serve/7/claude-plugin"
+        );
+        assert_eq!(shell.describe(), "bash -i");
     }
 }

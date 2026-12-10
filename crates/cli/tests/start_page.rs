@@ -280,6 +280,43 @@ fn count_extractor_calls(
     Ok(std::fs::read_to_string(calls_file)?.lines().count())
 }
 
+fn run_context_outside_the_panel(
+    fixture: &StartPageFixture,
+) -> Result<std::process::Output, String> {
+    std::process::Command::new(env!("CARGO_BIN_EXE_digua"))
+        .arg("context")
+        .env("XDG_CACHE_HOME", fixture.root.path().join("cache"))
+        .env_remove("DIGUA_SERVE_STATE")
+        .output()
+        .map_err(|error| error.to_string())
+}
+
+#[test]
+fn commands_without_report_follow_the_report_the_start_page_opens() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = fixture.start_server().unwrap();
+    let job = json!({
+        "repository": fixture.repository,
+        "base": "main",
+        "head": "feature/login",
+        "merge_request": null,
+        "title": "main → feature/login",
+    });
+    let before = run_context_outside_the_panel(&fixture).unwrap();
+
+    send_request(&server.address, "POST", "/api/analysis", Some(&job)).unwrap();
+    load_settled_analysis(&server.address).unwrap();
+
+    let after = run_context_outside_the_panel(&fixture).unwrap();
+    let context: Value = serde_json::from_slice(&after.stdout).unwrap();
+    let report_folder = Path::new(context["report"].as_str().unwrap());
+
+    assert_eq!(before.status.code(), Some(1));
+    assert_eq!(after.status.code(), Some(0));
+    assert!(report_folder.starts_with(fixture.root.path().join("cache/digua/reports")));
+    assert!(report_folder.join("view-data.json").is_file());
+}
+
 #[test]
 fn a_finished_report_is_listed_for_its_project_and_opens_again_by_label() {
     let fixture = StartPageFixture::new().unwrap();

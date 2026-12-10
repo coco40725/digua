@@ -20,6 +20,7 @@ use crate::report::render_serve_page;
 use crate::repository_failure::{RepositoryFailure, find_repository, trust_repository};
 use crate::runner::ExtractorRuntime;
 use crate::saved_report::SavedReport;
+use crate::serve_registration::ServeRegistration;
 use crate::start_state::StartState;
 use crate::user_dirs::UserDirs;
 
@@ -55,10 +56,16 @@ struct FolderRequest {
 const FILESYSTEM_ROOT: &str = "/";
 
 impl StartSession {
-    pub fn new(user_dirs: UserDirs, extractors: ExtractorPaths, page_token: String) -> Self {
+    pub fn new(
+        user_dirs: UserDirs,
+        extractors: ExtractorPaths,
+        page_token: String,
+        registration: Option<Arc<ServeRegistration>>,
+    ) -> Self {
         let start_state = StartState {
             analysis: AnalysisStatus::Idle,
             opened_report: None,
+            registration,
         };
 
         Self {
@@ -230,7 +237,7 @@ impl StartSession {
             return HttpResponse::new(409, TEXT, message);
         }
 
-        state.opened_report = Some(saved_report.into_opened(&report_request.path));
+        state.open_report(saved_report.into_opened(&report_request.path));
 
         respond_json(200, &json!({ "opened": true }))
     }

@@ -314,7 +314,7 @@ fn finish_job(
 
     match outcome {
         Ok((folder, reused)) => {
-            state.opened_report = Some(OpenedReport {
+            state.open_report(OpenedReport {
                 folder,
                 title: title.clone(),
                 repository,

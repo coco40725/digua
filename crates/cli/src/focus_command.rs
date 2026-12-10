@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 use crate::clock::read_utc_now;
 use crate::report_folder::{load_view_data, remove_focus, save_focus};
+use crate::report_locator::resolve_report_folder;
 
 const AMBIGUOUS_EXIT_CODE: u8 = 2;
 
@@ -17,9 +18,10 @@ const AMBIGUOUS_EXIT_CODE: u8 = 2;
 #[derive(Args)]
 #[command(group(ArgGroup::new("focus").required(true).multiple(true).args(["seeds", "show", "expand", "select", "clear"])))]
 pub struct FocusCommand {
-    /// The output folder of `digua analyze`; an architecture-only report (--base and --head the same) fits best.
+    /// The output folder of `digua analyze`, best architecture-only; defaults to the report
+    /// open in the running `digua serve`.
     #[arg(long)]
-    report: PathBuf,
+    report: Option<PathBuf>,
     /// A starting point expanded up to pages, APIs and jobs and down to tables and services:
     /// a symbol, table:<name>, card:<card id> or a route. Repeatable.
     #[arg(long = "seed")]
@@ -43,8 +45,10 @@ pub struct FocusCommand {
 
 impl FocusCommand {
     pub fn run(&self) -> Result<(String, u8), String> {
+        let report_folder = resolve_report_folder(self.report.as_deref())?;
+
         if self.clear {
-            let focus_path = remove_focus(&self.report)?;
+            let focus_path = remove_focus(&report_folder)?;
             let answer = json!({ "cleared": true, "path": focus_path.display().to_string() });
 
             return Ok((answer.to_string(), 0));
@@ -57,7 +61,7 @@ impl FocusCommand {
             select: self.select.clone(),
         };
 
-        run_focus(&self.report, &self.name, request)
+        run_focus(&report_folder, &self.name, request)
     }
 }
 

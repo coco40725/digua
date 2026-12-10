@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 const APPLICATION_FOLDER: &str = "digua";
 const PROJECTS_FILE: &str = "projects.json";
+const SERVE_FOLDER: &str = "serve";
 
 /// 起始頁用到的使用者資料夾：設定（記得的 repo）、快取（做好的報告）、挑資料夾的起點。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,6 +42,10 @@ impl UserDirs {
 
     pub fn projects_file(&self) -> PathBuf {
         self.config.join(PROJECTS_FILE)
+    }
+
+    pub fn serve_folder(&self) -> PathBuf {
+        self.cache.join(SERVE_FOLDER)
     }
 }
 

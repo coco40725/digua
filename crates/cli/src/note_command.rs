@@ -8,6 +8,7 @@ use serde_json::json;
 use crate::clock::read_utc_now;
 use crate::plain_text::render_answer;
 use crate::report_folder::{load_notes, load_view_data, save_notes};
+use crate::report_locator::resolve_report_folder;
 
 const AMBIGUOUS_EXIT_CODE: u8 = 2;
 const NOTE_ID_PREFIX: &str = "n";
@@ -17,9 +18,9 @@ const NOTE_ID_PREFIX: &str = "n";
 pub enum NoteCommand {
     /// Add a note to a symbol name or id, table:<name>, card:<card id>, or a page or API route.
     Add {
-        /// The output folder of `digua analyze`.
+        /// The output folder of `digua analyze`; defaults to the report open in the running `digua serve`.
         #[arg(long)]
-        report: PathBuf,
+        report: Option<PathBuf>,
         /// Where the note goes: a symbol name or id, table:orders, card:cs:Shop.OrderService, or a route.
         #[arg(long)]
         target: String,
@@ -32,18 +33,18 @@ pub enum NoteCommand {
     },
     /// List all notes.
     List {
-        /// The output folder of `digua analyze`.
+        /// The output folder of `digua analyze`; defaults to the report open in the running `digua serve`.
         #[arg(long)]
-        report: PathBuf,
+        report: Option<PathBuf>,
         /// Output format: json for agents, text for people.
         #[arg(long, default_value = "json", value_parser = ["json", "text"])]
         format: String,
     },
     /// Remove a note.
     Remove {
-        /// The output folder of `digua analyze`.
+        /// The output folder of `digua analyze`; defaults to the report open in the running `digua serve`.
         #[arg(long)]
-        report: PathBuf,
+        report: Option<PathBuf>,
         /// The note id, e.g. n1.
         id: String,
     },
@@ -51,19 +52,29 @@ pub enum NoteCommand {
 
 impl NoteCommand {
     pub fn run(&self, language: UiLanguage) -> Result<(String, u8), String> {
+        let report_folder = resolve_report_folder(self.report())?;
+
         match self {
             Self::Add {
-                report,
                 target,
                 text,
                 author,
-            } => add_note(report, target, text, author),
-            Self::List { report, format } => {
-                let notes = load_notes(report)?;
+                ..
+            } => add_note(&report_folder, target, text, author),
+            Self::List { format, .. } => {
+                let notes = load_notes(&report_folder)?;
 
                 Ok((render_answer(&json!(notes), format, language), 0))
             }
-            Self::Remove { report, id } => remove_note(report, id).map(|removed| (removed, 0)),
+            Self::Remove { id, .. } => remove_note(&report_folder, id).map(|removed| (removed, 0)),
+        }
+    }
+
+    fn report(&self) -> Option<&Path> {
+        match self {
+            Self::Add { report, .. } | Self::List { report, .. } | Self::Remove { report, .. } => {
+                report.as_deref()
+            }
         }
     }
 }

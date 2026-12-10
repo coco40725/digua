@@ -1,16 +1,19 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use clap::Args;
 
+use crate::agent_docs::write_claude_plugin;
 use crate::analysis_job::lock_state;
 use crate::clock::read_utc_now;
 use crate::extractor_paths::ExtractorPaths;
 use crate::http_exchange::route_request;
 use crate::http_request::HttpRequest;
 use crate::http_response::HttpResponse;
+use crate::serve_registration::ServeRegistration;
 use crate::start_session::StartSession;
 use crate::terminal_command::TerminalCommand;
 use crate::terminal_endpoint::TerminalEndpoint;
@@ -48,15 +51,17 @@ impl ServeCommand {
             .local_addr()
             .map_err(|error| format!("the listening address is unknown: {error}"))?;
         let token = TerminalToken::generate()?;
+        let registration = self.start_registration(address.port()).map(Arc::new);
 
         println!("http://{address}/");
         std::io::stdout()
             .flush()
             .map_err(|error| format!("stdout could not be flushed: {error}"))?;
 
-        let (respond, locate_repository) = self.create_responder(token.as_str())?;
+        let (respond, locate_repository) =
+            self.create_responder(token.as_str(), registration.clone())?;
         let session = TerminalSession::new(
-            self.resolve_terminal_command(),
+            self.resolve_terminal_command(registration.as_deref()),
             create_directory_locator(locate_repository),
         );
         let terminal = TerminalEndpoint::new(token, address.port(), session);
@@ -68,9 +73,21 @@ impl ServeCommand {
 }
 
 impl ServeCommand {
+    fn start_registration(&self, port: u16) -> Option<ServeRegistration> {
+        match create_registration(self.report.as_deref(), port) {
+            Ok(registration) => Some(registration),
+            Err(message) => {
+                eprintln!("digua serve: commands in the terminal will need --report: {message}");
+
+                None
+            }
+        }
+    }
+
     fn create_responder(
         &self,
         page_token: &str,
+        registration: Option<Arc<ServeRegistration>>,
     ) -> Result<(Box<Responder>, Box<RepositoryLocator>), String> {
         if let Some(report_directory) = self.report.clone() {
             let respond = create_report_responder(report_directory, page_token.to_owned());
@@ -78,7 +95,7 @@ impl ServeCommand {
             return Ok((respond, Box::new(|| None)));
         }
 
-        let start_session = create_start_session(page_token.to_owned())?;
+        let start_session = create_start_session(page_token.to_owned(), registration)?;
         let start_state = start_session.shared_state();
         let locate_repository: Box<RepositoryLocator> = Box::new(move || {
             lock_state(&start_state)
@@ -92,16 +109,45 @@ impl ServeCommand {
         Ok((respond, locate_repository))
     }
 
-    fn resolve_terminal_command(&self) -> TerminalCommand {
+    fn resolve_terminal_command(
+        &self,
+        registration: Option<&ServeRegistration>,
+    ) -> TerminalCommand {
         let search_path = std::env::var_os("PATH");
         let user_shell = std::env::var_os("SHELL");
-
-        TerminalCommand::resolve(
+        let mut command = TerminalCommand::resolve(
             self.terminal_command.as_deref(),
             search_path.as_deref(),
             user_shell.as_deref(),
-        )
+        );
+
+        if let Some(registered) = registration {
+            command.add_claude_plugin(&registered.plugin_folder());
+            command.environment = registered.list_terminal_variables(search_path.as_ref());
+        }
+
+        command
     }
+}
+
+fn create_registration(report: Option<&Path>, port: u16) -> Result<ServeRegistration, String> {
+    let user_dirs = UserDirs::load()?;
+    let executable = std::env::current_exe()
+        .map_err(|error| format!("the digua executable could not be located: {error}"))?;
+    let report_folder = report
+        .map(|folder| std::fs::canonicalize(folder).or_else(|_| std::path::absolute(folder)))
+        .transpose()
+        .map_err(|error| format!("the report folder could not be resolved: {error}"))?;
+    let registration = ServeRegistration::create(
+        &user_dirs.serve_folder(),
+        port,
+        report_folder.as_deref(),
+        &executable,
+    )?;
+
+    write_claude_plugin(&registration.plugin_folder())?;
+
+    Ok(registration)
 }
 
 fn create_report_responder(report_directory: PathBuf, page_token: String) -> Box<Responder> {
@@ -119,7 +165,10 @@ fn create_directory_locator(
     Box::new(move || locate_repository().unwrap_or_else(|| launch_directory.clone()))
 }
 
-fn create_start_session(page_token: String) -> Result<StartSession, String> {
+fn create_start_session(
+    page_token: String,
+    registration: Option<Arc<ServeRegistration>>,
+) -> Result<StartSession, String> {
     let user_dirs = UserDirs::load()?;
     let executable = std::env::current_exe()
         .map_err(|error| format!("the digua executable could not be located: {error}"))?;
@@ -132,6 +181,7 @@ fn create_start_session(page_token: String) -> Result<StartSession, String> {
         user_dirs,
         ExtractorPaths::locate(&executable, overrides),
         page_token,
+        registration,
     ))
 }
 

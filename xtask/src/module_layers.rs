@@ -17,7 +17,14 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
     CrateLayers {
         source_root: "crates/cli/src/",
         layers: &[
-            &["report_summary", "web_socket_headers", "terminal_exit"],
+            &[
+                "report_summary",
+                "web_socket_headers",
+                "terminal_exit",
+                "user_dirs",
+                "serve_record",
+                "agent_docs",
+            ],
             &[
                 "git",
                 "architecture_config",
@@ -34,7 +41,9 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "report_cache",
                 "report_source",
                 "recent_projects",
-                "user_dirs",
+                "report_locator",
+                "serve_registration",
+                "skill_command",
                 "extractor_paths",
                 "folder_listing",
                 "opened_report",

@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use crate::plain_text::render_answer;
 use crate::report_folder::load_view_data;
+use crate::report_locator::resolve_report_folder;
 
 const AMBIGUOUS_EXIT_CODE: u8 = 2;
 
@@ -26,9 +27,9 @@ pub struct QueryCommand {
     /// A symbol name or id, a table, a route, a search keyword, or for deps the unit to open;
     /// deps without it answers the top level.
     needle: Option<String>,
-    /// The output folder of `digua analyze`.
+    /// The output folder of `digua analyze`; defaults to the report open in the running `digua serve`.
     #[arg(long)]
-    report: PathBuf,
+    report: Option<PathBuf>,
     /// Output format: json for agents, text for people.
     #[arg(long, default_value = "json", value_parser = ["json", "text"])]
     format: String,
@@ -36,7 +37,8 @@ pub struct QueryCommand {
 
 impl QueryCommand {
     pub fn run(&self, language: UiLanguage) -> Result<(String, u8), String> {
-        let view_data = load_view_data(&self.report)?;
+        let report_folder = resolve_report_folder(self.report.as_deref())?;
+        let view_data = load_view_data(&report_folder)?;
         let (answer, exit_code) = self.answer(&view_data)?;
 
         Ok((render_answer(&answer, &self.format, language), exit_code))

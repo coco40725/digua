@@ -1,9 +1,25 @@
+use std::sync::Arc;
+
 use crate::analysis_status::AnalysisStatus;
 use crate::opened_report::OpenedReport;
+use crate::serve_registration::ServeRegistration;
 
 /// 起始頁模式下伺服器和分析的執行緒共用的狀態：目前的分析，與 viewer 正在看的報告。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct StartState {
     pub analysis: AnalysisStatus,
     pub opened_report: Option<OpenedReport>,
+    pub registration: Option<Arc<ServeRegistration>>,
+}
+
+impl StartState {
+    pub fn open_report(&mut self, report: OpenedReport) {
+        if let Some(registration) = &self.registration
+            && let Err(message) = registration.publish(Some(&report.folder))
+        {
+            eprintln!("digua serve: {message}");
+        }
+
+        self.opened_report = Some(report);
+    }
 }

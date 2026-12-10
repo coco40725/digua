@@ -92,7 +92,10 @@ fn context_without_a_viewer_says_so() {
     let report = tempfile::tempdir().unwrap();
     let output = run_digua(report.path(), &["context"]).unwrap();
 
-    assert_eq!(parse_stdout(&output).unwrap(), json!({ "mode": null }));
+    assert_eq!(
+        parse_stdout(&output).unwrap(),
+        json!({ "mode": null, "report": report.path().display().to_string() })
+    );
 }
 
 #[test]
@@ -102,6 +105,14 @@ fn context_as_text_follows_the_terminal_locale() {
     let chinese = run_digua_in_locale(report.path(), &arguments, "zh_TW.UTF-8").unwrap();
     let english = run_digua_in_locale(report.path(), &arguments, "C.UTF-8").unwrap();
 
-    assert_eq!(String::from_utf8_lossy(&chinese.stdout), "mode: （無）\n");
-    assert_eq!(String::from_utf8_lossy(&english.stdout), "mode: (none)\n");
+    let report_line = format!("report: {}\n", report.path().display());
+
+    assert_eq!(
+        String::from_utf8_lossy(&chinese.stdout),
+        format!("mode: （無）\n{report_line}")
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&english.stdout),
+        format!("mode: (none)\n{report_line}")
+    );
 }

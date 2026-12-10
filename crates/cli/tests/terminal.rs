@@ -1,5 +1,7 @@
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
+mod support;
+
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::path::Path;
@@ -51,6 +53,7 @@ fn start_server(
         ])
         .arg(report_directory)
         .current_dir(working_directory)
+        .env("XDG_CACHE_HOME", report_directory.join("test-cache"))
         .env("PS1", "$ ")
         .stdout(Stdio::piped())
         .spawn()
@@ -218,6 +221,35 @@ fn the_terminal_runs_in_the_serve_directory_and_replays_after_a_reconnect() {
 
     assert!(find_control(&replayed, "attached").is_some());
     assert!(replayed.output.contains("=42"));
+}
+
+#[test]
+fn digua_in_the_terminal_reads_the_served_report_without_report() {
+    let report = tempfile::tempdir().unwrap();
+    let working = tempfile::tempdir().unwrap();
+
+    support::write_report(report.path()).unwrap();
+
+    let server = start_server(report.path(), working.path()).unwrap();
+    let token = load_token(&server.address).unwrap();
+    let mut terminal = open_terminal(&server.address, &token).unwrap();
+
+    read_until(&mut terminal, |reply| {
+        find_control(reply, "attached").is_some()
+    });
+    send_control(
+        &mut terminal,
+        r#"{"type":"input","data":"digua query table orders; echo =$((40+4))\r"}"#,
+    )
+    .unwrap();
+
+    let answered = read_until(&mut terminal, |reply| reply.output.contains("=44"));
+
+    assert!(
+        answered.output.contains("OrderRepository.Save"),
+        "{}",
+        answered.output
+    );
 }
 
 #[test]

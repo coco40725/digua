@@ -186,6 +186,7 @@ fn spawn_process(
     let child = Command::new(&command.program)
         .args(&command.arguments)
         .current_dir(directory)
+        .envs(command.environment.iter().cloned())
         .env("TERM", TERMINAL_TYPE)
         .spawn(pts)
         .map_err(describe_failure)?;
@@ -291,6 +292,7 @@ mod tests {
                 .iter()
                 .map(|argument| (*argument).to_owned())
                 .collect(),
+            environment: Vec::new(),
         };
         let directory = std::env::temp_dir();
 
