@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import type { CardNeighbors, NeighborCard } from '../view-data/card-neighbors';
 import { locateTraceStart } from '../filter/edge-trace';
-import UiIcon from './UiIcon.vue';
+import UiIcon, { type UiIconName } from './UiIcon.vue';
 
 type NeighborSide = keyof CardNeighbors;
 
@@ -62,6 +62,10 @@ function describeEye(neighbor: NeighborCard): string {
 
   return isShown(neighbor) ? t('details.neighbors.remove', { name: neighbor.title }) : t('details.neighbors.add', { name: neighbor.title });
 }
+
+function describeEyeIcon(neighbor: NeighborCard): UiIconName {
+  return isShown(neighbor) ? 'eye' : 'eye-off';
+}
 </script>
 
 <template>
@@ -84,7 +88,7 @@ function describeEye(neighbor: NeighborCard): string {
             :title="describeEye(neighbor)"
             @click="toggleNeighbor(neighbor)"
           >
-            <UiIcon :name="isShown(neighbor) ? 'eye' : 'eye-off'" :size="14" />
+            <UiIcon :name="describeEyeIcon(neighbor)" :size="14" />
           </button>
           <span class="name" :title="neighbor.title">{{ neighbor.title }}</span>
           <span v-if="neighbor.relation" class="relation" :title="t('details.neighbors.relationTitle', { relation: neighbor.relation })">{{ neighbor.relation }}</span>

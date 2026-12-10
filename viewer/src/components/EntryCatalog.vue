@@ -12,6 +12,10 @@ const sections = groupCatalogSections(state.catalog);
 const query = ref('');
 const shownSections = computed(() => filterSections(sections, query.value));
 const drawnCount = computed(() => state.architecturePathKeys.value.size);
+
+function removeDrawnPaths(): void {
+  state.architecturePathKeys.value = new Set();
+}
 </script>
 
 <template>
@@ -22,7 +26,7 @@ const drawnCount = computed(() => state.architecturePathKeys.value.size);
     </label>
     <p class="tip">
       <span>{{ t('shell.entryCatalog.tip') }}</span>
-      <button v-if="drawnCount > 0" @click="state.architecturePathKeys.value = new Set()">{{ t('shell.entryCatalog.clear', { count: drawnCount }, drawnCount) }}</button>
+      <button v-if="drawnCount > 0" @click="removeDrawnPaths">{{ t('shell.entryCatalog.clear', { count: drawnCount }, drawnCount) }}</button>
     </p>
     <p v-if="sections.length === 0" class="empty">{{ t('shell.entryCatalog.noEntries') }}</p>
     <p v-else-if="shownSections.length === 0" class="empty">{{ t('shell.entryCatalog.noMatch', { query }) }}</p>

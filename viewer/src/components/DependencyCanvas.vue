@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { MarkerType, VueFlow, useVueFlow, type Edge, type Node } from '@vue-flow/core';
+import { MarkerType, VueFlow, useVueFlow, type Edge, type Node, type NodeMouseEvent } from '@vue-flow/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import { placeDependencyCanvas, type PlacedDependencyEdge, type PlacedDependencyNode } from '../layout/dependency-canvas';
@@ -119,6 +119,30 @@ onNodesInitialized(() => void placeLevelInView());
 watch(() => state.dependencyScope.value, () => {
   hoveredId.value = undefined;
 });
+
+function markHovered(nodeId: string): void {
+  hoveredId.value = nodeId;
+}
+
+function markHoveredNode({ node }: NodeMouseEvent): void {
+  markHovered(node.id);
+}
+
+function removeHover(): void {
+  hoveredId.value = undefined;
+}
+
+function openAllTables(): void {
+  state.openSchema();
+}
+
+function openRootScope(): void {
+  state.openDependencyScope(null);
+}
+
+function fitLevelView(): void {
+  void placeLevelInView();
+}
 </script>
 
 <template>
@@ -133,8 +157,8 @@ watch(() => state.dependencyScope.value, () => {
       :edges-focusable="false"
       :nodes-focusable="false"
       :zoom-on-double-click="false"
-      @node-mouse-enter="({ node }) => { hoveredId = node.id; }"
-      @node-mouse-leave="hoveredId = undefined"
+      @node-mouse-enter="markHoveredNode"
+      @node-mouse-leave="removeHover"
     >
       <template #node-unit="{ data }">
         <DependencyUnitNode
@@ -144,12 +168,12 @@ watch(() => state.dependencyScope.value, () => {
           :selected="props.selectedIds.has(`${CLASS_PREFIX}${data.id}`)"
           :lit="neighborIds.has(data.id)"
           @press="openUnit(data)"
-          @focus="hoveredId = data.id"
-          @blur="hoveredId = undefined"
+          @focus="markHovered(data.id)"
+          @blur="removeHover"
         />
       </template>
       <template #node-external="{ data }">
-        <DependencyExternalNode :node="data" :lit="neighborIds.has(data.id)" @press="state.openSchema()" />
+        <DependencyExternalNode :node="data" :lit="neighborIds.has(data.id)" @press="openAllTables" />
       </template>
       <template #edge-dependency="edgeProps">
         <DependencyEdge
@@ -169,7 +193,7 @@ watch(() => state.dependencyScope.value, () => {
     <nav class="dep-trail" :aria-label="t('canvas.dependency.trail')">
       <ol>
         <li>
-          <button v-if="trail.length > 0" type="button" @click="state.openDependencyScope(null)">{{ t('canvas.dependency.root') }}</button>
+          <button v-if="trail.length > 0" type="button" @click="openRootScope">{{ t('canvas.dependency.root') }}</button>
           <span v-else aria-current="location">{{ t('canvas.dependency.root') }}</span>
         </li>
         <li v-for="(unit, index) in trail" :key="unit.id">
@@ -186,7 +210,7 @@ watch(() => state.dependencyScope.value, () => {
     </nav>
     <p v-if="nodes.length === 0" class="empty">{{ t('canvas.dependency.empty') }}</p>
     <CanvasLegend />
-    <CanvasZoom :flow-id="FLOW_ID" :default-zoom="DEFAULT_ZOOM" @fit="void placeLevelInView()" />
+    <CanvasZoom :flow-id="FLOW_ID" :default-zoom="DEFAULT_ZOOM" @fit="fitLevelView" />
   </div>
 </template>
 

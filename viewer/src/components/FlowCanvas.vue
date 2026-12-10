@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MarkerType, VueFlow, useVueFlow, type Edge, type Node, type ViewportTransform } from '@vue-flow/core';
+import { MarkerType, VueFlow, useVueFlow, type Edge, type Node, type NodeMouseEvent, type ViewportTransform } from '@vue-flow/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { provideCanvasContext } from '../composables/useCanvasContext';
 import type { CanvasModel } from '../view-data/card-model';
@@ -223,13 +223,31 @@ async function applyAnchor(canvas: CanvasModel | undefined): Promise<void> {
 }
 
 watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
+
+const readEdgeLabel = (label: unknown) => (typeof label === 'string' ? label : undefined);
+
+function emitPane(): void {
+  emit('pane');
+}
+
+function emitNodeHover({ node }: NodeMouseEvent): void {
+  emit('hover', node.type === 'card' ? node.id : undefined);
+}
+
+function emitHoverEnd(): void {
+  emit('hover', undefined);
+}
+
+function fitWholeCanvas(): void {
+  void placeWholeCanvas();
+}
 </script>
 
 <template>
   <div class="flow-canvas">
-    <VueFlow :id="flowId" :nodes="nodes" :edges="edges" :min-zoom="0.2" :max-zoom="2" :elevate-edges-on-select="false" :elements-selectable="false" :edges-focusable="false" :zoom-on-double-click="false" @pane-click="emit('pane')"
-      @node-mouse-enter="({ node }) => emit('hover', node.type === 'card' ? node.id : undefined)"
-      @node-mouse-leave="emit('hover', undefined)"
+    <VueFlow :id="flowId" :nodes="nodes" :edges="edges" :min-zoom="0.2" :max-zoom="2" :elevate-edges-on-select="false" :elements-selectable="false" :edges-focusable="false" :zoom-on-double-click="false" @pane-click="emitPane"
+      @node-mouse-enter="emitNodeHover"
+      @node-mouse-leave="emitHoverEnd"
     >
       <template #node-card="{ id }">
         <CardNode :card-id="id" />
@@ -238,11 +256,11 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
         <RegionNode :node-id="id" />
       </template>
       <template #edge-routed="edgeProps">
-        <RoutedEdge :id="edgeProps.id" :marker-end="edgeProps.markerEnd" :route="edgeProps.data?.route" :style="edgeProps.style" :label="typeof edgeProps.label === 'string' ? edgeProps.label : undefined" />
+        <RoutedEdge :id="edgeProps.id" :marker-end="edgeProps.markerEnd" :route="edgeProps.data?.route" :style="edgeProps.style" :label="readEdgeLabel(edgeProps.label)" />
       </template>
     </VueFlow>
     <slot />
-    <CanvasZoom :flow-id="flowId" :default-zoom="DEFAULT_ZOOM" @zoom="saveZoom" @fit="void placeWholeCanvas()" />
+    <CanvasZoom :flow-id="flowId" :default-zoom="DEFAULT_ZOOM" @zoom="saveZoom" @fit="fitWholeCanvas" />
   </div>
 </template>
 

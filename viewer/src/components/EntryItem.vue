@@ -7,7 +7,7 @@ import { isRouteText } from '../layout/code-text';
 import type { CatalogEntry } from '../view-data/entry-catalog';
 import type { CatalogRoute } from '../view-data/route-ends';
 import RouteRow from './RouteRow.vue';
-import UiIcon from './UiIcon.vue';
+import UiIcon, { type UiIconName } from './UiIcon.vue';
 
 const props = defineProps<{ entry: CatalogEntry }>();
 const { t } = useI18n();
@@ -21,12 +21,18 @@ const emptyText = computed(() => (props.entry.kind === 'page' ? t('shell.entryIt
 function isDrawn(route: CatalogRoute): boolean {
   return route.paths.length > 0 && route.paths.every((path) => toggles.isEnabled(path.key));
 }
+
+const foldIcon = computed((): UiIconName => (open.value ? 'chevron-down' : 'chevron-right'));
+
+function toggleEntry(): void {
+  state.toggleEntry(props.entry.key);
+}
 </script>
 
 <template>
   <li class="entry" :class="{ open, test: entry.isTest }">
-    <button class="head" :aria-expanded="open" @click="state.toggleEntry(entry.key)">
-      <span class="fold" aria-hidden="true"><UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="12" /></span>
+    <button class="head" :aria-expanded="open" @click="toggleEntry">
+      <span class="fold" aria-hidden="true"><UiIcon :name="foldIcon" :size="12" /></span>
       <span class="text">
         <span class="title" :class="{ code: isRouteText(entry.label) }">{{ entry.label }}</span>
         <span class="summary">{{ summary }}</span>

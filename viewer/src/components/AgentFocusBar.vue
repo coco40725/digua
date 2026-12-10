@@ -25,6 +25,14 @@ const unresolvedTitle = computed(() => {
 
   return targets.length > 0 ? t('canvas.agentFocus.unresolvedTitle', { targets: targets.join(t('canvas.listSeparator')) }) : undefined;
 });
+
+function moveFocusBack(): void {
+  state.moveFocusHistory(-1);
+}
+
+function moveFocusForward(): void {
+  state.moveFocusHistory(1);
+}
 </script>
 
 <template>
@@ -33,9 +41,9 @@ const unresolvedTitle = computed(() => {
     <span v-else-if="state.latestAgentFocus.value" class="agent-left">{{ t('canvas.agentFocus.left', { name: state.latestAgentFocus.value.name }) }}</span>
     <span v-if="notices.length > 0" class="agent-notice" :title="unresolvedTitle">{{ notices.join(t('canvas.clauseSeparator')) }}</span>
     <div class="agent-actions" role="group" :aria-label="t('canvas.agentFocus.history')">
-      <button type="button" class="agent-step" :disabled="!state.canStepBack.value" :aria-label="t('canvas.agentFocus.back')" :title="t('canvas.agentFocus.back')" @click="state.moveFocusHistory(-1)"><UiIcon name="chevron-left" /></button>
-      <button type="button" class="agent-step" :disabled="!state.canStepForward.value" :aria-label="t('canvas.agentFocus.forward')" :title="t('canvas.agentFocus.forward')" @click="state.moveFocusHistory(1)"><UiIcon name="chevron-right" /></button>
-      <button v-if="restricted" type="button" class="agent-show-all" :title="t('canvas.agentFocus.showAllTitle')" @click="state.showAllFocus()">{{ t('canvas.agentFocus.showAll') }}</button>
+      <button type="button" class="agent-step" :disabled="!state.canStepBack.value" :aria-label="t('canvas.agentFocus.back')" :title="t('canvas.agentFocus.back')" @click="moveFocusBack"><UiIcon name="chevron-left" /></button>
+      <button type="button" class="agent-step" :disabled="!state.canStepForward.value" :aria-label="t('canvas.agentFocus.forward')" :title="t('canvas.agentFocus.forward')" @click="moveFocusForward"><UiIcon name="chevron-right" /></button>
+      <button v-if="restricted" type="button" class="agent-show-all" :title="t('canvas.agentFocus.showAllTitle')" @click="state.showAllFocus">{{ t('canvas.agentFocus.showAll') }}</button>
     </div>
   </div>
 </template>

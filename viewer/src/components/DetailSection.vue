@@ -5,13 +5,17 @@ import { useDetailSections } from '../composables/useDetailSections';
 const props = defineProps<{ id: string; title: string; count?: number | string; closed?: boolean }>();
 const sections = useDetailSections();
 const collapsed = computed(() => sections.isCollapsed(props.id, props.closed));
+
+function toggleSection(): void {
+  sections.toggleSection(props.id, props.closed);
+}
 </script>
 
 <template>
   <section class="detail-section">
     <h3>
       <slot name="aside" />
-      <button type="button" :aria-expanded="!collapsed" @click="sections.toggleSection(id, closed)">
+      <button type="button" :aria-expanded="!collapsed" @click="toggleSection">
         <span class="chevron" :class="{ collapsed }" aria-hidden="true" />
         <span>{{ title }}</span>
         <span v-if="count !== undefined" class="count">{{ count }}</span>

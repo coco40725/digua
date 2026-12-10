@@ -13,18 +13,34 @@ async function applyZoomStep(step: typeof zoomIn): Promise<void> {
   emit('zoom', getViewport().zoom);
 }
 
-async function applyDefaultZoom(): Promise<void> {
+async function placeDefaultZoom(): Promise<void> {
   emit('zoom', props.defaultZoom);
   await setViewport({ ...getViewport(), zoom: props.defaultZoom });
+}
+
+function applyZoomInStep(): void {
+  void applyZoomStep(zoomIn);
+}
+
+function applyZoomOutStep(): void {
+  void applyZoomStep(zoomOut);
+}
+
+function applyDefaultZoom(): void {
+  void placeDefaultZoom();
+}
+
+function emitFit(): void {
+  emit('fit');
 }
 </script>
 
 <template>
   <div class="zoom" role="group" :aria-label="t('canvas.zoom.group')">
-    <button :aria-label="t('canvas.zoom.zoomIn')" :title="t('canvas.zoom.zoomIn')" @click="void applyZoomStep(zoomIn)"><UiIcon name="plus" /></button>
-    <button :aria-label="t('canvas.zoom.zoomOut')" :title="t('canvas.zoom.zoomOut')" @click="void applyZoomStep(zoomOut)"><UiIcon name="minus" /></button>
-    <button class="percent" :title="t('canvas.zoom.resetTitle')" :aria-label="t('canvas.zoom.reset')" @click="void applyDefaultZoom()">{{ Math.round(viewport.zoom * 100) }}%</button>
-    <button :aria-label="t('canvas.zoom.fit')" :title="t('canvas.zoom.fit')" @click="emit('fit')"><UiIcon name="fit" /></button>
+    <button :aria-label="t('canvas.zoom.zoomIn')" :title="t('canvas.zoom.zoomIn')" @click="applyZoomInStep"><UiIcon name="plus" /></button>
+    <button :aria-label="t('canvas.zoom.zoomOut')" :title="t('canvas.zoom.zoomOut')" @click="applyZoomOutStep"><UiIcon name="minus" /></button>
+    <button class="percent" :title="t('canvas.zoom.resetTitle')" :aria-label="t('canvas.zoom.reset')" @click="applyDefaultZoom">{{ Math.round(viewport.zoom * 100) }}%</button>
+    <button :aria-label="t('canvas.zoom.fit')" :title="t('canvas.zoom.fit')" @click="emitFit"><UiIcon name="fit" /></button>
   </div>
 </template>
 

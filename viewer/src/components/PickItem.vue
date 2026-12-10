@@ -6,7 +6,7 @@ import { describeTraceStart, findTraceStartParts, TRACE_DIRECTIONS, TRACE_HINTS,
 import type { PickEntry } from '../filter/pick-order';
 import IconButton from './IconButton.vue';
 import PickNeighbors from './PickNeighbors.vue';
-import UiIcon from './UiIcon.vue';
+import UiIcon, { type UiIconName } from './UiIcon.vue';
 
 const props = defineProps<{ entry: PickEntry; open: boolean }>();
 const emit = defineEmits<{ toggle: []; locate: [] }>();
@@ -22,22 +22,46 @@ const isHovered = computed(() => props.entry.cardId !== undefined && state.hover
 function markHover(hovered: boolean): void {
   state.hoveredCardId.value = hovered ? props.entry.cardId : undefined;
 }
+
+const foldLabel = computed(() => (props.open ? t('details.pick.collapseLabel', { name: name.value }) : t('details.pick.expandLabel', { name: name.value })));
+const foldTitle = computed(() => (props.open ? t('details.pick.collapseTitle') : t('details.pick.expandTitle')));
+const foldIcon = computed((): UiIconName => (props.open ? 'chevron-down' : 'chevron-right'));
+
+function startHover(): void {
+  markHover(true);
+}
+
+function stopHover(): void {
+  markHover(false);
+}
+
+function emitLocate(): void {
+  emit('locate');
+}
+
+function emitToggle(): void {
+  emit('toggle');
+}
+
+function removePick(): void {
+  state.removeTraceStart(props.entry.targetId);
+}
 </script>
 
 <template>
-  <li class="pick" :class="{ open, nested: entry.nested, hovered: isHovered }" @mouseenter="markHover(true)" @mouseleave="markHover(false)">
+  <li class="pick" :class="{ open, nested: entry.nested, hovered: isHovered }" @mouseenter="startHover" @mouseleave="stopHover">
     <div class="pick-head">
       <UiIcon v-if="entry.nested" class="nest-mark" name="level-down" :size="12" />
       <span class="pick-number" aria-hidden="true">{{ entry.number }}</span>
-      <button type="button" class="pick-name" :title="t('details.pick.locateTitle', { name })" :aria-label="t('details.pick.locateLabel', { number: entry.number, name })" @click="emit('locate')" @focus="markHover(true)" @blur="markHover(false)">
+      <button type="button" class="pick-name" :title="t('details.pick.locateTitle', { name })" :aria-label="t('details.pick.locateLabel', { number: entry.number, name })" @click="emitLocate" @focus="startHover" @blur="stopHover">
         <span class="main">{{ parts.name }}</span>
         <span v-if="parts.owner && !entry.nested" class="owner">{{ parts.owner }}</span>
       </button>
       <span v-if="direction !== 'both'" class="direction" :class="direction">{{ TRACE_LABELS[direction] }}</span>
-      <button type="button" class="fold" :aria-expanded="open" :aria-label="open ? t('details.pick.collapseLabel', { name }) : t('details.pick.expandLabel', { name })" :title="open ? t('details.pick.collapseTitle') : t('details.pick.expandTitle')" @click="emit('toggle')">
-        <UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="12" />
+      <button type="button" class="fold" :aria-expanded="open" :aria-label="foldLabel" :title="foldTitle" @click="emitToggle">
+        <UiIcon :name="foldIcon" :size="12" />
       </button>
-      <IconButton class="remove" icon="close" :label="t('details.pick.removeLabel', { name })" :title="t('details.pick.removeTitle')" @click="state.removeTraceStart(entry.targetId)" />
+      <IconButton class="remove" icon="close" :label="t('details.pick.removeLabel', { name })" :title="t('details.pick.removeTitle')" @click="removePick" />
     </div>
     <template v-if="open">
       <div class="segmented" role="group" :aria-label="t('details.pick.directionsLabel', { name })">

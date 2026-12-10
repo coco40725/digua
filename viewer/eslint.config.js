@@ -12,6 +12,27 @@ const abbreviations = [
 
 const allowedComments = ['eslint-', '@ts-expect-error', '/ <reference', '\\*'];
 
+const conditionalClassItem = {
+  selector: "ArrayExpression > LogicalExpression[operator='&&'][right.type='Literal']",
+  message: 'Use object syntax for conditional classes: { name: condition }.',
+};
+
+const templateSyntax = [
+  {
+    selector: 'VOnExpression AssignmentExpression, VOnExpression UpdateExpression',
+    message: 'Bind a named function instead of assigning inside an event handler.',
+  },
+  {
+    selector: 'VExpressionContainer ConditionalExpression',
+    message: 'Move the ternary into a computed value or a named helper in script.',
+  },
+  conditionalClassItem,
+  {
+    selector: "VAttribute[directive=true][key.name.name='bind'][key.argument.name='class'] LogicalExpression",
+    message: 'Name the class condition in script instead of combining it with && or || inside :class.',
+  },
+];
+
 export default [
   { ignores: ['dist/**', 'node_modules/**', 'scripts/**'] },
   ...vue.configs['flat/base'],
@@ -39,6 +60,9 @@ export default [
       'no-comments/disallowComments': ['error', { allow: allowedComments }],
       'vue/max-lines-per-block': ['error', { script: 250, template: 150, style: 200, skipBlankLines: true }],
       'vue/max-template-depth': ['error', { maxDepth: 6 }],
+      'no-restricted-syntax': ['error', conditionalClassItem],
+      'vue/no-restricted-syntax': ['error', ...templateSyntax],
+      'vue/v-on-handler-style': ['error', ['method', 'inline']],
     },
   },
   {

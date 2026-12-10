@@ -12,6 +12,23 @@ const staleArchitecture = computed(() => props.reports.find((report) => report.a
 const regions = computed(() => (latest.value?.summary ? listOverviewRegions(latest.value.summary) : []));
 const hasFrontend = computed(() => regions.value.some((region) => region.key === 'frontend' && region.count > 0));
 const now = Math.floor(Date.now() / 1000);
+
+const isArchitectureView = computed(() => props.view === 'architecture');
+const openLabel = computed(() => (props.opening !== undefined && props.opening === latest.value?.label ? t('start.projectOverview.opening') : t('start.projectOverview.open')));
+const staleHint = computed(() => {
+  const key = isArchitectureView.value ? 'start.projectOverview.staleFromArchitecture' : 'start.projectOverview.staleFromReview';
+
+  return t(key, { title: staleArchitecture.value?.title ?? '' });
+});
+const emptyHint = computed(() => t(isArchitectureView.value ? 'start.projectOverview.emptyFromArchitecture' : 'start.projectOverview.emptyFromReview'));
+
+function openLatest(): void {
+  if (latest.value) emit('open', latest.value.label);
+}
+
+function emitShowArchitecture(): void {
+  emit('showArchitecture');
+}
 </script>
 
 <template>
@@ -29,15 +46,15 @@ const now = Math.floor(Date.now() / 1000);
           <span v-if="region.note" class="region-note">{{ region.note }}</span>
         </li>
       </ol>
-      <button type="button" class="secondary" :disabled="locked || opening !== undefined" @click="emit('open', latest.label)">{{ opening === latest.label ? t('start.projectOverview.opening') : t('start.projectOverview.open') }}</button>
+      <button type="button" class="secondary" :disabled="locked || opening !== undefined" @click="openLatest">{{ openLabel }}</button>
     </div>
     <div v-else-if="staleArchitecture" class="panel-body overview-empty">
-      <p class="hint">{{ t(view === 'architecture' ? 'start.projectOverview.staleFromArchitecture' : 'start.projectOverview.staleFromReview', { title: staleArchitecture.title }) }}</p>
-      <button v-if="view !== 'architecture'" type="button" class="secondary" @click="emit('showArchitecture')">{{ t('start.projectOverview.showArchitecture') }}</button>
+      <p class="hint">{{ staleHint }}</p>
+      <button v-if="view !== 'architecture'" type="button" class="secondary" @click="emitShowArchitecture">{{ t('start.projectOverview.showArchitecture') }}</button>
     </div>
     <div v-else class="panel-body overview-empty">
-      <p class="hint">{{ t(view === 'architecture' ? 'start.projectOverview.emptyFromArchitecture' : 'start.projectOverview.emptyFromReview') }}</p>
-      <button v-if="view !== 'architecture'" type="button" class="secondary" @click="emit('showArchitecture')">{{ t('start.projectOverview.showArchitecture') }}</button>
+      <p class="hint">{{ emptyHint }}</p>
+      <button v-if="view !== 'architecture'" type="button" class="secondary" @click="emitShowArchitecture">{{ t('start.projectOverview.showArchitecture') }}</button>
     </div>
   </section>
 </template>

@@ -24,22 +24,56 @@ const groupIcon = computed((): IconName => {
   return box.value?.region === 'backend' ? 'namespace' : 'folder';
 });
 const emptyNotes = { frontend: t('canvas.regionNode.noFrontend'), backend: t('canvas.regionNode.noBackend'), database: t('canvas.regionNode.noDatabase'), external: t('canvas.regionNode.noExternal') };
+
+function collapseDepth(): void {
+  const anchorId = box.value?.anchorId;
+  const depthKey = box.value?.depthKey;
+
+  if (!anchorId || !depthKey) return;
+
+  context.markAnchor(anchorId);
+  context.applyCardDepth(depthKey, false);
+}
+
+function collapseToCard(): void {
+  const toggleKey = box.value?.toggleKey;
+
+  if (!toggleKey) return;
+
+  context.markAnchor(toggleKey);
+  context.toggleCard(toggleKey);
+}
+
+function forwardRegionPress(): void {
+  if (box.value) context.pressRegion(box.value.region);
+}
+
+const regionClasses = computed(() => {
+  const shown = box.value;
+
+  if (!shown) return [];
+
+  const level = shown.level ?? 0;
+  const isFlashed = context.flashedId.value === `region:${shown.key ?? shown.region}`;
+
+  return [shown.region, `level-${Math.min(level, 2)}`, { nested: level > 2, frame: shown.anchorId !== undefined, flash: isFlashed }];
+});
 </script>
 
 <template>
-  <div v-if="box" class="region" :class="[box.region, `level-${Math.min(box.level ?? 0, 2)}`, { nested: (box.level ?? 0) > 2, frame: box.anchorId !== undefined, flash: context.flashedId.value === `region:${box.key ?? box.region}` }]" :style="{ width: `${box.width}px`, height: `${box.height}px` }">
+  <div v-if="box" class="region" :class="regionClasses" :style="{ width: `${box.width}px`, height: `${box.height}px` }">
     <div v-if="box.level" class="group-heading">
       <KindIcon :name="groupIcon" :size="15" class="group-icon" />
       <h3 class="heading" :title="box.hint ?? box.label">{{ box.label }}</h3>
       <span v-if="box.caption" class="caption">{{ box.caption }}</span>
-      <button v-if="box.depthKey && box.anchorId" type="button" class="collapse nodrag nopan" :title="t('canvas.regionNode.collapseTitle', { hint: box.hint })" :aria-label="t('canvas.card.collapse')" @click="context.markAnchor(box.anchorId); context.applyCardDepth(box.depthKey, false)">
+      <button v-if="box.depthKey && box.anchorId" type="button" class="collapse nodrag nopan" :title="t('canvas.regionNode.collapseTitle', { hint: box.hint })" :aria-label="t('canvas.card.collapse')" @click="collapseDepth">
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
-      <button v-if="box.toggleKey" type="button" class="collapse nodrag nopan" :title="t('canvas.regionNode.collapseToCard')" :aria-label="t('canvas.regionNode.collapseToCard')" @click="context.markAnchor(box.toggleKey); context.toggleCard(box.toggleKey)">
+      <button v-if="box.toggleKey" type="button" class="collapse nodrag nopan" :title="t('canvas.regionNode.collapseToCard')" :aria-label="t('canvas.regionNode.collapseToCard')" @click="collapseToCard">
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
     </div>
-    <button v-else-if="clickable" class="heading clickable" @click="context.pressRegion(box.region)">
+    <button v-else-if="clickable" class="heading clickable" @click="forwardRegionPress">
       {{ box.label ?? REGION_LABELS[box.region] }} <span>{{ t('canvas.regionNode.seeStructure') }} <UiIcon name="arrow-right" :size="12" /></span>
     </button>
     <div v-else class="heading-row">

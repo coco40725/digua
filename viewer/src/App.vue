@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ActivityRail from './components/ActivityRail.vue';
 import CanvasHeader from './components/CanvasHeader.vue';
@@ -26,14 +26,23 @@ const windows = useWindowSync(state, props.role);
 useTerminalDock(props.served === true && props.role === 'main', state.layout);
 const helpOpen = ref(false);
 const { t } = useI18n();
+const drawerStyle = computed(() => (state.drawerCollapsed.value ? {} : { width: `${state.layout.detailWidth.value}px` }));
+
+function openHelp(): void {
+  helpOpen.value = true;
+}
+
+function closeHelp(): void {
+  helpOpen.value = false;
+}
 </script>
 
 <template>
   <div v-if="role === 'drawer'" class="drawer-window">
-    <SideDrawer standalone @dock="windows.closeDrawerWindow()" />
+    <SideDrawer standalone @dock="windows.closeDrawerWindow" />
   </div>
   <div v-else class="app">
-    <TopBar :detached="windows.detached.value" @help="helpOpen = true" @dock="windows.closeDrawerWindow()" />
+    <TopBar :detached="windows.detached.value" @help="openHelp" @dock="windows.closeDrawerWindow" />
     <StartPageLink v-if="startPage" />
     <div class="body">
       <ActivityRail />
@@ -47,11 +56,11 @@ const { t } = useI18n();
       </TerminalDock>
       <template v-if="state.drawerOpen.value && !windows.detached.value">
         <SplitDivider v-if="!state.drawerCollapsed.value" v-model="state.layout.detailWidth.value" measure="trailing" :min="320" :max="1100" :label="t('shell.app.drawerWidth')" />
-        <SideDrawer :style="{ width: state.drawerCollapsed.value ? undefined : `${state.layout.detailWidth.value}px` }" @popout="windows.openDrawerWindow()" />
+        <SideDrawer :style="drawerStyle" @popout="windows.openDrawerWindow" />
       </template>
     </div>
     <StatusBar />
-    <HelpDialog v-if="helpOpen" @close="helpOpen = false" />
+    <HelpDialog v-if="helpOpen" @close="closeHelp" />
   </div>
 </template>
 

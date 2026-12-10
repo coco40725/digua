@@ -9,10 +9,14 @@ const { t } = useI18n();
 const terminal = useTerminalDockContext();
 
 onMounted(() => dialog.value?.showModal());
+
+function emitClose(): void {
+  emit('close');
+}
 </script>
 
 <template>
-  <dialog ref="dialog" class="help-dialog" @close="emit('close')">
+  <dialog ref="dialog" class="help-dialog" @close="emitClose">
     <h2>{{ t('shell.help.title') }}</h2>
     <ul>
       <li>{{ t('shell.help.modes') }}</li>

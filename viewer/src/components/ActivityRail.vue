@@ -24,6 +24,14 @@ const terminal = useTerminalDockContext();
 const railItems = computed(() => (state.served.value ? [PATHS, FILES, NOTES, CANVAS] : [PATHS, FILES, CANVAS]));
 const openTab = computed(() => (state.layout.listCollapsed.value ? undefined : state.layout.leftTab.value));
 
+const terminalTitle = computed(() => (terminal.shown.value ? t('terminal.rail.hide') : t('terminal.rail.show')));
+
+function describeRailTitle(item: RailItem): string {
+  if (openTab.value !== item.tab) return item.label;
+
+  return t('shell.activityRail.collapse', { tab: item.label });
+}
+
 function toggleTab(tab: LeftTab): void {
   if (openTab.value === tab) {
     state.layout.listCollapsed.value = true;
@@ -44,7 +52,7 @@ function toggleTab(tab: LeftTab): void {
       :class="{ active: openTab === item.tab }"
       :aria-pressed="openTab === item.tab"
       :aria-label="item.label"
-      :title="openTab === item.tab ? t('shell.activityRail.collapse', { tab: item.label }) : item.label"
+      :title="describeRailTitle(item)"
       @click="toggleTab(item.tab)"
     >
       <svg viewBox="0 0 16 16" aria-hidden="true"><path v-for="stroke in item.strokes" :key="stroke" :d="stroke" /></svg>
@@ -57,8 +65,8 @@ function toggleTab(tab: LeftTab): void {
       :class="{ active: terminal.shown.value }"
       :aria-pressed="terminal.shown.value"
       :aria-label="t('terminal.panel.title')"
-      :title="terminal.shown.value ? t('terminal.rail.hide') : t('terminal.rail.show')"
-      @click="terminal.toggle()"
+      :title="terminalTitle"
+      @click="terminal.toggle"
     >
       <svg viewBox="0 0 16 16" aria-hidden="true"><path v-for="stroke in TERMINAL_STROKES" :key="stroke" :d="stroke" /></svg>
     </button>

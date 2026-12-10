@@ -238,12 +238,51 @@ function describeEmptyCanvas(): string {
 
   return t(isReview.value ? 'canvas.main.emptyReview' : 'canvas.main.emptyArchitecture');
 }
+
+const mapTabLabel = computed(() => t(showDependencies.value ? 'canvas.main.dependencies' : 'canvas.main.map'));
+const focusStyle = computed(() => (isTabbed.value ? undefined : { width: `${focusWidth.value}px` }));
+
+function showMapTab(): void {
+  state.layout.canvasTab.value = 'map';
+}
+
+function showFocusTab(): void {
+  state.layout.canvasTab.value = 'focus';
+}
+
+function showAllCards(): void {
+  state.layout.changesOnly.value = false;
+}
+
+function saveCanvasZoom(zoom: number | undefined): void {
+  state.layout.canvasZoom.value = zoom;
+}
+
+function markHoveredCard(cardId: string | undefined): void {
+  state.hoveredCardId.value = cardId;
+}
+
+function openAllTables(): void {
+  state.openSchema();
+}
+
+function toggleFoldedCard(cardId: string): void {
+  if (FOLDED_GROUP_CARD.test(cardId)) {
+    state.toggleModule(cardId);
+  } else {
+    state.toggleCard(cardId);
+  }
+}
+
+function toggleCardTable(cardId: string): void {
+  state.toggleTable(cardId.slice(cardId.indexOf(':') + 1));
+}
 </script>
 
 <template>
   <div v-if="showTabs" class="canvas-tabs" role="tablist" :aria-label="t('canvas.main.tabs')">
-    <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="state.layout.canvasTab.value = 'map'">{{ t(showDependencies ? 'canvas.main.dependencies' : 'canvas.main.map') }}</button>
-    <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="t('canvas.focus.title', { title: focusTitle })" @click="state.layout.canvasTab.value = 'focus'">
+    <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="showMapTab">{{ mapTabLabel }}</button>
+    <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="t('canvas.focus.title', { title: focusTitle })" @click="showFocusTab">
       <span class="tab-title">{{ t('canvas.focus.label') }}</span>
       <span class="tab-count">{{ focusCount }}</span>
     </button>
@@ -258,15 +297,15 @@ function describeEmptyCanvas(): string {
       :fit-key="fitKey"
       :view-key="viewKey"
       :zoom="state.layout.canvasZoom.value"
-      @zoom="(zoom) => { state.layout.canvasZoom.value = zoom; }"
+      @zoom="saveCanvasZoom"
       :selected-id="selectedId"
       :clickable-regions="clickableRegions"
       @card="toggleFocus"
       @row="selectRow"
       @details="openDetails"
-      @region="state.openSchema()"
-      @toggle="(cardId) => (FOLDED_GROUP_CARD.test(cardId) ? state.toggleModule(cardId) : state.toggleCard(cardId))"
-      @structure="(cardId) => state.toggleTable(cardId.slice(cardId.indexOf(':') + 1))"
+      @region="openAllTables"
+      @toggle="toggleFoldedCard"
+      @structure="toggleCardTable"
       @card-depth="state.applyCardDepth"
       :reveal-card-id="revealCardId"
       :reveal-tick="state.cardFocus.value?.tick"
@@ -275,21 +314,21 @@ function describeEmptyCanvas(): string {
       :details-for="(targetId, cardId) => describeDetails(targetId, cardId) !== undefined"
       :start-at-change="isComparing"
       :trace-starts="[...state.traceStarts.value]"
-      @hover="(cardId) => { state.hoveredCardId.value = cardId; }"
+      @hover="markHoveredCard"
     >
       <p v-if="!state.canvas.value || state.canvas.value.cards.length === 0" class="empty">
         {{ describeEmptyCanvas() }}
       </p>
       <div v-else-if="isReview && state.layout.changesOnly.value && !hasChangedCard" class="empty no-changes">
         <p>{{ t('canvas.main.noChanges') }}</p>
-        <button type="button" @click="state.layout.changesOnly.value = false">{{ t('canvas.main.showAllCards') }}</button>
+        <button type="button" @click="showAllCards">{{ t('canvas.main.showAllCards') }}</button>
       </div>
       <CanvasLegend />
     </FlowCanvas>
     </div>
     </div>
     <Transition name="focus-slide">
-      <div v-if="showFocus" class="focus-side" :class="{ 'is-hidden': isFocusHidden }" :aria-hidden="isFocusHidden" :style="isTabbed ? undefined : { width: `${focusWidth}px` }">
+      <div v-if="showFocus" class="focus-side" :class="{ 'is-hidden': isFocusHidden }" :aria-hidden="isFocusHidden" :style="focusStyle">
         <SplitDivider v-if="!isTabbed" v-model="focusWidth" measure="trailing" :min="360" :max="1600" :label="t('canvas.main.resizeFocus')" />
         <FocusPane :title="focusTitle" :selected-id="selectedId" :details-for="(targetId, cardId) => describeDetails(targetId, cardId) !== undefined" @card="toggleFocus" @row="selectRow" @details="openDetails" />
       </div>

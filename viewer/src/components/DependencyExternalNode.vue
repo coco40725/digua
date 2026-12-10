@@ -24,18 +24,30 @@ const tag = computed(() => (group.value?.kind === 'service' ? group.value.servic
 const members = computed(() => group.value?.members ?? []);
 const countText = computed(() => (isDatabase.value ? t('canvas.dependency.external.tables', { count: members.value.length }, members.value.length) : t('canvas.dependency.external.services', { count: members.value.length }, members.value.length)));
 const preview = computed(() => members.value.slice(0, PREVIEW_COUNT).join(t('canvas.listSeparator')));
+
+const elementName = computed(() => (isDatabase.value ? 'button' : 'div'));
+const buttonType = computed(() => (isDatabase.value ? 'button' : undefined));
+const cardTitle = computed(() => {
+  const memberLines = members.value.join('\n');
+
+  return isDatabase.value ? `${t('canvas.dependency.external.openSchema')}\n${memberLines}` : memberLines;
+});
+
+function emitGroupPress(): void {
+  if (isDatabase.value) emit('press');
+}
 </script>
 
 <template>
   <component
-    :is="isDatabase ? 'button' : 'div'"
+    :is="elementName"
     v-if="group"
-    :type="isDatabase ? 'button' : undefined"
+    :type="buttonType"
     class="dep-card external-group"
-    :class="[isDatabase ? 'database' : 'external', { lit }]"
+    :class="{ database: isDatabase, external: !isDatabase, lit }"
     :style="{ width: `${node.width}px`, height: `${node.height}px` }"
-    :title="isDatabase ? `${t('canvas.dependency.external.openSchema')}\n${members.join('\n')}` : members.join('\n')"
-    @click="isDatabase && emit('press')"
+    :title="cardTitle"
+    @click="emitGroupPress"
   >
     <span class="top">
       <span class="kind">{{ tag }}</span>

@@ -13,6 +13,22 @@ const fitKey = computed(() => state.schemaFocus.value ?? 'all');
 function selectTable(cardId: string): void {
   state.select({ kind: 'table', id: cardId.slice(cardId.indexOf(':') + 1) });
 }
+
+function selectRowTable(_rowId: string, cardId: string): void {
+  selectTable(cardId);
+}
+
+function openAllTables(): void {
+  state.openSchema();
+}
+
+function saveCanvasZoom(zoom: number | undefined): void {
+  state.layout.canvasZoom.value = zoom;
+}
+
+function markHoveredCard(cardId: string | undefined): void {
+  state.hoveredCardId.value = cardId;
+}
 </script>
 
 <template>
@@ -22,7 +38,7 @@ function selectTable(cardId: string): void {
         <i18n-t keypath="details.schemaPane.focus" scope="global">
           <template #table><span class="focus-name">{{ state.schemaFocus.value }}</span></template>
         </i18n-t>
-        <button @click="state.openSchema()">{{ t('details.schemaPane.showAll') }}</button>
+        <button @click="openAllTables">{{ t('details.schemaPane.showAll') }}</button>
       </span>
       <span v-else class="summary">{{ describeSchema(state.report) }}</span>
       <span class="key"><i class="write" />{{ t('details.shared.write') }} <i class="read" />{{ t('details.shared.read') }}</span>
@@ -32,12 +48,12 @@ function selectTable(cardId: string): void {
       :canvas="state.schemaCanvas.value"
       :fit-key="fitKey"
     :zoom="state.layout.canvasZoom.value"
-    @zoom="(zoom) => { state.layout.canvasZoom.value = zoom; }"
+    @zoom="saveCanvasZoom"
       :selected-id="selectedId"
       :hovered-id="state.hoveredCardId.value"
       @card="selectTable"
-      @row="(_, cardId) => selectTable(cardId)"
-      @hover="(cardId) => { state.hoveredCardId.value = cardId; }"
+      @row="selectRowTable"
+      @hover="markHoveredCard"
     >
       <p v-if="(state.schemaCanvas.value?.cards.length ?? 0) === 0" class="empty">{{ t('details.schemaPane.empty') }}</p>
     </FlowCanvas>

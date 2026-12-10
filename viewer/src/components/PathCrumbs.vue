@@ -13,16 +13,19 @@ async function writePathToClipboard(): Promise<void> {
   copied.value = true;
   window.setTimeout(() => { copied.value = false; }, 1200);
 }
+
+const crumbs = computed(() => segments.value.map((segment, index) => ({ segment, isLeaf: index === segments.value.length - 1 })));
+const copyTitle = computed(() => (copied.value ? t('shell.pathCrumbs.copied') : t('shell.pathCrumbs.copy')));
 </script>
 
 <template>
   <span class="crumbs" :title="path">
-    <template v-for="(segment, index) in segments" :key="index">
+    <template v-for="(crumb, index) in crumbs" :key="index">
       <span v-if="index > 0" class="separator" aria-hidden="true">›</span><wbr v-if="index > 0">
-      <span :class="index === segments.length - 1 ? 'leaf' : 'folder'">{{ segment }}</span>
+      <span :class="{ leaf: crumb.isLeaf, folder: !crumb.isLeaf }">{{ crumb.segment }}</span>
     </template>
     <span v-if="suffix" class="suffix">{{ suffix }}</span>
-    <IconButton class="copy" icon="copy" :label="t('shell.pathCrumbs.copyLabel', { path })" :title="copied ? t('shell.pathCrumbs.copied') : t('shell.pathCrumbs.copy')" @click="writePathToClipboard" />
+    <IconButton class="copy" icon="copy" :label="t('shell.pathCrumbs.copyLabel', { path })" :title="copyTitle" @click="writePathToClipboard" />
   </span>
 </template>
 

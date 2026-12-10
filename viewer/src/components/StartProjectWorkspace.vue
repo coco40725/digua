@@ -25,6 +25,22 @@ const emit = defineEmits<{ analyze: [job: AnalysisJob]; resolveLink: [link: stri
 const { t } = useI18n();
 const views: { view: StartView; label: string }[] = [{ view: 'review', label: t('start.projectWorkspace.review') }, { view: 'architecture', label: t('start.projectWorkspace.architecture') }];
 const saved = useSavedReports(toRef(props, 'project'), () => window.location.assign('/'));
+
+function emitResolveLink(link: string): void {
+  emit('resolveLink', link);
+}
+
+function emitAnalyze(job: AnalysisJob): void {
+  emit('analyze', job);
+}
+
+function emitDismissLink(): void {
+  emit('dismissLink');
+}
+
+function showArchitecture(): void {
+  emit('update:view', 'architecture');
+}
 </script>
 
 <template>
@@ -34,9 +50,9 @@ const saved = useSavedReports(toRef(props, 'project'), () => window.location.ass
         <h1>{{ project.name }}</h1>
         <p class="workspace-path code">{{ project.path }}</p>
       </div>
-      <StartLinkForm :busy="linkBusy" :error="linkError" @resolve="emit('resolveLink', $event)" />
+      <StartLinkForm :busy="linkBusy" :error="linkError" @resolve="emitResolveLink" />
     </header>
-    <StartLinkTarget v-if="linkTarget" :target="linkTarget" :default-base="listing?.defaultBase ?? null" :locked="locked" @analyze="emit('analyze', $event)" @dismiss="emit('dismissLink')" />
+    <StartLinkTarget v-if="linkTarget" :target="linkTarget" :default-base="listing?.defaultBase ?? null" :locked="locked" @analyze="emitAnalyze" @dismiss="emitDismissLink" />
     <div class="segmented" role="tablist" :aria-label="t('start.projectWorkspace.views')">
       <button v-for="option in views" :key="option.view" type="button" role="tab" :aria-selected="view === option.view" :class="{ active: view === option.view }" @click="emit('update:view', option.view)">
         {{ option.label }}
@@ -44,9 +60,9 @@ const saved = useSavedReports(toRef(props, 'project'), () => window.location.ass
     </div>
     <div class="workspace-body">
       <div class="panel-stack">
-        <StartArchitecturePanel v-if="view === 'architecture'" :project="project" :listing="listing" :busy="busy" :error="error" :locked="locked" @analyze="emit('analyze', $event)" />
-        <StartReviewPanel v-else :project="project" :listing="listing" :busy="busy" :error="error" :locked="locked" @analyze="emit('analyze', $event)" />
-        <StartProjectOverview :view="view" :reports="saved.reports.value" :locked="locked" :opening="saved.opening.value" @open="saved.openSavedReport" @show-architecture="emit('update:view', 'architecture')" />
+        <StartArchitecturePanel v-if="view === 'architecture'" :project="project" :listing="listing" :busy="busy" :error="error" :locked="locked" @analyze="emitAnalyze" />
+        <StartReviewPanel v-else :project="project" :listing="listing" :busy="busy" :error="error" :locked="locked" @analyze="emitAnalyze" />
+        <StartProjectOverview :view="view" :reports="saved.reports.value" :locked="locked" :opening="saved.opening.value" @open="saved.openSavedReport" @show-architecture="showArchitecture" />
       </div>
       <StartRecentReports :reports="saved.reports.value" :error="saved.error.value" :opening="saved.opening.value" :locked="locked" @open="saved.openSavedReport" />
     </div>

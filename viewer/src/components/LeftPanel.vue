@@ -17,14 +17,20 @@ const activeTab = computed(() => (state.layout.leftTab.value === 'notes' && !sta
 const isArchitecture = computed(() => state.mode.value === 'architecture');
 const UNIT_TITLE_KEYS = { page: 'shell.leftPanel.affectedPages', api: 'shell.leftPanel.affectedApis' } as const;
 const unitCount = computed(() => state.visibleUnits.value.filter((unit) => !unit.isTest).length);
-const title = computed(() => (activeTab.value === 'paths' && !isArchitecture.value ? t(UNIT_TITLE_KEYS[state.unitKind.value], { count: unitCount.value }) : TITLES[activeTab.value]));
+const isUnitList = computed(() => activeTab.value === 'paths' && !isArchitecture.value);
+const title = computed(() => (isUnitList.value ? t(UNIT_TITLE_KEYS[state.unitKind.value], { count: unitCount.value }) : TITLES[activeTab.value]));
+const titleHint = computed(() => (isUnitList.value ? t('shell.leftPanel.sortHint') : undefined));
+
+function collapseList(): void {
+  state.layout.listCollapsed.value = true;
+}
 </script>
 
 <template>
   <aside v-if="!state.layout.listCollapsed.value" class="left-panel" :aria-label="title">
     <header>
-      <h2 :title="activeTab === 'paths' && !isArchitecture ? t('shell.leftPanel.sortHint') : undefined">{{ title }}</h2>
-      <button type="button" class="collapse" :title="t('shell.leftPanel.collapse')" :aria-label="t('shell.leftPanel.collapse')" @click="state.layout.listCollapsed.value = true">
+      <h2 :title="titleHint">{{ title }}</h2>
+      <button type="button" class="collapse" :title="t('shell.leftPanel.collapse')" :aria-label="t('shell.leftPanel.collapse')" @click="collapseList">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" /></svg>
       </button>
     </header>

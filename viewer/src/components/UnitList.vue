@@ -55,16 +55,30 @@ function toggleUnit(unitKey: string): void {
 function isExpanded(unitKey: string): boolean {
   return unitKey === state.selectedKey.value && expandedKey.value === unitKey;
 }
+
+const emptyText = computed(() => (state.query.value ? t('shell.unitList.noMatch') : t('shell.unitList.noUnits')));
+
+function describeGroupLock(group: UnitGroup): string | undefined {
+  return hasSelection(group) ? t('shell.unitList.groupLocked') : undefined;
+}
+
+function describeMoreLabel(group: UnitGroup): string {
+  if (expandedGroups.value.has(group.key)) {
+    return t('shell.unitList.showFirst', { count: SHOWN_UNIT_LIMIT });
+  }
+
+  return t('shell.unitList.showMore', { count: group.units.length - SHOWN_UNIT_LIMIT });
+}
 </script>
 
 <template>
   <div class="unit-list">
     <p v-if="state.visibleUnits.value.length === 0" class="empty">
-      {{ state.query.value ? t('shell.unitList.noMatch') : t('shell.unitList.noUnits') }}
+      {{ emptyText }}
     </p>
     <template v-if="unitGroups">
       <section v-for="group in unitGroups" :key="group.key" class="unit-group" :aria-label="t('shell.unitList.groupLabel', { label: group.label, count: group.units.length }, group.units.length)">
-        <button v-if="group.units.length > 1" type="button" class="group-head" :aria-expanded="isGroupOpen(group)" :disabled="hasSelection(group)" :title="hasSelection(group) ? t('shell.unitList.groupLocked') : undefined" @click="toggleCollapsedGroup(group.key)">
+        <button v-if="group.units.length > 1" type="button" class="group-head" :aria-expanded="isGroupOpen(group)" :disabled="hasSelection(group)" :title="describeGroupLock(group)" @click="toggleCollapsedGroup(group.key)">
           <svg class="chevron" :class="{ open: isGroupOpen(group) }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>
           <span class="group-label">{{ group.label }}</span>
           <span class="group-count">{{ group.units.length }}</span>
@@ -76,7 +90,7 @@ function isExpanded(unitKey: string): boolean {
           </li>
         </ul>
         <button v-if="isGroupOpen(group) && group.units.length > SHOWN_UNIT_LIMIT" type="button" class="more" @click="toggleExpandedGroup(group.key)">
-          {{ expandedGroups.has(group.key) ? t('shell.unitList.showFirst', { count: SHOWN_UNIT_LIMIT }) : t('shell.unitList.showMore', { count: group.units.length - SHOWN_UNIT_LIMIT }) }}
+          {{ describeMoreLabel(group) }}
         </button>
       </section>
     </template>

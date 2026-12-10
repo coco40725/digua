@@ -12,14 +12,22 @@ const { t } = useI18n();
 const toggles = usePathToggles();
 const enabled = computed(() => toggles.isEnabled(props.entry.path.key));
 const changeCount = computed(() => props.entry.path.changeKeys?.length ?? 0);
+
+const pathTitle = computed(() => (props.entry.path.routeKind === 'screen' ? SCREEN_PATH_HINT : props.entry.path.names.join(' → ')));
+
+function togglePath(): void {
+  toggles.togglePathChoice(props.entry.path.key);
+}
+
+const isCodeLabel = computed(() => isRouteText(props.entry.label) || props.entry.label.includes('.'));
 </script>
 
 <template>
   <li class="path-item" :class="{ on: enabled }">
-    <label :title="entry.path.routeKind === 'screen' ? SCREEN_PATH_HINT : entry.path.names.join(' → ')">
-      <input type="checkbox" :checked="enabled" @change="toggles.togglePathChoice(entry.path.key)">
+    <label :title="pathTitle">
+      <input type="checkbox" :checked="enabled" @change="togglePath">
       <span class="path-text">
-        <BreakableText class="path-name" :class="{ code: isRouteText(entry.label) || entry.label.includes('.') }" :text="entry.label" />
+        <BreakableText class="path-name" :class="{ code: isCodeLabel }" :text="entry.label" />
         <span class="path-meta">{{ t('shell.reviewPathItem.changeCount', { count: changeCount }, changeCount) }}</span>
       </span>
     </label>

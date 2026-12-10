@@ -38,6 +38,14 @@ function toggleGroup(groupKey: string): void {
 
   expandedGroups.value = next;
 }
+
+function showAllPaths(): void {
+  if (unit.value) toggles.applyPathChoice(unit.value.paths, true);
+}
+
+function hideAllPaths(): void {
+  if (unit.value) toggles.applyPathChoice(unit.value.paths, false);
+}
 </script>
 
 <template>
@@ -46,8 +54,8 @@ function toggleGroup(groupKey: string): void {
       <h3>{{ t('shell.pathList.heading') }}</h3>
       <span class="drawn">{{ t('shell.pathList.drawn', { drawn: enabledCount, total: unit.paths.length }) }}</span>
       <span v-if="unit.paths.length > 1" class="bulk">
-        <button type="button" :disabled="enabledCount === unit.paths.length" @click="toggles.applyPathChoice(unit.paths, true)">{{ t('shell.pathList.selectAll') }}</button>
-        <button type="button" :disabled="enabledCount === 0" @click="toggles.applyPathChoice(unit.paths, false)">{{ t('shell.pathList.clear') }}</button>
+        <button type="button" :disabled="enabledCount === unit.paths.length" @click="showAllPaths">{{ t('shell.pathList.selectAll') }}</button>
+        <button type="button" :disabled="enabledCount === 0" @click="hideAllPaths">{{ t('shell.pathList.clear') }}</button>
       </span>
     </div>
     <p v-if="unit.paths.length === 0" class="empty">{{ t('shell.pathList.empty') }}</p>

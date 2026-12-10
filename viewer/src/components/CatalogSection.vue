@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { groupSectionEntries } from '../filter/catalog-groups';
 import type { CatalogSection } from '../view-data/entry-catalog';
 import EntryItem from './EntryItem.vue';
-import UiIcon from './UiIcon.vue';
+import UiIcon, { type UiIconName } from './UiIcon.vue';
 
 const props = defineProps<{ section: CatalogSection; searching: boolean }>();
 const sectionOpen = ref(true);
@@ -21,19 +21,26 @@ function toggleGroup(key: string): void {
 
   openGroups.value = next;
 }
+
+const sectionIcon = computed((): UiIconName => (sectionOpen.value ? 'chevron-down' : 'chevron-right'));
+const describeGroupIcon = (key: string): UiIconName => (isGroupOpen(key) ? 'chevron-down' : 'chevron-right');
+
+function toggleSection(): void {
+  sectionOpen.value = !sectionOpen.value;
+}
 </script>
 
 <template>
   <section class="catalog-section">
-    <button type="button" class="section-head" :aria-expanded="sectionOpen" @click="sectionOpen = !sectionOpen">
-      <UiIcon :name="sectionOpen ? 'chevron-down' : 'chevron-right'" :size="12" />
+    <button type="button" class="section-head" :aria-expanded="sectionOpen" @click="toggleSection">
+      <UiIcon :name="sectionIcon" :size="12" />
       <span class="section-name">{{ section.label }}</span>
       <span class="count">{{ section.entries.length }}</span>
     </button>
     <template v-if="sectionOpen">
       <div v-for="group in groups" :key="group.key" class="group">
         <button v-if="isGrouped" type="button" class="group-head" :aria-expanded="isGroupOpen(group.key)" @click="toggleGroup(group.key)">
-          <UiIcon :name="isGroupOpen(group.key) ? 'chevron-down' : 'chevron-right'" :size="12" />
+          <UiIcon :name="describeGroupIcon(group.key)" :size="12" />
           <span class="group-name code">{{ group.label }}</span>
           <span class="count">{{ group.entries.length }}</span>
         </button>

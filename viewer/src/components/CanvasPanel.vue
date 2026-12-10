@@ -40,7 +40,7 @@ function locateStart(targetId: string): void {
     <section aria-labelledby="picked-heading">
       <div class="heading">
         <h2 id="picked-heading">{{ t('details.picked.heading') }}</h2>
-        <button v-if="state.traceStarts.value.size > 0" class="link" :title="t('details.picked.clearTitle')" @click="state.removeTraceStarts()">{{ t('details.picked.clear') }}</button>
+        <button v-if="state.traceStarts.value.size > 0" class="link" :title="t('details.picked.clearTitle')" @click="state.removeTraceStarts">{{ t('details.picked.clear') }}</button>
       </div>
       <p v-if="state.traceStarts.value.size === 0" class="empty">{{ t('details.picked.empty') }}</p>
       <ul v-else class="picks">

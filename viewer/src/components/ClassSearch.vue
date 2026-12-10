@@ -36,6 +36,32 @@ function applyQuery(event: Event): void {
   activeIndex.value = 0;
   open.value = true;
 }
+
+const activeDescendant = computed(() => (showList.value && hits.value[activeIndex.value] ? `class-hit-${activeIndex.value}` : undefined));
+
+function openList(): void {
+  open.value = true;
+}
+
+function closeList(): void {
+  open.value = false;
+}
+
+function selectNextHit(): void {
+  applyActiveStep(1);
+}
+
+function selectPreviousHit(): void {
+  applyActiveStep(-1);
+}
+
+function selectHit(index: number): void {
+  activeIndex.value = index;
+}
+
+function openActiveHit(): void {
+  openHit(hits.value[activeIndex.value]);
+}
 </script>
 
 <template>
@@ -46,16 +72,16 @@ function applyQuery(event: Event): void {
       :aria-label="t('canvas.search.label')"
       aria-controls="class-search-list"
       :aria-expanded="showList"
-      :aria-activedescendant="showList && hits[activeIndex] ? `class-hit-${activeIndex}` : undefined"
+      :aria-activedescendant="activeDescendant"
       :placeholder="t('canvas.search.placeholder')"
       :value="query"
       @input="applyQuery"
-      @focus="open = true"
-      @blur="open = false"
-      @keydown.down.prevent="applyActiveStep(1)"
-      @keydown.up.prevent="applyActiveStep(-1)"
-      @keydown.enter.prevent="openHit(hits[activeIndex])"
-      @keydown.esc.prevent="open = false"
+      @focus="openList"
+      @blur="closeList"
+      @keydown.down.prevent="selectNextHit"
+      @keydown.up.prevent="selectPreviousHit"
+      @keydown.enter.prevent="openActiveHit"
+      @keydown.esc.prevent="closeList"
     >
     <ul v-if="showList" id="class-search-list" role="listbox" class="hits">
       <li v-if="hits.length === 0" class="none">{{ t('canvas.search.none', { query: query.trim() }) }}</li>
@@ -67,7 +93,7 @@ function applyQuery(event: Event): void {
         :aria-selected="index === activeIndex"
         :class="{ active: index === activeIndex }"
         @mousedown.prevent="openHit(hit)"
-        @mouseenter="activeIndex = index"
+        @mouseenter="selectHit(index)"
       >
         <span class="hit-name">{{ hit.name }}</span>
         <span class="hit-where">{{ hit.project }} · {{ hit.path }}</span>

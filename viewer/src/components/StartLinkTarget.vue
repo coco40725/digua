@@ -24,6 +24,10 @@ function analyzeTarget(): void {
     emit('analyze', buildLinkJob(props.target, base.value.trim()));
   }
 }
+
+function emitDismiss(): void {
+  emit('dismiss');
+}
 </script>
 
 <template>
@@ -34,7 +38,7 @@ function analyzeTarget(): void {
         <template #number><span class="code">{{ label }}</span></template>
         <template #subject>{{ subject }}</template>
       </i18n-t>
-      <button type="button" class="link-button" @click="emit('dismiss')">{{ t('start.linkTarget.dismiss') }}</button>
+      <button type="button" class="link-button" @click="emitDismiss">{{ t('start.linkTarget.dismiss') }}</button>
     </div>
     <i18n-t keypath="start.linkTarget.detail" tag="span" class="choice-detail">
       <template #ref><span class="code">{{ target.remoteRef }}</span></template>

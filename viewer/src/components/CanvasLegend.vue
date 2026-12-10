@@ -4,12 +4,17 @@ import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import { listLegendGroups, type LegendView } from '../filter/legend-entries';
 import LegendSample from './LegendSample.vue';
-import UiIcon from './UiIcon.vue';
+import UiIcon, { type UiIconName } from './UiIcon.vue';
 
 const state = useReviewContext();
 const { t } = useI18n();
 const view = computed((): LegendView => (state.mode.value === 'architecture' && state.architectureMap.value === 'dependencies' ? 'dependencies' : state.mode.value));
 const groups = computed(() => listLegendGroups(view.value));
+const toggleIcon = computed((): UiIconName => (state.layout.legendOpen.value ? 'chevron-down' : 'chevron-up'));
+
+function toggleLegend(): void {
+  state.layout.legendOpen.value = !state.layout.legendOpen.value;
+}
 </script>
 
 <template>
@@ -28,8 +33,8 @@ const groups = computed(() => listLegendGroups(view.value));
       <p v-else-if="view === 'architecture'" class="hint">{{ t('canvas.legend.hintArchitecture') }}</p>
       <p v-else class="hint">{{ t('canvas.legend.hintReview') }}</p>
     </section>
-    <button class="toggle" :aria-expanded="state.layout.legendOpen.value" @click="state.layout.legendOpen.value = !state.layout.legendOpen.value">
-      {{ t('canvas.legend.title') }} <UiIcon :name="state.layout.legendOpen.value ? 'chevron-down' : 'chevron-up'" :size="12" />
+    <button class="toggle" :aria-expanded="state.layout.legendOpen.value" @click="toggleLegend">
+      {{ t('canvas.legend.title') }} <UiIcon :name="toggleIcon" :size="12" />
     </button>
   </div>
 </template>

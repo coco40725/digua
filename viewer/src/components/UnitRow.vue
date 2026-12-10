@@ -10,10 +10,21 @@ const props = defineProps<{ unit: ReviewUnit; selected: boolean; expanded: boole
 const emit = defineEmits<{ select: [] }>();
 const { t } = useI18n();
 const facts = computed(() => listUnitFacts(props.unit));
+
+const ariaCurrent = computed(() => (props.selected ? 'true' : undefined));
+const rowTitle = computed(() => {
+  if (!props.selected) return undefined;
+
+  return props.expanded ? t('shell.unitRow.collapse') : t('shell.unitRow.expand');
+});
+
+function emitSelect(): void {
+  emit('select');
+}
 </script>
 
 <template>
-  <button type="button" :class="{ selected, test: unit.isTest }" :aria-current="selected ? 'true' : undefined" :aria-expanded="expanded" :title="selected ? (expanded ? t('shell.unitRow.collapse') : t('shell.unitRow.expand')) : undefined" @click="emit('select')">
+  <button type="button" :class="{ selected, test: unit.isTest }" :aria-current="ariaCurrent" :aria-expanded="expanded" :title="rowTitle" @click="emitSelect">
     <span class="title-row">
       <BreakableText class="title" :class="{ code: isRouteText(unit.title) }" :text="unit.title" />
       <svg class="chevron" :class="{ open: expanded }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>

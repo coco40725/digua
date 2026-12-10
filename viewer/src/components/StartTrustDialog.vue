@@ -19,10 +19,20 @@ function applyOpenState(): void {
 
 watch(() => props.untrusted, applyOpenState);
 onMounted(applyOpenState);
+
+const trustLabel = computed(() => (props.busy ? t('start.trustDialog.busy') : t('start.trustDialog.confirm')));
+
+function emitDismiss(): void {
+  emit('dismiss');
+}
+
+function emitTrust(): void {
+  emit('trust');
+}
 </script>
 
 <template>
-  <dialog ref="dialog" class="trust-dialog" aria-labelledby="trust-title" @cancel.prevent="emit('dismiss')">
+  <dialog ref="dialog" class="trust-dialog" aria-labelledby="trust-title" @cancel.prevent="emitDismiss">
     <template v-if="untrusted">
       <h2 id="trust-title">{{ t('start.trustDialog.title') }}</h2>
       <p class="code trust-path">{{ untrusted.path }}</p>
@@ -33,8 +43,8 @@ onMounted(applyOpenState);
       <pre class="tool-message code">{{ command }}</pre>
       <p v-if="error" class="error" role="alert">{{ t('start.trustDialog.failed', { error }) }}</p>
       <div class="dialog-actions">
-        <button type="button" class="secondary" :disabled="busy" @click="emit('dismiss')">{{ t('start.trustDialog.cancel') }}</button>
-        <button type="button" class="action" :disabled="busy" @click="emit('trust')">{{ busy ? t('start.trustDialog.busy') : t('start.trustDialog.confirm') }}</button>
+        <button type="button" class="secondary" :disabled="busy" @click="emitDismiss">{{ t('start.trustDialog.cancel') }}</button>
+        <button type="button" class="action" :disabled="busy" @click="emitTrust">{{ trustLabel }}</button>
       </div>
     </template>
   </dialog>

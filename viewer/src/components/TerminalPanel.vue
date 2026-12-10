@@ -27,18 +27,29 @@ useTerminalScreen(host, dock);
 function refreshPage(): void {
   location.reload();
 }
+
+const commandTitle = computed(() => {
+  const directory = launch.value?.directory;
+
+  return directory ? t('terminal.panel.directory', { directory }) : undefined;
+});
+const collapseIcon = computed((): UiIconName => (dock.side.value === 'right' ? 'chevron-right' : 'chevron-down'));
+
+function selectDockSide(side: TerminalDockSide): void {
+  dock.side.value = side;
+}
 </script>
 
 <template>
   <section class="terminal-panel" :aria-label="t('terminal.panel.label')">
     <header>
       <h2>{{ t('terminal.panel.title') }}</h2>
-      <span v-if="launch" class="command code" :title="launch.directory ? t('terminal.panel.directory', { directory: launch.directory }) : undefined">{{ launch.command }}</span>
+      <span v-if="launch" class="command code" :title="commandTitle">{{ launch.command }}</span>
       <span class="status" :class="status.tone" role="status" :title="dock.session.lastError.value ?? undefined">
         <span class="dot" aria-hidden="true" />{{ t(`terminal.status.${status.phrase}`, status.values) }}
       </span>
       <div class="actions">
-        <IconButton v-if="state.status === 'exited'" class="tool" icon="restart" :size="16" :label="t('terminal.panel.restart')" :title="t('terminal.panel.restart')" @click="dock.session.restart()" />
+        <IconButton v-if="state.status === 'exited'" class="tool" icon="restart" :size="16" :label="t('terminal.panel.restart')" :title="t('terminal.panel.restart')" @click="dock.session.restart" />
         <div class="dock-switch" role="group" :aria-label="t('terminal.panel.dockGroup')">
           <IconButton
             v-for="option in sides"
@@ -50,10 +61,10 @@ function refreshPage(): void {
             :label="option.label"
             :title="option.label"
             :aria-pressed="dock.side.value === option.side"
-            @click="dock.side.value = option.side"
+            @click="selectDockSide(option.side)"
           />
         </div>
-        <IconButton class="tool" :icon="dock.side.value === 'right' ? 'chevron-right' : 'chevron-down'" :size="16" :label="t('terminal.panel.collapse')" :title="t('terminal.panel.collapse')" @click="dock.collapse()" />
+        <IconButton class="tool" :icon="collapseIcon" :size="16" :label="t('terminal.panel.collapse')" :title="t('terminal.panel.collapse')" @click="dock.collapse" />
       </div>
     </header>
     <p v-if="reloadHint" class="notice" role="alert">
@@ -62,7 +73,7 @@ function refreshPage(): void {
     </p>
     <p v-else-if="failure !== null" class="notice" role="alert">
       <span>{{ t('terminal.notice.failed', { reason: failure }) }}</span>
-      <button type="button" @click="dock.session.restart()">{{ t('terminal.notice.restartAction') }}</button>
+      <button type="button" @click="dock.session.restart">{{ t('terminal.notice.restartAction') }}</button>
     </p>
     <div ref="host" class="screen" />
   </section>

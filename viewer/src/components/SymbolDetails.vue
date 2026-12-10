@@ -27,7 +27,7 @@ const diffCount = computed(() => countDiffChanges(splitDiffLines(details.value.d
     <DocBlock v-if="details.documentation" :documentation="details.documentation" scope="symbol" />
     <DetailSection v-if="details.diff" id="symbol.diff" :title="t('details.symbol.diff')" :count="diffCount">
       <template #aside>
-        <button type="button" class="wrap-toggle" :aria-pressed="sections.wrapCode.value" :title="t('details.symbol.wrapTitle')" @click="sections.toggleWrap()">{{ t('details.symbol.wrap') }}</button>
+        <button type="button" class="wrap-toggle" :aria-pressed="sections.wrapCode.value" :title="t('details.symbol.wrapTitle')" @click="sections.toggleWrap">{{ t('details.symbol.wrap') }}</button>
       </template>
       <DetailCode :text="details.diff" diff />
     </DetailSection>

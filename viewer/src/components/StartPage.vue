@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStartPage } from '../composables/useStartPage';
-import type { ProjectEntry } from '../start/start-page';
+import type { ProjectEntry, StartView } from '../start/start-page';
 import StartAddProject from './StartAddProject.vue';
 import StartAnalysisPanel from './StartAnalysisPanel.vue';
 import StartProjectRail from './StartProjectRail.vue';
@@ -26,6 +26,22 @@ function selectProject(project: ProjectEntry): void {
   addingRequested.value = false;
   void page.selectProject(project);
 }
+
+function startAdding(): void {
+  addingRequested.value = true;
+}
+
+function stopAdding(): void {
+  addingRequested.value = false;
+}
+
+function selectView(view: StartView): void {
+  state.view.value = view;
+}
+
+function removeLinkTarget(): void {
+  state.linkTarget.value = undefined;
+}
 </script>
 
 <template>
@@ -37,7 +53,7 @@ function selectProject(project: ProjectEntry): void {
       :extractors="state.extractors.value"
       :runtimes="state.runtimes.value"
       @select="selectProject"
-      @add="addingRequested = true"
+      @add="startAdding"
     />
     <main class="workspace">
       <p v-if="props.reportTitle" class="current-report">
@@ -45,7 +61,7 @@ function selectProject(project: ProjectEntry): void {
       </p>
       <StartAnalysisPanel :analysis="state.analysis.value" :error="state.analysisError.value" />
       <Transition name="workspace-swap" mode="out-in">
-      <StartAddProject v-if="isAdding" :error="state.projectError.value" :can-cancel="hasProjects" @add="page.addProject" @cancel="addingRequested = false" />
+      <StartAddProject v-if="isAdding" :error="state.projectError.value" :can-cancel="hasProjects" @add="page.addProject" @cancel="stopAdding" />
       <StartProjectWorkspace
         v-else-if="state.project.value"
         :key="state.project.value.path"
@@ -58,10 +74,10 @@ function selectProject(project: ProjectEntry): void {
         :link-busy="state.linkBusy.value"
         :link-error="state.linkError.value"
         :view="state.view.value"
-        @update:view="state.view.value = $event"
+        @update:view="selectView"
         @analyze="page.startAnalysis"
         @resolve-link="page.loadLinkTarget"
-        @dismiss-link="state.linkTarget.value = undefined"
+        @dismiss-link="removeLinkTarget"
       />
       <StartWelcome v-else-if="hasProjects" :link-busy="state.linkBusy.value" :link-error="state.linkError.value" @resolve-link="page.loadLinkTarget" />
       </Transition>

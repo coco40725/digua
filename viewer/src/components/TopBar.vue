@@ -45,6 +45,23 @@ function runShortcut(event: KeyboardEvent): void {
 
 onMounted(() => window.addEventListener('keydown', runShortcut));
 onBeforeUnmount(() => window.removeEventListener('keydown', runShortcut));
+
+function selectUnitKind(kind: UnitKind): void {
+  state.unitKind.value = kind;
+}
+
+function toggleFullCanvas(): void {
+  state.layout.toggleFullCanvas();
+  state.select(undefined);
+}
+
+function emitDock(): void {
+  emit('dock');
+}
+
+function emitHelp(): void {
+  emit('help');
+}
 </script>
 
 <template>
@@ -59,7 +76,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', runShortcut));
       </button>
     </div>
     <div v-if="state.mode.value === 'review'" class="segmented" role="tablist" :aria-label="t('shell.topBar.units')">
-      <button v-for="option in kinds" :key="option.kind" role="tab" :aria-selected="state.unitKind.value === option.kind" :class="{ active: state.unitKind.value === option.kind }" @click="state.unitKind.value = option.kind">
+      <button v-for="option in kinds" :key="option.kind" role="tab" :aria-selected="state.unitKind.value === option.kind" :class="{ active: state.unitKind.value === option.kind }" @click="selectUnitKind(option.kind)">
         {{ option.label }}<b>{{ countCountedUnits(state.units[option.kind]) }}</b>
       </button>
     </div>
@@ -68,11 +85,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', runShortcut));
       <input ref="searchInput" v-model="state.query.value" type="search" :placeholder="t('shell.topBar.search')">
     </label>
     <span v-else class="spacer" />
-    <button v-if="detached" class="tool detached" :title="t('shell.topBar.dockTitle')" @click="emit('dock')">{{ t('shell.topBar.dock') }}</button>
-    <button class="tool icon" :title="t('shell.topBar.fullCanvasTitle')" :aria-label="t('shell.topBar.fullCanvas')" @click="state.layout.toggleFullCanvas(); state.select(undefined)">
+    <button v-if="detached" class="tool detached" :title="t('shell.topBar.dockTitle')" @click="emitDock">{{ t('shell.topBar.dock') }}</button>
+    <button class="tool icon" :title="t('shell.topBar.fullCanvasTitle')" :aria-label="t('shell.topBar.fullCanvas')" @click="toggleFullCanvas">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" /></svg>
     </button>
-    <button class="tool icon" :title="t('shell.topBar.help')" :aria-label="t('shell.topBar.help')" @click="emit('help')">
+    <button class="tool icon" :title="t('shell.topBar.help')" :aria-label="t('shell.topBar.help')" @click="emitHelp">
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" /><path d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.75c-.5.2-.8.6-.8 1.1v.45" /><circle class="dot" cx="8" cy="11.6" r=".6" /></svg>
     </button>
     <LanguageSwitch />

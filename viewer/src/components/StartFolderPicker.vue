@@ -10,6 +10,16 @@ const picker = useFolderPicker();
 const crumbs = computed(() => (picker.listing.value ? listFolderCrumbs(picker.listing.value.path) : []));
 const isLastCrumb = (index: number) => index === crumbs.value.length - 1;
 const isCurrentPlace = (place: FolderPlace) => (picker.listing.value ? isInsidePlace(picker.listing.value.path, place) : false);
+
+const describePlaceCurrent = (place: FolderPlace) => (isCurrentPlace(place) ? 'location' : undefined);
+
+function openParentFolder(): Promise<void> {
+  return picker.openFolder(picker.listing.value?.parent ?? null);
+}
+
+function selectCurrentFolder(): void {
+  if (picker.listing.value) emit('pick', picker.listing.value.path);
+}
 </script>
 
 <template>
@@ -21,7 +31,7 @@ const isCurrentPlace = (place: FolderPlace) => (picker.listing.value ? isInsideP
         type="button"
         class="place"
         :class="{ active: isCurrentPlace(place) }"
-        :aria-current="isCurrentPlace(place) ? 'location' : undefined"
+        :aria-current="describePlaceCurrent(place)"
         :title="place.path"
         @click="picker.openFolder(place.path)"
       >
@@ -29,7 +39,7 @@ const isCurrentPlace = (place: FolderPlace) => (picker.listing.value ? isInsideP
       </button>
     </nav>
     <div class="folder-bar">
-      <button type="button" class="icon-button" :disabled="!picker.listing.value?.parent" :aria-label="t('start.folderPicker.up')" :title="t('start.folderPicker.up')" @click="picker.openFolder(picker.listing.value?.parent ?? null)">
+      <button type="button" class="icon-button" :disabled="!picker.listing.value?.parent" :aria-label="t('start.folderPicker.up')" :title="t('start.folderPicker.up')" @click="openParentFolder">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
       </button>
       <nav class="crumbs code" :aria-label="t('start.folderPicker.crumbs')">
@@ -39,7 +49,7 @@ const isCurrentPlace = (place: FolderPlace) => (picker.listing.value ? isInsideP
           <button v-else type="button" class="crumb" @click="picker.openFolder(crumb.path)">{{ crumb.name }}</button>
         </template>
       </nav>
-      <button v-if="picker.listing.value?.isRepository" type="button" class="action" @click="emit('pick', picker.listing.value.path)">{{ t('start.folderPicker.pickRepository') }}</button>
+      <button v-if="picker.listing.value?.isRepository" type="button" class="action" @click="selectCurrentFolder">{{ t('start.folderPicker.pickRepository') }}</button>
     </div>
     <p v-if="picker.error.value" class="error folder-message" role="alert">{{ picker.error.value }}</p>
     <ul v-else-if="picker.listing.value && picker.listing.value.folders.length > 0" class="folders">

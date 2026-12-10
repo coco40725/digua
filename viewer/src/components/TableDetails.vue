@@ -28,21 +28,33 @@ function describeColumnUse(column: string): string {
 
   return use.value?.read.has(column) ? t('details.shared.read') : '';
 }
+
+const missingSummary = computed(() => (schema.value ? undefined : missing));
+const formatColumnType = (column: { type: string; nullable: boolean }) => (column.nullable ? `${column.type}?` : column.type);
+const describeIndexUse = (index: { unique: boolean }) => (index.unique ? t('details.table.unique') : '');
+
+function openTableRelations(): void {
+  state.openSchema(props.table);
+}
+
+function openAllTables(): void {
+  state.openSchema();
+}
 </script>
 
 <template>
   <article class="details">
-    <DetailHeader :trail="[t('common.layer.table')]" :title="table" :tags="tags" :summary="schema ? undefined : missing" :source-url="sourceUrl">
+    <DetailHeader :trail="[t('common.layer.table')]" :title="table" :tags="tags" :summary="missingSummary" :source-url="sourceUrl">
       <template #actions>
-        <button v-if="!isSingle" type="button" @click="state.openSchema(table)">{{ t('details.table.onlyRelations') }}</button>
-        <button type="button" @click="state.openSchema()">{{ t('details.table.allTables') }}</button>
+        <button v-if="!isSingle" type="button" @click="openTableRelations">{{ t('details.table.onlyRelations') }}</button>
+        <button type="button" @click="openAllTables">{{ t('details.table.allTables') }}</button>
       </template>
     </DetailHeader>
     <DetailSection v-if="schema" id="table.columns" :title="t('details.table.columns')" :count="schema.columns.length">
       <table class="grid-table">
         <tr v-for="column in schema.columns" :key="column.name">
           <td class="code name">{{ column.name }}<span v-if="column.primary_key" class="tag key">PK</span></td>
-          <td class="code muted-code">{{ column.type }}{{ column.nullable ? '?' : '' }}</td>
+          <td class="code muted-code">{{ formatColumnType(column) }}</td>
           <td class="use" :class="{ write: use?.written.has(column.name) }">{{ describeColumnUse(column.name) }}</td>
         </tr>
       </table>
@@ -63,7 +75,7 @@ function describeColumnUse(column: string): string {
         <tr v-for="index in schema.indexes" :key="index.name">
           <td class="code name">{{ index.name }}</td>
           <td class="code muted-code">{{ index.columns.join(', ') }}</td>
-          <td class="use">{{ index.unique ? t('details.table.unique') : '' }}</td>
+          <td class="use">{{ describeIndexUse(index) }}</td>
         </tr>
       </table>
     </DetailSection>

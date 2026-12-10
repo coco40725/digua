@@ -3,12 +3,16 @@ import type { CatalogRoute } from '../view-data/route-ends';
 
 defineProps<{ route: CatalogRoute; code: boolean; drawn: boolean }>();
 const emit = defineEmits<{ toggle: [] }>();
+
+function emitToggle(): void {
+  emit('toggle');
+}
 </script>
 
 <template>
   <li class="route" :class="{ writes: route.writes }">
     <label>
-      <input type="checkbox" :checked="drawn" @change="emit('toggle')">
+      <input type="checkbox" :checked="drawn" @change="emitToggle">
       <span class="route-text">
         <span class="route-label" :class="{ code }">{{ route.label }}</span>
         <span v-if="route.summary" class="route-summary">{{ route.summary }}</span>

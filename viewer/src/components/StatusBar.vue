@@ -76,28 +76,36 @@ function openNotes(): void {
 }
 
 watch(() => state.layout.listCollapsed.value, () => void nextTick(() => window.setTimeout(locateView, PANEL_SETTLE_MS)));
+
+const agentViewTitle = computed(() => (view.value.selected.length === 0 ? t('shell.statusBar.agentIdle') : t('shell.statusBar.agentLocate')));
+const connectionLabel = computed(() => (state.serveOnline.value ? t('shell.statusBar.connected') : t('shell.statusBar.offline')));
+const noteLabel = computed(() => {
+  const unread = state.unreadNoteCount.value;
+
+  return unread > 0 ? t('shell.notes.unread', { count: unread }, unread) : t('shell.notes.latest');
+});
 </script>
 
 <template>
   <footer class="status-bar">
     <template v-if="state.served.value">
-      <button type="button" class="agent-view" :disabled="view.selected.length === 0" :title="view.selected.length === 0 ? t('shell.statusBar.agentIdle') : t('shell.statusBar.agentLocate')" @click="locateView">
+      <button type="button" class="agent-view" :disabled="view.selected.length === 0" :title="agentViewTitle" @click="locateView">
         <span class="label">{{ t('shell.statusBar.agentSees') }}</span>
         <span class="place code">{{ place }}</span>
         <span class="picked">{{ picked }}</span>
       </button>
       <span class="link" :class="{ offline: !state.serveOnline.value }">
         <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" /></svg>
-        {{ state.serveOnline.value ? t('shell.statusBar.connected') : t('shell.statusBar.offline') }}
+        {{ connectionLabel }}
       </span>
       <span v-if="state.agentFocusProblem.value" class="agent-focus problem" :title="t('shell.statusBar.agentFocusUnreadableTitle', { detail: state.agentFocusProblem.value })">{{ t('shell.statusBar.agentFocusUnreadable') }}</span>
       <span v-else-if="state.agentFocusMissesAll.value" class="agent-focus problem" :title="t('shell.statusBar.agentFocusMissesAllTitle')">{{ t('shell.statusBar.agentFocusMissesAll', { name: agentFocusName }) }}</span>
       <span v-else-if="isAgentFocusShown" class="agent-focus">{{ t('shell.statusBar.agentFocus', { name: agentFocusName }) }}</span>
-      <button v-else-if="agentFocusName" type="button" class="agent-focus" :title="t('shell.statusBar.agentFocusReturnTitle')" @click="state.applyLatestAgentFocus()">
+      <button v-else-if="agentFocusName" type="button" class="agent-focus" :title="t('shell.statusBar.agentFocusReturnTitle')" @click="state.applyLatestAgentFocus">
         <span class="text">{{ t('shell.statusBar.agentFocusReturn', { name: agentFocusName }) }}</span>
       </button>
       <button v-if="latestNote" type="button" class="latest" :class="{ unread: state.unreadNoteCount.value > 0 }" :title="t('shell.notes.open')" @click="openNotes">
-        <span class="label">{{ state.unreadNoteCount.value > 0 ? t('shell.notes.unread', { count: state.unreadNoteCount.value }, state.unreadNoteCount.value) : t('shell.notes.latest') }}</span>
+        <span class="label">{{ noteLabel }}</span>
         <span class="text">{{ latestNote.text }}</span>
       </button>
     </template>

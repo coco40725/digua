@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
-import UiIcon from './UiIcon.vue';
+import UiIcon, { type UiIconName } from './UiIcon.vue';
 
 const props = defineProps<{ node: PlacedDependencyNode; parentName?: string; cycleNames?: string; selected: boolean; lit: boolean }>();
 const emit = defineEmits<{ press: [] }>();
@@ -27,6 +27,12 @@ const subline = computed(() => {
 });
 
 const actionLabel = computed(() => t(isClass.value ? 'canvas.dependency.openFocus' : 'canvas.dependency.openLevel', { name: unit.value?.name ?? '' }));
+
+const goIcon = computed((): UiIconName => (isClass.value ? 'arrow-right' : 'chevron-right'));
+
+function emitPress(): void {
+  emit('press');
+}
 </script>
 
 <template>
@@ -38,7 +44,7 @@ const actionLabel = computed(() => t(isClass.value ? 'canvas.dependency.openFocu
     :style="{ width: `${node.width}px`, height: `${node.height}px` }"
     :aria-label="actionLabel"
     :title="actionLabel"
-    @click="emit('press')"
+    @click="emitPress"
   >
     <span class="top">
       <span class="kind">{{ tag }}</span>
@@ -47,7 +53,7 @@ const actionLabel = computed(() => t(isClass.value ? 'canvas.dependency.openFocu
     </span>
     <span class="title-row">
       <span class="title">{{ unit.name }}</span>
-      <UiIcon v-if="node.expandable || isClass" :name="isClass ? 'arrow-right' : 'chevron-right'" :size="14" class="go" />
+      <UiIcon v-if="node.expandable || isClass" :name="goIcon" :size="14" class="go" />
     </span>
     <span class="subline">{{ subline }}</span>
   </button>

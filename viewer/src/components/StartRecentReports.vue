@@ -2,10 +2,14 @@
 import { useI18n } from 'vue-i18n';
 import { formatSavedAt, listChangeBadges, type SavedReport } from '../start/saved-reports';
 
-defineProps<{ reports: SavedReport[]; error: string; opening: string | undefined; locked: boolean }>();
+const props = defineProps<{ reports: SavedReport[]; error: string; opening: string | undefined; locked: boolean }>();
 const emit = defineEmits<{ open: [label: string] }>();
 const { t } = useI18n();
 const now = Math.floor(Date.now() / 1000);
+
+function describeReportTime(report: SavedReport): string {
+  return props.opening === report.label ? t('start.recentReports.opening') : formatSavedAt(report.savedAt, now);
+}
 </script>
 
 <template>
@@ -17,7 +21,7 @@ const now = Math.floor(Date.now() / 1000);
         <button type="button" class="recent-item" :disabled="locked || opening !== undefined" @click="emit('open', report.label)">
           <span class="recent-head">
             <span class="recent-title">{{ report.title }}</span>
-            <span class="recent-time">{{ opening === report.label ? t('start.recentReports.opening') : formatSavedAt(report.savedAt, now) }}</span>
+            <span class="recent-time">{{ describeReportTime(report) }}</span>
           </span>
           <span v-if="report.summary && !report.architectureOnly && listChangeBadges(report.summary).length > 0" class="recent-meta">
             <span v-for="badge in listChangeBadges(report.summary)" :key="badge.kind" class="badge" :class="badge.kind">{{ badge.label }}</span>

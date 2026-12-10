@@ -35,6 +35,26 @@ const caption = computed(() => {
 
   return state.selectedUnit.value ? describeUnitCaption(state.selectedUnit.value) : '';
 });
+
+function selectCardScope(changesOnly: boolean): void {
+  state.layout.changesOnly.value = changesOnly;
+}
+
+function selectArchitectureMap(map: ArchitectureMap): void {
+  state.architectureMap.value = map;
+}
+
+function selectFocusLayout(layout: FocusLayout): void {
+  state.layout.focusLayout.value = layout;
+}
+
+function expandAllFolders(): void {
+  state.applyModules([...state.expandedModules.value, ...folderKeys]);
+}
+
+function collapseAllFolders(): void {
+  state.applyModules([]);
+}
 </script>
 
 <template>
@@ -51,7 +71,7 @@ const caption = computed(() => {
           :class="{ active: state.layout.changesOnly.value === option.value }"
           :aria-pressed="state.layout.changesOnly.value === option.value"
           :title="option.title"
-          @click="state.layout.changesOnly.value = option.value"
+          @click="selectCardScope(option.value)"
         >
           {{ option.label }}
         </button>
@@ -66,7 +86,7 @@ const caption = computed(() => {
           :class="{ active: state.architectureMap.value === option.value }"
           :aria-pressed="state.architectureMap.value === option.value"
           :title="option.title"
-          @click="state.architectureMap.value = option.value"
+          @click="selectArchitectureMap(option.value)"
         >
           {{ option.label }}
         </button>
@@ -81,7 +101,7 @@ const caption = computed(() => {
           :class="{ active: state.layout.focusLayout.value === option.value }"
           :aria-pressed="state.layout.focusLayout.value === option.value"
           :title="option.title"
-          @click="state.layout.focusLayout.value = option.value"
+          @click="selectFocusLayout(option.value)"
         >
           {{ option.label }}
         </button>
@@ -90,11 +110,11 @@ const caption = computed(() => {
         v-if="isSystemMap"
         :disabled="isAllOpen"
         :title="t('canvas.header.expandAllTitle', { folders: folderKeys.length, files: fileCount })"
-        @click="state.applyModules([...state.expandedModules.value, ...folderKeys])"
+        @click="expandAllFolders"
       >
         {{ t('canvas.header.expandAll') }}
       </button>
-      <button v-if="isSystemMap" :disabled="state.expandedModules.value.size === 0" @click="state.applyModules([])">{{ t('canvas.header.collapseAll') }}</button>
+      <button v-if="isSystemMap" :disabled="state.expandedModules.value.size === 0" @click="collapseAllFolders">{{ t('canvas.header.collapseAll') }}</button>
     </div>
   </div>
 </template>

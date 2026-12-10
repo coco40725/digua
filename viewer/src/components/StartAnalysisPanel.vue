@@ -6,11 +6,17 @@ import { listStageSteps, type AnalysisStatus } from '../start/start-page';
 const props = defineProps<{ analysis: AnalysisStatus | undefined; error: string }>();
 const { t } = useI18n();
 const steps = computed(() => listStageSteps(props.analysis?.stage ?? null, props.analysis?.architectureOnly ?? false));
+
+const runningTitle = computed(() => {
+  const key = props.analysis?.architectureOnly ? 'start.analysisPanel.reading' : 'start.analysisPanel.analyzing';
+
+  return t(key, { title: props.analysis?.title ?? '' });
+});
 </script>
 
 <template>
   <section v-if="analysis?.state === 'running'" class="step progress" aria-live="polite">
-    <h2>{{ t(analysis.architectureOnly ? 'start.analysisPanel.reading' : 'start.analysisPanel.analyzing', { title: analysis.title }) }}</h2>
+    <h2>{{ runningTitle }}</h2>
     <ol class="stages">
       <li v-for="step in steps" :key="step.key" :class="step.state">
         <span class="stage-mark" aria-hidden="true" />{{ step.label }}

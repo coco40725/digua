@@ -40,12 +40,20 @@ function analyzeBranches(): void {
     emit('analyze', buildBranchJob(props.project.path, head.value.trim(), base.value.trim()));
   }
 }
+
+const openRequestsTitle = computed(() => t('start.reviewPanel.openRequests', { kind: props.listing ? describeRequestKind(props.listing) : 'MR' }));
+
+function describeBranches(request: MergeRequest): string {
+  const author = request.author ? ` · ${request.author}` : '';
+
+  return `${request.base} → ${request.head}${author}`;
+}
 </script>
 
 <template>
   <div class="panel-stack">
     <section class="panel" aria-labelledby="open-requests">
-      <h2 id="open-requests" class="panel-title">{{ t('start.reviewPanel.openRequests', { kind: listing ? describeRequestKind(listing) : 'MR' }) }}<span v-if="listing && listing.mergeRequests.length > 0" class="panel-note">{{ notice }}</span></h2>
+      <h2 id="open-requests" class="panel-title">{{ openRequestsTitle }}<span v-if="listing && listing.mergeRequests.length > 0" class="panel-note">{{ notice }}</span></h2>
       <p v-if="busy" class="hint panel-body" role="status">{{ t('start.reviewPanel.loading', { name: project.name }) }}</p>
       <p v-else-if="error" class="error panel-body" role="alert">{{ t('start.reviewPanel.unreadable', { name: project.name, error }) }}</p>
       <template v-else-if="listing">
@@ -54,7 +62,7 @@ function analyzeBranches(): void {
           <li v-for="request in listing.mergeRequests" :key="request.number" class="request-row">
             <span class="request-number code">{{ formatMergeRequestNumber(listing, request.number) }}</span>
             <span class="request-title">{{ request.title }}</span>
-            <span class="request-branches code" :title="`${request.base} → ${request.head}`">{{ request.base }} → {{ request.head }}{{ request.author ? ` · ${request.author}` : '' }}</span>
+            <span class="request-branches code" :title="`${request.base} → ${request.head}`">{{ describeBranches(request) }}</span>
             <button type="button" class="action" :disabled="locked" @click="analyzeMergeRequest(listing, request)">{{ t('start.reviewPanel.analyze') }}</button>
           </li>
         </ul>

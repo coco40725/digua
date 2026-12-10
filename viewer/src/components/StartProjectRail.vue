@@ -17,6 +17,13 @@ const emit = defineEmits<{ select: [project: ProjectEntry]; add: [] }>();
 const { t } = useI18n();
 const query = ref('');
 const shownProjects = computed(() => filterProjects(props.projects, query.value));
+
+const isSelected = (project: ProjectEntry) => !props.adding && project.path === props.selected;
+const describeProjectCurrent = (project: ProjectEntry) => (isSelected(project) ? 'true' : undefined);
+
+function emitAdd(): void {
+  emit('add');
+}
 </script>
 
 <template>
@@ -33,14 +40,14 @@ const shownProjects = computed(() => filterProjects(props.projects, query.value)
     <h2 v-if="projects.length > 0" class="rail-caption">{{ t('start.projectRail.recent') }}</h2>
     <ul v-if="shownProjects.length > 0" class="rail-projects">
       <li v-for="project in shownProjects" :key="project.path">
-        <button type="button" class="rail-project" :class="{ active: !adding && project.path === selected }" :aria-current="!adding && project.path === selected ? 'true' : undefined" @click="emit('select', project)">
+        <button type="button" class="rail-project" :class="{ active: isSelected(project) }" :aria-current="describeProjectCurrent(project)" @click="emit('select', project)">
           <span class="rail-project-name">{{ project.name }}</span>
           <span class="rail-project-path code">{{ project.path }}</span>
         </button>
       </li>
     </ul>
     <p v-else-if="projects.length > 0" class="hint rail-empty">{{ t('start.projectRail.noMatch', { query }) }}</p>
-    <button type="button" class="rail-add" :class="{ active: adding }" :aria-pressed="adding" @click="emit('add')">
+    <button type="button" class="rail-add" :class="{ active: adding }" :aria-pressed="adding" @click="emitAdd">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg>
       {{ t('start.projectRail.add') }}
     </button>

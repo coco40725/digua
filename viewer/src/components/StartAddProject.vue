@@ -15,6 +15,14 @@ function addTypedPath(): void {
     emit('add', path);
   }
 }
+
+function addPickedPath(path: string): void {
+  emit('add', path);
+}
+
+function emitCancel(): void {
+  emit('cancel');
+}
 </script>
 
 <template>
@@ -24,9 +32,9 @@ function addTypedPath(): void {
         <h1 id="add-heading">{{ t('start.addProject.title') }}</h1>
         <p class="workspace-subtitle">{{ t('start.addProject.subtitle') }}</p>
       </div>
-      <button v-if="canCancel" type="button" class="secondary" @click="emit('cancel')">{{ t('start.addProject.cancel') }}</button>
+      <button v-if="canCancel" type="button" class="secondary" @click="emitCancel">{{ t('start.addProject.cancel') }}</button>
     </header>
-    <StartFolderPicker class="add-picker" @pick="emit('add', $event)" />
+    <StartFolderPicker class="add-picker" @pick="addPickedPath" />
     <details class="paste-path">
       <summary><svg class="summary-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5" /></svg>{{ t('start.addProject.pastePath') }}</summary>
       <form class="path-form" @submit.prevent="addTypedPath">

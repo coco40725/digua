@@ -13,6 +13,22 @@ const state = useReviewContext();
 const { t } = useI18n();
 const fitKey = computed(() => (state.isRouteView.value ? `routes:${state.architecturePathKeys.value.size}` : `${[...state.traceStarts.value.keys()][0] ?? ''}|${state.agentRestriction.value?.focus.created_at ?? ''}`));
 const isAgentView = computed(() => !state.isRouteView.value && state.latestAgentFocus.value !== undefined);
+
+function removeDrawnPaths(): void {
+  state.architecturePathKeys.value = new Set();
+}
+
+function emitCard(cardId: string): void {
+  emit('card', cardId);
+}
+
+function emitRow(rowId: string, cardId: string): void {
+  emit('row', rowId, cardId);
+}
+
+function emitDetails(targetId: string, cardId: string): void {
+  emit('details', targetId, cardId);
+}
 </script>
 
 <template>
@@ -26,8 +42,8 @@ const isAgentView = computed(() => !state.isRouteView.value && state.latestAgent
         <p v-else>{{ t('canvas.focus.focusHint') }}</p>
       </div>
       <span v-if="state.focusPending.value" class="focus-pending">{{ t('canvas.layoutPending') }}</span>
-      <button v-if="state.isRouteView.value" type="button" class="focus-close" :aria-label="t('canvas.focus.clearRoutes')" :title="t('canvas.focus.clearRoutes')" @click="state.architecturePathKeys.value = new Set()"><UiIcon name="close" /></button>
-      <button v-else type="button" class="focus-close" :aria-label="t('canvas.focus.close')" :title="t('canvas.focus.closeTitle')" @click="state.removeTraceStarts()"><UiIcon name="close" /></button>
+      <button v-if="state.isRouteView.value" type="button" class="focus-close" :aria-label="t('canvas.focus.clearRoutes')" :title="t('canvas.focus.clearRoutes')" @click="removeDrawnPaths"><UiIcon name="close" /></button>
+      <button v-else type="button" class="focus-close" :aria-label="t('canvas.focus.close')" :title="t('canvas.focus.closeTitle')" @click="state.removeTraceStarts"><UiIcon name="close" /></button>
     </header>
     <AgentFocusBar v-if="isAgentView" />
     <FlowCanvas
@@ -38,10 +54,10 @@ const isAgentView = computed(() => !state.isRouteView.value && state.latestAgent
       :selected-id="selectedId"
       :details-for="detailsFor"
       :trace-starts="[...state.traceStarts.value]"
-      @card="(cardId) => emit('card', cardId)"
-      @row="(rowId, cardId) => emit('row', rowId, cardId)"
-      @details="(targetId, cardId) => emit('details', targetId, cardId)"
-      @toggle="(cardId) => state.toggleFocusExpansion(cardId)"
+      @card="emitCard"
+      @row="emitRow"
+      @details="emitDetails"
+      @toggle="state.toggleFocusExpansion"
     >
       <CanvasLegend />
     </FlowCanvas>

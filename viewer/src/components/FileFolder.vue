@@ -5,7 +5,7 @@ import { useFileFocus } from '../composables/useFileFocus';
 import { useReviewContext } from '../composables/useReviewState';
 import type { TreeFile, TreeFolder } from '../filter/file-tree';
 import { CHANGE_LABELS } from '../view-data/labels';
-import UiIcon from './UiIcon.vue';
+import UiIcon, { type UiIconName } from './UiIcon.vue';
 
 const props = defineProps<{ folder: TreeFolder; depth: number }>();
 const { t } = useI18n();
@@ -22,12 +22,18 @@ function describeFile(file: TreeFile): string {
 
   return state.mode.value === 'architecture' ? t('shell.fileFolder.notOnArchitecture') : t('shell.fileFolder.notOnUnit');
 }
+
+const foldIcon = computed((): UiIconName => (open.value ? 'chevron-down' : 'chevron-right'));
+
+function toggleFolder(): void {
+  state.toggleFolder(props.folder.key);
+}
 </script>
 
 <template>
   <li role="treeitem" :aria-expanded="open">
-    <button class="row folder" :style="formatIndent(depth)" @click="state.toggleFolder(folder.key)">
-      <span class="fold" aria-hidden="true"><UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="12" /></span>
+    <button class="row folder" :style="formatIndent(depth)" @click="toggleFolder">
+      <span class="fold" aria-hidden="true"><UiIcon :name="foldIcon" :size="12" /></span>
       <span class="name" :class="{ project: depth === 0 }" :title="folder.name">{{ folder.name }}</span>
       <span v-if="folder.changedCount > 0" class="count" :title="t('shell.fileTree.changedFiles', { count: folder.changedCount }, folder.changedCount)">{{ folder.changedCount }}</span>
     </button>
