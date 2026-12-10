@@ -2,7 +2,7 @@ mod support;
 
 use digua_core::query::{FocusRequest, ViewContext, build_focus};
 use digua_core::schema::Snapshot;
-use digua_core::schema::{EdgeKind, EntrypointKind};
+use digua_core::schema::{Edge, EdgeKind, EntrypointKind, Evidence, ProjectEntry, ProjectStatus};
 use digua_core::trace::trace_impact;
 use digua_core::view::architecture::{ArchitectureConfig, ArchitectureConfigFile, DeclaredLayers};
 use digua_core::view::{
@@ -381,4 +381,53 @@ fn architecture_config_schema_rejects_a_misspelled_layer_list() {
     assert!(
         validate_architecture_config(&config).is_some_and(|problem| problem.contains("backnd"))
     );
+}
+
+fn build_cycle_snapshot() -> Snapshot {
+    let load = "cs:Ims.Service:M:Ims.Service.Orders.OrderService.Load";
+    let check = "cs:Ims.Core:M:Ims.Core.Rules.OrderRule.Check";
+    let find = "cs:Ims.Core:M:Ims.Core.Orders.OrderStore.Find";
+    let located_call = Edge {
+        evidence: Some(Evidence {
+            path: "Ims.Core/Rules/OrderRule.cs".to_owned(),
+            line: 12,
+            touch_lines: Vec::new(),
+        }),
+        ..build_edge(check, load, EdgeKind::Calls)
+    };
+    let symbols = [load, check, find]
+        .into_iter()
+        .map(|id| build_symbol(id, "same"))
+        .collect();
+    let edges = vec![
+        build_edge(load, find, EdgeKind::Calls),
+        build_edge(load, check, EdgeKind::Calls),
+        located_call,
+    ];
+    let mut head = build_snapshot(symbols, edges);
+
+    head.projects = ["Ims.Service", "Ims.Core"]
+        .into_iter()
+        .map(|name| ProjectEntry {
+            path: format!("{name}/{name}.csproj"),
+            assembly: Some(name.to_owned()),
+            status: ProjectStatus::Analyzed,
+            reason: None,
+        })
+        .collect();
+
+    head
+}
+
+#[test]
+fn cycle_breaks_with_their_reference_sites_match_the_schema() {
+    let head = build_cycle_snapshot();
+    let report = trace_impact(&head, &head);
+    let extensions = compose_report_extensions(&head, &head, ReportInputs::default());
+    let view_data = build_view_data(&report, (&head, &head), extensions);
+    let view_value = serde_json::to_value(view_data).unwrap_or(Value::Null);
+    let cycle_break = &view_value["architecture"]["dependencies"]["levels"][0]["cycle_breaks"][0];
+
+    assert_eq!(cycle_break["edges"][0]["sites"][0]["line"], 12);
+    assert_eq!(validate_view_data(&view_value), None);
 }

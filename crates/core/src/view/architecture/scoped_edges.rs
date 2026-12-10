@@ -1,13 +1,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::view::architecture::{
-    ClassReference, DependencyEdge, ExternalGroupIndex, ReferenceTarget, SystemUseKind, UnitTree,
+    BreakEdge, ClassReference, DependencyEdge, ExternalGroupIndex, ReferenceSite, ReferenceTarget,
+    SystemUseKind, UnitTree,
 };
 
 #[derive(Default)]
 struct EdgeDraft {
     count: usize,
     kinds: BTreeMap<SystemUseKind, usize>,
+    reference_ids: Vec<usize>,
 }
 
 /// 每一層彙整好的線：key 是展開的單元（最上層是 `None`），值是這層兩端換成單元或外部群組之後的線。
@@ -25,8 +27,8 @@ impl ScopedEdges {
             drafts_by_scope: BTreeMap::new(),
         };
 
-        for reference in references {
-            scoped_edges.add_reference(reference, tree, externals);
+        for (reference_id, reference) in references.iter().enumerate() {
+            scoped_edges.add_reference((reference_id, reference), tree, externals);
         }
 
         scoped_edges
@@ -50,9 +52,34 @@ impl ScopedEdges {
             .collect()
     }
 
+    pub fn list_sites(
+        &self,
+        scope: Option<&str>,
+        edge: &DependencyEdge,
+        references: &[ClassReference],
+    ) -> Vec<ReferenceSite> {
+        let scope_key = scope.map(str::to_owned);
+        let edge_key = (edge.from.clone(), edge.to.clone());
+        let draft = self
+            .drafts_by_scope
+            .get(&scope_key)
+            .and_then(|drafts| drafts.get(&edge_key));
+        let mut sites: Vec<ReferenceSite> = draft
+            .into_iter()
+            .flat_map(|draft| &draft.reference_ids)
+            .filter_map(|reference_id| references.get(*reference_id)?.site.clone())
+            .collect();
+
+        sites.sort();
+        sites.dedup();
+        sites.truncate(BreakEdge::SITE_LIMIT);
+
+        sites
+    }
+
     fn add_reference(
         &mut self,
-        reference: &ClassReference,
+        (reference_id, reference): (usize, &ClassReference),
         tree: &UnitTree,
         externals: &ExternalGroupIndex,
     ) {
@@ -79,11 +106,15 @@ impl ScopedEdges {
             .collect();
 
         for projected_end in projected_ends {
-            self.add_edge(projected_end, reference.kind);
+            self.add_edge(projected_end, (reference_id, reference.kind));
         }
     }
 
-    fn add_edge(&mut self, (scope, from, to): (Option<&str>, &str, &str), kind: SystemUseKind) {
+    fn add_edge(
+        &mut self,
+        (scope, from, to): (Option<&str>, &str, &str),
+        (reference_id, kind): (usize, SystemUseKind),
+    ) {
         if from == to {
             return;
         }
@@ -97,6 +128,7 @@ impl ScopedEdges {
 
         draft.count += 1;
         *draft.kinds.entry(kind).or_default() += 1;
+        draft.reference_ids.push(reference_id);
     }
 }
 

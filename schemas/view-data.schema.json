@@ -1300,7 +1300,7 @@
       }
     },
     "dependency_level": {
-      "description": "相依地圖的一層：scope 是展開的單元，最上層沒有；edges 至少一端在 scope 裡面，外面那端換成它的祖先或外部群組。",
+      "description": "相依地圖的一層：scope 是展開的單元，最上層沒有；edges 至少一端在 scope 裡面，外面那端換成它的祖先或外部群組；cycle_breaks 跟 cycles 同樣順序，列出拿掉就能解開每個循環的線。",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1352,6 +1352,12 @@
             "items": {
               "type": "string"
             }
+          }
+        },
+        "cycle_breaks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cycle_break"
           }
         }
       }
@@ -1420,6 +1426,98 @@
         },
         "violation": {
           "type": "boolean"
+        }
+      }
+    },
+    "cycle_break": {
+      "description": "拿掉就能解開一個循環的線，引用數少的排前面。references 是這些線的引用數合計；exact 是 true 時保證是引用數最少的一組（成員不超過 12 個），false 時是貪婪排法找到的一組，不超過循環裡全部引用的一半。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "references",
+        "exact",
+        "edges"
+      ],
+      "properties": {
+        "references": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exact": {
+          "type": "boolean"
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/break_edge"
+          }
+        }
+      }
+    },
+    "break_edge": {
+      "description": "解開循環要拿掉的一條線：count 是引用數，sites 是其中找得到位置的引用，依檔名和行號排，最多 10 筆。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "count"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reference_site"
+          }
+        }
+      }
+    },
+    "reference_site": {
+      "description": "一筆引用寫在哪個檔案的哪一行；from、to 是兩端的 symbol id，方向跟相依地圖的線一樣，實作與覆寫由實作的一方指向被實作的一方。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "line",
+        "kind",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "enum": [
+            "calls",
+            "references",
+            "implements",
+            "overrides",
+            "requests",
+            "reads",
+            "writes",
+            "maps"
+          ]
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
         }
       }
     }

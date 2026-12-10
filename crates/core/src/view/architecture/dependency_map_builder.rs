@@ -4,10 +4,17 @@ use crate::link::LinkedRequests;
 use crate::schema::{ExternalCall, Snapshot};
 use crate::view::ViewEdge;
 use crate::view::architecture::{
-    ClassReference, DeclaredLayers, DependencyEdge, DependencyLevel, DependencyMap, DependencyUnit,
-    DependencyUnitKind, ExternalGroupIndex, LevelRanks, RankedUnit, ReferenceTarget, ScopedEdges,
-    SystemGraph, SystemMap, SystemRegion, UnitTree,
+    ClassReference, CycleBreak, DeclaredLayers, DependencyEdge, DependencyLevel, DependencyMap,
+    DependencyUnit, DependencyUnitKind, ExternalGroupIndex, LevelRanks, RankedUnit,
+    ReferenceTarget, ScopedEdges, SystemGraph, SystemMap, SystemRegion, UnitTree,
 };
+
+struct LevelSources {
+    children_by_scope: BTreeMap<Option<String>, Vec<String>>,
+    scoped_edges: ScopedEdges,
+    references: Vec<ClassReference>,
+    tree: UnitTree,
+}
 
 #[must_use]
 pub fn build_dependency_map(
@@ -18,30 +25,36 @@ pub fn build_dependency_map(
 ) -> DependencyMap {
     let graph = SystemGraph::new(head, linked_requests);
     let tree = UnitTree::new(map, layers);
-    let references: Vec<ClassReference> = ClassReference::list(view_edges, &graph.placements)
-        .into_iter()
-        .filter(|reference| is_mapped(reference, &tree))
-        .collect();
+    let references: Vec<ClassReference> =
+        ClassReference::list(view_edges, &graph.placements, &head.edges)
+            .into_iter()
+            .filter(|reference| is_mapped(reference, &tree))
+            .collect();
     let externals = ExternalGroupIndex::new(&references, external_calls);
-    let scoped_edges = ScopedEdges::new(&references, &tree, &externals);
-    let children_by_scope = group_children(&tree.units);
-    let group_scopes = tree
+    let sources = LevelSources {
+        children_by_scope: group_children(&tree.units),
+        scoped_edges: ScopedEdges::new(&references, &tree, &externals),
+        references,
+        tree,
+    };
+    let group_scopes = sources
+        .tree
         .units
         .iter()
         .filter(|unit| unit.kind != DependencyUnitKind::Class)
         .map(|unit| Some(unit.id.as_str()));
     let levels = std::iter::once(None)
         .chain(group_scopes)
-        .map(|scope| build_level(scope, &children_by_scope, &scoped_edges, &tree))
+        .map(|scope| build_level(scope, &sources))
         .collect();
 
     DependencyMap {
-        units: tree.units.clone(),
+        units: sources.tree.units.clone(),
         service_groups: externals.map_service_cards(),
         externals: externals.groups,
         levels,
-        skipped_test_classes: tree.skipped_test_classes,
-        skipped_root_files: tree.skipped_root_files,
+        skipped_test_classes: sources.tree.skipped_test_classes,
+        skipped_root_files: sources.tree.skipped_root_files,
     }
 }
 
@@ -87,32 +100,51 @@ fn group_children(units: &[DependencyUnit]) -> BTreeMap<Option<String>, Vec<Stri
     children_by_scope
 }
 
-fn build_level(
-    scope: Option<&str>,
-    children_by_scope: &BTreeMap<Option<String>, Vec<String>>,
-    scoped_edges: &ScopedEdges,
-    tree: &UnitTree,
-) -> DependencyLevel {
-    let children = children_by_scope
+fn build_level(scope: Option<&str>, sources: &LevelSources) -> DependencyLevel {
+    let children = sources
+        .children_by_scope
         .get(&scope.map(str::to_owned))
         .cloned()
         .unwrap_or_default();
-    let mut edges = scoped_edges.list_edges(scope);
+    let mut edges = sources.scoped_edges.list_edges(scope);
     let region_edges: Vec<DependencyEdge> = edges
         .iter()
-        .filter(|edge| !is_cross_region(edge, tree))
+        .filter(|edge| !is_cross_region(edge, &sources.tree))
         .cloned()
         .collect();
     let ranks = LevelRanks::new(&children, &region_edges);
 
-    mark_edges(&mut edges, &ranks.units, tree);
+    mark_edges(&mut edges, &ranks.units, &sources.tree);
+
+    let cycle_breaks = list_cycle_breaks(scope, &ranks.cycles, &edges, sources);
 
     DependencyLevel {
         scope: scope.map(str::to_owned),
         units: mark_isolated(ranks.units, &edges),
         edges,
         cycles: ranks.cycles,
+        cycle_breaks,
     }
+}
+
+fn list_cycle_breaks(
+    scope: Option<&str>,
+    cycles: &[Vec<String>],
+    edges: &[DependencyEdge],
+    sources: &LevelSources,
+) -> Vec<CycleBreak> {
+    let cycle_edges: Vec<DependencyEdge> =
+        edges.iter().filter(|edge| edge.in_cycle).cloned().collect();
+    let locate_sites = |edge: &DependencyEdge| {
+        sources
+            .scoped_edges
+            .list_sites(scope, edge, &sources.references)
+    };
+
+    cycles
+        .iter()
+        .map(|members| CycleBreak::new(members, &cycle_edges, locate_sites))
+        .collect()
 }
 
 fn mark_edges(edges: &mut [DependencyEdge], ranked_units: &[RankedUnit], tree: &UnitTree) {

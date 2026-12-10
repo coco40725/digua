@@ -106,6 +106,7 @@ fn answer_level(
         violations: list_violations(&level.edges),
         edges: level.edges.clone(),
         cycles: level.cycles.clone(),
+        cycle_breaks: level.cycle_breaks.clone(),
         skipped_test_classes: map.skipped_test_classes,
         skipped_root_files: map.skipped_root_files,
         config: None,

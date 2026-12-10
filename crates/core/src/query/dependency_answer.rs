@@ -2,11 +2,11 @@ use serde::Serialize;
 
 use crate::query::LevelUnitAnswer;
 use crate::view::architecture::{
-    ArchitectureConfigCoverage, DependencyEdge, DependencyUnit, ExternalGroup,
+    ArchitectureConfigCoverage, CycleBreak, DependencyEdge, DependencyUnit, ExternalGroup,
 };
 
 /// 相依地圖一層的回答：展開的單元、這層的單元與排法、線另一端的單元與外部群組、這層所有的線、
-/// 循環、違反分層的線、沒畫進來的測試與根目錄檔案數，加上設定檔讀得怎樣。
+/// 循環與拿掉就能解開每個循環的線、違反分層的線、沒畫進來的測試與根目錄檔案數，加上設定檔讀得怎樣。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DependencyAnswer {
     pub scope: Option<DependencyUnit>,
@@ -15,6 +15,7 @@ pub struct DependencyAnswer {
     pub externals: Vec<ExternalGroup>,
     pub edges: Vec<DependencyEdge>,
     pub cycles: Vec<Vec<String>>,
+    pub cycle_breaks: Vec<CycleBreak>,
     pub violations: Vec<DependencyEdge>,
     pub skipped_test_classes: usize,
     pub skipped_root_files: usize,
