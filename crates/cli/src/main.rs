@@ -41,6 +41,7 @@ use std::process::ExitCode;
 use analyze_arguments::{AnalyzeArguments, run_analyze};
 use clap::{Parser, Subcommand};
 use context_command::ContextCommand;
+use digua_core::ui_language::UiLanguage;
 use note_command::NoteCommand;
 use query_command::QueryCommand;
 use serve_command::ServeCommand;
@@ -52,6 +53,8 @@ struct CommandLine {
     #[command(subcommand)]
     command: DiguaCommand,
 }
+
+const LOCALE_VARIABLES: [&str; 3] = ["LC_ALL", "LC_MESSAGES", "LANG"];
 
 #[derive(Subcommand)]
 enum DiguaCommand {
@@ -70,12 +73,13 @@ enum DiguaCommand {
 
 fn main() -> ExitCode {
     let command_line = CommandLine::parse();
+    let language = read_terminal_language();
     let outcome = match command_line.command {
-        DiguaCommand::Analyze(arguments) => run_analyze(&arguments, &|_| ())
+        DiguaCommand::Analyze(arguments) => run_analyze(&arguments, language, &|_| ())
             .map(|summary_path| (summary_path.display().to_string(), 0)),
-        DiguaCommand::Query(query) => query.run(),
-        DiguaCommand::Note(note) => note.run(),
-        DiguaCommand::Context(context) => context.run(),
+        DiguaCommand::Query(query) => query.run(language),
+        DiguaCommand::Note(note) => note.run(language),
+        DiguaCommand::Context(context) => context.run(language),
         DiguaCommand::Serve(serve) => serve.run(),
     };
 
@@ -91,4 +95,14 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn read_terminal_language() -> UiLanguage {
+    let locale_values: Vec<Option<String>> = LOCALE_VARIABLES
+        .iter()
+        .map(|name| std::env::var(name).ok())
+        .collect();
+    let locale_variables: Vec<Option<&str>> = locale_values.iter().map(Option::as_deref).collect();
+
+    UiLanguage::parse_locale_variables(&locale_variables)
 }

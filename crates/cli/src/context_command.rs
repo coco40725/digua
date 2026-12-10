@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use clap::Args;
+use digua_core::ui_language::UiLanguage;
 use serde_json::json;
 
 use crate::plain_text::render_answer;
@@ -18,10 +19,10 @@ pub struct ContextCommand {
 }
 
 impl ContextCommand {
-    pub fn run(&self) -> Result<(String, u8), String> {
+    pub fn run(&self, language: UiLanguage) -> Result<(String, u8), String> {
         let context = find_context(&self.report)?;
         let answer = context.map_or_else(|| json!({ "mode": null }), |shown| json!(shown));
 
-        Ok((render_answer(&answer, &self.format), 0))
+        Ok((render_answer(&answer, &self.format, language), 0))
     }
 }

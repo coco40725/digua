@@ -91,6 +91,7 @@ fn analyze_changed_repository(root: &Path) -> Result<PathBuf, String> {
         .args(["--source-url", SOURCE_URL_TEMPLATE])
         .arg("--out")
         .arg(&report_directory)
+        .env("LC_ALL", "zh_TW.UTF-8")
         .status()
         .map_err(|error| error.to_string())?;
 

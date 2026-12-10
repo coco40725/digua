@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use clap::Args;
 use digua_core::impact::{TracedGraph, trace_symbol_reach};
 use digua_core::query::{SymbolMatch, describe_symbol, find_route, find_symbols, list_table_users};
+use digua_core::ui_language::UiLanguage;
 use serde_json::{Value, json};
 
 use crate::plain_text::render_answer;
@@ -27,11 +28,11 @@ pub struct QueryCommand {
 }
 
 impl QueryCommand {
-    pub fn run(&self) -> Result<(String, u8), String> {
+    pub fn run(&self, language: UiLanguage) -> Result<(String, u8), String> {
         let graph = TracedGraph::new(&load_head_snapshot(&self.report)?);
         let (answer, exit_code) = self.answer(&graph)?;
 
-        Ok((render_answer(&answer, &self.format), exit_code))
+        Ok((render_answer(&answer, &self.format, language), exit_code))
     }
 
     fn answer(&self, graph: &TracedGraph) -> Result<(Value, u8), String> {

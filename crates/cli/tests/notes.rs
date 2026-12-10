@@ -3,7 +3,7 @@
 mod support;
 
 use serde_json::json;
-use support::{ORDER_LOAD, parse_stdout, run_digua, write_report};
+use support::{ORDER_LOAD, parse_stdout, run_digua, run_digua_in_locale, write_report};
 
 #[test]
 fn note_add_then_list_returns_it() {
@@ -93,4 +93,15 @@ fn context_without_a_viewer_says_so() {
     let output = run_digua(report.path(), &["context"]).unwrap();
 
     assert_eq!(parse_stdout(&output).unwrap(), json!({ "mode": null }));
+}
+
+#[test]
+fn context_as_text_follows_the_terminal_locale() {
+    let report = tempfile::tempdir().unwrap();
+    let arguments = ["context", "--format", "text"];
+    let chinese = run_digua_in_locale(report.path(), &arguments, "zh_TW.UTF-8").unwrap();
+    let english = run_digua_in_locale(report.path(), &arguments, "C.UTF-8").unwrap();
+
+    assert_eq!(String::from_utf8_lossy(&chinese.stdout), "mode: （無）\n");
+    assert_eq!(String::from_utf8_lossy(&english.stdout), "mode: (none)\n");
 }

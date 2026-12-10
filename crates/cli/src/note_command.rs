@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use clap::Subcommand;
 use digua_core::impact::TracedGraph;
 use digua_core::query::{Note, TargetLookup, resolve_note_target};
+use digua_core::ui_language::UiLanguage;
 use serde_json::json;
 
 use crate::clock::read_utc_now;
@@ -50,7 +51,7 @@ pub enum NoteCommand {
 }
 
 impl NoteCommand {
-    pub fn run(&self) -> Result<(String, u8), String> {
+    pub fn run(&self, language: UiLanguage) -> Result<(String, u8), String> {
         match self {
             Self::Add {
                 report,
@@ -61,7 +62,7 @@ impl NoteCommand {
             Self::List { report, format } => {
                 let notes = load_notes(report)?;
 
-                Ok((render_answer(&json!(notes), format), 0))
+                Ok((render_answer(&json!(notes), format, language), 0))
             }
             Self::Remove { report, id } => remove_note(report, id).map(|removed| (removed, 0)),
         }

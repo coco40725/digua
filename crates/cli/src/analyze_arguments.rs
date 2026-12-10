@@ -7,6 +7,7 @@ use digua_core::impact::trace_impact;
 use digua_core::link::merge_snapshots;
 use digua_core::schema::Snapshot;
 use digua_core::sql::merge_schema_sources;
+use digua_core::ui_language::UiLanguage;
 
 use crate::analysis_stage::AnalysisStage;
 use crate::git;
@@ -45,6 +46,7 @@ pub struct AnalyzeArguments {
 
 pub fn run_analyze(
     arguments: &AnalyzeArguments,
+    language: UiLanguage,
     report_stage: &dyn Fn(AnalysisStage),
 ) -> Result<PathBuf, String> {
     let extractors = list_extractors(arguments)?;
@@ -58,7 +60,7 @@ pub fn run_analyze(
 
     let head_tree = workspace.path().join("head");
     let (base_snapshot, head_snapshot) = extract_revisions(
-        arguments,
+        (arguments, language),
         &extractors,
         (&base, &head),
         workspace.path(),
@@ -79,11 +81,12 @@ pub fn run_analyze(
         &impact_report,
         (&base_snapshot, &head_snapshot),
         &arguments.out,
+        language,
     )
 }
 
 fn extract_revisions(
-    arguments: &AnalyzeArguments,
+    (arguments, language): (&AnalyzeArguments, UiLanguage),
     extractors: &[(ExtractorRuntime, PathBuf)],
     (base, head): (&str, &str),
     workspace: &Path,
@@ -94,18 +97,23 @@ fn extract_revisions(
     if base == head {
         report_stage(AnalysisStage::ExtractHead);
 
-        let head_snapshot = extract_revision(arguments, extractors, head, &head_tree)?;
+        let head_snapshot = extract_revision((arguments, language), extractors, head, &head_tree)?;
 
         return Ok((head_snapshot.clone(), head_snapshot));
     }
 
     report_stage(AnalysisStage::ExtractBase);
 
-    let base_snapshot = extract_revision(arguments, extractors, base, &workspace.join("base"))?;
+    let base_snapshot = extract_revision(
+        (arguments, language),
+        extractors,
+        base,
+        &workspace.join("base"),
+    )?;
 
     report_stage(AnalysisStage::ExtractHead);
 
-    let head_snapshot = extract_revision(arguments, extractors, head, &head_tree)?;
+    let head_snapshot = extract_revision((arguments, language), extractors, head, &head_tree)?;
 
     Ok((base_snapshot, head_snapshot))
 }
@@ -168,7 +176,7 @@ fn list_extractors(
 }
 
 fn extract_revision(
-    arguments: &AnalyzeArguments,
+    (arguments, _language): (&AnalyzeArguments, UiLanguage),
     extractors: &[(ExtractorRuntime, PathBuf)],
     revision: &str,
     tree_root: &Path,

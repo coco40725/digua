@@ -311,3 +311,10 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 `touch_lines` 靠行號判斷：同一行寫了兩個呼叫，改其中一個也會算碰到另一個；呼叫的參數裡有很長的 callback，改 callback 裡任何一行都算碰到那個呼叫。呼叫結果存成變數後只多追一層：`const shown = { retry: summary.retry }` 讓 `shown` 被用到的行也算碰到 `summary` 的來源，再往下傳就不追。值經由物件屬性、函式參數、state 傳出去的不追。C# extractor 還沒記 `touch_lines`，後端的改動照舊把所有下游都當成碰到；新增的 symbol 整個都是改動，也照舊全部算。
 
 **落點**　`extractors/typescript/src/touch-lines.ts` 的 `listResultUseLines`、`crates/core/src/extension/change_reach.rs` 的 `find_reached_targets`
+
+### 11.40 換語言重新分析同一個改動，`summary.md` 不會換語言
+
+起始頁分析時，同一個 MR 或 branch 的 base、head 都沒變，就直接打開快取的報告，不重跑分析，`summary.md` 留在第一次分析時的語言（9.78）。畫面不讀 `summary.md`，只有直接打開它的人或 agent 才會發現。要換語言，在終端機用想要的 `LANG` 跑一次 `digua analyze`。
+
+**落點**　`crates/cli/src/analysis_job.rs` 的 `AnalysisJob::run`（`ReportSource::is_same_change`）
+

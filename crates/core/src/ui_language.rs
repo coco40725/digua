@@ -1,4 +1,4 @@
-/// 畫面用的語言：英文或繁體中文。
+/// 畫面與終端機訊息用的語言：英文或繁體中文。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum UiLanguage {
     #[default]
@@ -13,8 +13,22 @@ impl UiLanguage {
     pub fn parse_headers(cookie: Option<&str>, accept_language: Option<&str>) -> Self {
         let chosen = cookie.and_then(find_cookie_locale);
 
-        match chosen.or(accept_language) {
-            Some(locale) if locale.trim().to_ascii_lowercase().starts_with("zh") => Self::Chinese,
+        Self::parse_locale(chosen.or(accept_language))
+    }
+
+    #[must_use]
+    pub fn parse_locale_variables(locale_variables: &[Option<&str>]) -> Self {
+        let chosen = locale_variables
+            .iter()
+            .flatten()
+            .find(|locale| !locale.trim().is_empty());
+
+        Self::parse_locale(chosen.copied())
+    }
+
+    fn parse_locale(locale: Option<&str>) -> Self {
+        match locale {
+            Some(chosen) if chosen.trim().to_ascii_lowercase().starts_with("zh") => Self::Chinese,
             _ => Self::English,
         }
     }
@@ -66,5 +80,21 @@ mod tests {
         let language = UiLanguage::parse_headers(Some("digua.locale=zh-TW"), None);
 
         assert_eq!(language.select("hi".to_owned(), "嗨".to_owned()), "嗨");
+    }
+
+    #[test]
+    fn the_first_locale_variable_that_is_set_decides_the_terminal_language() {
+        assert_eq!(
+            UiLanguage::parse_locale_variables(&[None, Some(""), Some("zh_TW.UTF-8")]),
+            UiLanguage::Chinese
+        );
+        assert_eq!(
+            UiLanguage::parse_locale_variables(&[Some("C.UTF-8"), None, Some("zh_TW.UTF-8")]),
+            UiLanguage::English
+        );
+        assert_eq!(
+            UiLanguage::parse_locale_variables(&[None, None]),
+            UiLanguage::English
+        );
     }
 }

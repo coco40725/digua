@@ -105,7 +105,7 @@ impl AnalysisJob {
             origin_url.as_deref(),
         );
 
-        run_analyze(&arguments, report_stage)?;
+        run_analyze(&arguments, self.language, report_stage)?;
         self.save_source(&report_folder, base_sha, head_sha)?;
 
         Ok((report_folder, false))

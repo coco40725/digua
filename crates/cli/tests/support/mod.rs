@@ -64,6 +64,22 @@ pub fn run_digua(report_directory: &Path, arguments: &[&str]) -> Result<Output, 
         .map_err(|error| error.to_string())
 }
 
+pub fn run_digua_in_locale(
+    report_directory: &Path,
+    arguments: &[&str],
+    locale: &str,
+) -> Result<Output, String> {
+    Command::new(env!("CARGO_BIN_EXE_digua"))
+        .args(arguments)
+        .arg("--report")
+        .arg(report_directory)
+        .env_remove("LC_MESSAGES")
+        .env_remove("LANG")
+        .env("LC_ALL", locale)
+        .output()
+        .map_err(|error| error.to_string())
+}
+
 pub fn parse_stdout(output: &Output) -> Result<Value, String> {
     serde_json::from_slice(&output.stdout).map_err(|error| error.to_string())
 }

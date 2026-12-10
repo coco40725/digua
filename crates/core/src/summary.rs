@@ -1,10 +1,13 @@
+mod summary_text;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use crate::compare::ChangeKind;
 use crate::impact::{ChangeTrace, EntrypointPath, ImpactReport, TableImpact};
 use crate::schema::{EntrypointKind, ProjectStatus, SymbolKind};
 use crate::sql::SqlOperation;
+use crate::ui_language::UiLanguage;
+use summary_text::SummaryText;
 
 const ENTRYPOINT_KINDS: [EntrypointKind; 6] = [
     EntrypointKind::Page,
@@ -16,11 +19,9 @@ const ENTRYPOINT_KINDS: [EntrypointKind; 6] = [
 ];
 
 #[must_use]
-pub fn render_summary(report: &ImpactReport) -> String {
-    let header = format!(
-        "# digua 影響報告\n\nbase `{}` → head `{}`\n\n",
-        report.base, report.head
-    );
+pub fn render_summary(report: &ImpactReport, language: UiLanguage) -> String {
+    let text = SummaryText::new(language);
+    let header = text.format_title(&report.base, &report.head);
     let (framework_constructors, unreached): (Vec<&ChangeTrace>, Vec<&ChangeTrace>) = report
         .changes
         .iter()
@@ -29,26 +30,26 @@ pub fn render_summary(report: &ImpactReport) -> String {
 
     [
         header,
-        render_coverage(report),
-        render_overview(&report.changes),
-        render_report_tables(&report.tables),
-        render_changes(&report.changes),
-        render_framework_constructors(&framework_constructors),
-        render_unreached(&unreached),
+        render_coverage(report, text),
+        render_overview(&report.changes, text),
+        render_report_tables(&report.tables, text),
+        render_changes(&report.changes, text),
+        render_framework_constructors(&framework_constructors, text),
+        render_unreached(&unreached, text),
     ]
     .concat()
 }
 
-fn render_coverage(report: &ImpactReport) -> String {
+fn render_coverage(report: &ImpactReport, text: SummaryText) -> String {
     let analyzed_count = report
         .projects
         .iter()
         .filter(|project| project.status == ProjectStatus::Analyzed)
         .count();
-    let mut coverage = format!(
-        "分析了 {analyzed_count}／{} 個專案；追不下去的呼叫 {} 處。\n",
+    let mut coverage = text.format_coverage(
+        analyzed_count,
         report.projects.len(),
-        report.unresolved_count
+        report.unresolved_count,
     );
     let skipped = report
         .projects
@@ -56,29 +57,26 @@ fn render_coverage(report: &ImpactReport) -> String {
         .filter(|project| project.status == ProjectStatus::Skipped);
 
     for project in skipped {
-        let reason = project.reason.as_deref().unwrap_or("沒有原因");
-        let first_line = reason.lines().next().unwrap_or_default();
-
-        let _ = writeln!(coverage, "- 略過 `{}`：{first_line}", project.path);
+        let _ = writeln!(
+            coverage,
+            "{}",
+            text.format_skipped_project(&project.path, project.reason.as_deref())
+        );
     }
 
     coverage.push('\n');
-    coverage.push_str(&render_request_coverage(report));
+    coverage.push_str(&render_request_coverage(report, text));
 
     coverage
 }
 
-fn render_request_coverage(report: &ImpactReport) -> String {
+fn render_request_coverage(report: &ImpactReport, text: SummaryText) -> String {
     if report.request_target_count == 0 {
         return String::new();
     }
 
     let unmatched = &report.unmatched_request_targets;
-    let mut coverage = format!(
-        "前端送出的請求 {} 個，{} 個對不上後端入口。\n\n",
-        report.request_target_count,
-        unmatched.len()
-    );
+    let mut coverage = text.format_request_coverage(report.request_target_count, unmatched.len());
 
     if unmatched.is_empty() {
         return coverage;
@@ -86,8 +84,8 @@ fn render_request_coverage(report: &ImpactReport) -> String {
 
     let _ = writeln!(
         coverage,
-        "<details><summary>對不上後端入口的請求（{}）</summary>\n",
-        unmatched.len()
+        "{}",
+        text.format_unmatched_requests(unmatched.len())
     );
 
     for target in unmatched {
@@ -99,25 +97,22 @@ fn render_request_coverage(report: &ImpactReport) -> String {
     coverage
 }
 
-fn render_overview(changes: &[ChangeTrace]) -> String {
+fn render_overview(changes: &[ChangeTrace], text: SummaryText) -> String {
     if changes.is_empty() {
-        return "## 總覽\n\n沒有找到內容有改的 method。\n\n".to_owned();
+        return text.format_empty_overview();
     }
 
-    let mut overview = format!(
-        "## 總覽\n\n改動 {} 個 method。\n\n| 改動 | 種類 | 受影響的入口 | 碰到的表 |\n|---|---|---|---|\n",
-        changes.len()
-    );
+    let mut overview = text.format_overview(changes.len());
 
     for change in changes {
-        let tables = describe_tables_briefly(&change.tables);
+        let tables = describe_tables_briefly(&change.tables, text);
 
         let _ = writeln!(
             overview,
             "| `{}` | {} | {} | {tables} |",
             describe_name(&change.name),
-            describe_change(change.change),
-            count_entrypoints(&change.entrypoints)
+            text.describe_change(change.change),
+            count_entrypoints(&change.entrypoints, text)
         );
     }
 
@@ -126,30 +121,32 @@ fn render_overview(changes: &[ChangeTrace]) -> String {
     overview
 }
 
-fn render_report_tables(tables: &[TableImpact]) -> String {
+fn render_report_tables(tables: &[TableImpact], text: SummaryText) -> String {
     if tables.is_empty() {
         return String::new();
     }
 
     let (written, read_only): (Vec<&TableImpact>, Vec<&TableImpact>) =
         tables.iter().partition(|table| is_written(table));
-    let mut section = format!("## 這次會碰到的表（{}）\n\n", tables.len());
+    let written_group = render_table_group(text.format_written_tables(), &written, text);
+    let read_only_group = render_table_group(text.format_read_only_tables(), &read_only, text);
+    let mut section = text.format_tables_heading(tables.len());
 
-    section.push_str(&render_table_group("會寫入的表", &written));
-    section.push_str(&render_table_group("只讀取的表", &read_only));
+    section.push_str(&written_group);
+    section.push_str(&read_only_group);
 
     section
 }
 
-fn render_table_group(title: &str, tables: &[&TableImpact]) -> String {
+fn render_table_group(title: &str, tables: &[&TableImpact], text: SummaryText) -> String {
     if tables.is_empty() {
         return String::new();
     }
 
-    let mut group = format!("**{title}（{}）**\n\n", tables.len());
+    let mut group = text.format_table_group(title, tables.len());
 
     for table in tables {
-        let _ = writeln!(group, "- {}", describe_table(table));
+        let _ = writeln!(group, "- {}", describe_table(table, text));
     }
 
     group.push('\n');
@@ -157,7 +154,7 @@ fn render_table_group(title: &str, tables: &[&TableImpact]) -> String {
     group
 }
 
-fn render_changes(changes: &[ChangeTrace]) -> String {
+fn render_changes(changes: &[ChangeTrace], text: SummaryText) -> String {
     let reached: Vec<&ChangeTrace> = changes
         .iter()
         .filter(|change| !change.entrypoints.is_empty())
@@ -167,29 +164,30 @@ fn render_changes(changes: &[ChangeTrace]) -> String {
         return String::new();
     }
 
-    let blocks: Vec<String> = reached.into_iter().map(render_change).collect();
+    let blocks: Vec<String> = reached
+        .into_iter()
+        .map(|change| render_change(change, text))
+        .collect();
 
-    format!("## 每個改動影響的入口\n\n{}", blocks.concat())
+    format!("{}{}", text.format_changes_heading(), blocks.concat())
 }
 
-fn render_change(change: &ChangeTrace) -> String {
-    let mut block = format!(
-        "### `{}`（{}）\n\n",
-        describe_name(&change.name),
-        describe_change(change.change)
-    );
+fn render_change(change: &ChangeTrace, text: SummaryText) -> String {
+    let mut block = text.format_change_heading(&describe_name(&change.name), change.change);
 
     if !change.tables.is_empty() {
-        let _ = writeln!(block, "碰到的表：{}\n", describe_tables(&change.tables));
+        let tables = describe_tables(&change.tables, text);
+
+        let _ = writeln!(block, "{}", text.format_touched_tables(&tables));
     }
 
-    block.push_str(&render_entrypoint_groups(&change.entrypoints));
-    block.push_str(&render_paths(&change.entrypoints));
+    block.push_str(&render_entrypoint_groups(&change.entrypoints, text));
+    block.push_str(&render_paths(&change.entrypoints, text));
 
     block
 }
 
-fn render_entrypoint_groups(entrypoints: &[EntrypointPath]) -> String {
+fn render_entrypoint_groups(entrypoints: &[EntrypointPath], text: SummaryText) -> String {
     let distinct_entrypoints = list_distinct_entrypoints(entrypoints);
     let mut groups = String::new();
 
@@ -201,13 +199,7 @@ fn render_entrypoint_groups(entrypoints: &[EntrypointPath]) -> String {
             .collect();
 
         if !routes.is_empty() {
-            let _ = writeln!(
-                groups,
-                "- {}（{}）：{}",
-                describe_kind(kind),
-                routes.len(),
-                routes.join("、")
-            );
+            let _ = writeln!(groups, "{}", text.format_entrypoint_group(kind, &routes));
         }
     }
 
@@ -216,11 +208,8 @@ fn render_entrypoint_groups(entrypoints: &[EntrypointPath]) -> String {
     groups
 }
 
-fn render_paths(entrypoints: &[EntrypointPath]) -> String {
-    let mut paths = format!(
-        "<details><summary>從入口到改動的路徑（{} 條）</summary>\n\n",
-        entrypoints.len()
-    );
+fn render_paths(entrypoints: &[EntrypointPath], text: SummaryText) -> String {
+    let mut paths = text.format_paths_summary(entrypoints.len());
 
     for entrypoint in entrypoints {
         let steps: Vec<String> = entrypoint
@@ -229,7 +218,9 @@ fn render_paths(entrypoints: &[EntrypointPath]) -> String {
             .map(|name| describe_name(name))
             .collect();
 
-        let _ = writeln!(paths, "- `{}`：{}", entrypoint.route, steps.join(" → "));
+        let path = text.format_entrypoint_path(&entrypoint.route, &steps.join(" → "));
+
+        let _ = writeln!(paths, "{path}");
     }
 
     paths.push_str("\n</details>\n\n");
@@ -237,46 +228,41 @@ fn render_paths(entrypoints: &[EntrypointPath]) -> String {
     paths
 }
 
-fn render_framework_constructors(constructors: &[&ChangeTrace]) -> String {
+fn render_framework_constructors(constructors: &[&ChangeTrace], text: SummaryText) -> String {
     if constructors.is_empty() {
         return String::new();
     }
 
-    let mut section = format!("## 由框架建立的建構子（{}）\n\n", constructors.len());
+    let mut section = text.format_framework_heading(constructors.len());
 
     for constructor in constructors {
-        let _ = writeln!(
-            section,
-            "- `{}`（{}）",
-            describe_name(&constructor.name),
-            describe_change(constructor.change)
-        );
+        let line = text.format_listed_change(&describe_name(&constructor.name), constructor.change);
+
+        let _ = writeln!(section, "{line}");
     }
 
-    section.push_str("\n程式碼裡沒有直接呼叫這些建構子，通常是 DI 容器或 GraphQL 框架在建立物件，所以往上追不到入口。用到這些型別的入口都可能受影響。\n\n");
+    section.push_str(text.format_framework_note());
 
     section
 }
 
-fn render_unreached(unreached: &[&ChangeTrace]) -> String {
+fn render_unreached(unreached: &[&ChangeTrace], text: SummaryText) -> String {
     if unreached.is_empty() {
         return String::new();
     }
 
-    let mut section = format!("## 追不到入口的改動（{}）\n\n", unreached.len());
+    let mut section = text.format_unreached_heading(unreached.len());
 
     for trace in unreached {
         let _ = writeln!(section, "- `{}`", describe_name(&trace.name));
     }
 
-    section.push_str(
-        "\n追不到入口不代表沒有影響：可能是沒在用的程式、只有測試會呼叫，或中間有斷點。\n",
-    );
+    section.push_str(text.format_unreached_note());
 
     section
 }
 
-fn count_entrypoints(entrypoints: &[EntrypointPath]) -> String {
+fn count_entrypoints(entrypoints: &[EntrypointPath], text: SummaryText) -> String {
     if entrypoints.is_empty() {
         return "—".to_owned();
     }
@@ -294,10 +280,10 @@ fn count_entrypoints(entrypoints: &[EntrypointPath]) -> String {
 
     let parts: Vec<String> = counts
         .into_iter()
-        .map(|(order, count)| format!("{} {count}", describe_kind(ENTRYPOINT_KINDS[order])))
+        .map(|(order, count)| text.format_entrypoint_count(ENTRYPOINT_KINDS[order], count))
         .collect();
 
-    parts.join("、")
+    text.format_list(&parts)
 }
 
 fn list_distinct_entrypoints(entrypoints: &[EntrypointPath]) -> Vec<&EntrypointPath> {
@@ -309,7 +295,7 @@ fn list_distinct_entrypoints(entrypoints: &[EntrypointPath]) -> Vec<&EntrypointP
         .collect()
 }
 
-fn describe_tables_briefly(tables: &[TableImpact]) -> String {
+fn describe_tables_briefly(tables: &[TableImpact], text: SummaryText) -> String {
     if tables.is_empty() {
         return "—".to_owned();
     }
@@ -317,16 +303,16 @@ fn describe_tables_briefly(tables: &[TableImpact]) -> String {
     let written: Vec<String> = tables
         .iter()
         .filter(|table| is_written(table))
-        .map(describe_table)
+        .map(|table| describe_table(table, text))
         .collect();
     let read_count = tables.len() - written.len();
     let mut parts = written;
 
     if read_count > 0 {
-        parts.push(format!("另讀 {read_count} 張"));
+        parts.push(text.format_more_read_tables(read_count));
     }
 
-    parts.join("、")
+    text.format_list(&parts)
 }
 
 fn is_written(table: &TableImpact) -> bool {
@@ -336,44 +322,23 @@ fn is_written(table: &TableImpact) -> bool {
         .any(|operation| *operation != SqlOperation::Select)
 }
 
-fn describe_tables(tables: &[TableImpact]) -> String {
-    let descriptions: Vec<String> = tables.iter().map(describe_table).collect();
+fn describe_tables(tables: &[TableImpact], text: SummaryText) -> String {
+    let descriptions: Vec<String> = tables
+        .iter()
+        .map(|table| describe_table(table, text))
+        .collect();
 
-    descriptions.join("、")
+    text.format_list(&descriptions)
 }
 
-fn describe_table(table: &TableImpact) -> String {
+fn describe_table(table: &TableImpact, text: SummaryText) -> String {
     let operations: Vec<String> = table
         .operations
         .iter()
         .map(|operation| format!("{operation:?}").to_uppercase())
         .collect();
-    let guess_note = if table.heuristic {
-        "，SQL 解析失敗，依關鍵字推測"
-    } else {
-        ""
-    };
 
-    format!("`{}`（{}{guess_note}）", table.table, operations.join("、"))
-}
-
-fn describe_change(change: ChangeKind) -> &'static str {
-    match change {
-        ChangeKind::Added => "新增",
-        ChangeKind::Removed => "刪除",
-        ChangeKind::Body => "內容修改",
-    }
-}
-
-fn describe_kind(kind: EntrypointKind) -> &'static str {
-    match kind {
-        EntrypointKind::Http => "HTTP",
-        EntrypointKind::Graphql => "GraphQL",
-        EntrypointKind::Grpc => "gRPC",
-        EntrypointKind::Job => "背景工作",
-        EntrypointKind::Main => "Main",
-        EntrypointKind::Page => "頁面",
-    }
+    text.format_table(&table.table, &operations, table.heuristic)
 }
 
 fn describe_name(name: &str) -> String {
