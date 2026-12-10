@@ -1335,6 +1335,11 @@
               "isolated": {
                 "description": "這一層沒有任何線碰到這個單元。",
                 "type": "boolean"
+              },
+              "order": {
+                "description": "在這一層的相依矩陣裡排第幾個，從 0 算：先分區，再照 rank 由上往下，同一個循環排在一起，循環裡往回指的引用數盡量少。",
+                "type": "integer",
+                "minimum": 0
               }
             }
           }
@@ -1425,6 +1430,10 @@
           "type": "boolean"
         },
         "violation": {
+          "type": "boolean"
+        },
+        "upward": {
+          "description": "兩端都在這一層，而且起點在 order 裡排在終點後面：矩陣上落在對角線下方的格子。只會出現在循環裡的線。",
           "type": "boolean"
         }
       }

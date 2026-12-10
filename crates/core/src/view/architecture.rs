@@ -24,6 +24,7 @@ mod external_group;
 mod external_group_index;
 mod external_group_kind;
 mod feedback_arc_set;
+mod level_order;
 mod level_ranks;
 mod lineage_builder;
 mod map_module;
@@ -103,6 +104,7 @@ pub use weighted_arc::WeightedArc;
 
 use class_reference::ClassReference;
 use external_group_index::ExternalGroupIndex;
+use level_order::LevelOrder;
 use level_ranks::LevelRanks;
 pub(crate) use member_placement::MemberPlacement;
 pub(crate) use project_lookup::ProjectLookup;

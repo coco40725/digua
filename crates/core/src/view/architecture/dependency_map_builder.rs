@@ -5,7 +5,7 @@ use crate::schema::{ExternalCall, Snapshot};
 use crate::view::ViewEdge;
 use crate::view::architecture::{
     ClassReference, CycleBreak, DeclaredLayers, DependencyEdge, DependencyLevel, DependencyMap,
-    DependencyUnit, DependencyUnitKind, ExternalGroupIndex, LevelRanks, RankedUnit,
+    DependencyUnit, DependencyUnitKind, ExternalGroupIndex, LevelOrder, LevelRanks, RankedUnit,
     ReferenceTarget, ScopedEdges, SystemGraph, SystemMap, SystemRegion, UnitTree,
 };
 
@@ -117,10 +117,13 @@ fn build_level(scope: Option<&str>, sources: &LevelSources) -> DependencyLevel {
     mark_edges(&mut edges, &ranks.units, &sources.tree);
 
     let cycle_breaks = list_cycle_breaks(scope, &ranks.cycles, &edges, sources);
+    let order = LevelOrder::new(&ranks.units, (&region_edges, &cycle_breaks), &sources.tree);
+
+    order.mark_upward(&mut edges);
 
     DependencyLevel {
         scope: scope.map(str::to_owned),
-        units: mark_isolated(ranks.units, &edges),
+        units: mark_isolated(order.mark_units(ranks.units), &edges),
         edges,
         cycles: ranks.cycles,
         cycle_breaks,

@@ -32,6 +32,7 @@ impl LevelRanks {
                     rank: ranks[component],
                     cycle: cycles_by_component.get(&component).copied(),
                     isolated: false,
+                    order: 0,
                 }
             })
             .collect();
