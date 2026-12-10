@@ -73,13 +73,22 @@ impl UnitTree {
                 None => format!("{}:{}", describe_region(region), step.name),
             };
 
-            let is_new = !self.chains.contains_key(&id);
-
-            is_new.then(|| self.push_unit(region, (id.clone(), step), chain.last().cloned()));
+            self.add_group(region, (id.clone(), step), chain.last().cloned());
             chain.push(id);
         }
 
         chain.last().cloned().unwrap_or_default()
+    }
+
+    fn add_group(
+        &mut self,
+        region: SystemRegion,
+        (id, step): (String, GroupStep),
+        parent: Option<String>,
+    ) {
+        if !self.chains.contains_key(&id) {
+            self.push_unit(region, (id, step), parent);
+        }
     }
 
     fn push_unit(
