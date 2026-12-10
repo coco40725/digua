@@ -14,6 +14,7 @@ jobs:
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - id: release
         uses: googleapis/release-please-action@v4
@@ -21,44 +22,37 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  build:
+  package:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/package.yml
+    with:
+      ref: ${{ needs.release-please.outputs.tag_name }}
+      version: ${{ needs.release-please.outputs.version }}
+
+  publish:
+    needs: [release-please, package]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
+          pattern: archive-*
+          path: assets
+          merge-multiple: true
 
-      - name: build digua
+      - name: 寫 SHA256SUMS 和 VERSION
+        working-directory: assets
+        env:
+          VERSION: ${{ needs.release-please.outputs.version }}
         run: |
-          rustup toolchain install
-          rustup target add x86_64-unknown-linux-musl
-          cargo build --release --package digua-cli --target x86_64-unknown-linux-musl
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: extractors/csharp/global.json
-
-      - name: publish extractor
-        run: dotnet publish extractors/csharp/src/Digua.Extractor.CSharp/Digua.Extractor.CSharp.csproj --configuration Release --output dist/extractor
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: bundle typescript extractor
-        run: |
-          npm ci --prefix extractors/typescript
-          npm run build --prefix extractors/typescript
-          cp extractors/typescript/dist/digua-extractor-typescript.cjs dist/extractor/
-
-      - name: package
-        run: |
-          cp target/x86_64-unknown-linux-musl/release/digua dist/digua
-          tar -czf digua-linux-x64.tar.gz -C dist .
+          sha256sum digua-*.tar.gz digua-*.zip > SHA256SUMS
+          printf '%s\n' "$VERSION" > VERSION
+          cat SHA256SUMS VERSION
 
       - name: attach to the release
+        working-directory: assets
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ needs.release-please.outputs.tag_name }}" digua-linux-x64.tar.gz
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: gh release upload "$TAG" digua-*.tar.gz digua-*.zip SHA256SUMS VERSION --clobber

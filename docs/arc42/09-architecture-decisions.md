@@ -890,7 +890,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 ## 9.75 版本號和 release 交給 release-please，merge Release PR 才發版
 
-**決定**　push main 時，release-please 照 Conventional Commits 前綴算下一個版本，開或更新一個「chore(main): release x.y.z」PR，裡面改 `Cargo.toml` 的 `workspace.package.version`、`Cargo.lock` 裡 `digua-cli`、`digua-core` 的版本，和 `CHANGELOG.md`。merge 這個 PR 才打 `vx.y.z` tag、建 GitHub release，同一個 workflow 接著 build `digua-linux-x64.tar.gz` 附上去。1.0 之前，breaking change 只升 minor。原本 release workflow 要自己 push `v*` tag 才會跑，一直沒人打，所以一個 release 都沒有。
+**決定**　push main 時，release-please 照 Conventional Commits 前綴算下一個版本，開或更新一個「chore(main): release x.y.z」PR，裡面改 `Cargo.toml` 的 `workspace.package.version`、`Cargo.lock` 裡 `digua-cli`、`digua-core` 的版本，和 `CHANGELOG.md`。merge 這個 PR 才打 `vx.y.z` tag、建 GitHub release，同一個 workflow 接著 build 各平台的壓縮檔附上去（9.98）。1.0 之前，breaking change 只升 minor。原本 release workflow 要自己 push `v*` tag 才會跑，一直沒人打，所以一個 release 都沒有。
 
 **為什麼**　commit 本來就照 Conventional Commits 寫，版本號可以自動算。不選每次 push 就直接發版的 semantic-release：一天 push 好幾次就會發好幾版，什麼時候發版應該由人決定。build 放在同一個 workflow，是因為 GitHub 不讓 `GITHUB_TOKEN` 打的 tag 再觸發別的 workflow。
 
@@ -1443,3 +1443,26 @@ Windows 建 symlink 要開發人員模式或系統管理員權限，硬連結不
 **代價**　`portable-pty` 帶進 `nix`、`serial2`、`winapi`、`anyhow` 等相依，`cargo deny` 多幾個重複版本的警告（`bitflags`、`thiserror`）。等程式結束多用一條執行緒。Windows 停程式只停面板直接跑的那一支，它自己再開的子程式要等 ConPTY 關掉、收到關閉事件才結束。快取和執行檔不在同一個磁碟、做不了硬連結時，每次 serve 啟動都複製一份執行檔，約 10 MB。Windows 少跑五個整合測試檔。Windows 和 macOS 的實際行為只在 CI 上跑（9.98）；開發機上只確認過 `cargo clippy --target x86_64-pc-windows-gnu` 和 `--target aarch64-apple-darwin` 沒有警告。
 
 **落點**　`crates/cli/src/terminal_process.rs` 的 `TerminalProcess`（`spawn`、`close_console`、`stop`）、`wait_child`、`send_stop_signals`；`terminal_session.rs` 的 `forward_output`、`record_child_exit`、`record_finished_exit`、`remove_process`；`program_search.rs` 的 `list_program_candidates`、`find_executable_on_path`、`is_executable`；`terminal_command.rs` 的 `is_claude`、`FALLBACK_SHELL`；`serve_command.rs` 的 `SHELL_VARIABLE`、`create_registration`；`user_dirs.rs` 的 `UserDirs::load`、`load_home`；`runner/extractor_runtime.rs` 的 `DOTNET_SYSTEM_FOLDERS`；`serve_record.rs` 的 `ServeRecord::lock_path`；`serve_registration.rs` 的 `ServeRegistration::create`、`place_executable`
+
+## 9.98 release 編五個平台，附點兩下的啟動檔和一行安裝的腳本
+
+**決定**　release 從只有 `digua-linux-x64.tar.gz` 改成五個平台各一個壓縮檔（第 7 章的表），加上 `SHA256SUMS` 和 `VERSION`。
+
+- **怎麼編**：建置矩陣只寫在 `.github/workflows/package.yml` 一份，`release.yml` 和 `ci.yml` 都呼叫它。每個平台在自己的 GitHub runner 上原生編；只有 macOS Intel 是在 Apple Silicon 的 `macos-latest` 上加 `--target x86_64-apple-darwin` 編，因為 Apple 的工具鏈兩種架構都能連結。Linux 兩種都編 musl。編完先跑一次 `digua --version` 確認能動（macOS Intel 那份跳過）。
+- **extractor 只編一次**：C# extractor 用 `dotnet publish` 編成依賴 framework 的可攜 DLL，TypeScript extractor 打包成一個 `.cjs`，兩個都在 Linux 上編好，傳給五個平台的打包步驟。
+- **壓縮檔**：Windows 用 zip，其他用 tar.gz；沒有外層資料夾，裡面是 `digua`（或 `digua.exe`）、`extractor/`，加上那個平台點兩下的啟動檔。`digua.command`、`digua.desktop` 在 tar 裡是 755。
+- **啟動檔**：都只做一件事：切到自己所在的資料夾，設 `DIGUA_LAUNCHER=1`，跑 `digua serve`。`digua.bat` 在 `digua` 出錯結束時 `pause`，讓錯誤留在畫面上；`digua.desktop` 用 `%k` 找到自己所在的資料夾。`DIGUA_LAUNCHER` 讓 `digua serve` 第一行先印「關掉這個視窗就會停止 digua」（9.99）。
+- **安裝腳本**：`install.sh`（macOS、Linux）和 `install.ps1`（Windows）放在 repo 根目錄，從 `raw.githubusercontent.com` 的 main 讀。兩支都先下載壓縮檔和 `SHA256SUMS`、比對雜湊，才解到安裝資料夾旁邊的暫存資料夾，再整個換掉舊的，換失敗就搬回原本的。`install.sh` 在 `~/.local/bin` 放一個 symlink，PATH 上沒有時印出要加的那一行；`install.ps1` 把安裝資料夾加進使用者的 PATH。下載的網址可以用 `DIGUA_RELEASE_URL` 換掉。
+- **CI**：`ci.yml` 多三個 job：呼叫 `package.yml` 把五個平台都編一次（不上傳）；在 `windows-latest`、`macos-latest` 跑 `cargo clippy -D warnings` 和 `cargo test --workspace`；在 Ubuntu 和 macOS 用 `file://` 的假 release 跑 `packaging/tests/test-install.sh`。
+
+**為什麼**　同事的電腦 Windows、macOS、Linux 都有，原本要自己下載、解開、設 PATH，還要知道開瀏覽器。一行指令裝好、之後點兩下就開，是最少步驟的作法；不做桌面 app，因為畫面本來就在瀏覽器裡，再包一層只是多一套要維護的東西。
+
+C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時，extractor 本來就要用本機的 .NET SDK build 被分析的專案、從 SDK 載入 Roslyn，用得到它的人一定已經裝了 .NET SDK。self-contained 要每個平台各編一份、每份多帶幾十 MB 的 runtime，換來的只是「沒裝 SDK 也啟動得了，但一 build 就失敗」。依賴 framework 的 DLL 不分平台，五個壓縮檔共用一份。
+
+編在各平台自己的 runner 上，不在 Linux 上交叉編譯：macOS 要 Apple 的 SDK 才連結得起來，Windows 的 msvc 連結器也只在 Windows 上有；原生編的同時還能跑一次執行檔。矩陣只寫一份，CI 和 release 編出來的才會是同一個東西，壞掉時 PR 就看得到，不會等到發版才發現。
+
+先比對 `SHA256SUMS` 才換掉舊的，是為了下載到一半或被改過的檔案不會蓋掉能用的版本。`VERSION` 另外放一個檔，`digua self-update --check` 不用下載整個壓縮檔就知道有沒有新版（9.101）。
+
+**代價**　每次 push 和 PR 都要多跑五個平台的 release build，加上 Windows、macOS 的測試，CI 時間和 runner 用量都變多。macOS 版沒有簽章也沒有公證：從瀏覽器下載的壓縮檔會被 Gatekeeper 擋，要先 `xattr -dr com.apple.quarantine <資料夾>`；用 `install.sh` 下載的不會帶隔離標記。Windows 的 SmartScreen 也可能對沒簽章的 `digua.exe` 跳警告。`digua.desktop` 搬到選單資料夾後 `%k` 就指不到安裝資料夾，所以 `install.sh` 印的加入選單指令會把 `Exec` 改成絕對路徑。`install.ps1` 只在 Linux 的 PowerShell 7 上用假的 release 跑過，Windows PowerShell 5.1 的實際行為、五個平台的 runner、啟動檔點兩下的行為都要等 CI 和真的電腦才看得到。release-please 的 `version` 輸出也是第一次用。
+
+**落點**　`.github/workflows/package.yml`（`extractors`、`build` 兩個 job）、`release.yml` 的 `package`、`publish`、`ci.yml` 的 `rust-platforms`、`package`、`install-script`；`packaging/launchers/digua.bat`、`digua.command`、`digua.desktop`，`packaging/.gitattributes`；`install.sh`、`install.ps1`；`packaging/tests/test-install.sh`

@@ -178,3 +178,40 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: EmbarkStudios/cargo-deny-action@v2
+
+  rust-platforms:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安裝 rust-toolchain.toml 指定的版本
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: 測試
+        run: cargo test --workspace
+
+  package:
+    uses: ./.github/workflows/package.yml
+    with:
+      version: 0.0.0-ci
+
+  install-script:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 用假的 release 跑 install.sh
+        run: sh packaging/tests/test-install.sh

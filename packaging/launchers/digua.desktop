@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=digua
+Comment=Open the digua viewer in your browser
+Exec=sh -c 'cd "$(dirname "$1")" && DIGUA_LAUNCHER=1 exec ./digua serve' sh %k
+Terminal=true
+Categories=Development;
