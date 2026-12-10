@@ -38,7 +38,7 @@ export default {
     label: 'Database schema',
     focus: 'Only {table} and its relations',
     showAll: 'Show all',
-    empty: 'This report has no table schema: the repo has no migrations or EF Core model, and CI provided no schema dump.',
+    empty: 'This report has no tables: the repo has no migrations or EF Core model, no SQL the code sends touches a table, and CI provided no schema dump.',
   },
   drawer: {
     schemaTab: 'Schema',
@@ -68,6 +68,8 @@ export default {
   },
   table: {
     sourceDump: 'Schema dump from CI',
+    sourceSqlOnly: 'SQL sent by the code',
+    sqlOnly: 'This table appears only in SQL the code sends; there is no schema for it. The columns below are the names that SQL touches, not the full column list.',
     missing: 'No schema for this table: the repo has no migrations or EF Core model, and CI provided no schema dump.',
     onlyRelations: 'Only its relations',
     allTables: 'All tables',

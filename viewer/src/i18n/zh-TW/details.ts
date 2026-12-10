@@ -40,7 +40,7 @@ export default {
     label: '資料庫結構',
     focus: '只看 {table} 的關聯',
     showAll: '看全部',
-    empty: '這份報告沒有資料表結構：repo 裡找不到 migration、EF Core model，CI 也沒給 schema dump。',
+    empty: '這份報告沒有資料表：repo 裡找不到 migration、EF Core model，程式送出的 SQL 也沒碰到任何表，CI 也沒給 schema dump。',
   },
   drawer: {
     schemaTab: '結構圖',
@@ -70,6 +70,8 @@ export default {
   },
   table: {
     sourceDump: 'CI 給的 schema dump',
+    sourceSqlOnly: '程式送出的 SQL',
+    sqlOnly: '只在程式送出的 SQL 裡看到這張表，沒有它的結構。下面的欄位是 SQL 碰到的名字，不是完整的欄位清單。',
     missing: '沒有這張表的結構：repo 裡找不到 migration、EF Core model，CI 也沒給 schema dump。',
     onlyRelations: '只看關聯',
     allTables: '全部的表',

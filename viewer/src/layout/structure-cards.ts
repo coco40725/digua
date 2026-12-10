@@ -2,12 +2,13 @@ import type { CanvasModel, CardModel, EdgeModel } from '../view-data/card-model'
 import { readCardWidth } from './card-width';
 import type { ViewData } from '../view-data/view-data';
 import { buildTableCard, collectColumnUses } from './schema-canvas';
+import { findSchemaTable, findTableEntry } from '../view-data/schema-tables';
 
 const STRUCTURE_GAP = 48;
 const STACK_GAP = 24;
 
 function markStructure(card: CardModel, report: ViewData, opened: ReadonlySet<string>): CardModel {
-  if (card.kind !== 'table' || !report.schema?.some((table) => `table:${table.name}` === card.id)) {
+  if (card.kind !== 'table' || !findSchemaTable(report.schema, card.title)) {
     return card;
   }
 
@@ -32,10 +33,10 @@ export function addStructureCards(canvas: CanvasModel, report: ViewData, openedT
   let nextTop = Number.NEGATIVE_INFINITY;
 
   for (const source of sources) {
-    const table = report.schema?.find((candidate) => candidate.name === source.title);
+    const table = findSchemaTable(report.schema, source.title);
 
     if (table) {
-      const card = { ...buildTableCard(table, uses.get(table.name), false), id: `structure:${table.name}`, structure: 'panel' as const, changed: false, x: left, y: Math.max(source.y, nextTop) };
+      const card = { ...buildTableCard(table, findTableEntry(uses, source.title), false), title: source.title, id: `structure:${source.title}`, structure: 'panel' as const, changed: false, x: left, y: Math.max(source.y, nextTop) };
 
       structures.push(card);
       nextTop = card.y + card.height + STACK_GAP;

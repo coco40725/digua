@@ -11,6 +11,7 @@ mod member_names;
 mod node_sql;
 mod report_extensions;
 mod report_inputs;
+mod sql_only_tables;
 mod text_order;
 mod unplaced_db_sets;
 mod view_builder;
@@ -48,6 +49,7 @@ use crate::compare::{compute_change_reach, slice_symbol_diffs};
 use crate::link::{LinkedRequests, is_same_http_call, link_requests};
 use crate::schema::{ExternalCall, OutboundRequest, SchemaTable, Snapshot, SymbolDoc};
 use crate::trace::sql::{parse_column_usages, parse_table_accesses};
+use crate::view::sql_only_tables::list_sql_only_tables;
 
 #[must_use]
 pub fn compose_report_extensions(
@@ -57,13 +59,16 @@ pub fn compose_report_extensions(
 ) -> ReportExtensions {
     let linked_requests = link_requests(head);
     let external_calls = collect_external_calls(head, &linked_requests);
+    let column_access = collect_column_accesses(head);
+    let sql_only_tables = list_sql_only_tables(head, &inputs.schema_tables, &column_access);
+    let table_databases = collect_table_databases(head, &inputs.schema_tables);
 
     ReportExtensions {
         docs: collect_docs(base, head),
-        table_databases: collect_table_databases(head, &inputs.schema_tables),
-        schema: inputs.schema_tables,
+        table_databases,
+        schema: [inputs.schema_tables, sql_only_tables].concat(),
         database_kinds: collect_database_kinds(head),
-        column_access: collect_column_accesses(head),
+        column_access,
         diffs: slice_symbol_diffs(base, head, &inputs.repository_diff),
         change_reach: compute_change_reach(base, head, &inputs.repository_diff),
         external_calls,

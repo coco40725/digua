@@ -578,10 +578,12 @@
           "type": "string"
         },
         "source": {
+          "description": "sql-only 是只在程式送出的 SQL 裡看到、沒有結構的表：欄位只有 SQL 碰到的名字，型別是空字串",
           "enum": [
             "dump",
             "migration",
-            "ef-core"
+            "ef-core",
+            "sql-only"
           ]
         },
         "source_path": {

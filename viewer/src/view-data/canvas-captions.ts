@@ -1,5 +1,6 @@
 import { translate, translatePlural } from '../i18n/translate';
 import type { ViewData } from './view-data';
+import { isSameTableName } from './schema-tables';
 
 export function describeArchitecture(report: ViewData): string {
   const projects = report.architecture?.map.projects ?? [];
@@ -11,7 +12,7 @@ export function describeArchitecture(report: ViewData): string {
 
 export function describeSchema(report: ViewData): string {
   const tables = report.schema ?? [];
-  const touched = new Set((report.tables ?? []).map((table) => table.table));
+  const touched = (report.tables ?? []).map((table) => table.table);
 
-  return translatePlural('canvas.caption.schema', tables.length, { touched: tables.filter((table) => touched.has(table.name)).length });
+  return translatePlural('canvas.caption.schema', tables.length, { touched: tables.filter((table) => touched.some((name) => isSameTableName(table.name, name))).length });
 }

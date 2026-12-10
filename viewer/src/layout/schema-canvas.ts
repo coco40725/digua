@@ -4,6 +4,7 @@ import { placeColumns } from './column-stack';
 import type { SchemaSourceKind, SchemaTable } from '../view-data/details';
 import type { ViewData } from '../view-data/view-data';
 import { isWriteOperation } from '../view-data/table-impacts';
+import { findTableEntry } from '../view-data/schema-tables';
 
 export interface ColumnUse {
   written: Set<string>;
@@ -11,7 +12,7 @@ export interface ColumnUse {
   operations: Set<string>;
 }
 
-const SOURCE_LABELS: Record<SchemaSourceKind, string> = { dump: 'schema dump', migration: 'migration', 'ef-core': 'EF Core' };
+const SOURCE_LABELS: Record<SchemaSourceKind, string> = { dump: 'schema dump', migration: 'migration', 'ef-core': 'EF Core', 'sql-only': 'SQL only' };
 
 export function collectColumnUses(report: ViewData): Map<string, ColumnUse> {
   const uses = new Map<string, ColumnUse>();
@@ -154,7 +155,7 @@ export function buildSchemaCanvas(report: ViewData, focusTable?: string): Canvas
   const allTables = report.schema ?? [];
   const tables = focusTable === undefined ? allTables : allTables.filter((table) => findNeighborNames(allTables, focusTable).has(table.name));
   const uses = collectColumnUses(report);
-  const columns = groupColumns(tables).map((column) => column.map((table) => buildTableCard(table, uses.get(table.name), focusTable === undefined ? !uses.has(table.name) : table.name !== focusTable)));
+  const columns = groupColumns(tables).map((column) => column.map((table) => buildTableCard(table, findTableEntry(uses, table.name), focusTable === undefined ? !findTableEntry(uses, table.name) : table.name !== focusTable)));
   const placements = placeColumns(columns, 'database');
 
   return { cards: placements.flatMap((placement) => placement.cards), edges: buildForeignKeyEdges(tables), regions: [] };

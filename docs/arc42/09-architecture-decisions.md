@@ -148,13 +148,13 @@
 
 ## 9.15 SQL 的操作看語句開頭，表名交給 sqlparser 的走訪
 
-**決定**　一條 SQL 語句的操作看它印回文字後的第一個關鍵字（`SELECT`、`INSERT`、`UPDATE`、`DELETE`、`WITH`、`REPLACE`）；表名用 `sqlparser` 的 `visit_relations` 收集，第一個表是那條語句的目標，其他的都算 `SELECT`。解析前先把 Dapper 的 `IN @Ids` 改成 `IN (@Ids)`；解析失敗就用關鍵字掃 `FROM`、`JOIN`、`INTO`、`UPDATE` 後面的名稱，標成 `heuristic`。schema 是資料庫系統自己的（`information_schema`、`performance_schema`、`mysql`、`sys`、`pg_catalog`，不分大小寫）的表不算：那是查權限、查設定用的系統檢視表，不是應用程式的資料，畫在資料庫區只會讓人以為多了一張表（驗證的 repo 在 migrate 前查 `information_schema.USER_PRIVILEGES` 確認帳號權限）。資料表存取和欄位存取都套這條規則。
+**決定**　一條 SQL 語句的操作看它印回文字後的第一個關鍵字（`SELECT`、`INSERT`、`UPDATE`、`DELETE`、`WITH`、`REPLACE`）；表名用 `sqlparser` 的 `visit_relations` 收集，第一個表是那條語句的目標，其他的都算 `SELECT`。解析前先把 Dapper 的 `IN @Ids` 改成 `IN (@Ids)`；解析失敗時，拿掉單獨成一個字的佔位符（`... WHERE x = @y __digua_hole__`）再解析一次；還是失敗才用關鍵字掃 `FROM`、`JOIN`、`INTO`、`UPDATE` 後面的名稱，標成 `heuristic`（掃法見 9.91）。表名整段是佔位符（`__digua_hole__`、`adexchange.__digua_hole__`）的不算表；只有一部分是佔位符的（`report_day___digua_hole__`）印成 `report_day_*`，當成一組分表。欄位也一樣：整個是佔位符的不算。schema 是資料庫系統自己的（`information_schema`、`performance_schema`、`mysql`、`sys`、`pg_catalog`，不分大小寫）的表不算：那是查權限、查設定用的系統檢視表，不是應用程式的資料，畫在資料庫區只會讓人以為多了一張表（驗證的 repo 在 migrate 前查 `information_schema.USER_PRIVILEGES` 確認帳號權限）。資料表存取和欄位存取都套這條規則。
 
 **為什麼**　`sqlparser` 的 AST 幾乎每個版本都在改，`Update`、`Insert` 的欄位名換過好幾次；看開頭關鍵字和走訪 relation 都是穩定的 API。PoC 驗證的 repo 有 364 處 `IN @Ids`，不先改寫就全部解析失敗。
 
 **代價**　CTE 的名字也會被當成表；`INSERT ... SELECT` 這類語句，只有第一個表會被記成寫入。
 
-**落點**　`crates/core/src/trace/sql.rs` 的 `parse_table_accesses`、`is_system_table`、`sql/column_reader.rs` 的 `parse_column_usages`、`rewrite_list_parameters`、`collect_keyword_accesses`
+**落點**　`crates/core/src/trace/sql.rs` 的 `parse_table_accesses`、`parse_statements`、`remove_standalone_holes`、`is_application_table`、`is_system_table`、`sql/column_reader.rs` 的 `parse_column_usages`、`deduplicate_columns`、`rewrite_list_parameters`、`sql/keyword_scan.rs` 的 `collect_keyword_accesses`
 
 ## 9.16 publish 用 curl 打 API（已隨 CI 整合拿掉，見 9.54）
 
@@ -1182,3 +1182,26 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 循環折成兩行以上時，矩陣只跟第一行對齊；成員很多時矩陣比卡片高，框的下緣照矩陣算。
 
 **落點**　`viewer/src/layout/cycle-matrix.ts` 的 `buildCycleMatrix`、`measureMatrixSize`；`dependency-canvas.ts` 的 `placeCycleSegment`、`placeCenteredBlocks`、`placeCycleFrame`；`dependency-edges.ts` 的 `isMatrixPair`、`listEdgeEnds`；`viewer/src/components/DependencyCycleMatrix.vue`、`DependencyCanvas.vue`（`hoveredPair`、`cellTitles`）；`viewer/src/filter/legend-entries.ts` 的 `cell-cycle`；`viewer/src/layout/dependency-canvas.test.ts`、`dependency-edges.test.ts`。拿掉 `row-arcs.ts`、`dependency-arcs.ts`、`DependencyTone` 的 `cycle`。
+
+## 9.91 只在 SQL 裡看到的表也算表，關鍵字掃描只認表的位置
+
+**決定**
+
+- **只在 SQL 裡看到的表**：`db_access` 的 SQL 碰到、但 schema dump、migration、EF Core 都沒有的表，照樣放進 ViewData 的 `schema`，`source` 是 `sql-only`，`source_path` 是空字串，沒有索引和外鍵。欄位取自 `column_access` 裡這張表碰到的欄位名（不分大小寫去重、照字母排、不含 `*`），型別是空字串、`nullable` 一律 `false`，只代表「有人用過這個名字」。系統地圖的資料庫區、相依地圖的資料庫、影響追蹤、`digua query table`、`search` 本來就從 SQL 拿表名，不用改；改變的是讀 `schema` 的地方：報告摘要的表數、畫布標題的表數、結構面板、表的詳細資料、「看完整結構」。詳細資料對 `sql-only` 的表寫明「只在程式送出的 SQL 裡看到，沒有結構，欄位不是完整清單」，不給檔案連結。
+- **同一張表怎麼認**：表名不分大小寫相同，或其中一個沒有 schema 前綴、去掉另一個的前綴後相同，就算同一張（`adexchange.campaign` 對 `campaign`）；兩個都有前綴但前綴不同（`billing.orders`、`shop.orders`）是兩張表。結構來源裡已經有的表不再補 `sql-only`。viewer 用表卡的名字找結構時，名字完全相同的優先，否則照上面的規則找，找到兩張以上就當沒有，不猜。
+- **關鍵字掃描**（9.15 解析失敗時的後備）：改用 sqlparser 的 tokenizer，字串和註解裡的字不會被當成關鍵字。`FROM`、`JOIN`、`INTO`、`UPDATE` 後面接的必須是表名：識別字或反引號包起來的名字，可以用 `.` 串起來；`(`、`*`、`@參數`、數字、`SELECT`、`VALUES`、`SET`、`DUAL` 這類字都不算，整段是佔位符的也不算。`LOW_PRIORITY`、`IGNORE` 這類修飾字跳過再讀。函式呼叫括號裡的 `FROM`（`EXTRACT(YEAR FROM x)`）不算，子查詢括號（下一個字是 `SELECT`、`WITH`）裡的才算。`ON DUPLICATE KEY UPDATE`、`FOR UPDATE` 的 `UPDATE` 不算。
+- **C# extractor**：除了常數、`readonly` 欄位，`private` 而且整個型別裡沒有被賦值過的欄位（`private string selectFrom = @"SELECT ..."`），也照它的初始值還原 SQL。
+
+**為什麼**　用 Dapper 手寫 SQL、沒有 migration 也沒有 EF Core 的 repo（驗證的 controlpanelapi），`schema` 是空的，報告摘要寫 0 張表、結構面板說沒有資料表，可是同一份報告的系統地圖畫了 193 張表卡。表的清單應該跟圖上的表一致，不該只看有沒有結構檔。補進 `schema` 而不是另開一份清單，是因為 viewer 和 CLI 讀表清單的地方都讀 `schema`，一個來源就夠；`source` 分得出哪些是推出來的。
+
+那 193 張裡有 5 張是垃圾：`*`、`adexchange.*`、`dsp_report.*` 來自整段是佔位符的表名（`FROM __digua_hole__`、`UPDATE adexchange.__digua_hole__ SET ...`），`SELECT` 來自關鍵字掃描把 `FROM ( SELECT` 的 `SELECT` 當表名，`Domain` 來自 `INSERT ... VALUES __digua_hole__ ON DUPLICATE KEY UPDATE Domain = Domain`。改完是 188 張，沒有垃圾。原本 846 段 SQL 有 23 段解析失敗，先拿掉單獨的佔位符再解析之後剩 11 段走關鍵字掃描；那 12 段改由 sqlparser 讀，`column_access` 從 1051 筆變成 1060 筆。
+
+**代價**
+
+- `sql-only` 的欄位只是用過的名字：`SELECT *` 讀的欄位、沒有前綴又有兩張表的欄位都不會出現，也沒有型別、主鍵、外鍵。
+- 同一張表在 SQL 裡有時寫前綴、有時不寫（驗證的 repo 有 `creative`、`layoutstyle`、`pixelid` 三組），圖上本來就是兩張表卡，`schema` 也照樣是兩筆（11.46）。
+- 拿掉佔位符再解析，改變了語句的樣子：讀到的表是對的，但被拿掉的那段如果本來是條件或欄位，欄位清單就少了它。
+- 關鍵字掃描只認上面那些寫法，`DELETE t1 FROM t1 JOIN t2`、括號包起來的 `JOIN` 這類少見寫法可能讀錯。
+- extractor 只看同一個型別裡的賦值；`ref` 傳出去再改、反射改的認不出來。
+
+**落點**　`crates/core/src/view/sql_only_tables.rs` 的 `list_sql_only_tables`、`crates/core/src/view.rs` 的 `compose_report_extensions`、`crates/core/src/schema/schema_table_source.rs` 的 `SqlOnly`、`crates/core/src/trace/sql.rs` 的 `is_same_table_name`、`crates/core/src/trace/sql/keyword_scan.rs` 的 `collect_keyword_accesses`、`is_table_position`、`read_table_name`；`schemas/snapshot.schema.json` 的 `schema_table.source`；`viewer/src/view-data/schema-tables.ts` 的 `findSchemaTable`、`findTableEntry`，`viewer/src/components/TableDetails.vue`、`viewer/src/layout/structure-cards.ts`、`schema-canvas.ts`、`viewer/src/view-data/canvas-captions.ts`；`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SqlTextResolver.cs` 的 `IsNeverReassigned`

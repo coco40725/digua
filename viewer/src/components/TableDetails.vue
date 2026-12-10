@@ -5,6 +5,7 @@ import { useReviewContext } from '../composables/useReviewState';
 import { collectColumnUses } from '../layout/schema-canvas';
 import { describeSymbolName, formatSourceUrl, type DetailTag } from '../view-data/symbol-details';
 import { isWriteOperation } from '../view-data/table-impacts';
+import { findSchemaTable } from '../view-data/schema-tables';
 import DetailCode from './DetailCode.vue';
 import DetailHeader from './DetailHeader.vue';
 import DetailSection from './DetailSection.vue';
@@ -13,13 +14,14 @@ import UiIcon from './UiIcon.vue';
 const props = defineProps<{ table: string }>();
 const state = useReviewContext();
 const { t } = useI18n();
-const schema = computed(() => state.report.schema?.find((candidate) => candidate.name === props.table));
+const schema = computed(() => findSchemaTable(state.report.schema, props.table));
 const use = computed(() => collectColumnUses(state.report).get(props.table));
 const accesses = computed(() => (state.report.column_access ?? []).filter((access) => access.table === props.table));
-const sourceLabels = { dump: t('details.table.sourceDump'), migration: 'SQL migration', 'ef-core': 'EF Core model' };
+const sourceLabels = { dump: t('details.table.sourceDump'), migration: 'SQL migration', 'ef-core': 'EF Core model', 'sql-only': t('details.table.sourceSqlOnly') };
 const isSingle = computed(() => state.schemaOpen.value && state.schemaFocus.value === props.table);
 const tags = computed<DetailTag[]>(() => [...(use.value?.operations ?? [])].map((operation) => ({ label: operation, tone: isWriteOperation(operation) ? 'write' : 'plain' })));
-const sourceUrl = computed(() => (schema.value && schema.value.source !== 'dump' ? formatSourceUrl(state.report, { path: schema.value.source_path, start_line: 1, end_line: 1 }) : undefined));
+const hasSourceFile = computed(() => (schema.value?.source_path ?? '') !== '');
+const sourceUrl = computed(() => (schema.value && hasSourceFile.value && schema.value.source !== 'dump' ? formatSourceUrl(state.report, { path: schema.value.source_path, start_line: 1, end_line: 1 }) : undefined));
 const missing = t('details.table.missing');
 
 function describeColumnUse(column: string): string {
@@ -30,7 +32,14 @@ function describeColumnUse(column: string): string {
   return use.value?.read.has(column) ? t('details.shared.read') : '';
 }
 
-const missingSummary = computed(() => (schema.value ? undefined : missing));
+const sqlOnly = t('details.table.sqlOnly');
+const missingSummary = computed(() => {
+  if (!schema.value) {
+    return missing;
+  }
+
+  return schema.value.source === 'sql-only' ? sqlOnly : undefined;
+});
 const formatColumnType = (column: { type: string; nullable: boolean }) => (column.nullable ? `${column.type}?` : column.type);
 const describeIndexUse = (index: { unique: boolean }) => (index.unique ? t('details.table.unique') : '');
 
@@ -45,7 +54,7 @@ function openAllTables(): void {
 
 <template>
   <article class="details">
-    <DetailHeader :trail="[t('common.layer.table')]" :title="table" :tags="tags" :summary="missingSummary" :source-url="sourceUrl">
+    <DetailHeader :trail="[t('canvas.tag.table')]" :title="table" :tags="tags" :summary="missingSummary" :source-url="sourceUrl">
       <template #actions>
         <button v-if="!isSingle" type="button" @click="openTableRelations">{{ t('details.table.onlyRelations') }}</button>
         <button type="button" @click="openAllTables">{{ t('details.table.allTables') }}</button>
@@ -94,8 +103,10 @@ function openAllTables(): void {
       <dl class="facts">
         <dt>{{ t('details.table.source') }}</dt>
         <dd>{{ sourceLabels[schema.source] }}</dd>
-        <dt>{{ t('details.shared.file') }}</dt>
-        <dd>{{ schema.source_path }}</dd>
+        <template v-if="hasSourceFile">
+          <dt>{{ t('details.shared.file') }}</dt>
+          <dd>{{ schema.source_path }}</dd>
+        </template>
       </dl>
     </DetailSection>
   </article>
