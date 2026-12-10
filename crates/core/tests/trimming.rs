@@ -79,7 +79,7 @@ fn list_classes(base: &Snapshot, head: &Snapshot, traced_symbols: &[&str]) -> Ve
 }
 
 #[test]
-fn docs_keep_only_symbols_on_the_traced_paths() {
+fn docs_cover_every_symbol_not_only_the_traced_paths() {
     let head = build_shop_snapshot(Vec::new());
     let extensions = compose_report_extensions(
         &head,
@@ -88,18 +88,20 @@ fn docs_keep_only_symbols_on_the_traced_paths() {
     );
     let documented: Vec<&str> = extensions.docs.keys().map(String::as_str).collect();
 
-    assert_eq!(documented, [CONTROLLER, SERVICE_UPDATE]);
+    assert!(documented.contains(&CONTROLLER));
+    assert!(documented.contains(&SERVICE_OTHER));
+    assert!(documented.contains(&REPORT_BUILD));
 }
 
 #[test]
-fn doc_of_a_traced_removed_symbol_is_kept() {
+fn doc_of_a_removed_symbol_is_kept() {
     let base = build_shop_snapshot(vec![build_documented(REMOVED_HELPER, "Validate")]);
     let head = build_shop_snapshot(Vec::new());
     let extensions =
         compose_report_extensions(&base, &head, build_traced_inputs(&[REMOVED_HELPER]));
     let documented: Vec<&str> = extensions.docs.keys().map(String::as_str).collect();
 
-    assert_eq!(documented, [REMOVED_HELPER]);
+    assert!(documented.contains(&REMOVED_HELPER));
 }
 
 #[test]

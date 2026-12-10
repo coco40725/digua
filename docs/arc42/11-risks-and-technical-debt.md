@@ -172,12 +172,6 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/typescript/src/declared-symbol.ts` 的 `isValueSymbol`、`isFunctionValue`
 
-### 11.41 `digua query symbol` 對沒被影響的 symbol 沒有說明
-
-`digua query` 改讀 `view-data.json` 之後，symbol 的說明來自 `ViewData.docs`，而 `docs` 只留影響路徑經過的 symbol（9.46）。查一個這次沒被碰到的方法，`doc` 會是 `null`，以前讀 `head-snapshot.json` 時查得到。agent 不會知道少了什麼，只會以為那個方法沒寫說明。
-
-**落點**　`crates/core/src/query/view_graph_index.rs` 的 `convert_node`，`crates/core/src/view.rs` 的 `collect_docs`
-
 ### 11.42 同一份呼叫關係在 `ViewData` 裡有兩種顆粒
 
 `ViewData.edges` 是 symbol 對 symbol 的整張 head 圖，給 MR 審核和 `digua query` 用；`architecture.map` 的 `uses` 是同一批關係依類別、方法收起來的版本，給系統架構畫面用。兩邊由不同的程式從同一份快照組出（`build_view_graph`、`build_system_map`），規則改了一邊沒改另一邊，畫面上的系統架構和 agent 查到的呼叫鏈就會對不上，而且不會有測試紅。之後應該讓系統架構也從 `edges` 投影出來。
@@ -284,7 +278,7 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 `report.html` 已經在 5MB 的目標以下。現在 2.7MB 裡，viewer 本身佔 2.0MB，嵌入的資料只剩 0.66MB；要再縮就得從 viewer 下手（例如 ELK、Vue Flow 的打包大小）。在 headless Chromium 打開同一份報告，`load` 從約 550ms 降到約 100ms，畫面掛上去的時間從約 630ms 降到約 430ms，解壓縮沒有拖慢開啟（前後兩份的 viewer 版本不同，數字只能看量級）。
 
-`impact.json` 沒有壓縮，還有 5.3MB，最大的是 `system_map` 的 `uses`（沒受影響的卡片約 2.0MB）。換成 `view-data.json` 之後會再變大：`nodes`、`edges` 放的是 head 的整張圖（`digua query` 要靠它回答，11.42），還多了每條審查路徑的卡片層數和系統架構的入口路線。這份數字還沒在驗證的 repo 上重量過。真的嫌大時，先考慮讓沒受影響的卡片不帶 `uses`（入口路線已經改由 core 算好，viewer 只剩局部圖和架構連線用到它）。
+`impact.json` 沒有壓縮，還有 5.3MB，最大的是 `system_map` 的 `uses`（沒受影響的卡片約 2.0MB）。換成 `view-data.json` 之後會再變大：`nodes`、`edges` 放的是 head 的整張圖（`digua query` 要靠它回答），`docs` 也改回帶每個 symbol 的說明，還多了每條審查路徑的卡片層數和系統架構的入口路線。這份數字還沒在驗證的 repo 上重量過。真的嫌大時，先考慮讓沒受影響的卡片不帶 `uses`（入口路線已經改由 core 算好，viewer 只剩局部圖和架構連線用到它）。
 
 **落點**　`crates/cli/src/report.rs` 的 `render_html`，`crates/core/src/view/architecture/system_map_builder.rs` 的 `build_system_map`
 

@@ -61,8 +61,6 @@ digua context --report <報告資料夾>
 | 這張表被誰讀寫 | `digua query table <表名> --report <dir>` |
 | 這個頁面或 API 走了哪些路 | `digua query route <route> --report <dir>` |
 
-`symbol` 回的說明（`doc`）只有這次影響路徑經過的 symbol 才有，其他的會是 `null`，不代表沒寫說明。
-
 名稱可以只寫方法名（`SaveAsync`）、類別加方法名（`OrderRepository.SaveAsync`），或完整 id。表名可以不帶 schema（`orders` 會對到 `shop.orders`）。
 
 `digua query impact OrderRepository.SaveAsync` 的輸出（排版過，入口只列第一個）：

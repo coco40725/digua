@@ -63,7 +63,7 @@ pub fn compose_report_extensions(
     );
 
     ReportExtensions {
-        docs: collect_docs(base, head, &inputs.traced_symbols),
+        docs: collect_docs(base, head),
         table_databases: collect_table_databases(head, &inputs.schema_tables),
         schema: inputs.schema_tables,
         database_kinds: collect_database_kinds(head),
@@ -76,11 +76,7 @@ pub fn compose_report_extensions(
     }
 }
 
-fn collect_docs(
-    base: &Snapshot,
-    head: &Snapshot,
-    traced_symbols: &BTreeSet<String>,
-) -> BTreeMap<String, SymbolDoc> {
+fn collect_docs(base: &Snapshot, head: &Snapshot) -> BTreeMap<String, SymbolDoc> {
     let head_ids: BTreeSet<&str> = head
         .symbols
         .iter()
@@ -94,7 +90,6 @@ fn collect_docs(
     head.symbols
         .iter()
         .chain(removed_symbols)
-        .filter(|symbol| traced_symbols.contains(&symbol.id))
         .filter_map(|symbol| Some((symbol.id.clone(), symbol.doc.clone()?)))
         .collect()
 }

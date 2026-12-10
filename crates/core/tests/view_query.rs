@@ -8,9 +8,11 @@ use digua_core::query::{
 };
 use serde_json::{Value, json};
 
-use digua_core::schema::{EdgeKind, EntrypointKind, Snapshot};
+use digua_core::schema::{EdgeKind, EntrypointKind, Snapshot, SymbolDoc};
 use digua_core::trace::{trace_impact, trace_symbol_reach};
-use digua_core::view::{ReportExtensions, ViewData, build_view_data};
+use digua_core::view::{
+    ReportExtensions, ReportInputs, ViewData, build_view_data, compose_report_extensions,
+};
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
 
 const PAGE_ROUTE: &str = "ts:web/src/App.tsx:route:/orders";
@@ -104,5 +106,37 @@ fn queries_on_view_data_answer_like_queries_on_the_head_snapshot() {
     assert_eq!(
         answer_every_question(&build_view_graph_index(&view)),
         answer_every_question(&CodeGraph::new(&head))
+    );
+}
+
+#[test]
+fn symbol_query_returns_the_doc_of_a_symbol_off_every_impact_path() {
+    let unused = "cs:Api:M:Shop.Unused.Run";
+    let mut base = build_shop("before");
+    let mut head = build_shop("after");
+    let mut documented = build_symbol(unused, "same");
+
+    documented.doc = Some(SymbolDoc {
+        summary: Some("runs nothing".to_owned()),
+        signature: None,
+        params: Vec::new(),
+        returns: None,
+    });
+    base.symbols.push(documented.clone());
+    head.symbols.push(documented);
+
+    let report = trace_impact(&base, &head);
+    let inputs = ReportInputs {
+        traced_symbols: report.traced_symbols(),
+        ..ReportInputs::default()
+    };
+    let extensions = compose_report_extensions(&base, &head, inputs);
+    let view = build_view_data(&report, (&base, &head), extensions);
+    let description = describe_symbol(&build_view_graph_index(&view), unused).unwrap();
+
+    assert!(!report.traced_symbols().contains(unused));
+    assert_eq!(
+        description.doc.and_then(|doc| doc.summary).as_deref(),
+        Some("runs nothing")
     );
 }

@@ -559,7 +559,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.46 報告只帶畫面用得到的說明，JSON 不縮排
 
-> 文中的 `impact.json` 現在是 `view-data.json`。`docs` 只留路徑經過的 symbol，所以 `digua query symbol` 查沒被影響的 symbol 時沒有說明（11.41）。
+> 文中的 `impact.json` 現在是 `view-data.json`。`docs` 改回帶每個 symbol 的說明（head 的全部加上這次刪掉的），因為 `digua query symbol` 改讀 `ViewData`，要查得到任何 symbol 的說明；系統地圖的 `member_signatures`、`member_summaries` 照舊只留路徑經過的卡片。落點 `crates/core/src/view.rs` 的 `collect_docs`。
 
 **決定**　`ImpactReport::traced_symbols` 算出「影響路徑經過的 symbol」：改動本身、每條入口路徑上的每一步、影響圖上的節點。cli 把它放進 `ReportInputs::traced_symbols` 交給 core：
 

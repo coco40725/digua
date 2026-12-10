@@ -9713,6 +9713,274 @@
         "type": "Task<IEnumerable<T>>"
       }
     },
+    "cs:Shop.Api:M:Google.Cloud.Storage.V1.StorageClient.UploadObjectAsync(System.String,System.String,System.String,System.IO.Stream)": {
+      "signature": "public virtual Task<object> UploadObjectAsync(string bucket, string objectName, string? contentType, Stream source)",
+      "params": [
+        {
+          "name": "bucket",
+          "type": "string"
+        },
+        {
+          "name": "objectName",
+          "type": "string"
+        },
+        {
+          "name": "contentType",
+          "type": "string?"
+        },
+        {
+          "name": "source",
+          "type": "Stream"
+        }
+      ],
+      "returns": {
+        "type": "Task<object>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.DbContext.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder)": {
+      "signature": "protected virtual void OnModelCreating(ModelBuilder modelBuilder)",
+      "params": [
+        {
+          "name": "modelBuilder",
+          "type": "ModelBuilder"
+        }
+      ]
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.DbContext.Set``1": {
+      "signature": "public DbSet<TEntity> Set<TEntity>()",
+      "returns": {
+        "type": "DbSet<TEntity>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.DbSet`1.Add(`0)": {
+      "signature": "public void Add(TEntity entity)",
+      "params": [
+        {
+          "name": "entity",
+          "type": "TEntity"
+        }
+      ]
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1.HasIndex(System.Linq.Expressions.Expression{System.Func{`0,System.Object}})": {
+      "signature": "public IndexBuilder<TEntity> HasIndex(Expression<Func<TEntity, object?>> indexExpression)",
+      "params": [
+        {
+          "name": "indexExpression",
+          "type": "Expression<Func<TEntity, object?>>"
+        }
+      ],
+      "returns": {
+        "type": "IndexBuilder<TEntity>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1.HasKey(System.Linq.Expressions.Expression{System.Func{`0,System.Object}})": {
+      "signature": "public EntityTypeBuilder<TEntity> HasKey(Expression<Func<TEntity, object?>> keyExpression)",
+      "params": [
+        {
+          "name": "keyExpression",
+          "type": "Expression<Func<TEntity, object?>>"
+        }
+      ],
+      "returns": {
+        "type": "EntityTypeBuilder<TEntity>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1.HasOne``1(System.Linq.Expressions.Expression{System.Func{`0,``0}})": {
+      "signature": "public ReferenceNavigationBuilder<TEntity, TRelatedEntity> HasOne<TRelatedEntity>(Expression<Func<TEntity, TRelatedEntity?>>? navigationExpression = null)",
+      "params": [
+        {
+          "name": "navigationExpression",
+          "type": "Expression<Func<TEntity, TRelatedEntity?>>?"
+        }
+      ],
+      "returns": {
+        "type": "ReferenceNavigationBuilder<TEntity, TRelatedEntity>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1.Property``1(System.Linq.Expressions.Expression{System.Func{`0,``0}})": {
+      "signature": "public PropertyBuilder<TProperty> Property<TProperty>(Expression<Func<TEntity, TProperty>> propertyExpression)",
+      "params": [
+        {
+          "name": "propertyExpression",
+          "type": "Expression<Func<TEntity, TProperty>>"
+        }
+      ],
+      "returns": {
+        "type": "PropertyBuilder<TProperty>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1.ToTable(System.String,System.String)": {
+      "signature": "public EntityTypeBuilder<TEntity> ToTable(string name, string? schema)",
+      "params": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "schema",
+          "type": "string?"
+        }
+      ],
+      "returns": {
+        "type": "EntityTypeBuilder<TEntity>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1.ToTable(System.String,System.String,System.Action{Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder{`0}})": {
+      "signature": "public EntityTypeBuilder<TEntity> ToTable(string name, string? schema, Action<TableBuilder<TEntity>> buildAction)",
+      "params": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "schema",
+          "type": "string?"
+        },
+        {
+          "name": "buildAction",
+          "type": "Action<TableBuilder<TEntity>>"
+        }
+      ],
+      "returns": {
+        "type": "EntityTypeBuilder<TEntity>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder`1.HasDatabaseName(System.String)": {
+      "signature": "public IndexBuilder<TEntity> HasDatabaseName(string name)",
+      "params": [
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ],
+      "returns": {
+        "type": "IndexBuilder<TEntity>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder`1.IsUnique(System.Boolean)": {
+      "signature": "public IndexBuilder<TEntity> IsUnique(bool unique = true)",
+      "params": [
+        {
+          "name": "unique",
+          "type": "bool"
+        }
+      ],
+      "returns": {
+        "type": "IndexBuilder<TEntity>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1.HasColumnName(System.String)": {
+      "signature": "public PropertyBuilder<TProperty> HasColumnName(string name)",
+      "params": [
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ],
+      "returns": {
+        "type": "PropertyBuilder<TProperty>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1.HasColumnType(System.String)": {
+      "signature": "public PropertyBuilder<TProperty> HasColumnType(string typeName)",
+      "params": [
+        {
+          "name": "typeName",
+          "type": "string"
+        }
+      ],
+      "returns": {
+        "type": "PropertyBuilder<TProperty>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1.HasPrecision(System.Int32,System.Int32)": {
+      "signature": "public PropertyBuilder<TProperty> HasPrecision(int precision, int scale)",
+      "params": [
+        {
+          "name": "precision",
+          "type": "int"
+        },
+        {
+          "name": "scale",
+          "type": "int"
+        }
+      ],
+      "returns": {
+        "type": "PropertyBuilder<TProperty>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1.IsRequired(System.Boolean)": {
+      "signature": "public PropertyBuilder<TProperty> IsRequired(bool required = true)",
+      "params": [
+        {
+          "name": "required",
+          "type": "bool"
+        }
+      ],
+      "returns": {
+        "type": "PropertyBuilder<TProperty>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder`2.HasForeignKey(System.Linq.Expressions.Expression{System.Func{`1,System.Object}})": {
+      "signature": "public ReferenceCollectionBuilder<TPrincipalEntity, TDependentEntity> HasForeignKey(Expression<Func<TDependentEntity, object?>> foreignKeyExpression)",
+      "params": [
+        {
+          "name": "foreignKeyExpression",
+          "type": "Expression<Func<TDependentEntity, object?>>"
+        }
+      ],
+      "returns": {
+        "type": "ReferenceCollectionBuilder<TPrincipalEntity, TDependentEntity>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceNavigationBuilder`2.WithMany(System.Linq.Expressions.Expression{System.Func{`1,System.Collections.Generic.IEnumerable{`0}}})": {
+      "signature": "public ReferenceCollectionBuilder<TRelatedEntity, TEntity> WithMany(Expression<Func<TRelatedEntity, IEnumerable<TEntity>?>>? navigationExpression = null)",
+      "params": [
+        {
+          "name": "navigationExpression",
+          "type": "Expression<Func<TRelatedEntity, IEnumerable<TEntity>?>>?"
+        }
+      ],
+      "returns": {
+        "type": "ReferenceCollectionBuilder<TRelatedEntity, TEntity>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder`1.ExcludeFromMigrations(System.Boolean)": {
+      "signature": "public TableBuilder<TEntity> ExcludeFromMigrations(bool excluded = true)",
+      "params": [
+        {
+          "name": "excluded",
+          "type": "bool"
+        }
+      ],
+      "returns": {
+        "type": "TableBuilder<TEntity>"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.ModelBuilder.ApplyConfiguration``1(Microsoft.EntityFrameworkCore.IEntityTypeConfiguration{``0})": {
+      "signature": "public ModelBuilder ApplyConfiguration<TEntity>(IEntityTypeConfiguration<TEntity> configuration)",
+      "params": [
+        {
+          "name": "configuration",
+          "type": "IEntityTypeConfiguration<TEntity>"
+        }
+      ],
+      "returns": {
+        "type": "ModelBuilder"
+      }
+    },
+    "cs:Shop.Api:M:Microsoft.EntityFrameworkCore.ModelBuilder.Entity``1(System.Action{Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder{``0}})": {
+      "signature": "public ModelBuilder Entity<TEntity>(Action<EntityTypeBuilder<TEntity>> buildAction)",
+      "params": [
+        {
+          "name": "buildAction",
+          "type": "Action<EntityTypeBuilder<TEntity>>"
+        }
+      ],
+      "returns": {
+        "type": "ModelBuilder"
+      }
+    },
     "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)": {
       "summary": "POST /checkout：下單並付款。",
       "signature": "public Task Place(Order order)",
@@ -9743,6 +10011,15 @@
         "description": "非同步完成"
       }
     },
+    "cs:Shop.Api:M:Shop.Api.Checkout.PaymentConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder{Shop.Api.Checkout.Payment})": {
+      "signature": "public void Configure(EntityTypeBuilder<Payment> builder)",
+      "params": [
+        {
+          "name": "builder",
+          "type": "EntityTypeBuilder<Payment>"
+        }
+      ]
+    },
     "cs:Shop.Api:M:Shop.Api.Checkout.PaymentRepository.InsertAsync(System.Int32,System.Decimal)": {
       "summary": "記一筆付款。",
       "signature": "public Task<int> InsertAsync(int orderId, decimal amount)",
@@ -9761,6 +10038,54 @@
       "returns": {
         "type": "Task<int>",
         "description": "寫入的筆數"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Customers.CustomerService.FindAsync(System.Int32)": {
+      "summary": "依編號找客戶。",
+      "signature": "public Task<IEnumerable<int>> FindAsync(int id)",
+      "params": [
+        {
+          "name": "id",
+          "type": "int",
+          "description": "客戶編號"
+        }
+      ],
+      "returns": {
+        "type": "Task<IEnumerable<int>>",
+        "description": "符合的客戶編號"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Data.ShopDbContext.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder)": {
+      "signature": "protected override void OnModelCreating(ModelBuilder modelBuilder)",
+      "params": [
+        {
+          "name": "modelBuilder",
+          "type": "ModelBuilder"
+        }
+      ]
+    },
+    "cs:Shop.Api:M:Shop.Api.GraphQL.FieldBuilder.Resolve(System.Func{System.Object,System.Object})": {
+      "signature": "public FieldBuilder Resolve(Func<object, object> resolver)",
+      "params": [
+        {
+          "name": "resolver",
+          "type": "Func<object, object>"
+        }
+      ],
+      "returns": {
+        "type": "FieldBuilder"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.GraphQL.ObjectGraphType.Field(System.String)": {
+      "signature": "protected FieldBuilder Field(string name)",
+      "params": [
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ],
+      "returns": {
+        "type": "FieldBuilder"
       }
     },
     "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)": {
@@ -9801,6 +10126,14 @@
       "returns": {
         "type": "Task",
         "description": "非同步完成"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.ListAsync": {
+      "summary": "列出所有訂單。",
+      "signature": "public Task<IEnumerable<Order>> ListAsync()",
+      "returns": {
+        "type": "Task<IEnumerable<Order>>",
+        "description": "全部訂單"
       }
     },
     "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.LoadAsync(System.Int32)": {
@@ -9868,6 +10201,14 @@
         "description": "找不到時是 null"
       }
     },
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderService.ListAsync": {
+      "summary": "列出所有訂單。",
+      "signature": "public Task<IEnumerable<Order>> ListAsync()",
+      "returns": {
+        "type": "Task<IEnumerable<Order>>",
+        "description": "全部訂單"
+      }
+    },
     "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)": {
       "summary": "更新訂單金額；金額沒變就不寫入，寫入後記一筆稽核並通知 notification-service。",
       "signature": "public async Task UpdateAsync(int id, decimal total)",
@@ -9888,7 +10229,41 @@
         "description": "非同步完成"
       }
     },
+    "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)": {
+      "signature": "public ShopMutation(OrderService orders)",
+      "params": [
+        {
+          "name": "orders",
+          "type": "OrderService"
+        }
+      ]
+    },
     "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)": {
+      "signature": "(object context) => object",
+      "params": [
+        {
+          "name": "context",
+          "type": "object"
+        }
+      ],
+      "returns": {
+        "type": "object"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)": {
+      "signature": "public ShopQuery(OrderService orders, CustomerService customers)",
+      "params": [
+        {
+          "name": "orders",
+          "type": "OrderService"
+        },
+        {
+          "name": "customers",
+          "type": "CustomerService"
+        }
+      ]
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(customer)": {
       "signature": "(object context) => object",
       "params": [
         {
@@ -9910,6 +10285,30 @@
       ],
       "returns": {
         "type": "object"
+      }
+    },
+    "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(orders)": {
+      "signature": "(object context) => object",
+      "params": [
+        {
+          "name": "context",
+          "type": "object"
+        }
+      ],
+      "returns": {
+        "type": "object"
+      }
+    },
+    "cs:Shop.Api:M:StackExchange.Redis.RedisKey.op_Implicit(System.String)~StackExchange.Redis.RedisKey": {
+      "signature": "public static implicit operator RedisKey(string key)",
+      "params": [
+        {
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "returns": {
+        "type": "RedisKey"
       }
     },
     "ts:frontend/src/App.tsx:App": {
@@ -9961,6 +10360,16 @@
         "type": "JSX.Element"
       }
     },
+    "ts:frontend/src/customers/CustomerPage.tsx:CUSTOMER": {
+      "signature": "query Customer"
+    },
+    "ts:frontend/src/customers/CustomerPage.tsx:CustomerPage": {
+      "summary": "顧客資料頁，顯示顧客編號。",
+      "signature": "export function CustomerPage(): JSX.Element",
+      "returns": {
+        "type": "JSX.Element"
+      }
+    },
     "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage": {
       "summary": "編輯單筆訂單的頁面。",
       "signature": "export function EditOrderPage(): JSX.Element",
@@ -9975,9 +10384,27 @@
         "type": "JSX.Element"
       }
     },
+    "ts:frontend/src/orders/OrderList.tsx:OrderList": {
+      "summary": "列出所有訂單編號。",
+      "signature": "export function OrderList(): JSX.Element",
+      "returns": {
+        "type": "JSX.Element"
+      }
+    },
+    "ts:frontend/src/orders/OrdersPage.tsx:OrdersPage": {
+      "summary": "訂單列表頁。",
+      "signature": "export function OrdersPage(): JSX.Element",
+      "returns": {
+        "type": "JSX.Element"
+      }
+    },
     "ts:frontend/src/orders/queries.ts:ORDER": {
       "summary": "單筆訂單的查詢。",
       "signature": "query Order"
+    },
+    "ts:frontend/src/orders/queries.ts:ORDERS": {
+      "summary": "訂單列表的查詢。",
+      "signature": "query Orders"
     },
     "ts:frontend/src/orders/queries.ts:UPDATE_ORDER": {
       "summary": "更新訂單金額。",
@@ -9989,6 +10416,14 @@
       "returns": {
         "type": "any",
         "description": "Apollo 查詢結果，`data.order` 是訂單"
+      }
+    },
+    "ts:frontend/src/orders/useOrders.ts:useOrders": {
+      "summary": "讀取訂單列表。",
+      "signature": "export function useOrders()",
+      "returns": {
+        "type": "any",
+        "description": "Apollo 查詢結果，`data.orders` 是訂單陣列"
       }
     },
     "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder": {
