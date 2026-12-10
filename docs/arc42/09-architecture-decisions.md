@@ -1150,6 +1150,8 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 ## 9.89 相依地圖每條線都畫：同一個終點合成一個入口，跨區從側邊進，同一列走弧線，外部群組放在用到它的那一區下面
 
 > 「同一列的線走弧線」被 9.90 的相依矩陣取代；其他照舊。
+>
+> 點進去的一層不再畫外面的卡和外部群組，改成上下兩條和卡上的標籤，見 9.103；最上層照舊。
 
 **決定**　拿掉 9.87 的「間接的線收起來」，每條線都畫，改用畫法讓線變乾淨：
 
@@ -1175,6 +1177,8 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 ## 9.90 循環裡的線改成框裡的相依矩陣，不再畫弧線
 
 > 取代 9.89 的「同一列的線走弧線」；9.89 其他部分照舊。
+>
+> 列和欄的順序、卡片的順序改照 core 的 `order`，列頭的名字和停在上面的說明見 9.103。
 
 **決定**　同一個循環裡兩個單元之間的線不畫成線，改成循環框裡一張 N×N 的相依矩陣（DSM）：
 
@@ -1221,6 +1225,8 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 ## 9.92 畫面停在哪裡寫進網址，瀏覽器的上一頁、下一頁一次退一層
 
 > 網址裡的值改成數字、拿掉「地圖」這一項、多一個標出的卡（`card`），見 9.94；其他規則照舊。
+>
+> 一層畫成圖還是矩陣（`matrix`）也算一個地方，見 9.103。
 
 **決定**　viewer 用 vue-router 的 hash 模式（`createWebHashHistory`）記「畫面停在哪裡」（`Place`）。換一個地方就推一筆瀏覽器歷史，上一頁、下一頁（瀏覽器按鈕、滑鼠側鍵、Alt+←／→）一次退一層、進一層。網址就是目前的地方，重新整理或貼到新分頁會回到同一處。
 
@@ -1525,3 +1531,33 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 **代價**　沒有 `curl` 或 `tar` 的機器更新不了（錯誤訊息會說是哪一個）。不檢查簽章，只信 GitHub release 上的 `SHA256SUMS`：release 本身被換掉就擋不住。逐項替換在兩項之間被中斷（例如斷電），會留下一半新一半舊，要重跑一次或重新安裝。壓縮檔裡沒有、安裝資料夾裡有的舊檔案不會刪。Windows 上別的 `digua` 正開著 `extractor/` 裡的檔案時，改名會失敗，整次換回去，訊息叫人關掉 digua 再試。實際的 GitHub 網址、Windows 的改名和 zip 解壓都還沒在真的環境跑過；整合測試只在 Unix 上用 `file://` 的假 release 跑。
 
 **落點**　`crates/cli/src/self_update_command.rs` 的 `SelfUpdateCommand`、`locate_install_folder`、`load_latest_version`、`replace_install`、`extract_archive`、`ensure_executable_inside`；`release_asset.rs` 的 `ReleaseAsset`（`locate`、`fetch`）、`find_archive_name`；`checksum_list.rs` 的 `ChecksumList`（`ensure_matches`）、`compute_sha256`；`install_swap.rs` 的 `InstallSwap`（`apply`、`remove_leftovers`）；`crates/cli/tests/self_update.rs`
+
+## 9.103 展開之後外面的單元收成兩條和卡上的標籤，單元多的一層預設畫成矩陣，順序由 core 排
+
+**決定**　最上層照舊（9.87–9.90）。點進任何一層之後改成這樣：
+
+- **外面不畫成線**：一端在這一層外面的線（外面的單元、資料庫、外部服務，跨區的也一樣）不畫成線，外面的東西也不畫成卡。上面一條「用到這一層的」、下面一條「這一層用到的」列出它們，每一項後面的數字是連到這一層的幾個單元，停在上面看引用數合計。每張卡下面多兩排小標籤，向上箭頭是外面用到它的、向下箭頭是它用到的外面單元，停在標籤上看那條線的引用數。停在長條的一項上，它連到的卡和那些卡上的同名標籤變亮；停在卡上，長條裡跟它有關的項目變亮；Tab 移過去也一樣。只有兩端都在這一層的線照舊畫。
+- **單元多的一層畫成矩陣**：一層超過 15 個單元（`MATRIX_UNIT_THRESHOLD`）時預設畫成相依矩陣，路徑面板上有「圖／矩陣」切換，每一層各自記。列是用到的一方、欄是被用到的一方；外面用到這一層的接在列的最後，這一層用到的外面單元、資料庫接在欄的最後，用虛線隔開、用字母編號。格子寫引用數；循環裡的格子用問題粉、解開循環要拿掉的再加虛線框、違反分層用實心粉。點列頭、欄號跟點卡片一樣往下一層或開局部圖，點格子在右下角看兩端、各種引用和要拿掉的引用位置。格子可以用 Tab 進去、方向鍵在有線的格子之間移動。表頭黏在上面和左邊，整張表在畫布裡捲動，所以 550 個單元的一層也能用。
+- **順序由 core 給**：每一層的 `RankedUnit.order` 是矩陣裡的位置：先分區，再照 `rank` 由上往下，同一個循環排在一起；循環裡拿掉 9.97 算出的 `cycle_breaks` 的線，照剩下的線排成用到的在前面。所以一般的線都落在對角線右上方，落在左下方的（`DependencyEdge.upward`）剛好就是解開循環要拿掉的那幾條。畫面只照 `order` 排，循環矩陣（9.90）和循環裡的卡片也改照這個順序擺，粉色虛線框的格子都在對角線左下方。`graphRules.test.ts` 多一條：相依地圖的上下順序只能讀 core 給的 `rank`、`order`，畫面不能自己排。
+- **矩陣的名字**：一層裡一半以上的名字用同一段開頭（不分大小寫，切在駝峰、`.`、`/`、`_`、`-` 的邊界上，至少 3 個字、至少 3 個名字）時，列頭拿掉這段，寫在說明列「共同前綴：guideRoller」；拿掉後剩不到 3 個字的留整個名字。副檔名用淡色小一號字放在後面。列頭寬度照最長的名字算，有上限，超過的在單字邊界折成兩行（`BreakableText` 的 `<wbr>`），不從字中間切。欄頭只寫編號。停在格子、列頭、欄號上時，表上面的說明列寫出完整的名字和引用數（「第 3 列 NewPage.tsx 用到第 G 欄 lib：1 處引用」），`title` 也留著。循環矩陣一樣。
+- **網址**：畫法寫在 `matrix`（`1` 是矩陣、`0` 是圖），只有跟那一層的預設不同時才寫；換一層就回到那一層的預設。切換算一步瀏覽器歷史。
+
+**為什麼**　使用者說第一層很好用，已經拿它修了真的專案的相依；但點進去就看不懂。IMS 前端的 `eform` 底下有 6 個資料夾，這一層 61 條線裡 52 條連到外面九個單元（上面的 `api`、`components`、`insight`、`model`、`platform`，下面的 `hooks`、`i18n`、`lib`、`Ims.Api`），每張卡各自拉一條線到每個外面的單元，整張圖是一團麵。改成標籤之後這一層只畫 9 條線，外面的關係一樣都看得到：每張卡寫著它碰到哪些外面的單元，長條寫著每個外面的單元碰到幾張卡。使用者不接受把線藏起來（9.89），所以不是收起來，而是換一種畫法，數字停一下就有。
+
+`eform/guideRoller` 有 94 個檔案、301 條線，不管怎麼排都畫不成看得懂的圖。矩陣一格就是一條線，誰用到誰、用了幾次一眼看得到，數量也不會讓版面爆掉。門檻取 15：卡片一列最多 6 張，15 張已經是每一層折兩三行，線開始在折行之間穿來穿去；畫布在 100% 縮放時也差不多只放得下三列卡片。IMS 報告點得進去的 87 層裡，48 層不超過 15 個單元，照舊畫成圖；另外 39 層從 17 到 550 個單元，都是 `guideRoller` 這種大資料夾，畫成圖本來就看不懂。
+
+順序交給 core，是因為「上層在前、一般的線在對角線一側」要靠 `rank`，循環裡怎麼排又要跟 9.97 的解法一致，畫面自己排會跟 `digua query deps` 對不上，也會變成在畫面走圖。拿掉解開循環的線再排，左下方的格子就正好是「要拿掉的那幾條」，矩陣自己就把建議畫出來了；IMS 報告裡 42 條 `upward` 的線跟 42 條 `cycle_breaks` 的線一模一樣。
+
+列頭原本截斷、停上去才看全名，使用者覺得醜：`guideRoller` 底下大部分檔名都是 `guideRoller…`、`GuideRoller…` 開頭，截斷後只剩一樣的前綴。拿掉共同前綴之後剩下的才是分得出來的部分；寫在說明列，就不會誤會成檔名本來就這樣。
+
+**代價**
+
+- 外面的單元在展開的一層裡不再是卡，看不到它的分層標籤和檔案數，要回上一層看；外面單元到外面單元的關係這一層本來就沒有。
+- 一層裡的卡一樣高，標籤多的那張決定高度，標籤少的卡下面會空一塊。標籤寬度是估的（跟 `card-width.ts` 同一套），字型差很多時可能多折一行或少折一行。
+- 浮在左上角的路徑面板可能蓋住上面那條長條的開頭，要拖一下畫布。
+- 從矩陣切回圖，單元很多的一層一樣慢（`guideRoller` 要幾秒），也一樣難看；切換留著是讓人自己選。
+- 外面的欄、列用字母編號，跟裡面的數字分開；字母在列和欄各自編，`A` 列和 `A` 欄不是同一個單元。
+- 共同前綴只認開頭；`useGuideRoller…`、`createGuideRoller…` 這種中間才有的不拿掉。一半以上才拿，所以少數名字共用的開頭還是會重複出現。
+- `order` 是新欄位，舊報告沒有時畫面照 `units` 的順序排，循環裡的格子不一定在左下方。
+
+**落點**　`crates/core/src/view/architecture/level_order.rs` 的 `LevelOrder`（`new`、`mark_units`、`mark_upward`、`sort_cycle_members`）；`ranked_unit.rs` 的 `order`；`dependency_edge.rs` 的 `upward`；`dependency_map_builder.rs` 的 `build_level`；`schemas/view-data.schema.json`；`crates/core/tests/dependency_order.rs`；`viewer/src/filter/dependency-boundary.ts` 的 `splitDependencyBoundary`，`dependency-level.ts` 的 `MATRIX_UNIT_THRESHOLD`、`selectDefaultLayout`；`viewer/src/layout/bounded-canvas.ts` 的 `splitBoundedLevel`、`placeBoundedNodes`，`boundary-layout.ts` 的 `measureChipArea`、`measureStripHeight`，`dependency-matrix.ts` 的 `buildDependencyMatrix`、`findNextCell`、`formatOutsideLabel`，`matrix-names.ts` 的 `findCommonPrefix`、`shortenMatrixName`、`placeMatrixNames`，`cycle-matrix.ts` 的 `measureMatrixSize`，`dependency-canvas.ts` 的 `sortSegment`；`viewer/src/place/place.ts` 的 `ArchitecturePlace.layout`、`selectScopeLayout`，`place-route.ts` 的 `LAYOUT_KEY`，`place-rules.ts` 的 `denseScopes`；`viewer/src/components/DependencyCanvas.vue`、`DependencyTrail.vue`、`DependencyBoundaryStrip.vue`、`DependencyCardChips.vue`、`DependencyMatrixView.vue`、`DependencyMatrixDetail.vue`、`MatrixRowName.vue`、`DependencyCycleMatrix.vue`；`viewer/src/composables/useDependencyText.ts`；`viewer/src/test/graphRules.test.ts`；測試 `viewer/src/layout/dependency-matrix.test.ts`、`matrix-names.test.ts`、`viewer/src/place/place.test.ts`、`viewer/e2e/architecture.e2e.ts`

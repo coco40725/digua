@@ -268,6 +268,7 @@ digua query deps backend:Shop.Api/Orders  # 再往下：類別
 - `rank` 是在自己那一區（前端或後端）由上往下排第幾列，被用到的在下面；前端和後端各自從 0 排起。`isolated` 是 `true` 的單元在這一層沒有任何線。外部群組（`database`、`http`、`service:<產品>`、`other`）一律在最下面。
 - `edges` 是這一層所有的線，畫面上也全部畫出來。跳層的線（有 `Api → Service → Core` 時的 `Api → Core`）一樣在這裡，它是程式碼裡真的有的依賴。
 - `cycles` 是互相依賴的單元，裡面的線 `in_cycle` 是 `true`。
+- `upward` 是 `true` 的線，兩端都在這一層，起點在 core 排的順序裡排在終點後面，也就是「往回用」。畫面的相依矩陣照這個順序排，這種線落在對角線左下方。順序先照 `rank`，同一個循環的單元排在一起，循環裡拿掉 `cycle_breaks` 的線之後照用到的方向排，所以 `upward` 的線剛好就是 `cycle_breaks` 列的那幾條；不在循環裡的線不會是 `upward`。
 - `cycle_breaks` 跟 `cycles` 同樣順序，每個循環一筆，告訴你拿掉哪幾條線就沒有環。`references` 是這些線的引用數合計；`exact` 是 `true` 時保證是引用數最少的一組（成員不超過 12 個），`false` 時是貪婪排法找的一組，不超過循環裡全部引用的一半，可能還有更省的。`edges` 是要拿掉的線，引用數少的排前面，每條的 `sites` 列出這些引用寫在哪：`path`、`line`、`kind`，以及兩端的 symbol id `from`、`to`（可以拿去 `query symbol`）。實作和覆寫的 `from` 是實作的那一方，`line` 是接上實作的那一行，不一定在兩端的檔案裡。`sites` 最多 10 筆，`count` 比筆數多就是沒列完。
 
   ```json
