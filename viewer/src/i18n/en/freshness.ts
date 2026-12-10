@@ -6,6 +6,7 @@ export default {
   freshTitle: 'Checked origin at {time}; the report is up to date',
   unknown: "Couldn't tell whether origin has new commits",
   unknownTitle: 'Comparing with origin failed: {error}',
+  retryTitle: 'Last failed at {time}; trying again in {seconds} seconds',
   checking: 'Comparing with origin…',
   outdated: 'This report was made by an older digua',
   outdatedTitle: 'A newer digua may analyze the code differently. Analyze again for an accurate report',

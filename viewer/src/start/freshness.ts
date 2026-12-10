@@ -10,6 +10,7 @@ export interface Freshness {
   newCommits: number;
   checkedAt: string | null;
   error: string | null;
+  retryInSeconds: number | null;
   enabled: boolean;
   intervalSeconds: number | null;
   outdated: boolean;
@@ -49,6 +50,7 @@ export function parseFreshness(text: string): Freshness {
     newCommits: typeof fields.new_commits === 'number' ? fields.new_commits : 0,
     checkedAt: asText(fields.checked_at),
     error: asText(fields.error),
+    retryInSeconds: typeof fields.retry_in_seconds === 'number' ? fields.retry_in_seconds : null,
     enabled: fields.enabled === true,
     intervalSeconds: typeof fields.interval_seconds === 'number' ? fields.interval_seconds : null,
     outdated: fields.outdated === true,
@@ -73,6 +75,16 @@ function describeBehind(freshness: Freshness): FreshnessHint {
   return { tone: 'notice', text, title: translate('freshness.behindTitle') };
 }
 
+function describeFailureTitle(freshness: Freshness, error: string): string {
+  const failure = translate('freshness.unknownTitle', { error });
+
+  if (freshness.retryInSeconds === null) {
+    return failure;
+  }
+
+  return `${failure}\n${translate('freshness.retryTitle', { time: formatCheckedTime(freshness.checkedAt), seconds: freshness.retryInSeconds })}`;
+}
+
 function describeOutdated(freshness: Freshness): FreshnessHint {
   const title = freshness.rerun === null ? translate('freshness.outdatedNoRerun') : translate('freshness.outdatedTitle');
 
@@ -89,7 +101,7 @@ export function describeFreshness(freshness: Freshness): FreshnessHint | undefin
   }
 
   if (freshness.state === 'unknown' && freshness.error !== null) {
-    return { tone: 'quiet', text: translate('freshness.unknown'), title: translate('freshness.unknownTitle', { error: freshness.error }) };
+    return { tone: 'quiet', text: translate('freshness.unknown'), title: describeFailureTitle(freshness, freshness.error) };
   }
 
   return undefined;
@@ -114,5 +126,7 @@ export function computeFreshnessDelay(freshness: Freshness): number | undefined 
     return undefined;
   }
 
-  return Math.min(SLOWEST_POLL_MS, Math.max(CHECKING_POLL_MS, freshness.intervalSeconds * 1000));
+  const waitSeconds = freshness.retryInSeconds ?? freshness.intervalSeconds;
+
+  return Math.min(SLOWEST_POLL_MS, Math.max(CHECKING_POLL_MS, waitSeconds * 1000));
 }

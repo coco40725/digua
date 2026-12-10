@@ -6,6 +6,7 @@ export default {
   freshTitle: '{time} 檢查過 origin，報告跟它一樣新',
   unknown: '不確定 origin 有沒有新的 commit',
   unknownTitle: '跟 origin 比對失敗：{error}',
+  retryTitle: '上次在 {time} 失敗，{seconds} 秒後會再試一次',
   checking: '正在跟 origin 比對…',
   outdated: '這份報告是舊版 digua 做的',
   outdatedTitle: '升級 digua 之後，分析的結果可能不一樣。重新分析一次比較準',
