@@ -1,10 +1,18 @@
 mod support;
 
-use digua_core::schema::{EdgeKind, EntrypointKind};
+use digua_core::schema::{EdgeKind, EntrypointKind, Snapshot};
 use digua_core::summary::render_summary;
 use digua_core::trace::trace_impact;
 use digua_core::ui_language::UiLanguage;
+use digua_core::view::{ReportExtensions, build_view_data};
 use support::{build_edge, build_entrypoint, build_snapshot, build_symbol, replace_body_hash};
+
+fn render_view_summary((base, head): (&Snapshot, &Snapshot), language: UiLanguage) -> String {
+    let report = trace_impact(base, head);
+    let view_data = build_view_data(&report, (base, head), ReportExtensions::default());
+
+    render_summary(&view_data, language)
+}
 
 fn render_changed_method(edges: Vec<digua_core::schema::Edge>) -> String {
     let symbols = vec![
@@ -21,7 +29,7 @@ fn render_changed_method(edges: Vec<digua_core::schema::Edge>) -> String {
 
     let head = build_snapshot(head_symbols, edges);
 
-    render_summary(&trace_impact(&base, &head), UiLanguage::Chinese)
+    render_view_summary((&base, &head), UiLanguage::Chinese)
 }
 
 #[test]
@@ -48,7 +56,7 @@ fn route_containing_asterisks_is_rendered_as_code() {
     );
     let base = build_snapshot(vec![entrypoint.clone()], Vec::new());
     let head = build_snapshot(vec![replace_body_hash(&entrypoint, "new")], Vec::new());
-    let summary = render_summary(&trace_impact(&base, &head), UiLanguage::Chinese);
+    let summary = render_view_summary((&base, &head), UiLanguage::Chinese);
 
     assert!(summary.contains("- `GET /manual/{**path}`："), "{summary}");
 }
@@ -81,7 +89,7 @@ fn touched_tables_are_listed_for_the_change_and_the_report() {
 
     head.symbols[0] = replace_body_hash(&symbols[0], "new");
 
-    let summary = render_summary(&trace_impact(&base, &head), UiLanguage::Chinese);
+    let summary = render_view_summary((&base, &head), UiLanguage::Chinese);
 
     assert!(
         summary
@@ -115,7 +123,7 @@ fn entrypoints_are_grouped_by_kind_and_paths_are_collapsed() {
         vec![symbols[0].clone(), symbols[1].clone(), changed_service],
         edges,
     );
-    let summary = render_summary(&trace_impact(&base, &head), UiLanguage::Chinese);
+    let summary = render_view_summary((&base, &head), UiLanguage::Chinese);
 
     assert!(
         summary.contains("| `Service.Update` | 內容修改 | HTTP 1、GraphQL 1 | — |"),
@@ -136,7 +144,7 @@ fn constructor_without_callers_is_listed_as_framework_created() {
     let constructor = support::build_constructor("Repository..ctor", "old");
     let base = build_snapshot(vec![constructor.clone()], Vec::new());
     let head = build_snapshot(vec![replace_body_hash(&constructor, "new")], Vec::new());
-    let summary = render_summary(&trace_impact(&base, &head), UiLanguage::Chinese);
+    let summary = render_view_summary((&base, &head), UiLanguage::Chinese);
 
     assert!(
         summary.contains("## 由框架建立的建構子（1）\n\n- `Repository..ctor`（內容修改）"),
@@ -160,7 +168,7 @@ fn overview_lists_written_tables_and_counts_read_only_ones() {
 
     head.symbols[0] = replace_body_hash(&symbols[0], "new");
 
-    let summary = render_summary(&trace_impact(&base, &head), UiLanguage::Chinese);
+    let summary = render_view_summary((&base, &head), UiLanguage::Chinese);
 
     assert!(
         summary.contains("| `shop.orders`（UPDATE）、另讀 2 張 |"),
@@ -188,7 +196,7 @@ fn unmatched_frontend_requests_are_listed_in_the_coverage() {
 
     head.symbols[0] = replace_body_hash(&entrypoint, "new");
 
-    let summary = render_summary(&trace_impact(&base, &head), UiLanguage::Chinese);
+    let summary = render_view_summary((&base, &head), UiLanguage::Chinese);
 
     assert!(
         summary.contains("前端送出的請求 1 個，1 個對不上後端入口。"),
@@ -232,7 +240,7 @@ fn page_reached_through_two_backend_entries_is_counted_once() {
     head_symbols[5] = replace_body_hash(&head_symbols[5], "new");
 
     let head = build_snapshot(head_symbols, edges);
-    let summary = render_summary(&trace_impact(&base, &head), UiLanguage::Chinese);
+    let summary = render_view_summary((&base, &head), UiLanguage::Chinese);
 
     assert!(
         summary.contains("| `Service.Update` | 內容修改 | 頁面 1、HTTP 1、GraphQL 1 | — |"),
@@ -269,7 +277,7 @@ fn english_summary_has_no_chinese_left() {
     head.symbols[1] = replace_body_hash(&symbols[1], "new");
     head.symbols[2] = replace_body_hash(&symbols[2], "new");
 
-    let summary = render_summary(&trace_impact(&base, &head), UiLanguage::English);
+    let summary = render_view_summary((&base, &head), UiLanguage::English);
 
     assert!(
         summary.contains("| `Service.Update` | modified | HTTP 1 | `shop.orders` (UPDATE) |"),

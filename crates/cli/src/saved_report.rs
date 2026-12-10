@@ -147,7 +147,11 @@ mod tests {
         };
 
         std::fs::create_dir_all(&report_folder).unwrap();
-        std::fs::write(report_folder.join("impact.json"), "{}").unwrap();
+        std::fs::write(
+            report_folder.join(crate::report_summary::VIEW_DATA_FILE),
+            "{}",
+        )
+        .unwrap();
         source.save(&report_folder).unwrap();
     }
 

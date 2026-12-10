@@ -6,9 +6,11 @@ use base64::engine::general_purpose::STANDARD;
 use digua_core::schema::Snapshot;
 use digua_core::summary::render_summary;
 use digua_core::ui_language::UiLanguage;
-use digua_core::view::ImpactDocument;
+use digua_core::view::ViewData;
 use flate2::Compression;
 use flate2::write::GzEncoder;
+
+use crate::report_summary::VIEW_DATA_FILE;
 
 const REPORT_TEMPLATE: &str = include_str!("../assets/report-template.html");
 const DATA_ELEMENT: &str =
@@ -20,23 +22,23 @@ const GZIP_DATA_ELEMENT_START: &str =
 const DATA_ELEMENT_END: &str = "</script>";
 
 pub fn write_report(
-    document: &ImpactDocument,
+    view_data: &ViewData,
     (base_snapshot, head_snapshot): (&Snapshot, &Snapshot),
     output_directory: &Path,
     language: UiLanguage,
 ) -> Result<PathBuf, String> {
-    let impact_json = serde_json::to_string(document)
-        .map_err(|error| format!("impact report could not be serialized: {error}"))?;
-    let report_html = render_html(&impact_json)?;
+    let view_json = serde_json::to_string(view_data)
+        .map_err(|error| format!("view data could not be serialized: {error}"))?;
+    let report_html = render_html(&view_json)?;
     let summary_path = output_directory.join("summary.md");
 
     std::fs::create_dir_all(output_directory)
         .map_err(|error| format!("output directory could not be created: {error}"))?;
-    std::fs::write(output_directory.join("impact.json"), &impact_json)
-        .map_err(|error| format!("impact.json could not be written: {error}"))?;
+    std::fs::write(output_directory.join(VIEW_DATA_FILE), &view_json)
+        .map_err(|error| format!("{VIEW_DATA_FILE} could not be written: {error}"))?;
     std::fs::write(output_directory.join("report.html"), report_html)
         .map_err(|error| format!("report.html could not be written: {error}"))?;
-    std::fs::write(&summary_path, render_summary(&document.report, language))
+    std::fs::write(&summary_path, render_summary(view_data, language))
         .map_err(|error| format!("summary.md could not be written: {error}"))?;
     write_json(&output_directory.join("base-snapshot.json"), base_snapshot)?;
     write_json(&output_directory.join("head-snapshot.json"), head_snapshot)?;

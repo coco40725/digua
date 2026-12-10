@@ -108,7 +108,7 @@ fn build_node(
     })
 }
 
-fn create_db_set_node(id: &str) -> GraphNode {
+pub(crate) fn create_db_set_node(id: &str) -> GraphNode {
     let member_path = id
         .rsplit_once(':')
         .map_or(id, |(_, member_path)| member_path);
@@ -133,7 +133,7 @@ pub(crate) fn is_frontend_id(id: &str) -> bool {
     id.starts_with(FRONTEND_ID_PREFIX)
 }
 
-fn classify_layer(symbol: &Symbol) -> NodeLayer {
+pub(crate) fn classify_layer(symbol: &Symbol) -> NodeLayer {
     let is_frontend = is_frontend_id(&symbol.id);
 
     match (&symbol.entrypoint, symbol.kind) {

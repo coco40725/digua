@@ -128,7 +128,7 @@ fn is_page_route(symbol: Option<&Symbol>) -> bool {
         .is_some_and(|entrypoint| entrypoint.kind == EntrypointKind::Page)
 }
 
-fn describe_entrypoint_kind(kind: EntrypointKind) -> &'static str {
+pub fn describe_entrypoint_kind(kind: EntrypointKind) -> &'static str {
     match kind {
         EntrypointKind::Http => "http",
         EntrypointKind::Graphql => "graphql",

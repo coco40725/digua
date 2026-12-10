@@ -7,6 +7,7 @@ use crate::http_request::HttpRequest;
 use crate::http_response::HttpResponse;
 use crate::report::render_serve_page;
 use crate::report_folder::{load_report_text, save_context};
+use crate::report_summary::VIEW_DATA_FILE;
 
 pub const HTML: &str = "text/html; charset=utf-8";
 pub const JSON: &str = "application/json";
@@ -21,7 +22,7 @@ pub fn route_request(request: &HttpRequest, report_directory: &Path, now: &str) 
     let outcome = match (request.method.as_str(), request.path.as_str()) {
         ("GET", "/") => render_serve_page().map(|page| HttpResponse::new(200, HTML, page)),
         ("GET", "/api/session") => Ok(HttpResponse::new(200, JSON, r#"{"start_page":false}"#)),
-        ("GET", "/api/report") => serve_report_file(report_directory, "impact.json", None),
+        ("GET", "/api/report") => serve_report_file(report_directory, VIEW_DATA_FILE, None),
         ("GET", "/api/notes") => serve_report_file(report_directory, "notes.json", Some("[]")),
         ("POST", "/api/context") => save_posted_context(request, report_directory, now),
         _ => Ok(HttpResponse::new(404, TEXT, "not found")),

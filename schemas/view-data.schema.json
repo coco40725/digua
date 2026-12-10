@@ -1,0 +1,1216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/coco40725/digua/schemas/view-data.schema.json",
+  "title": "digua view data",
+  "description": "analyzer 交給畫面、summary.md 和 digua query 的資料；畫面上的每個節點和每條線都在 nodes、edges 裡。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "base",
+    "head",
+    "coverage",
+    "nodes",
+    "edges",
+    "cards",
+    "changes",
+    "tables",
+    "review"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "base": {
+      "type": "string"
+    },
+    "head": {
+      "type": "string"
+    },
+    "coverage": {
+      "$ref": "#/$defs/coverage"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    },
+    "cards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/card"
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/change_trace"
+      }
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/table_impact"
+      }
+    },
+    "review": {
+      "$ref": "#/$defs/review"
+    },
+    "architecture": {
+      "$ref": "#/$defs/architecture"
+    },
+    "docs": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "snapshot.schema.json#/$defs/symbol_doc"
+      }
+    },
+    "schema": {
+      "type": "array",
+      "items": {
+        "$ref": "snapshot.schema.json#/$defs/schema_table"
+      }
+    },
+    "database_kinds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "table_databases": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "column_access": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/column_access"
+      }
+    },
+    "external_calls": {
+      "type": "array",
+      "items": {
+        "$ref": "snapshot.schema.json#/$defs/external_call"
+      }
+    },
+    "diffs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "source_url": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projects",
+        "unresolved_count",
+        "request_target_count",
+        "unmatched_request_targets",
+        "unreached"
+      ],
+      "properties": {
+        "projects": {
+          "type": "array",
+          "items": {
+            "$ref": "snapshot.schema.json#/$defs/project"
+          }
+        },
+        "unresolved_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "request_target_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmatched_request_targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unreached": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "node_layer": {
+      "enum": [
+        "page",
+        "frontend",
+        "request",
+        "backend-entry",
+        "backend",
+        "table",
+        "external"
+      ]
+    },
+    "change_kind": {
+      "enum": [
+        "added",
+        "removed",
+        "body"
+      ]
+    },
+    "sql_operation": {
+      "enum": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "OTHER"
+      ]
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "member",
+        "card",
+        "layer"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "member": {
+          "type": "string"
+        },
+        "card": {
+          "type": "string"
+        },
+        "layer": {
+          "$ref": "#/$defs/node_layer"
+        },
+        "kind": {
+          "$ref": "snapshot.schema.json#/$defs/symbol/properties/kind"
+        },
+        "location": {
+          "$ref": "snapshot.schema.json#/$defs/location"
+        },
+        "entrypoint": {
+          "$ref": "snapshot.schema.json#/$defs/entrypoint"
+        },
+        "change": {
+          "$ref": "#/$defs/change_kind"
+        },
+        "sql": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sql"
+            ],
+            "properties": {
+              "sql": {
+                "type": "string"
+              },
+              "via": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "edge_kind": {
+      "enum": [
+        "calls",
+        "references",
+        "implements",
+        "overrides",
+        "renders",
+        "requests",
+        "reads",
+        "writes",
+        "maps",
+        "external"
+      ]
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "from",
+        "to",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/edge_kind"
+        },
+        "off_change": {
+          "type": "boolean"
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "kind",
+        "title",
+        "region"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "page",
+            "class",
+            "interface",
+            "file",
+            "table",
+            "external"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        }
+      }
+    },
+    "region": {
+      "enum": [
+        "frontend",
+        "backend",
+        "database",
+        "external"
+      ]
+    },
+    "table_impact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "table",
+        "operations",
+        "heuristic"
+      ],
+      "properties": {
+        "table": {
+          "type": "string"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sql_operation"
+          }
+        },
+        "heuristic": {
+          "type": "boolean"
+        }
+      }
+    },
+    "entrypoint_path": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "route",
+        "path",
+        "names"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "snapshot.schema.json#/$defs/entrypoint/properties/kind"
+        },
+        "route": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "change_trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "change",
+        "entrypoints",
+        "tables"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "$ref": "snapshot.schema.json#/$defs/symbol/properties/kind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "change": {
+          "$ref": "#/$defs/change_kind"
+        },
+        "entrypoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entrypoint_path"
+          }
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/table_impact"
+          }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changes",
+        "units"
+      ],
+      "properties": {
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/review_change"
+          }
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/review_unit"
+          }
+        }
+      }
+    },
+    "review_change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "symbol_ids",
+        "name",
+        "kind",
+        "entrypoints",
+        "tables"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "symbol_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "added",
+            "removed",
+            "body",
+            "signature"
+          ]
+        },
+        "entrypoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entrypoint_path"
+          }
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/table_impact"
+          }
+        },
+        "location": {
+          "$ref": "snapshot.schema.json#/$defs/location"
+        }
+      }
+    },
+    "review_unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "kind",
+        "title",
+        "is_test",
+        "change_keys",
+        "tables",
+        "paths"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "page",
+            "api"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "is_test": {
+          "type": "boolean"
+        },
+        "change_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/table_impact"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/review_path"
+          }
+        },
+        "entry_kind": {
+          "$ref": "snapshot.schema.json#/$defs/entrypoint/properties/kind"
+        }
+      }
+    },
+    "review_path": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "kind",
+        "label",
+        "change_keys",
+        "symbol_ids",
+        "names",
+        "edges",
+        "card_depths",
+        "anchor_cards"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "api",
+            "screen",
+            "entry"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "change_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "symbol_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "card_depths": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "anchor_cards": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "map"
+      ],
+      "properties": {
+        "map": {
+          "$ref": "#/$defs/system_map"
+        },
+        "lineage": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/class_lineage"
+          }
+        },
+        "catalog": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/catalog_entry"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/map_project"
+          }
+        },
+        "frontend_services": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "databases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/database_group"
+          }
+        }
+      }
+    },
+    "system_map": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projects",
+        "links"
+      ],
+      "properties": {
+        "projects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/system_project"
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/system_link"
+          }
+        },
+        "entrypoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/system_entrypoint"
+          }
+        }
+      }
+    },
+    "system_region": {
+      "enum": [
+        "frontend",
+        "backend"
+      ]
+    },
+    "system_project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "path",
+        "region",
+        "modules"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "region": {
+          "$ref": "#/$defs/system_region"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "classes"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "classes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/system_class"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "system_class": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "name",
+        "path",
+        "members"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/system_use"
+          }
+        },
+        "member_signatures": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "member_summaries": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "system_use": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "kind"
+      ],
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "calls",
+            "references",
+            "implements",
+            "overrides",
+            "requests",
+            "reads",
+            "writes",
+            "maps"
+          ]
+        },
+        "member": {
+          "type": "string"
+        },
+        "target_member": {
+          "type": "string"
+        }
+      }
+    },
+    "system_link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "kind",
+        "count"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "calls",
+            "references",
+            "implements",
+            "overrides",
+            "requests",
+            "reads",
+            "writes",
+            "maps"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "system_member_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "class",
+        "member"
+      ],
+      "properties": {
+        "class": {
+          "type": "string"
+        },
+        "member": {
+          "type": "string"
+        }
+      }
+    },
+    "system_entrypoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "class",
+        "member"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "snapshot.schema.json#/$defs/entrypoint/properties/kind"
+        },
+        "label": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "member": {
+          "type": "string"
+        },
+        "renders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/system_member_ref"
+          }
+        }
+      }
+    },
+    "class_lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "extends": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "implements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "catalog_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "kind",
+        "label",
+        "is_test",
+        "routes"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "snapshot.schema.json#/$defs/entrypoint/properties/kind"
+        },
+        "label": {
+          "type": "string"
+        },
+        "is_test": {
+          "type": "boolean"
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/catalog_route"
+          }
+        },
+        "section": {
+          "enum": [
+            "page",
+            "api",
+            "job"
+          ]
+        }
+      }
+    },
+    "catalog_route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "label",
+        "writes",
+        "paths"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "writes": {
+          "type": "boolean"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/architecture_path"
+          }
+        },
+        "end_kind": {
+          "enum": [
+            "write",
+            "read",
+            "service"
+          ]
+        },
+        "ends": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/route_end"
+          }
+        }
+      }
+    },
+    "route_end": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "name",
+        "writes",
+        "is_table"
+      ],
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "writes": {
+          "type": "boolean"
+        },
+        "is_table": {
+          "type": "boolean"
+        }
+      }
+    },
+    "architecture_path": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "hops"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "hops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/path_hop"
+          }
+        }
+      }
+    },
+    "path_hop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "name",
+        "kind"
+      ],
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "entry",
+            "calls",
+            "references",
+            "implements",
+            "overrides",
+            "requests",
+            "reads",
+            "writes",
+            "maps"
+          ]
+        },
+        "member": {
+          "type": "string"
+        }
+      }
+    },
+    "map_project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "path",
+        "region",
+        "modules",
+        "root"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "region": {
+          "$ref": "#/$defs/system_region"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "classes"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "classes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "root": {
+          "$ref": "#/$defs/folder_node"
+        }
+      }
+    },
+    "folder_node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "label",
+        "path",
+        "classes",
+        "folders",
+        "file_count"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "folders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/folder_node"
+          }
+        },
+        "file_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "database_group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "tables"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "operations"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "operations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/sql_operation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "column_access": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "table",
+        "operation",
+        "columns",
+        "sql"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/$defs/sql_operation"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sql": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

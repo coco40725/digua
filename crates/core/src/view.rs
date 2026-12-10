@@ -1,33 +1,41 @@
 pub mod architecture;
 pub mod review;
 
+mod card_identity;
 mod card_kind;
 mod column_access;
 mod coverage;
-mod impact_document;
+mod graph_builder;
+mod member_names;
 mod node_sql;
 mod report_extensions;
 mod report_inputs;
 mod text_order;
+mod view_builder;
 mod view_card;
 mod view_data;
 mod view_edge;
 mod view_edge_kind;
+mod view_graph;
 mod view_node;
 mod view_region;
 
+pub use card_identity::{CardIdentity, strip_csharp_head};
 pub use card_kind::CardKind;
 pub use column_access::ColumnAccess;
 pub use coverage::Coverage;
-pub use impact_document::ImpactDocument;
+pub use graph_builder::{ChangeReach, build_view_graph, classify_region};
+pub use member_names::{format_member_name, format_symbol_name};
 pub use node_sql::NodeSql;
 pub use report_extensions::ReportExtensions;
 pub use report_inputs::ReportInputs;
 pub use text_order::compare_text;
+pub use view_builder::build_view_data;
 pub use view_card::ViewCard;
 pub use view_data::{VIEW_DATA_VERSION, ViewData};
 pub use view_edge::ViewEdge;
 pub use view_edge_kind::ViewEdgeKind;
+pub use view_graph::ViewGraph;
 pub use view_node::ViewNode;
 pub use view_region::ViewRegion;
 

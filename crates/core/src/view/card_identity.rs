@@ -1,0 +1,191 @@
+use crate::trace::NodeLayer;
+use crate::view::CardKind;
+
+const TABLE_PREFIX: &str = "table:";
+const EXTERNAL_PREFIX: &str = "external:";
+const FRONTEND_PREFIX: &str = "ts:";
+const CSHARP_PREFIX: &str = "cs:";
+const CONSTRUCTOR: &str = "#ctor";
+const INTERFACE_PREFIX: char = 'I';
+
+/// 一個節點畫在哪張卡：卡的 key、種類、標題。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CardIdentity {
+    pub key: String,
+    pub kind: CardKind,
+    pub title: String,
+}
+
+impl CardIdentity {
+    #[must_use]
+    pub fn resolve(symbol_id: &str, layer: NodeLayer, title_hint: &str) -> Self {
+        if let Some(table) = symbol_id.strip_prefix(TABLE_PREFIX) {
+            return Self::create(symbol_id, CardKind::Table, table);
+        }
+
+        if let Some(service) = symbol_id.strip_prefix(EXTERNAL_PREFIX) {
+            return Self::create(symbol_id, CardKind::External, service);
+        }
+
+        if layer == NodeLayer::Page {
+            return Self::create(symbol_id, CardKind::Page, title_hint);
+        }
+
+        if symbol_id.starts_with(FRONTEND_PREFIX) {
+            return resolve_file_card(symbol_id);
+        }
+
+        resolve_csharp_card(symbol_id)
+            .unwrap_or_else(|| Self::create(symbol_id, CardKind::Class, title_hint))
+    }
+
+    fn create(key: &str, kind: CardKind, title: &str) -> Self {
+        Self {
+            key: key.to_owned(),
+            kind,
+            title: title.to_owned(),
+        }
+    }
+}
+
+fn resolve_file_card(symbol_id: &str) -> CardIdentity {
+    let path = symbol_id.split(':').nth(1).unwrap_or(symbol_id);
+    let title = path.rsplit('/').next().unwrap_or(path);
+
+    CardIdentity::create(&format!("{FRONTEND_PREFIX}{path}"), CardKind::File, title)
+}
+
+fn resolve_csharp_card(symbol_id: &str) -> Option<CardIdentity> {
+    let type_name = find_csharp_type(symbol_id)?;
+    let title = type_name.rsplit('.').next().unwrap_or(type_name);
+    let kind = if is_interface_name(title) {
+        CardKind::Interface
+    } else {
+        CardKind::Class
+    };
+
+    Some(CardIdentity::create(
+        &format!("{CSHARP_PREFIX}{type_name}"),
+        kind,
+        title,
+    ))
+}
+
+fn find_csharp_type(symbol_id: &str) -> Option<&str> {
+    let member_path = strip_csharp_head(symbol_id)?;
+    let cut = member_path.find(['(', '#']).unwrap_or(member_path.len());
+    let (prefix, rest) = member_path.split_at(cut);
+
+    if let Some(type_name) = prefix.strip_suffix('.') {
+        return is_constructor_tail(rest).then_some(type_name);
+    }
+
+    let (type_name, member) = prefix.rsplit_once('.')?;
+
+    (!type_name.is_empty() && !member.is_empty()).then_some(type_name)
+}
+
+fn is_constructor_tail(rest: &str) -> bool {
+    rest.strip_prefix(CONSTRUCTOR)
+        .is_some_and(|after| after.is_empty() || after.starts_with(['(', '#']))
+}
+
+/// 把 `cs:<assembly>:<字母>:` 開頭去掉，剩下成員的完整路徑；格式不對時是 `None`。
+#[must_use]
+pub fn strip_csharp_head(symbol_id: &str) -> Option<&str> {
+    let rest = symbol_id.strip_prefix(CSHARP_PREFIX)?;
+    let (assembly, rest) = rest.split_once(':')?;
+    let (letter, member_path) = rest.split_once(':')?;
+    let is_letter = letter.len() == 1
+        && letter
+            .chars()
+            .all(|character| character.is_ascii_uppercase());
+
+    (!assembly.is_empty() && is_letter && !member_path.is_empty()).then_some(member_path)
+}
+
+fn is_interface_name(title: &str) -> bool {
+    let mut characters = title.chars();
+
+    characters.next() == Some(INTERFACE_PREFIX)
+        && characters
+            .next()
+            .is_some_and(|character| character.is_ascii_uppercase())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CardIdentity;
+    use crate::trace::NodeLayer;
+    use crate::view::CardKind;
+
+    fn resolve_key(symbol_id: &str) -> (String, CardKind, String) {
+        let identity = CardIdentity::resolve(symbol_id, NodeLayer::Backend, "hint");
+
+        (identity.key, identity.kind, identity.title)
+    }
+
+    #[test]
+    fn csharp_method_lands_on_its_type_card() {
+        let resolved = resolve_key("cs:Api:M:Shop.Orders.OrderService.Load(System.Int32)");
+
+        assert_eq!(
+            resolved,
+            (
+                "cs:Shop.Orders.OrderService".to_owned(),
+                CardKind::Class,
+                "OrderService".to_owned()
+            )
+        );
+    }
+
+    #[test]
+    fn constructor_lands_on_its_type_card() {
+        assert_eq!(
+            resolve_key("cs:Api:M:Shop.Order.#ctor(System.Int32)").0,
+            "cs:Shop.Order"
+        );
+    }
+
+    #[test]
+    fn type_named_like_an_interface_is_an_interface_card() {
+        assert_eq!(
+            resolve_key("cs:Api:M:Shop.IOrderRepository.Save").1,
+            CardKind::Interface
+        );
+        assert_eq!(resolve_key("cs:Api:M:Shop.Item.Save").1, CardKind::Class);
+    }
+
+    #[test]
+    fn frontend_symbol_lands_on_its_file_card() {
+        assert_eq!(
+            resolve_key("ts:web/src/orders.ts:loadOrders"),
+            (
+                "ts:web/src/orders.ts".to_owned(),
+                CardKind::File,
+                "orders.ts".to_owned()
+            )
+        );
+    }
+
+    #[test]
+    fn unrecognised_id_keeps_its_own_card_with_the_hint_title() {
+        assert_eq!(
+            resolve_key("cs:Api:M:Main"),
+            (
+                "cs:Api:M:Main".to_owned(),
+                CardKind::Class,
+                "hint".to_owned()
+            )
+        );
+    }
+
+    #[test]
+    fn page_symbol_is_its_own_page_card() {
+        let identity =
+            CardIdentity::resolve("ts:web/App.tsx:route:/orders", NodeLayer::Page, "/orders");
+
+        assert_eq!(identity.kind, CardKind::Page);
+        assert_eq!(identity.key, "ts:web/App.tsx:route:/orders");
+    }
+}

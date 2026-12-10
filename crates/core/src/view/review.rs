@@ -1,13 +1,23 @@
+mod change_merge;
+mod path_cards;
 mod review_change;
 mod review_change_kind;
 mod review_path;
 mod review_unit;
 mod review_unit_kind;
 mod review_view;
+mod table_merge;
+mod unit_builder;
+mod unit_sources;
 
+pub use change_merge::merge_review_changes;
+pub use path_cards::PathCards;
 pub use review_change::ReviewChange;
 pub use review_change_kind::ReviewChangeKind;
 pub use review_path::ReviewPath;
 pub use review_unit::ReviewUnit;
 pub use review_unit_kind::ReviewUnitKind;
 pub use review_view::ReviewView;
+pub use table_merge::{is_written_table, list_edge_tables, merge_tables};
+pub use unit_builder::{build_review_units, describe_path_kind};
+pub use unit_sources::UnitSources;

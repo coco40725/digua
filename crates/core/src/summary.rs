@@ -5,8 +5,9 @@ use std::fmt::Write as _;
 
 use crate::schema::{EntrypointKind, ProjectStatus, SymbolKind};
 use crate::trace::sql::SqlOperation;
-use crate::trace::{ChangeTrace, EntrypointPath, ImpactReport, TableImpact};
+use crate::trace::{ChangeTrace, EntrypointPath, TableImpact};
 use crate::ui_language::UiLanguage;
+use crate::view::{Coverage, ViewData};
 use summary_text::SummaryText;
 
 const ENTRYPOINT_KINDS: [EntrypointKind; 6] = [
@@ -19,10 +20,10 @@ const ENTRYPOINT_KINDS: [EntrypointKind; 6] = [
 ];
 
 #[must_use]
-pub fn render_summary(report: &ImpactReport, language: UiLanguage) -> String {
+pub fn render_summary(view: &ViewData, language: UiLanguage) -> String {
     let text = SummaryText::new(language);
-    let header = text.format_title(&report.base, &report.head);
-    let (framework_constructors, unreached): (Vec<&ChangeTrace>, Vec<&ChangeTrace>) = report
+    let header = text.format_title(&view.base, &view.head);
+    let (framework_constructors, unreached): (Vec<&ChangeTrace>, Vec<&ChangeTrace>) = view
         .changes
         .iter()
         .filter(|trace| trace.entrypoints.is_empty())
@@ -30,28 +31,28 @@ pub fn render_summary(report: &ImpactReport, language: UiLanguage) -> String {
 
     [
         header,
-        render_coverage(report, text),
-        render_overview(&report.changes, text),
-        render_report_tables(&report.tables, text),
-        render_changes(&report.changes, text),
+        render_coverage(&view.coverage, text),
+        render_overview(&view.changes, text),
+        render_report_tables(&view.tables, text),
+        render_changes(&view.changes, text),
         render_framework_constructors(&framework_constructors, text),
         render_unreached(&unreached, text),
     ]
     .concat()
 }
 
-fn render_coverage(report: &ImpactReport, text: SummaryText) -> String {
-    let analyzed_count = report
+fn render_coverage(coverage_facts: &Coverage, text: SummaryText) -> String {
+    let analyzed_count = coverage_facts
         .projects
         .iter()
         .filter(|project| project.status == ProjectStatus::Analyzed)
         .count();
     let mut coverage = text.format_coverage(
         analyzed_count,
-        report.projects.len(),
-        report.unresolved_count,
+        coverage_facts.projects.len(),
+        coverage_facts.unresolved_count,
     );
-    let skipped = report
+    let skipped = coverage_facts
         .projects
         .iter()
         .filter(|project| project.status == ProjectStatus::Skipped);
@@ -65,18 +66,19 @@ fn render_coverage(report: &ImpactReport, text: SummaryText) -> String {
     }
 
     coverage.push('\n');
-    coverage.push_str(&render_request_coverage(report, text));
+    coverage.push_str(&render_request_coverage(coverage_facts, text));
 
     coverage
 }
 
-fn render_request_coverage(report: &ImpactReport, text: SummaryText) -> String {
-    if report.request_target_count == 0 {
+fn render_request_coverage(coverage_facts: &Coverage, text: SummaryText) -> String {
+    if coverage_facts.request_target_count == 0 {
         return String::new();
     }
 
-    let unmatched = &report.unmatched_request_targets;
-    let mut coverage = text.format_request_coverage(report.request_target_count, unmatched.len());
+    let unmatched = &coverage_facts.unmatched_request_targets;
+    let mut coverage =
+        text.format_request_coverage(coverage_facts.request_target_count, unmatched.len());
 
     if unmatched.is_empty() {
         return coverage;

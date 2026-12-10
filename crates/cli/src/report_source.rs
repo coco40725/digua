@@ -2,10 +2,9 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::report_summary::ReportSummary;
+use crate::report_summary::{ReportSummary, VIEW_DATA_FILE};
 
 const SOURCE_FILE: &str = "source.json";
-const IMPACT_FILE: &str = "impact.json";
 
 /// 起始頁做出的報告是哪兩個 commit 比出來的與它的規模，存在報告資料夾的 `source.json`。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -21,7 +20,7 @@ impl ReportSource {
     pub fn find(report_folder: &Path) -> Result<Option<Self>, String> {
         let source_path = report_folder.join(SOURCE_FILE);
 
-        if !source_path.exists() || !report_folder.join(IMPACT_FILE).exists() {
+        if !source_path.exists() || !report_folder.join(VIEW_DATA_FILE).exists() {
             return Ok(None);
         }
 
@@ -79,7 +78,7 @@ mod tests {
 
         assert_eq!(ReportSource::find(folder.path()).unwrap(), None);
 
-        std::fs::write(folder.path().join(IMPACT_FILE), "{}").unwrap();
+        std::fs::write(folder.path().join(VIEW_DATA_FILE), "{}").unwrap();
 
         assert_eq!(
             ReportSource::find(folder.path()).unwrap(),

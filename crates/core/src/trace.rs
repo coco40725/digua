@@ -26,6 +26,9 @@ pub use graph_edge::GraphEdge;
 pub use graph_edge_kind::GraphEdgeKind;
 pub use graph_node::GraphNode;
 pub use impact_graph::{ImpactGraph, TABLE_ID_PREFIX};
+pub(crate) use impact_graph::{
+    build_table_edges, classify_layer, convert_edge_kind, create_db_set_node,
+};
 pub use impact_report::ImpactReport;
 pub use node_layer::NodeLayer;
 pub use page_route::PageRoute;
