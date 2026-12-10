@@ -99,10 +99,9 @@ export default {
     headLabel: 'head：要審的 branch',
   },
   setupPanel: {
-    title: '環境檢查',
-    intro: 'digua doctor 發現這台電腦少了下面這些。裝好之後重新整理這一頁。',
-    required: '必要',
-    optional: '選用',
+    title: '這台電腦的環境（digua doctor）',
+    missing: '找不到：{names}',
+    separator: '、',
     notFound: '找不到',
   },
   runtimeStatus: {

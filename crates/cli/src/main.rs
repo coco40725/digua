@@ -47,6 +47,7 @@ mod report_source;
 mod report_summary;
 mod repository_failure;
 mod runner;
+mod runtime_need;
 mod saved_report;
 mod schema_files;
 mod scrollback;
@@ -120,7 +121,7 @@ enum DiguaCommand {
     /// Show or install the Claude Code skill that teaches an agent to use digua.
     #[command(subcommand)]
     Skill(SkillCommand),
-    /// Check that git, .NET SDK, Node, the cache folder, the port and the extractors are ready.
+    /// List what this computer has for git, .NET SDK, Node, gh, glab, the cache folder, the port and the extractors.
     Doctor(DoctorCommand),
     /// Replace this install with the latest release for this platform, after checking its SHA-256.
     SelfUpdate(SelfUpdateCommand),
@@ -139,7 +140,7 @@ fn main() -> ExitCode {
         DiguaCommand::Serve(serve) => serve.run(language),
         DiguaCommand::Guide => Ok((AGENT_GUIDE.trim_end().to_owned(), 0)),
         DiguaCommand::Skill(skill) => skill.run(),
-        DiguaCommand::Doctor(doctor) => Ok(doctor.run(language)),
+        DiguaCommand::Doctor(doctor) => Ok((doctor.run(language), 0)),
         DiguaCommand::SelfUpdate(update) => update.run(language),
     };
 

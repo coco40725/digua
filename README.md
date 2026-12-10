@@ -153,11 +153,11 @@ It opens the browser too, and the first line printed is the URL, `http://127.0.0
 ### Check and update
 
 ```bash
-digua doctor             # one line each for git, .NET SDK, Node, gh, glab, the cache folder, the port and the extractors, with a fix for anything missing
+digua doctor             # git, .NET SDK, Node, gh, glab, the cache folder, the port and the extractors: what was found, what each is for, how to install what is missing
 digua self-update        # replace digua with the latest release; --check only reports
 ```
 
-`digua doctor` exits with 1 when something required is missing. The start page runs the same checks and lists what this computer is missing at the top. `digua self-update` checks `SHA256SUMS` first and puts the old version back if any step fails; restart `digua serve` afterwards to use the new version.
+`digua doctor` only lists; it doesn't judge, and exits with 0. The start page shows the same list, folded into one line at the top that names anything not found. When a repo needs a tool that isn't there (it has a `.csproj` but no .NET SDK, or a `package.json`, `tsconfig.json` or `jsconfig.json` but no Node.js), `digua analyze` and the start page stop before any extraction and say which tool is missing, which file needs it and how to install it. A tool the repo doesn't need can be missing: its extractor is skipped. `digua self-update` checks `SHA256SUMS` first and puts the old version back if any step fails; restart `digua serve` afterwards to use the new version.
 
 ### First run
 

@@ -1,24 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { listFailedChecks, parseSetupChecks } from './setup-checks';
+import { listMissingNames, parseSetupChecks } from './setup-checks';
 
 const CHECKS = JSON.stringify({
   checks: [
-    { id: 'git', name: 'git', required: true, passed: true, found: 'git version 2.43.0', hint: null },
-    { id: 'gh', name: 'GitHub CLI (gh)', required: false, passed: false, found: null, hint: 'brew install gh' },
-    { id: 'node', name: 'Node.js', required: true, passed: false, found: '18.19.0', hint: 'brew install node' },
+    { id: 'git', name: 'git', available: true, found: 'git version 2.43.0', purpose: 'Reads the repo.', hint: null },
+    { id: 'gh', name: 'GitHub CLI (gh)', available: false, found: null, purpose: 'Used for GitHub MR links.', hint: 'brew install gh' },
+    { id: 'node', name: 'Node.js', available: true, found: '18.19.0 (/usr/bin/node)', purpose: 'Needed for TypeScript.', hint: null },
     { name: 'no id' },
   ],
 });
 
-describe('起始頁的環境檢查', () => {
-  it('只列沒過的項目，必要的排在選用的前面', () => {
-    const failed = listFailedChecks(parseSetupChecks(CHECKS));
+describe('起始頁的環境清單', () => {
+  it('照伺服器的順序列出每一項，找到什麼、拿來做什麼都留著', () => {
+    const checks = parseSetupChecks(CHECKS);
 
-    expect(failed.map((check) => check.id)).toEqual(['node', 'gh']);
-    expect(failed[0]).toEqual({ id: 'node', name: 'Node.js', required: true, passed: false, found: '18.19.0', hint: 'brew install node' });
+    expect(checks.map((check) => check.id)).toEqual(['git', 'gh', 'node']);
+    expect(checks[1]).toEqual({ id: 'gh', name: 'GitHub CLI (gh)', available: false, found: null, purpose: 'Used for GitHub MR links.', hint: 'brew install gh' });
   });
 
-  it('伺服器沒給清單時當成沒有任何檢查', () => {
+  it('摘要只點名沒找到的項目', () => {
+    expect(listMissingNames(parseSetupChecks(CHECKS))).toEqual(['GitHub CLI (gh)']);
+  });
+
+  it('伺服器沒給清單時當成沒有任何項目', () => {
     expect(parseSetupChecks('{}')).toEqual([]);
   });
 });

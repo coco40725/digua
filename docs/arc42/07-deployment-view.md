@@ -34,4 +34,4 @@ release-please 打好 tag 之後（9.75），`.github/workflows/release.yml` 呼
 
 ## 更新與檢查
 
-裝好之後跑 `digua doctor`，列出 git、.NET SDK、Node、gh、glab、快取資料夾、port 和 extractor 齊不齊，缺的寫怎麼補（9.101）。`digua self-update` 下載這個平台最新的壓縮檔，比對 `SHA256SUMS` 之後換掉安裝資料夾裡的檔案，`--check` 只說有沒有新版（9.102）。
+裝好之後跑 `digua doctor`，列出 git、.NET SDK、Node、gh、glab、快取資料夾、port 和 extractor 各找到什麼、拿來做什麼，找不到的寫怎麼裝；它不判斷過不過，真的缺了要用的東西，是分析一開始就停下來說（9.101）。`digua self-update` 下載這個平台最新的壓縮檔，比對 `SHA256SUMS` 之後換掉安裝資料夾裡的檔案，`--check` 只說有沒有新版（9.102）。

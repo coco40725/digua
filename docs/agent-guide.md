@@ -23,7 +23,7 @@ digua analyze --repo <repo> --base origin/main --head HEAD \
   --csharp-extractor <dll> --typescript-extractor <cjs> --out <報告資料夾>
 ```
 
-兩個 extractor 至少給一個：C# 是 `digua-extractor-csharp.dll`，TypeScript 是 `digua-extractor-typescript.cjs`，release 的壓縮檔放在 `extractor/` 底下。分析失敗、或不確定 git、.NET SDK、Node 和 extractor 齊不齊時，先跑 `digua doctor`：每一項印一行，缺的下一行寫怎麼補，必要的有缺時結束碼是 1。`--base` 可以填目標 branch，實際比的是它和 `--head` 的 merge-base。選用的參數有 `--schema-dump <檔案>`（匯出的資料表結構）和 `--source-url <網址樣板>`（畫面上原始碼連結的樣板），完整說明看 `digua analyze --help`。
+兩個 extractor 至少給一個：C# 是 `digua-extractor-csharp.dll`，TypeScript 是 `digua-extractor-typescript.cjs`，release 的壓縮檔放在 `extractor/` 底下。要分析的 repo 有 `.csproj` 卻找不到 .NET SDK、或有 `package.json`、`tsconfig.json`、`jsconfig.json` 卻找不到 Node.js 時，`digua analyze` 一開始就以結束碼 1 結束，stderr 寫缺哪一個、這個 repo 為什麼要用（例如 `src/Shop/Shop.csproj`），和怎麼裝；照著裝好再跑。repo 用不到的那一個找不到時，那個 extractor 直接略過。想看這台電腦有什麼，跑 `digua doctor`：每一項列出找到的版本或路徑、拿來做什麼，找不到的多一行怎麼裝；它不判斷過不過，結束碼都是 0。`--base` 可以填目標 branch，實際比的是它和 `--head` 的 merge-base。選用的參數有 `--schema-dump <檔案>`（匯出的資料表結構）和 `--source-url <網址樣板>`（畫面上原始碼連結的樣板），完整說明看 `digua analyze --help`。
 
 報告資料夾裡會有 `view-data.json`、`summary.md`、`report.html`，和兩份完整快照 `base-snapshot.json`、`head-snapshot.json`。`view-data.json` 就是畫面畫的那一份資料（格式見 `schemas/view-data.schema.json`），之後的查詢都讀它，所以你查到的跟使用者在畫面上看到的是同一份，也不用重跑分析。
 

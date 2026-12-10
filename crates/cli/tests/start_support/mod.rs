@@ -93,31 +93,92 @@ impl StartPageFixture {
         extra_variables: &[(&str, &Path)],
         extra_arguments: &[&str],
     ) -> TestResult<RunningServer> {
+        let (runtime, _) = self.write_fake_extractor()?;
+        let mut command = self.create_server_command(extra_variables, extra_arguments)?;
+
+        command.env("DIGUA_DOTNET", &runtime);
+
+        spawn_server(command)
+    }
+
+    pub fn start_server_lacking_dotnet(&self) -> TestResult<RunningServer> {
+        let tools = self.root.path().join("tools");
+        let home = self.root.path().join("home");
+
+        link_programs(&tools, &["git", "tar", "cat"])?;
+        std::fs::create_dir_all(&home)?;
+
+        let extractor = self.extractor_file();
+        let mut command = self.create_server_command(
+            &[
+                ("PATH", &tools),
+                ("HOME", &home),
+                ("DIGUA_CSHARP_EXTRACTOR", &extractor),
+            ],
+            &[],
+        )?;
+
+        command.env_remove("DIGUA_DOTNET").env_remove("DOTNET_ROOT");
+
+        spawn_server(command)
+    }
+
+    fn create_server_command(
+        &self,
+        extra_variables: &[(&str, &Path)],
+        extra_arguments: &[&str],
+    ) -> TestResult<Command> {
         let (runtime, extractor) = self.write_fake_extractor()?;
-        let mut child = Command::new(env!("CARGO_BIN_EXE_digua"))
+        let mut command = Command::new(env!("CARGO_BIN_EXE_digua"));
+
+        command
             .args(["serve", "--port", "0"])
             .args(extra_arguments)
             .envs(extra_variables.iter().copied())
             .env("XDG_CONFIG_HOME", self.root.path().join("config"))
             .env("XDG_CACHE_HOME", self.root.path().join("cache"))
             .env("DIGUA_NODE", &runtime)
-            .env("DIGUA_DOTNET", &runtime)
             .env("DIGUA_TYPESCRIPT_EXTRACTOR", extractor)
-            .stdout(Stdio::piped())
-            .spawn()?;
-        let stdout = child.stdout.take().ok_or("the server has no stdout")?;
-        let mut first_line = String::new();
+            .stdout(Stdio::piped());
 
-        BufReader::new(stdout).read_line(&mut first_line)?;
-
-        let address = first_line
-            .trim()
-            .trim_start_matches("http://")
-            .trim_end_matches('/')
-            .to_owned();
-
-        Ok(RunningServer { child, address })
+        Ok(command)
     }
+}
+
+fn spawn_server(mut command: Command) -> TestResult<RunningServer> {
+    let mut child = command.spawn()?;
+    let stdout = child.stdout.take().ok_or("the server has no stdout")?;
+    let mut first_line = String::new();
+
+    BufReader::new(stdout).read_line(&mut first_line)?;
+
+    let address = first_line
+        .trim()
+        .trim_start_matches("http://")
+        .trim_end_matches('/')
+        .to_owned();
+
+    Ok(RunningServer { child, address })
+}
+
+pub fn link_programs(folder: &Path, program_names: &[&str]) -> TestResult<()> {
+    std::fs::create_dir_all(folder)?;
+
+    for program_name in program_names {
+        let program = find_on_path(program_name).ok_or("program is not on PATH")?;
+
+        std::os::unix::fs::symlink(program, folder.join(program_name))?;
+    }
+
+    Ok(())
+}
+
+fn find_on_path(program_name: &str) -> Option<PathBuf> {
+    let search_path = std::env::var_os("PATH")?;
+
+    std::env::split_paths(&search_path)
+        .map(|folder| folder.join(program_name))
+        .find(|candidate| candidate.is_file())
 }
 
 impl StartPageFixture {

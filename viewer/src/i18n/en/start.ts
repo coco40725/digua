@@ -97,10 +97,9 @@ export default {
     headLabel: 'head: the branch to review',
   },
   setupPanel: {
-    title: 'Setup check',
-    intro: 'digua doctor found these missing on this computer. Install them, then reload this page.',
-    required: 'Required',
-    optional: 'Optional',
+    title: 'This computer (digua doctor)',
+    missing: 'not found: {names}',
+    separator: ', ',
     notFound: 'Not found',
   },
   runtimeStatus: {

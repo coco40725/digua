@@ -2,16 +2,11 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSetupChecks } from '../composables/useSetupChecks';
-import { listFailedChecks, type SetupCheck } from '../start/setup-checks';
+import { listMissingNames, type SetupCheck } from '../start/setup-checks';
 
 const { t, locale } = useI18n();
 const checks = useSetupChecks(() => locale.value);
-const failedChecks = computed(() => listFailedChecks(checks.value));
-const hasRequiredMissing = computed(() => failedChecks.value.some((check) => check.required));
-
-function describeLevel(check: SetupCheck): string {
-  return check.required ? t('start.setupPanel.required') : t('start.setupPanel.optional');
-}
+const missingNames = computed(() => listMissingNames(checks.value));
 
 function describeFound(check: SetupCheck): string {
   return check.found ?? t('start.setupPanel.notFound');
@@ -19,16 +14,19 @@ function describeFound(check: SetupCheck): string {
 </script>
 
 <template>
-  <section v-if="failedChecks.length > 0" class="setup-panel" :class="{ blocking: hasRequiredMissing }" aria-labelledby="setup-heading">
-    <h2 id="setup-heading">{{ t('start.setupPanel.title') }}</h2>
-    <p class="setup-intro">{{ t('start.setupPanel.intro') }}</p>
+  <details v-if="checks.length > 0" class="setup-panel">
+    <summary>
+      <svg class="summary-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5" /></svg>
+      <span class="setup-title">{{ t('start.setupPanel.title') }}</span>
+      <span v-if="missingNames.length > 0" class="setup-summary">{{ t('start.setupPanel.missing', { names: missingNames.join(t('start.setupPanel.separator')) }) }}</span>
+    </summary>
     <ul>
-      <li v-for="check in failedChecks" :key="check.id" :class="{ required: check.required }">
-        <span class="setup-level">{{ describeLevel(check) }}</span>
+      <li v-for="check in checks" :key="check.id">
         <span class="setup-name">{{ check.name }}</span>
-        <span class="setup-found">{{ describeFound(check) }}</span>
+        <span class="setup-found" :class="{ absent: !check.available }">{{ describeFound(check) }}</span>
+        <p class="setup-purpose">{{ check.purpose }}</p>
         <p v-if="check.hint" class="setup-hint">{{ check.hint }}</p>
       </li>
     </ul>
-  </section>
+  </details>
 </template>

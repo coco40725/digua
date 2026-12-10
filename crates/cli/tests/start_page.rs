@@ -7,7 +7,7 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 use start_support::{
-    StartPageFixture, TestResult, load_settled_analysis, read_json, send_request,
+    StartPageFixture, TestResult, load_settled_analysis, read_json, run_git, send_request,
     send_request_headers,
 };
 
@@ -453,7 +453,7 @@ fn a_page_in_chinese_gets_failure_messages_in_chinese_and_others_in_english() {
 }
 
 #[test]
-fn the_start_page_learns_what_is_missing_without_the_port_it_already_holds() {
+fn the_start_page_lists_what_was_found_without_the_port_it_already_holds() {
     let fixture = StartPageFixture::new().unwrap();
     let server = fixture.start_server().unwrap();
     let setup = read_json(&server.address, "/api/doctor").unwrap();
@@ -483,9 +483,10 @@ fn the_start_page_learns_what_is_missing_without_the_port_it_already_holds() {
             "typescript-extractor"
         ]
     );
-    assert_eq!(find_check("git")["passed"], true);
-    assert_eq!(find_check("typescript-extractor")["passed"], true);
-    assert_eq!(find_check("cache")["required"], true);
+    assert_eq!(find_check("git")["available"], true);
+    assert_eq!(find_check("typescript-extractor")["available"], true);
+    assert_eq!(find_check("cache")["purpose"], "Reports are saved here.");
+    assert_eq!(find_check("cache")["hint"], Value::Null);
     assert_eq!(
         find_check("cache")["found"],
         fixture
@@ -495,4 +496,51 @@ fn the_start_page_learns_what_is_missing_without_the_port_it_already_holds() {
             .display()
             .to_string()
     );
+}
+
+fn run_review(fixture: &StartPageFixture, server_address: &str) -> TestResult<Value> {
+    let job = json!({
+        "repository": fixture.repository,
+        "base": "main",
+        "head": "feature/login",
+        "merge_request": null,
+        "title": "main → feature/login",
+    });
+
+    send_request(server_address, "POST", "/api/analysis", Some(&job))?;
+
+    load_settled_analysis(server_address)
+}
+
+#[test]
+fn a_repo_without_csharp_projects_is_analyzed_when_dotnet_is_missing() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = fixture.start_server_lacking_dotnet().unwrap();
+
+    let finished = run_review(&fixture, &server.address).unwrap();
+
+    assert_eq!(finished["state"], "finished", "{finished}");
+}
+
+#[test]
+fn a_csharp_repo_fails_before_extracting_and_says_how_to_install_dotnet() {
+    let fixture = StartPageFixture::new().unwrap();
+    let project = fixture.repository.join("src/Shop.csproj");
+
+    std::fs::write(&project, "<Project Sdk=\"Microsoft.NET.Sdk\" />\n").unwrap();
+    run_git(&fixture.repository, &["add", "."]).unwrap();
+    run_git(&fixture.repository, &["commit", "--quiet", "-m", "csharp"]).unwrap();
+
+    let server = fixture.start_server_lacking_dotnet().unwrap();
+    let failed = run_review(&fixture, &server.address).unwrap();
+    let message = failed["message"].as_str().unwrap_or_default();
+
+    assert_eq!(failed["state"], "failed", "{failed}");
+    assert!(
+        message.starts_with(
+            ".NET SDK was not found, and this repo needs it: it has C# projects (src/Shop.csproj).\nInstall .NET SDK: "
+        ),
+        "{message}"
+    );
+    assert!(!fixture.extractor_calls_file().exists());
 }

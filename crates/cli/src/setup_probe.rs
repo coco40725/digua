@@ -8,13 +8,13 @@ use crate::extractor_paths::ExtractorPaths;
 use crate::host_platform::HostPlatform;
 use crate::runner::{ExtractorRuntime, find_missing_root};
 use crate::setup_check::SetupCheck;
-use crate::setup_item::{MINIMUM_DOTNET_SDK, MINIMUM_NODE, SetupItem};
+use crate::setup_item::SetupItem;
 use crate::user_dirs::UserDirs;
 use crate::version_number::VersionNumber;
 
 const LISTEN_HOST: &str = "127.0.0.1";
 
-/// 實際去查這台電腦的 git、.NET SDK、Node、gh、glab、快取資料夾、port 和 extractor，交出每一項的結果。
+/// 實際去找這台電腦的 git、.NET SDK、Node、gh、glab、快取資料夾、port 和 extractor，交出每一項找到什麼。
 pub struct SetupProbe {
     platform: HostPlatform,
     language: UiLanguage,
@@ -22,7 +22,7 @@ pub struct SetupProbe {
 }
 
 struct Finding {
-    passed: bool,
+    available: bool,
     found: Option<String>,
 }
 
@@ -58,10 +58,10 @@ impl SetupProbe {
         SetupCheck {
             id: item.id(),
             name: item.describe_name(self.language),
-            required: item.is_required(),
-            passed: finding.passed,
+            available: finding.available,
             found: finding.found,
-            hint: (!finding.passed).then(|| item.describe_fix(self.platform, self.language)),
+            purpose: item.describe_purpose(self.language),
+            hint: (!finding.available).then(|| item.describe_hint(self.platform, self.language)),
         }
     }
 
@@ -73,7 +73,7 @@ impl SetupProbe {
             .unwrap_or_default();
         let newest = find_newest_sdk(&sdk_listing);
 
-        inspect_version(newest, MINIMUM_DOTNET_SDK, &program, self.language)
+        describe_sdk(newest, &program, self.language)
     }
 
     fn inspect_node(&self) -> Finding {
@@ -83,20 +83,20 @@ impl SetupProbe {
         let reported = run_program(&program, "--version", None).unwrap_or_default();
         let version = VersionNumber::parse(&reported);
 
-        inspect_version(version, MINIMUM_NODE, &program, self.language)
+        describe_program(version, &program, self.language)
     }
 
     fn inspect_port(&self) -> Finding {
         let port = self.port.unwrap_or_default();
-        let passed = TcpListener::bind((LISTEN_HOST, port)).is_ok();
-        let state = if passed {
+        let available = TcpListener::bind((LISTEN_HOST, port)).is_ok();
+        let state = if available {
             self.language.select("free", "可以用")
         } else {
             self.language.select("in use", "被占用")
         };
 
         Finding {
-            passed,
+            available,
             found: Some(format!("{port} {state}")),
         }
     }
@@ -105,7 +105,7 @@ impl SetupProbe {
 impl Finding {
     const fn create_missing() -> Self {
         Self {
-            passed: false,
+            available: false,
             found: None,
         }
     }
@@ -119,36 +119,42 @@ pub fn find_newest_sdk(sdk_listing: &str) -> Option<VersionNumber> {
         .max()
 }
 
-fn inspect_version(
+fn describe_sdk(newest: Option<VersionNumber>, program: &Path, language: UiLanguage) -> Finding {
+    let location = program.display();
+
+    match newest {
+        Some(sdk_version) => Finding {
+            available: true,
+            found: Some(format!("{sdk_version} ({location})")),
+        },
+        None => Finding {
+            available: false,
+            found: Some(language.select(
+                format!("{location} (runtime only, no SDK)"),
+                format!("{location}（只有 runtime，沒有 SDK）"),
+            )),
+        },
+    }
+}
+
+fn describe_program(
     version: Option<VersionNumber>,
-    minimum: VersionNumber,
     program: &Path,
     language: UiLanguage,
 ) -> Finding {
     let location = program.display();
-    let Some(found_version) = version else {
-        let unreadable = language.select(
-            format!("{location} (version unknown)"),
-            format!("{location}（讀不到版本）"),
-        );
-
-        return Finding {
-            passed: false,
-            found: Some(unreadable),
-        };
-    };
-    let passed = found_version >= minimum;
-    let found = if passed {
-        format!("{found_version} ({location})")
-    } else {
-        language.select(
-            format!("{found_version} ({location}), needs {minimum} or newer"),
-            format!("{found_version}（{location}），要 {minimum} 以上"),
-        )
-    };
+    let found = version.map_or_else(
+        || {
+            language.select(
+                format!("{location} (version unknown)"),
+                format!("{location}（讀不到版本）"),
+            )
+        },
+        |program_version| format!("{program_version} ({location})"),
+    );
 
     Finding {
-        passed,
+        available: true,
         found: Some(found),
     }
 }
@@ -158,7 +164,7 @@ fn find_program_version(program: &str) -> Finding {
     let first_line = reported.and_then(|text| text.lines().next().map(str::to_owned));
 
     Finding {
-        passed: first_line.is_some(),
+        available: first_line.is_some(),
         found: first_line,
     }
 }
@@ -195,11 +201,11 @@ fn inspect_cache() -> Finding {
 
     match writable {
         Ok(cache) => Finding {
-            passed: true,
+            available: true,
             found: Some(cache.display().to_string()),
         },
         Err(message) => Finding {
-            passed: false,
+            available: false,
             found: Some(message),
         },
     }
@@ -226,7 +232,7 @@ fn inspect_extractor(item: SetupItem) -> Finding {
     let existing = extractor.filter(|path| path.is_file());
 
     Finding {
-        passed: existing.is_some(),
+        available: existing.is_some(),
         found: existing.map(|path| path.display().to_string()),
     }
 }
@@ -247,39 +253,31 @@ mod tests {
     }
 
     #[test]
-    fn an_old_version_fails_and_says_what_is_needed() {
-        let program = Path::new("/usr/bin/node");
-        let old = inspect_version(
+    fn an_old_version_is_listed_as_found_without_a_verdict() {
+        let finding = describe_program(
             Some(VersionNumber::new(18, 19, 0)),
-            MINIMUM_NODE,
-            program,
-            UiLanguage::English,
-        );
-        let current = inspect_version(
-            Some(VersionNumber::new(20, 0, 0)),
-            MINIMUM_NODE,
-            program,
+            Path::new("/usr/bin/node"),
             UiLanguage::English,
         );
 
-        assert!(!old.passed);
-        assert_eq!(
-            old.found.as_deref(),
-            Some("18.19.0 (/usr/bin/node), needs 20.0.0 or newer")
-        );
-        assert!(current.passed);
+        assert!(finding.available);
+        assert_eq!(finding.found.as_deref(), Some("18.19.0 (/usr/bin/node)"));
     }
 
     #[test]
-    fn a_runtime_without_any_sdk_does_not_pass() {
-        let finding = inspect_version(
-            None,
-            MINIMUM_DOTNET_SDK,
+    fn a_dotnet_without_any_sdk_counts_as_not_found() {
+        let runtime_only = describe_sdk(None, Path::new("dotnet"), UiLanguage::Chinese);
+        let with_sdk = describe_sdk(
+            Some(VersionNumber::new(8, 0, 404)),
             Path::new("dotnet"),
             UiLanguage::Chinese,
         );
 
-        assert!(!finding.passed);
-        assert_eq!(finding.found.as_deref(), Some("dotnet（讀不到版本）"));
+        assert!(!runtime_only.available);
+        assert_eq!(
+            runtime_only.found.as_deref(),
+            Some("dotnet（只有 runtime，沒有 SDK）")
+        );
+        assert!(with_sdk.available);
     }
 }

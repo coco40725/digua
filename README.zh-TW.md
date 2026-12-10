@@ -153,11 +153,11 @@ digua serve        # 從原始碼 build 的話：./target/release/digua serve
 ### 檢查與更新
 
 ```bash
-digua doctor             # git、.NET SDK、Node、gh、glab、快取資料夾、port、extractor 各一行，缺的寫怎麼補
+digua doctor             # git、.NET SDK、Node、gh、glab、快取資料夾、port、extractor：找到什麼、拿來做什麼，找不到的寫怎麼裝
 digua self-update        # 換成最新版；--check 只看有沒有新版
 ```
 
-`digua doctor` 在必要的東西有缺時結束碼是 1。起始頁也會用同一份檢查，在上面列出這台電腦還缺什麼。`digua self-update` 會先比對 `SHA256SUMS`，有任何一步失敗就把舊版換回去；更新完重新開 `digua serve` 才會用到新版。
+`digua doctor` 只列出來，不判斷過不過，結束碼都是 0。起始頁最上面也有同一份清單，平常收成一行，只點名找不到的項目。真正要分析的 repo 用到缺的東西時（有 `.csproj` 卻沒有 .NET SDK，或有 `package.json`、`tsconfig.json`、`jsconfig.json` 卻沒有 Node.js），`digua analyze` 和起始頁會在抽取之前就停下來，說缺哪一個、是哪個檔案用到、怎麼裝。repo 用不到的那一個缺著沒關係，那個 extractor 會略過。`digua self-update` 會先比對 `SHA256SUMS`，有任何一步失敗就把舊版換回去；更新完重新開 `digua serve` 才會用到新版。
 
 ### 第一次使用
 

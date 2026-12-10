@@ -68,6 +68,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "terminal_attachment",
                 "terminal_process",
                 "setup_probe",
+                "runtime_need",
                 "report",
                 "query_command",
                 "note_command",

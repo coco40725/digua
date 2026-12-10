@@ -1,9 +1,9 @@
 export interface SetupCheck {
   id: string;
   name: string;
-  required: boolean;
-  passed: boolean;
+  available: boolean;
   found: string | null;
+  purpose: string;
   hint: string | null;
 }
 
@@ -17,7 +17,7 @@ function parseCheck(value: unknown): SetupCheck | undefined {
   const fields = value as Record<string, unknown>;
   const id = asText(fields.id);
 
-  return id === null ? undefined : { id, name: asText(fields.name) ?? id, required: fields.required === true, passed: fields.passed === true, found: asText(fields.found), hint: asText(fields.hint) };
+  return id === null ? undefined : { id, name: asText(fields.name) ?? id, available: fields.available === true, found: asText(fields.found), purpose: asText(fields.purpose) ?? '', hint: asText(fields.hint) };
 }
 
 export function parseSetupChecks(text: string): SetupCheck[] {
@@ -27,8 +27,6 @@ export function parseSetupChecks(text: string): SetupCheck[] {
   return checks.map(parseCheck).filter((check): check is SetupCheck => check !== undefined);
 }
 
-export function listFailedChecks(checks: SetupCheck[]): SetupCheck[] {
-  const failed = checks.filter((check) => !check.passed);
-
-  return [...failed.filter((check) => check.required), ...failed.filter((check) => !check.required)];
+export function listMissingNames(checks: SetupCheck[]): string[] {
+  return checks.filter((check) => !check.available).map((check) => check.name);
 }

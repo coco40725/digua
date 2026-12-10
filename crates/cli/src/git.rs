@@ -45,6 +45,19 @@ pub fn load_repository_diff(repository: &Path, base: &str, head: &str) -> Result
     )
 }
 
+pub fn list_tracked_paths(repository: &Path, revision: &str) -> Result<Vec<String>, String> {
+    let output = run_git(
+        repository,
+        &["ls-tree", "-r", "-z", "--name-only", revision],
+    )?;
+
+    Ok(output
+        .split('\0')
+        .filter(|tracked_path| !tracked_path.is_empty())
+        .map(str::to_owned)
+        .collect())
+}
+
 pub fn export_tree(repository: &Path, revision: &str, destination: &Path) -> Result<(), String> {
     let mut archive = Command::new("git")
         .arg("-C")

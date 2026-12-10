@@ -15,8 +15,10 @@ use digua_core::view::{
 use crate::analysis_stage::AnalysisStage;
 use crate::architecture_config::load_architecture_config;
 use crate::git;
+use crate::host_platform::HostPlatform;
 use crate::report;
 use crate::runner::{self, ExtractorRuntime};
+use crate::runtime_need::select_extractors;
 use crate::schema_files;
 
 /// Arguments of `digua analyze`: the repo, two revisions, the extractors and the output folder.
@@ -53,12 +55,14 @@ pub fn run_analyze(
     language: UiLanguage,
     report_stage: &dyn Fn(AnalysisStage),
 ) -> Result<PathBuf, String> {
-    let extractors = list_extractors(arguments)?;
+    let given_extractors = list_extractors(arguments)?;
 
     report_stage(AnalysisStage::Resolve);
 
     let head = git::resolve_commit(&arguments.repo, &arguments.head)?;
     let base = git::find_merge_base(&arguments.repo, &arguments.base, &head)?;
+    let extractors =
+        select_runnable_extractors(given_extractors, &arguments.repo, (&base, &head), language)?;
     let workspace = tempfile::tempdir()
         .map_err(|error| format!("temporary directory could not be created: {error}"))?;
 
@@ -187,6 +191,28 @@ fn list_extractors(
     }
 
     Ok(extractors)
+}
+
+fn select_runnable_extractors(
+    given_extractors: Vec<(ExtractorRuntime, PathBuf)>,
+    repository: &Path,
+    (base, head): (&str, &str),
+    language: UiLanguage,
+) -> Result<Vec<(ExtractorRuntime, PathBuf)>, String> {
+    let mut tracked_paths = git::list_tracked_paths(repository, head)?;
+
+    if base != head {
+        tracked_paths.extend(git::list_tracked_paths(repository, base)?);
+    }
+
+    let is_located = |runtime: ExtractorRuntime| runtime.locate().is_some();
+
+    select_extractors(
+        given_extractors,
+        &tracked_paths,
+        &is_located,
+        (HostPlatform::detect(), language),
+    )
 }
 
 fn extract_revision(

@@ -34,15 +34,15 @@ function mountChecks(locale: () => string) {
   return checks as ReturnType<typeof useSetupChecks>;
 }
 
-describe('起始頁向伺服器要環境檢查', () => {
+describe('起始頁向伺服器要環境清單', () => {
   afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
     vi.unstubAllGlobals();
   });
 
   it('打開時要一次，換語言再要一次，拿到伺服器照新語言寫的說明', async () => {
-    const english = JSON.stringify({ checks: [{ id: 'cache', name: 'cache folder', required: true, passed: false, found: null, hint: 'make it writable' }] });
-    const chinese = JSON.stringify({ checks: [{ id: 'cache', name: '快取資料夾', required: true, passed: false, found: null, hint: '讓它可以寫入' }] });
+    const english = JSON.stringify({ checks: [{ id: 'cache', name: 'cache folder', available: false, found: null, purpose: 'Reports are saved here.', hint: 'make it writable' }] });
+    const chinese = JSON.stringify({ checks: [{ id: 'cache', name: '快取資料夾', available: false, found: null, purpose: '報告存在這裡。', hint: '讓它可以寫入' }] });
     const requests = stubDoctor([english, chinese]);
     const locale = ref('en');
     const checks = mountChecks(() => locale.value);

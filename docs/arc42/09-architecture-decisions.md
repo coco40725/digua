@@ -840,7 +840,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 ## 9.70 沒設 `DIGUA_DOTNET` 時，digua 自己找 dotnet
 
-**決定**　跑 C# extractor 用的 dotnet 依序找：環境變數 `DIGUA_DOTNET`，PATH，`$DOTNET_ROOT`，`~/.dotnet`，`/usr/share/dotnet`，`/usr/lib/dotnet`，`/usr/local/share/dotnet`（Windows 是 `C:\Program Files\dotnet`、`C:\Program Files (x86)\dotnet`，檔名照 `PATHEXT` 補成 `dotnet.exe`，見 9.98），用第一個存在的檔案；node 只找 `DIGUA_NODE` 和 PATH。用的是一個完整路徑、而且環境裡沒有 `DOTNET_ROOT` 時，啟動 extractor 前把 `DOTNET_ROOT` 設成那個 dotnet 所在的資料夾。起始頁列出 dotnet、node 各找到哪一個；有 extractor 卻找不到對應的執行程式時，直接寫出要裝什麼、要設哪個環境變數。dotnet 跑不起來時，錯誤訊息寫的是 dotnet 和 `DIGUA_DOTNET`，不是 extractor 的 dll。
+**決定**　跑 C# extractor 用的 dotnet 依序找：環境變數 `DIGUA_DOTNET`，PATH，`$DOTNET_ROOT`，`~/.dotnet`，`/usr/share/dotnet`，`/usr/lib/dotnet`，`/usr/local/share/dotnet`（Windows 是 `C:\Program Files\dotnet`、`C:\Program Files (x86)\dotnet`，檔名照 `PATHEXT` 補成 `dotnet.exe`，見 9.98），用第一個存在的檔案；node 只找 `DIGUA_NODE` 和 PATH。用的是一個完整路徑、而且環境裡沒有 `DOTNET_ROOT` 時，啟動 extractor 前把 `DOTNET_ROOT` 設成那個 dotnet 所在的資料夾。起始頁列出 dotnet、node 各找到哪一個；有 extractor 卻找不到對應的執行程式時，直接寫出要裝什麼、要設哪個環境變數。dotnet 跑不起來時，錯誤訊息寫的是 dotnet 和 `DIGUA_DOTNET`，不是 extractor 的 dll。整個找不到時，分析在匯出版本之前就停下來，說這個 repo 為什麼要用、怎麼裝（9.101）；這段訊息只剩設了 `DIGUA_DOTNET`、`DIGUA_NODE` 卻啟動不了的時候會出現。
 
 **為什麼**　dotnet 官方的安裝腳本預設裝在 `~/.dotnet`，而且不會改 PATH；照著裝完的人，`digua serve` 一分析就失敗，錯誤訊息還說找不到 dll。要每個人自己去改 shell 設定才用得了，太難上手。extractor build repo 時跑的 `dotnet build` 沿用啟動它的那個 dotnet（`DotnetHost`），所以把 dotnet 找對、再補上 `DOTNET_ROOT`，裡面的 MSBuild 也找得到 SDK。
 
@@ -1485,29 +1485,45 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 
 **落點**　`crates/cli/src/browser_launch.rs` 的 `BrowserLaunch`（`is_wanted`、`open`）、`list_opener`；`serve_command.rs` 的 `ServeCommand::run`、`open_browser`、`show_launcher_notice`、`LAUNCHER_VARIABLE`、`NEEDS_DISPLAY`；`crates/cli/tests/serve.rs` 的 `a_launcher_window_first_says_that_closing_it_stops_digua`
 
-## 9.101 `digua doctor` 一次查完缺什麼，起始頁用同一份結果列出來
+## 9.101 `digua doctor` 只列出這台電腦有什麼；缺了要用的東西，由分析一開始就停下來說
 
-**決定**　新增 `digua doctor`，查九樣東西，每樣印一行結果，沒過的下一行寫怎麼補：
+**決定**　`digua doctor` 列九樣東西，每樣第一行寫「名字：找到的版本或路徑」，找不到就寫「找不到」；第二行寫它拿來做什麼；找不到的再多一行怎麼裝。它不判斷過或不過，沒有「必要」「選用」的標記，也沒有最後一行總結；只要 doctor 自己跑得完，結束碼就是 0。
 
-| 項目 | 必要 | 怎麼查 |
+| 項目 | 怎麼找 | 「拿來做什麼」寫什麼 |
 |---|---|---|
-| git | 是 | 跑 `git --version` |
-| .NET SDK | 是 | 用 9.70 的順序找到 dotnet，跑 `dotnet --list-sdks`，取最新的一版，要 8.0.100 以上 |
-| Node.js | 是 | 用 9.70 的順序找到 node，跑 `node --version`，要 20 以上 |
-| gh、glab | 否 | 跑 `--version`；貼 MR 連結、列 MR 時才用得到 |
-| 快取資料夾 | 是 | 建得出來、寫得進暫存檔 |
-| port | 否 | `127.0.0.1` 上的 `--port`（預設 5310）綁得起來 |
-| C#、TypeScript extractor | 是 | `ExtractorPaths::locate` 找到的檔案真的存在 |
+| git | 跑 `git --version` | 讀 repo、匯出每個版本 |
+| .NET SDK | 用 9.70 的順序找到 dotnet，跑 `dotnet --list-sdks`，列最新的一版；只有 runtime、沒有 SDK 時算找不到 | 分析 C# 專案要用（8.0.100 以上） |
+| Node.js | 用 9.70 的順序找到 node，跑 `node --version` | 分析 TypeScript、JavaScript 專案要用（20.0.0 以上） |
+| gh、glab | 跑 `--version` | 貼 MR 連結、列出 MR 時會用到 |
+| 快取資料夾 | 建得出來、寫得進暫存檔 | 報告存在這裡 |
+| port | `127.0.0.1` 上的 `--port`（預設 5310）綁得起來 | `digua serve` 在這裡開起始頁 |
+| C#、TypeScript extractor | `ExtractorPaths::locate` 找到的檔案真的存在 | 讀哪一種專案、靠什麼執行 |
 
-補救的說明照平台給：Windows 寫 `winget` 指令，macOS 寫 `brew` 指令，Linux 給官方安裝頁或套件管理員的指令；dotnet、node 另外提醒可以設 `DIGUA_DOTNET`、`DIGUA_NODE`。必要的有一樣沒過，結束碼就是 1，否則是 0。文字照終端機的 locale（9.78）。
+版本比門檻舊時照樣列出找到的版本，門檻寫在「拿來做什麼」那一行，自己對。怎麼裝照平台給：Windows 寫 `winget` 指令，macOS 寫 `brew` 指令，Linux 給官方安裝頁或套件管理員的指令；dotnet、node 另外提醒可以設 `DIGUA_DOTNET`、`DIGUA_NODE`。文字照終端機的 locale（9.78），中文的「名字：結果」用全形冒號。
 
-起始頁打開時打 `GET /api/doctor`，拿同一份檢查（不查 port，因為 serve 自己正占著），只要有沒過的項目，工作區最上面就出現「環境檢查」小面板，必要的排前面、框線變紅；全部都過就不出現。說明文字由伺服器照這次請求的語言（9.77 的 cookie）寫好，畫面換語言時重新要一次。
+起始頁打開時打 `GET /api/doctor`，拿同一份清單（不查 port，因為 serve 自己正占著）。工作區最上面一直有一個收起來的「這台電腦的環境（digua doctor）」，有找不到的項目時，同一行後面點名是哪些；展開才看到每一項的結果、用途和怎麼裝。沒有紅框，也不會自己展開。說明文字由伺服器照這次請求的語言（9.77 的 cookie）寫好，畫面換語言時重新要一次。
 
-**為什麼**　原本要等分析失敗，才知道少裝了 .NET 或 Node，錯誤訊息還常常在講 extractor。同事第一次裝好時，最需要的是一張「還缺什麼、怎麼補」的清單。CLI 和起始頁用同一個 `SetupProbe`，兩邊不會說不一樣的話；補救說明只寫在 Rust 這一份（`SetupItem::describe_fix`），畫面直接顯示伺服器給的字，不在語系檔再抄一份要跟著改的安裝指令。.NET 和 Node 都算必要，是照使用者的要求：digua 的用途就是分析 C# 和 TypeScript，只會碰到其中一種的人，看到另一種缺著會是 1，但說明裡寫了那一項只有哪種 repo 才用得到。port 不算必要，因為被占用多半是另一個 `digua serve` 開著，換個 port 就好。
+真的缺東西時，由分析本身擋下來。`run_analyze` 解析完 base 和 head 之後、匯出任何版本之前，先用 `git ls-tree` 列出兩個版本追蹤的檔案，判斷這個 repo 用到哪一種執行程式：有 `.csproj`（不算 `bin`、`obj`、`node_modules` 底下的）就要 .NET SDK；有 `package.json`、`tsconfig.json` 或 `jsconfig.json`（不算點開頭的資料夾和 `node_modules`、`dist`、`build`、`out`、`coverage`、`bin`、`obj`、`target` 底下的）就要 Node.js，規則跟兩個 extractor 自己找專案的規則對齊。接著對每個給了的 extractor：
 
-**代價**　只做 TypeScript 的人，`digua doctor` 也會因為少了 .NET SDK 而結束碼是 1。版本門檻（8.0.100、20.0.0）寫在 `setup_item.rs`，跟第 2 章、`extractors/csharp/global.json` 是各自的一份，要一起改。每開一次起始頁、每換一次語言，伺服器都跑一輪 `git`、`dotnet`、`node`、`gh`、`glab`，要幾百毫秒；結果不快取，裝好之後重新整理就看得到。只檢查 dotnet 的 SDK 版本，不檢查被分析的 repo 指定哪一版（`global.json`）。起始頁原本列 dotnet、node 的「分析環境」區塊留著，兩邊有一部分重疊。
+- 執行程式找得到：照常跑。
+- 找不到，而這個 repo 用得到：馬上失敗，訊息寫缺哪一個、為什麼要用、怎麼裝，例如：
 
-**落點**　`crates/cli/src/doctor_command.rs` 的 `DoctorCommand`、`render_setup_report`、`compute_exit_code`；`setup_probe.rs` 的 `SetupProbe`（`run`、`inspect`）、`find_newest_sdk`、`inspect_version`；`setup_item.rs` 的 `SetupItem`（`describe_fix`、`is_required`）、`MINIMUM_DOTNET_SDK`、`MINIMUM_NODE`；`setup_check.rs` 的 `SetupCheck`；`version_number.rs` 的 `VersionNumber`；`host_platform.rs` 的 `HostPlatform`；`start_session.rs` 的 `describe_setup`；`crates/cli/tests/start_page.rs` 的 `the_start_page_learns_what_is_missing_without_the_port_it_already_holds`；`viewer/src/start/setup-checks.ts` 的 `parseSetupChecks`、`listFailedChecks`，`viewer/src/composables/useSetupChecks.ts`，`viewer/src/components/StartSetupPanel.vue`
+  ```
+  .NET SDK was not found, and this repo needs it: it has C# projects (src/Shop/Shop.csproj).
+  Install .NET SDK: https://learn.microsoft.com/dotnet/core/install/linux; installed somewhere else, set DIGUA_DOTNET to the dotnet program.
+  ```
+
+  中文是「找不到 .NET SDK，這個 repo 需要它：裡面有 C# 專案（src/Shop/Shop.csproj）。」，下一行是「安裝 .NET SDK：…」。兩個都缺就兩段都列。
+- 找不到，而這個 repo 用不到：那個 extractor 直接略過。
+- 每個 extractor 都因為找不到執行程式而略過：還是失敗，每個缺的寫用途和怎麼裝。
+
+`digua analyze` 把訊息印在 stderr，結束碼 1；起始頁的分析在同一個地方失敗，訊息原樣顯示在失敗區塊。怎麼裝的那一行和 `digua doctor` 是同一個函式（`SetupItem::describe_hint`）寫的，兩邊一字不差。
+
+**為什麼**　原本的 doctor 會說「缺少 4 項必要的東西」、結束碼 1，可是什麼算必要要看分析哪一種 repo：只做 TypeScript 的人永遠被 .NET SDK 判不及格，沒用 GitLab 的人每次都看到 glab 缺著。判斷「缺了會不會怎樣」最準的時機是真的要分析某個 repo 的時候，那時候知道 repo 裡有什麼。原本在那個時候反而只有一句「dotnet could not start, so …dll cannot run: No such file or directory」，而且是匯出完整個版本之後才出現。所以 doctor 退回「列出來」，判斷搬到分析開頭；起始頁的清單也跟著不再用紅框催人，收成一行，要看再展開。用 `git ls-tree` 而不是看工作目錄，是因為要分析的是指定的版本，而且它只列追蹤的檔案，不會掃到 `node_modules`；兩個版本都列，是因為只有 base 有的專案也要抽。repo 用不到的執行程式缺著就略過，原本起始頁一律把兩個找得到的 extractor 都交出去，只做 TypeScript 的人沒裝 .NET SDK 也會失敗。
+
+**代價**　判斷用到哪一種執行程式的規則在 Rust（`runtime_need.rs`）和兩個 extractor 各有一份，extractor 改了找專案的規則要一起改。只看檔名：全是測試專案的 C# repo、或 `package.json` 只是拿來裝工具的 repo，也會被當成需要對應的執行程式。只擋「找不到」：版本太舊、dotnet 只有 runtime 沒有 SDK，還是要等 extractor 跑起來才會失敗。`DIGUA_DOTNET`、`DIGUA_NODE` 設了就當作找得到，不檢查檔案在不在。doctor 不再用結束碼表示缺東西，原本拿結束碼判斷的腳本要改成看分析本身。版本門檻（8.0.100、20.0.0）寫在 `setup_item.rs`，跟第 2 章、`extractors/csharp/global.json` 是各自的一份，要一起改。每開一次起始頁、每換一次語言，伺服器都跑一輪 `git`、`dotnet`、`node`、`gh`、`glab`，要幾百毫秒；結果不快取。起始頁原本列 dotnet、node 的「分析環境」區塊留著，兩邊有一部分重疊。
+
+**落點**　`crates/cli/src/doctor_command.rs` 的 `DoctorCommand`、`render_setup_report`；`setup_probe.rs` 的 `SetupProbe`（`run`、`inspect`）、`find_newest_sdk`、`describe_sdk`、`describe_program`；`setup_item.rs` 的 `SetupItem`（`describe_purpose`、`describe_hint`）、`MINIMUM_DOTNET_SDK`、`MINIMUM_NODE`；`setup_check.rs` 的 `SetupCheck`；`runtime_need.rs` 的 `RuntimeNeed`（`find`、`describe_missing`）、`select_extractors`；`analyze_arguments.rs` 的 `select_runnable_extractors`；`git.rs` 的 `list_tracked_paths`；`version_number.rs` 的 `VersionNumber`；`host_platform.rs` 的 `HostPlatform`；`start_session.rs` 的 `describe_setup`；`crates/cli/tests/start_page.rs` 的 `the_start_page_lists_what_was_found_without_the_port_it_already_holds`、`a_repo_without_csharp_projects_is_analyzed_when_dotnet_is_missing`、`a_csharp_repo_fails_before_extracting_and_says_how_to_install_dotnet`；`crates/cli/tests/missing_runtime.rs` 的 `analyze_stops_before_extracting_when_a_csharp_repo_has_no_dotnet`；`viewer/src/start/setup-checks.ts` 的 `parseSetupChecks`、`listMissingNames`，`viewer/src/composables/useSetupChecks.ts`，`viewer/src/components/StartSetupPanel.vue`
 
 ## 9.102 `digua self-update` 換成最新版：先比對 SHA-256，舊檔改名留著，失敗就換回去
 
