@@ -1039,3 +1039,33 @@ WebSocket 上的訊息：
 **代價**　系統架構一打開就排兩張圖，系統地圖的 ELK 排版照樣在背景跑。跨好幾列的線是一條曲線直接拉過去，中間那幾列的卡會蓋住一段線，不會繞開。同一列卡太多時折行，折出來的那幾行之間沒有線，看起來像不同層，要看 rank 相同才知道是同一層。定位卡片會把使用者從相依地圖切走，要自己按「相依地圖」切回來。
 
 **落點**　`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyCanvas`、`describeTone`，`dependency-edge-style.ts` 的 `findDependencyLine`；`viewer/src/composables/useDependencyMap.ts` 的 `useDependencyMap`、`openDependencyScope`；`viewer/src/components/DependencyCanvas.vue`、`DependencyUnitNode.vue`、`DependencyExternalNode.vue`、`DependencyEdge.vue`、`CanvasZoom.vue`，`MainCanvas.vue` 的 `showDependencies` 和 `cardFocus` 的 watch，`CanvasHeader.vue` 的 `MAP_OPTIONS`；`viewer/src/filter/legend-entries.ts` 的 `listLegendGroups`；`viewer/src/styles/theme.css` 的 `--problem`；`viewer/e2e/architecture.e2e.ts`
+
+## 9.85 viewer 的 template 只放名字，DESIGN.md 擋得住的規則交給測試，警告一律算失敗
+
+**決定**　9.33 的 lint 再加三組，原則是「擋得住的規則就交給機器」：
+
+- **template 只放名字**（ESLint）：
+  - 事件處理不在 template 裡賦值或遞增（`vue/no-restricted-syntax`：`VOnExpression AssignmentExpression, VOnExpression UpdateExpression`），一律綁一個有名字的函式。
+  - `vue/v-on-handler-style: ['error', ['method', 'inline']]`：沒有參數寫 `@click="toggleLegend"`；要帶 `v-for` 的變數才寫 `@click="selectHit(index)"`；不寫行內箭頭函式。
+  - template 裡不寫三元運算子（`VExpressionContainer ConditionalExpression`，屬性和 `{{ }}` 都算），改成 script 裡的 computed 或具名 helper（`foldIcon`、`describeGroupLock(group)`）。
+  - class 只用物件寫法：不寫 `[cond && 'name']`（script 的 `no-restricted-syntax` 和 template 的 `vue/no-restricted-syntax` 都擋 `ArrayExpression > LogicalExpression[operator='&&'][right.type='Literal']`）；`:class` 裡也不寫 `&&`、`||`、`??`，條件先在 script 取好名字（`isCodeLabel`、`cardClasses`、`describeRowClasses(row)`）。
+  - `v-if` 裡的 `&&`、`||` 不擋，擋了只會多出一堆沒意義的 computed。
+- **DESIGN.md 的規則寫成測試**（`viewer/src/test/designRules.test.ts`）：
+  - 顏色只寫在 `theme.css` 和 `theme-tokens.ts`，其他地方用 `var(--token)`。
+  - `font-family` 只能用 `--font-ui`、`--font-code`，等寬字只走 `--font-code`。
+  - 樣式、template、`index.html` 不從網路載入字型、樣式、腳本或圖示。
+  - 畫面文字、CSS `content`、翻譯字串不拿箭頭、符號或 emoji 當圖示。符號貼著標籤或字串邊界才算；`base → head` 這種前後有空格、夾在兩段字中間的連接詞不算。
+  - 按鈕裡的 SVG 用 16 單位 viewBox。
+  - 有模糊的陰影只能用 `--shadow`，彩色只能是沒有模糊的外環。
+  - 亮藍不畫單邊色條（選取、目前位置都用完整外框）。
+  - 分區底色不超過 4%。
+  - `prefers-reduced-motion` 的全域歸零還在。
+- **警告算失敗**：`npm run lint` 帶 `--max-warnings 0`；vitest 的 `fail-on-warning.ts` 讓印出 `console.warn`、`console.error`（包含 Vue warn）的測試失敗；`vite build` 記到警告就讓結束碼變 1。CI 跑的就是這幾個 npm script。Rust 原本就是 `clippy --all-targets -D warnings`，C# extractor 原本就開 `TreatWarningsAsErrors`，`cargo xtask lint` 和 dependency-cruiser 的規則都只有 error 一級，這次沒動。
+
+**為什麼**　template 裡塞賦值、三元和一長串條件，讀畫面的人得在 HTML 裡解程式，那段邏輯也沒有名字。搬到 script 之後，條件有名字（`isStructureOpen`），處理函式照前後端共用的動詞規則取名（`showAllCards`、`toggleLegend`）。DESIGN.md 的規則原本只靠 review，掃得到的就寫成測試，改畫面時不用再記一份清單。警告不擋就會一直累積，最後沒人看。
+
+**代價**　每個按鈕多一個小函式，script 變長，`vue/max-lines-per-block` 的 250 行比較快碰到。`xtask/src/verbs.rs` 多了 `show`、`hide` 兩個動詞。呼叫目標有選填參數時（`openSchema(table?)`），不能直接綁成 `@click="state.openSchema"`，不然 click 事件會被當成參數傳進去，所以要另外包一層（`openAllTables`）。`designRules.test.ts` 用正規表示式掃原始碼，沒有真的解析 CSS 和 HTML，寫法太特別時可能漏掉。
+
+DESIGN.md 裡沒寫成測試的規則：語意色只表示一件事、不拿語意色鋪大面積、畫布兩側不加常駐面板、不自己刻聊天介面、種類字寫 11px 等寬小寫英文、程式碼名稱字重 400、圖示線寬 1.3–1.5、狀態列只講事實。這幾條要看用途或畫出來的樣子才判斷得了，正規表示式分不出「這個橘色是改動還是裝飾」。`cargo doc` 沒放進 CI：文件沒有對外發布，而且 `focus_command.rs`、`note_command.rs` 的 clap 說明裡有 `table:<name>`，rustdoc 會當成沒關的 HTML 標籤；改成反引號，反引號又會跑進 `--help`。
+
+**落點**　`viewer/eslint.config.js` 的 `templateSyntax`、`conditionalClassItem`；`viewer/src/test/designRules.test.ts`、`viewer/src/test/fail-on-warning.ts`；`viewer/vite.config.ts` 的 `createStrictLogger`；`viewer/package.json` 的 `lint`；`xtask/src/verbs.rs`；`viewer/src/components/UiIcon.vue` 的 `external`、`arrow-left`

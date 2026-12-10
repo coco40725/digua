@@ -86,4 +86,4 @@ MR 報告的「改動碰到哪些表、哪些欄位」照舊算在寫查詢的�
 
 ## 寫法規則交給機器擋
 
-Rust 的規則寫在 `.claude/skills/rust-coding/SKILL.md`，C# extractor 的寫在 `.claude/skills/csharp-extractor-coding/SKILL.md`。擋得住的都交給機器，不靠 review：Rust 靠 Cargo、clippy、`cargo xtask lint`；extractor 靠各自的架構測試；viewer 靠 ESLint、dependency-cruiser、vitest 規則測試和 `vue-tsc`（9.33）。各層的相依方向怎麼擋，整理在第 5 章。
+Rust 的規則寫在 `.claude/skills/rust-coding/SKILL.md`，C# extractor 的寫在 `.claude/skills/csharp-extractor-coding/SKILL.md`。擋得住的都交給機器，不靠 review：Rust 靠 Cargo、clippy、`cargo xtask lint`；extractor 靠各自的架構測試；viewer 靠 ESLint、dependency-cruiser、vitest 規則測試和 `vue-tsc`（9.33）；template 的寫法、DESIGN.md 掃得到的規則和「警告算失敗」見 9.85。各層的相依方向怎麼擋，整理在第 5 章。

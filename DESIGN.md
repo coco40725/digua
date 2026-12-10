@@ -321,6 +321,8 @@ agent 寫的筆記：`card` 底、`border` 框、8px 圓角、12px 內距。上�
 
 ## Do's and Don'ts
 
+顏色、字型、網路資源、拿文字當圖示、按鈕圖示的 viewBox、陰影、單邊色條、分區濃度、減少動態這幾條由 `viewer/src/test/designRules.test.ts` 擋（arc42 9.85），其他的靠 review。
+
 ### Do:
 - **Do** 選取時用 `accent-soft` 底加完整一圈亮藍外框。
 - **Do** 相依方向出錯（循環、違反分層）一律用問題粉，其他問題不要借用它。
