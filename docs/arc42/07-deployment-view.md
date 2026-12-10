@@ -9,7 +9,7 @@
 
 ## 發布
 
-release-please 打好 tag 之後（9.75），`.github/workflows/release.yml` 呼叫 `package.yml`：先在 Linux 上把兩個 extractor 各 build 一次，再到五個平台的 runner 上各自編 `digua`、打包；最後把五個壓縮檔、`SHA256SUMS`、`VERSION` 傳到 GitHub release（9.98）。
+release-please 打好 tag 之後（9.75），`.github/workflows/release.yml` 呼叫 `package.yml`：先在 Linux 上把兩個 extractor 各 build 一次，再到五個平台的 runner 上各自編 `digua`、打包；最後把五個壓縮檔、`SHA256SUMS`、`VERSION` 傳到 GitHub release（9.99）。
 
 | 平台 | 壓縮檔 | runner | Rust target |
 |---|---|---|---|
