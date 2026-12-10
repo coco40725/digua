@@ -52,11 +52,11 @@ export default {
     dockTitle: 'Put the details drawer back in the main window',
     dock: 'Back to main window',
     popoutTitle: 'Open in a separate window you can drag to a second screen',
-    popout: 'Pop out ↗',
+    popout: 'Pop out',
     closeTitle: 'Close this tab (Esc)',
     close: 'Close this tab',
     waiting: 'Click a method, table or external service in the main window to see its details here. Click “View full schema” in the database area’s title to see the schema.',
-    backToSchema: '← Back to schema',
+    backToSchema: 'Back to schema',
   },
   symbol: {
     diff: 'This MR’s diff',

@@ -27,7 +27,7 @@ function emitSelect(): void {
   <button type="button" :class="{ selected, test: unit.isTest }" :aria-current="ariaCurrent" :aria-expanded="expanded" :title="rowTitle" @click="emitSelect">
     <span class="title-row">
       <BreakableText class="title" :class="{ code: isRouteText(unit.title) }" :text="unit.title" />
-      <svg class="chevron" :class="{ open: expanded }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>
+      <svg class="chevron" :class="{ open: expanded }" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.33 3.33 L10.67 8 L5.33 12.67" /></svg>
     </span>
     <span class="facts">
       <span v-for="fact in facts" :key="fact.text" class="fact">{{ fact.text }}</span>
@@ -77,7 +77,7 @@ button.selected {
   margin-top: 5px;
   fill: none;
   stroke: var(--muted);
-  stroke-width: 1.6;
+  stroke-width: 2.13;
   transition: transform 0.15s ease;
 }
 

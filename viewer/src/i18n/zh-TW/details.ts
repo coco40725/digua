@@ -54,11 +54,11 @@ export default {
     dockTitle: '把補充抽屜放回主視窗',
     dock: '收回主視窗',
     popoutTitle: '在另一個視窗打開，可以拖到第二個螢幕',
-    popout: '另開視窗 ↗',
+    popout: '另開視窗',
     closeTitle: '關閉這一頁（Esc）',
     close: '關閉這一頁',
     waiting: '在主視窗點方法、資料表或外部服務，這裡會顯示細節；按資料庫區標題的「看完整結構」會顯示結構圖。',
-    backToSchema: '← 回到結構圖',
+    backToSchema: '回到結構圖',
   },
   symbol: {
     diff: '這次的 diff',

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import IconButton from './IconButton.vue';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ path: string; suffix?: string }>();
 const segments = computed(() => props.path.split('/').filter((segment) => segment.length > 0));
@@ -21,7 +22,7 @@ const copyTitle = computed(() => (copied.value ? t('shell.pathCrumbs.copied') : 
 <template>
   <span class="crumbs" :title="path">
     <template v-for="(crumb, index) in crumbs" :key="index">
-      <span v-if="index > 0" class="separator" aria-hidden="true">›</span><wbr v-if="index > 0">
+      <UiIcon v-if="index > 0" class="separator" name="chevron-right" :size="10" /><wbr v-if="index > 0">
       <span :class="{ leaf: crumb.isLeaf, folder: !crumb.isLeaf }">{{ crumb.segment }}</span>
     </template>
     <span v-if="suffix" class="suffix">{{ suffix }}</span>

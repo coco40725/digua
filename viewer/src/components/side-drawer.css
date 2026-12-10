@@ -57,14 +57,15 @@ header {
 
 .tabs {
   display: flex;
-  align-self: stretch;
+  align-items: center;
   gap: var(--space-1);
 }
 
 .tabs button {
+  height: 28px;
   padding: 0 var(--space-3);
-  border: 0;
-  border-bottom: 2px solid transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--muted);
   font-size: var(--text-base);
@@ -72,12 +73,16 @@ header {
 }
 
 .tabs .active {
-  border-bottom-color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
   color: var(--ink);
   font-weight: 500;
 }
 
 .window-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   height: 28px;
   margin-left: auto;
   padding: 0 var(--space-3);
@@ -124,6 +129,9 @@ header {
 }
 
 .back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   margin-bottom: var(--space-3);
   padding: 0;
   border: 0;

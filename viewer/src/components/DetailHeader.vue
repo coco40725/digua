@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { describeSourceLink } from '../view-data/source-links';
+import UiIcon from './UiIcon.vue';
 import type { DetailTag } from '../view-data/symbol-details';
 
 withDefaults(defineProps<{ trail?: string[]; title: string; tags?: DetailTag[]; summary?: string; sourceUrl?: string }>(), {
@@ -13,7 +14,10 @@ withDefaults(defineProps<{ trail?: string[]; title: string; tags?: DetailTag[]; 
 <template>
   <header class="detail-header">
     <p v-if="trail.length > 0" class="trail">
-      <span v-for="(part, index) in trail" :key="index">{{ part }}</span>
+      <template v-for="(part, index) in trail" :key="index">
+        <UiIcon v-if="index > 0" name="chevron-right" :size="12" class="separator" />
+        <span>{{ part }}</span>
+      </template>
     </p>
     <h2>{{ title }}</h2>
     <p v-if="tags.length > 0" class="tags">
@@ -21,7 +25,7 @@ withDefaults(defineProps<{ trail?: string[]; title: string; tags?: DetailTag[]; 
     </p>
     <p v-if="summary" class="summary">{{ summary }}</p>
     <div v-if="sourceUrl || $slots.actions" class="actions">
-      <a v-if="sourceUrl" class="action" :href="sourceUrl" target="_blank" rel="noopener">{{ describeSourceLink(sourceUrl) }} ↗</a>
+      <a v-if="sourceUrl" class="action" :href="sourceUrl" target="_blank" rel="noopener">{{ describeSourceLink(sourceUrl) }}<UiIcon name="external" :size="12" /></a>
       <slot name="actions" />
     </div>
   </header>
@@ -44,10 +48,12 @@ withDefaults(defineProps<{ trail?: string[]; title: string; tags?: DetailTag[]; 
   font-size: var(--text-sm);
 }
 
-.trail span + span::before {
-  margin-right: var(--space-1);
+.trail {
+  align-items: center;
+}
+
+.separator {
   color: var(--disabled);
-  content: "›";
 }
 
 h2 {
@@ -115,6 +121,7 @@ h2 {
 .actions :slotted(button) {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   height: 28px;
   padding: 0 var(--space-3);
   border: 1px solid var(--border-strong);

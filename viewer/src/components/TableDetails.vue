@@ -8,6 +8,7 @@ import { isWriteOperation } from '../view-data/table-impacts';
 import DetailCode from './DetailCode.vue';
 import DetailHeader from './DetailHeader.vue';
 import DetailSection from './DetailSection.vue';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ table: string }>();
 const state = useReviewContext();
@@ -83,7 +84,7 @@ function openAllTables(): void {
       <ul class="entries">
         <li v-for="key in schema.foreign_keys" :key="key.table + key.columns.join()" class="entry-head">
           <span class="code">{{ key.columns.join(', ') }}</span>
-          <span class="arrow" aria-hidden="true">→</span>
+          <UiIcon class="arrow" name="arrow-right" :size="12" />
           <button class="link" @click="state.openSchema(key.table)">{{ key.table }}</button>
           <span class="code faint">{{ key.references.join(', ') }}</span>
         </li>

@@ -57,13 +57,13 @@ function openSchemaTab(): void {
         </button>
       </div>
       <button v-if="standalone" class="window-button" :title="t('details.drawer.dockTitle')" @click="emitDock">{{ t('details.drawer.dock') }}</button>
-      <button v-else class="window-button" :title="t('details.drawer.popoutTitle')" @click="emitPopout">{{ t('details.drawer.popout') }}</button>
+      <button v-else class="window-button" :title="t('details.drawer.popoutTitle')" @click="emitPopout">{{ t('details.drawer.popout') }}<UiIcon name="external" :size="12" /></button>
       <button v-if="tabs.length > 0" class="close" :title="t('details.drawer.closeTitle')" :aria-label="t('details.drawer.close')" @click="state.closeDrawerTab"><UiIcon name="close" /></button>
     </header>
     <p v-if="tabs.length === 0" class="waiting">{{ t('details.drawer.waiting') }}</p>
     <SchemaPane v-if="state.drawerTab.value === 'schema' && state.schemaOpen.value" />
     <div v-else-if="selection" class="content">
-      <button v-if="state.schemaOpen.value" class="back" @click="openSchemaTab">{{ t('details.drawer.backToSchema') }}</button>
+      <button v-if="state.schemaOpen.value" class="back" @click="openSchemaTab"><UiIcon name="arrow-left" :size="12" />{{ t('details.drawer.backToSchema') }}</button>
       <SymbolDetails v-if="selection.kind === 'symbol'" :symbol-id="selection.id" />
       <TableDetails v-else-if="selection.kind === 'table'" :table="selection.id" />
       <ExternalDetails v-else-if="selection.kind === 'external'" :service="selection.id" />

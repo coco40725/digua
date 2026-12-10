@@ -79,7 +79,7 @@ function describeMoreLabel(group: UnitGroup): string {
     <template v-if="unitGroups">
       <section v-for="group in unitGroups" :key="group.key" class="unit-group" :aria-label="t('shell.unitList.groupLabel', { label: group.label, count: group.units.length }, group.units.length)">
         <button v-if="group.units.length > 1" type="button" class="group-head" :aria-expanded="isGroupOpen(group)" :disabled="hasSelection(group)" :title="describeGroupLock(group)" @click="toggleCollapsedGroup(group.key)">
-          <svg class="chevron" :class="{ open: isGroupOpen(group) }" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 L8 6 L4 9.5" /></svg>
+          <svg class="chevron" :class="{ open: isGroupOpen(group) }" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.33 3.33 L10.67 8 L5.33 12.67" /></svg>
           <span class="group-label">{{ group.label }}</span>
           <span class="group-count">{{ group.units.length }}</span>
         </button>
@@ -179,7 +179,7 @@ hr {
   height: 10px;
   fill: none;
   stroke: currentcolor;
-  stroke-width: 1.6;
+  stroke-width: 2.13;
   transition: transform 0.15s ease;
 }
 
