@@ -1,0 +1,59 @@
+namespace Digua.Extractor.CSharp.Snapshot;
+
+/// <summary>累積一份快照的內容，同一條邊、同一個外部呼叫只留一份；最後排好順序組成快照。</summary>
+public sealed class SnapshotBuilder
+{
+    private const int SchemaVersion = 1;
+
+    private readonly List<ProjectEntry> projects = [];
+    private readonly Dictionary<string, SymbolEntry> symbolsById = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string From, string To, EdgeKind Kind), EdgeEntry> edgesByKey = [];
+    private readonly List<UnresolvedEntry> unresolvedEntries = [];
+    private readonly List<DbAccessEntry> dbAccessEntries = [];
+    private readonly Dictionary<(string From, string Service, ExternalCallKind Kind, string Target), ExternalCallEntry> externalCallsByKey = [];
+    private readonly List<SchemaTableEntry> schemaTables = [];
+    private readonly List<GraphqlFieldEntry> graphqlFields = [];
+    private readonly List<string> databaseKinds = [];
+
+    public bool HasSymbol(string id) => symbolsById.ContainsKey(id);
+
+    public void AddProject(ProjectEntry project) => projects.Add(project);
+
+    public void AddSymbol(SymbolEntry symbol) => symbolsById.TryAdd(symbol.Id, symbol);
+
+    public void AddEdge(EdgeEntry edge) => edgesByKey.TryAdd((edge.From, edge.To, edge.Kind), edge);
+
+    public void AddUnresolved(UnresolvedEntry unresolved) => unresolvedEntries.Add(unresolved);
+
+    public void AddDbAccess(DbAccessEntry dbAccess) => dbAccessEntries.Add(dbAccess);
+
+    public void AddExternalCall(ExternalCallEntry externalCall) => externalCallsByKey.TryAdd((externalCall.From, externalCall.Service, externalCall.Kind, externalCall.Target), externalCall);
+
+    public void AddSchemaTables(IEnumerable<SchemaTableEntry> tables) => schemaTables.AddRange(tables);
+
+    public void AddGraphqlFields(IEnumerable<GraphqlFieldEntry> fields) => graphqlFields.AddRange(fields);
+
+    public void AddDatabaseKinds(IEnumerable<string> kinds) => databaseKinds.AddRange(kinds);
+
+    public SnapshotDocument Build(string revision, ExtractorIdentity identity)
+    {
+        var symbols = symbolsById.Values.OrderBy(symbol => symbol.Id, StringComparer.Ordinal).ToList();
+        var externalCalls = externalCallsByKey.Values.OrderBy(call => call.From, StringComparer.Ordinal).ThenBy(call => call.Target, StringComparer.Ordinal).ToList();
+
+        return new SnapshotDocument(SchemaVersion, revision, identity, [.. projects], symbols, ListAnalyzedEdges(), [.. dbAccessEntries], [.. unresolvedEntries], externalCalls, [.. schemaTables], [.. graphqlFields], [.. databaseKinds]);
+    }
+
+    private List<EdgeEntry> ListAnalyzedEdges()
+    {
+        var analyzedAssemblies = projects
+            .Where(project => project.Status == ProjectStatus.Analyzed && project.Assembly is not null)
+            .Select(project => project.Assembly!)
+            .ToHashSet(StringComparer.Ordinal);
+
+        return edgesByKey.Values
+            .Where(edge => analyzedAssemblies.Contains(SymbolIds.FindAssemblyName(edge.To) ?? string.Empty))
+            .OrderBy(edge => edge.From, StringComparer.Ordinal)
+            .ThenBy(edge => edge.To, StringComparer.Ordinal)
+            .ToList();
+    }
+}

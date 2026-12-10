@@ -1,0 +1,32 @@
+using Digua.Extractor.CSharp.Reader;
+
+namespace Digua.Extractor.CSharp.Collectors;
+
+/// <summary>一次分析要跑的 collector，照順序排好；跨專案共用的索引先建一次再交給需要的 collector。</summary>
+public static class CollectorSet
+{
+    public static IReadOnlyList<ICollector> Create(CompiledRepository repository)
+    {
+        var efCoreModel = EfCoreModel.Collect(repository.Compilations);
+        var httpBaseAddresses = HttpBaseAddresses.Collect(repository.Compilations);
+        var searchDefaultIndexes = SearchDefaultIndexes.Collect(repository.Compilations);
+        var stringValues = CreateStringValues(repository);
+
+        return
+        [
+            new SourceCollector(efCoreModel, httpBaseAddresses, searchDefaultIndexes, stringValues),
+            new SchemaTableCollector(efCoreModel),
+            new GraphqlFieldCollector(),
+            new DatabaseKindCollector(),
+        ];
+    }
+
+    private static StringValueEvaluator CreateStringValues(CompiledRepository repository)
+    {
+        var callers = new CallerIndex(repository.Compilations, repository.RepositoryRoot);
+        var optionsSections = OptionsSections.Collect(repository.Compilations);
+        var configuration = ConfigurationValues.Load(repository.RepositoryRoot);
+
+        return new StringValueEvaluator(callers, optionsSections, configuration, repository.Compilations);
+    }
+}

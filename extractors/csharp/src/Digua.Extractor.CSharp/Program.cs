@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Digua.Extractor.CSharp;
-using Digua.Extractor.CSharp.Model;
+using Digua.Extractor.CSharp.Snapshot;
 
 var snapshotOutput = Console.Out;
 var jsonOptions = new JsonSerializerOptions

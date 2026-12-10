@@ -1,12 +1,11 @@
 using System.Runtime.CompilerServices;
-using Digua.Extractor.CSharp.Build;
-using Digua.Extractor.CSharp.Graph;
-using Digua.Extractor.CSharp.Model;
-using Digua.Extractor.CSharp.Roslyn;
+using Digua.Extractor.CSharp.Collectors;
+using Digua.Extractor.CSharp.Reader;
+using Digua.Extractor.CSharp.Snapshot;
 
 namespace Digua.Extractor.CSharp;
 
-/// <summary>一次 extractor 執行：找專案、build、載入 SDK 的 Roslyn、輸出快照。</summary>
+/// <summary>一次 extractor 執行：reader 讀專案，collector 把讀到的東西寫進 builder，builder 組成快照。</summary>
 public static class ExtractionRun
 {
     public static readonly ExtractorIdentity Identity = new("csharp-roslyn", "0.1.0");
@@ -18,19 +17,18 @@ public static class ExtractionRun
 
         try
         {
-            var outcomes = ProjectDiscovery.FindProjects(repositoryRoot)
-                .Select(projectPath => BuildReplay.RunBuild(projectPath, artifactsDirectory))
-                .ToList();
-            var roslynTargetsPath = outcomes.Select(outcome => outcome.Build?.RoslynTargetsPath).FirstOrDefault(path => !string.IsNullOrEmpty(path));
+            IProjectReader reader = new BuildReplayReader(artifactsDirectory);
+            var readResult = reader.Read(repositoryRoot);
+            var builder = new SnapshotBuilder();
 
-            if (roslynTargetsPath is null)
+            AddProjects(readResult.Projects, builder);
+
+            if (readResult.Repository is not null)
             {
-                return SkippedSnapshot.Create(repositoryRoot, request.Revision, Identity, outcomes);
+                Collect(readResult.Repository, builder);
             }
 
-            RoslynLoader.UseSdkRoslyn(roslynTargetsPath);
-
-            return AnalyzeWithRoslyn(repositoryRoot, request.Revision, outcomes, artifactsDirectory);
+            return builder.Build(request.Revision, Identity);
         }
         finally
         {
@@ -38,11 +36,22 @@ public static class ExtractionRun
         }
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static SnapshotDocument AnalyzeWithRoslyn(string repositoryRoot, string revision, IReadOnlyList<BuildOutcome> outcomes, string artifactsDirectory)
+    private static void AddProjects(IReadOnlyList<ProjectResult> projects, SnapshotBuilder builder)
     {
-        AnalyzerProjects.CompileReferencedAnalyzers(outcomes, artifactsDirectory);
+        foreach (var project in projects)
+        {
+            var status = project.IsLoaded ? ProjectStatus.Analyzed : ProjectStatus.Skipped;
 
-        return SnapshotAnalyzer.AnalyzeBuilds(repositoryRoot, revision, outcomes);
+            builder.AddProject(new ProjectEntry(project.RelativePath, project.AssemblyName, status, project.SkipReason));
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Collect(CompiledRepository repository, SnapshotBuilder builder)
+    {
+        foreach (var collector in CollectorSet.Create(repository))
+        {
+            collector.Collect(repository, builder);
+        }
     }
 }
