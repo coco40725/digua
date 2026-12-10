@@ -1,18 +1,25 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+use crate::view::review::CollapseCard;
 use crate::view::{CardKind, ViewEdge, ViewGraph, ViewRegion};
 
-/// 一條路徑上的卡：每張卡在第幾層，以及「只看改動」時一開始就畫的入口、改動、終點卡。
+/// 一條路徑上的卡：每張卡在第幾層、同區的上下層，以及「只看改動」時一開始就畫的卡。
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PathCards {
     pub depths: BTreeMap<String, usize>,
     pub anchors: Vec<String>,
+    pub collapse_cards: Vec<CollapseCard>,
 }
 
 struct CardLink {
     source: String,
     target: String,
     off_change: bool,
+}
+
+struct RegionLink {
+    parent: String,
+    child: String,
 }
 
 struct CardFacts {
@@ -33,10 +40,16 @@ impl PathCards {
         let symbol_links = list_symbol_links(path_edges);
         let facts = collect_card_facts(symbol_ids, &symbol_links, graph, change_symbols);
         let card_links = collect_card_links(&symbol_links, graph);
-        let depths = measure_depths(&facts, &card_links);
+        let region_links = list_region_links(&facts, &card_links);
+        let depths = measure_depths(&facts, &region_links);
         let anchors = list_anchors(&facts, &card_links, &depths);
+        let collapse_cards = list_collapse_cards(&facts, &region_links);
 
-        Self { depths, anchors }
+        Self {
+            depths,
+            anchors,
+            collapse_cards,
+        }
     }
 }
 
@@ -142,37 +155,58 @@ fn collect_card_links(symbol_links: &[&ViewEdge], graph: &ViewGraph) -> Vec<Card
     card_links
 }
 
-fn map_region_children(
-    facts: &CardFacts,
-    card_links: &[CardLink],
-) -> BTreeMap<String, Vec<String>> {
+fn list_region_links(facts: &CardFacts, card_links: &[CardLink]) -> Vec<RegionLink> {
+    card_links
+        .iter()
+        .filter(|link| facts.counted.contains(&link.target) && is_same_region(link, facts))
+        .map(|link| RegionLink {
+            parent: link.source.clone(),
+            child: link.target.clone(),
+        })
+        .collect()
+}
+
+fn is_same_region(link: &CardLink, facts: &CardFacts) -> bool {
+    let source_region = facts
+        .entry_kinds
+        .get(&link.source)
+        .map(|(_, region)| region);
+    let target_region = facts
+        .entry_kinds
+        .get(&link.target)
+        .map(|(_, region)| region);
+
+    source_region == target_region
+}
+
+fn map_region_children(region_links: &[RegionLink]) -> BTreeMap<String, Vec<String>> {
     let mut children_by_card: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
-    for link in card_links {
-        let is_same_region = facts
-            .entry_kinds
-            .get(&link.source)
-            .map(|(_, region)| region)
-            == facts
-                .entry_kinds
-                .get(&link.target)
-                .map(|(_, region)| region);
-
-        let children = children_by_card.entry(link.source.clone()).or_default();
-
-        if facts.counted.contains(&link.target)
-            && is_same_region
-            && !children.contains(&link.target)
-        {
-            children.push(link.target.clone());
-        }
+    for link in region_links {
+        children_by_card
+            .entry(link.parent.clone())
+            .or_default()
+            .push(link.child.clone());
     }
 
     children_by_card
 }
 
-fn measure_depths(facts: &CardFacts, card_links: &[CardLink]) -> BTreeMap<String, usize> {
-    let children_by_card = map_region_children(facts, card_links);
+fn map_region_parents(region_links: &[RegionLink]) -> BTreeMap<String, Vec<String>> {
+    let mut parents_by_card: BTreeMap<String, Vec<String>> = BTreeMap::new();
+
+    for link in region_links {
+        parents_by_card
+            .entry(link.child.clone())
+            .or_default()
+            .push(link.parent.clone());
+    }
+
+    parents_by_card
+}
+
+fn measure_depths(facts: &CardFacts, region_links: &[RegionLink]) -> BTreeMap<String, usize> {
+    let children_by_card = map_region_children(region_links);
     let counted_parents: BTreeSet<&String> = children_by_card
         .iter()
         .filter(|(parent, _)| facts.counted.contains(*parent))
@@ -227,6 +261,61 @@ fn walk_depths(
             queue.push_back(child.clone());
         }
     }
+}
+
+fn list_collapse_cards(facts: &CardFacts, region_links: &[RegionLink]) -> Vec<CollapseCard> {
+    let children_by_card = map_region_children(region_links);
+    let parents_by_card = map_region_parents(region_links);
+    let linked_cards: Vec<String> = facts
+        .order
+        .iter()
+        .filter(|card| children_by_card.contains_key(*card) || parents_by_card.contains_key(*card))
+        .cloned()
+        .collect();
+    let roots: Vec<String> = linked_cards
+        .iter()
+        .filter(|card| !parents_by_card.contains_key(*card))
+        .cloned()
+        .collect();
+    let mut collapse_order = list_reached(&roots, &children_by_card);
+    let unreached: Vec<String> = linked_cards
+        .into_iter()
+        .filter(|card| !collapse_order.contains(card))
+        .collect();
+
+    collapse_order.extend(unreached);
+
+    collapse_order
+        .into_iter()
+        .map(|card| CollapseCard {
+            parents: parents_by_card.get(&card).cloned().unwrap_or_default(),
+            children: children_by_card.get(&card).cloned().unwrap_or_default(),
+            card,
+        })
+        .collect()
+}
+
+fn list_reached(
+    starts: &[String],
+    children_by_card: &BTreeMap<String, Vec<String>>,
+) -> Vec<String> {
+    let mut reached: Vec<String> = starts.to_vec();
+    let mut next_index = 0;
+
+    while let Some(current) = reached.get(next_index) {
+        let unvisited: Vec<String> = children_by_card
+            .get(current)
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .filter(|child| !reached.contains(child))
+            .cloned()
+            .collect();
+
+        reached.extend(unvisited);
+        next_index += 1;
+    }
+
+    reached
 }
 
 fn list_anchors(

@@ -293,6 +293,7 @@ fn build_path(
         symbol_ids,
         card_depths: path_cards.depths,
         anchor_cards: path_cards.anchors,
+        collapse_cards: path_cards.collapse_cards,
     }
 }
 

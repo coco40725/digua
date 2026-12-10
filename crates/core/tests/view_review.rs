@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use digua_core::schema::{EdgeKind, EntrypointKind, Snapshot, Symbol};
 use digua_core::trace::{TouchedPathKind, trace_impact};
-use digua_core::view::review::{ReviewChangeKind, ReviewUnit, ReviewUnitKind};
+use digua_core::view::review::{CollapseCard, ReviewChangeKind, ReviewUnit, ReviewUnitKind};
 use digua_core::view::{ReportExtensions, ViewData, build_view_data};
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
 
@@ -128,6 +128,51 @@ fn changes_only_anchors_are_the_entries_and_ends_the_change_reaches() {
     assert!(anchors.contains(&"cs:Shop.OrderResolver".to_owned()));
     assert!(anchors.contains(&"table:orders".to_owned()));
     assert!(!anchors.contains(&"ts:web/src/OrderTable.tsx".to_owned()));
+}
+
+fn find_collapse_card<'view>(view: &'view ViewData, card: &str) -> Option<&'view CollapseCard> {
+    find_page_unit(view)?.paths[0]
+        .collapse_cards
+        .iter()
+        .find(|entry| entry.card == card)
+}
+
+#[test]
+fn collapse_cards_link_counted_cards_of_the_same_region_only() {
+    let view = build_shop_view();
+    let route = find_collapse_card(&view, PAGE_ROUTE).unwrap();
+    let query_file = find_collapse_card(&view, "ts:web/src/api.ts").unwrap();
+    let resolver = find_collapse_card(&view, "cs:Shop.OrderResolver").unwrap();
+    let repository = find_collapse_card(&view, "cs:Shop.OrderRepository").unwrap();
+
+    assert_eq!(route.children, ["ts:web/src/OrdersPage.tsx"]);
+    assert_eq!(query_file.parents, ["ts:web/src/OrderTable.tsx"]);
+    assert_eq!(query_file.children, Vec::<String>::new());
+    assert_eq!(resolver.parents, Vec::<String>::new());
+    assert_eq!(resolver.children, ["cs:Shop.OrderService"]);
+    assert_eq!(repository.children, Vec::<String>::new());
+    assert_eq!(find_collapse_card(&view, "table:orders"), None);
+}
+
+#[test]
+fn collapse_cards_list_each_parent_before_its_children_and_link_both_ways() {
+    let view = build_shop_view();
+    let collapse_cards = &find_page_unit(&view).unwrap().paths[0].collapse_cards;
+    let position = |card: &str| collapse_cards.iter().position(|entry| entry.card == card);
+
+    assert_eq!(collapse_cards.len(), 7);
+
+    for entry in collapse_cards {
+        for child in &entry.children {
+            assert!(position(&entry.card) < position(child));
+            assert!(
+                find_collapse_card(&view, child)
+                    .unwrap()
+                    .parents
+                    .contains(&entry.card)
+            );
+        }
+    }
 }
 
 #[test]

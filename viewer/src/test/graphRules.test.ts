@@ -36,21 +36,26 @@ const RULES: readonly GraphRule[] = [
   },
   {
     name: '用佇列或堆疊一層一層往外找',
-    pattern: /\.(?:shift|pop)\(\)|while \(\w+\.length > 0\)/,
-    allowed: {
-      'src/lib/review-depth.ts': '收合狀態：在已經畫出來的卡之間找誰收在誰底下，不找新的卡和線',
-    },
+    pattern: /\.(?:shift|pop)\(\)|while \(\w+\.length(?: > 0)?\)/,
+    allowed: {},
   },
   {
     name: 'walk 開頭的函式',
     pattern: /\bfunction walk[A-Z]|\bwalk[A-Z]\w* = /,
+    allowed: {},
+  },
+  {
+    name: 'while 迴圈',
+    pattern: /\bwhile \(/,
     allowed: {
-      'src/lib/review-depth.ts': '收合狀態：從藏起來的改動卡往上找最近一張看得到的卡',
+      'src/lib/depth-frames.ts': '沿著已經算好的 owners 往上找最近的框，只查表',
+      'src/lib/unit-groups.ts': '比對路由字串的共同前綴，不碰卡片和線',
     },
   },
 ];
 
-const isScanned = (file: SourceFile) => /^src\/(lib|view-data)\/.*\.ts$/.test(file.path);
+const RULE_FILES = new Set(['src/test/graphRules.test.ts', 'src/test/codeRules.test.ts']);
+const isScanned = (file: SourceFile) => /^src\/(lib|view-data|test)\/.*\.ts$/.test(file.path) && !RULE_FILES.has(file.path);
 
 function listViolations(files: readonly SourceFile[], rule: GraphRule): string[] {
   return files.filter((file) => rule.allowed[file.path] === undefined && rule.pattern.test(file.text)).map((file) => file.path);
@@ -71,6 +76,8 @@ describe('判準本身', () => {
     expect(listViolations([file], findRule('讀 SystemClass 的 uses'))).toEqual(['src/lib/route-reach.ts']);
     expect(listViolations([file], findRule('用佇列或堆疊一層一層往外找'))).toEqual(['src/lib/route-reach.ts']);
     expect(listViolations([{ path: 'src/lib/x.ts', text: 'function walkPaths() {}' }], findRule('walk 開頭的函式'))).toEqual(['src/lib/x.ts']);
+    expect(listViolations([{ path: 'src/lib/x.ts', text: 'while (frontier.length) {}' }], findRule('用佇列或堆疊一層一層往外找'))).toEqual(['src/lib/x.ts']);
+    expect(listViolations([{ path: 'src/lib/x.ts', text: 'while (current !== undefined) {}' }], findRule('while 迴圈'))).toEqual(['src/lib/x.ts']);
   });
 
   it('從 ViewData 的邊自己找鄰居也抓得到；畫布 EdgeModel 的 edges 不算', () => {
@@ -82,11 +89,17 @@ describe('判準本身', () => {
   });
 
   it('名單上的檔案照樣放行', () => {
-    expect(listViolations([{ path: 'src/lib/review-depth.ts', text: walker.replace('?.uses', '') }], findRule('用佇列或堆疊一層一層往外找'))).toEqual([]);
+    expect(listViolations([{ path: 'src/lib/depth-frames.ts', text: 'while (current !== undefined) {}' }], findRule('while 迴圈'))).toEqual([]);
+  });
+
+  it('測試資料也照樣掃，規則本身的測試檔除外', () => {
+    expect(isScanned({ path: 'src/test/depth-fixtures.ts', text: '' })).toBe(true);
+    expect(isScanned({ path: 'src/lib/review-depth.test.ts', text: '' })).toBe(true);
+    expect(isScanned({ path: 'src/test/graphRules.test.ts', text: '' })).toBe(false);
   });
 });
 
-describe('lib 和 view-data 不自己走圖：節點、線、路徑都從 ViewData 來', () => {
+describe('lib、view-data 和測試資料不自己走圖：節點、線、路徑、上下層都從 ViewData 來', () => {
   const files = sourceFiles().filter(isScanned);
 
   it('掃描範圍不是空的', () => {

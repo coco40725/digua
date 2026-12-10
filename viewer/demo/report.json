@@ -4479,6 +4479,106 @@
               "external:Redis",
               "external:notification-service",
               "external:Sentry"
+            ],
+            "collapse_cards": [
+              {
+                "card": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+                "parents": [],
+                "children": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.ShopMutation",
+                "parents": [],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/EditOrderPage.tsx",
+                "parents": [
+                  "ts:frontend/src/App.tsx:route:/orders/:id/edit"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderService",
+                "parents": [
+                  "cs:Shop.Api.Orders.ShopMutation"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.IOrderRepository",
+                  "cs:Shop.Api.Orders.OrderAudit"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/OrderForm.tsx",
+                "parents": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/useUpdateOrder.ts"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.IOrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderAudit",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ],
+                "children": []
+              },
+              {
+                "card": "ts:frontend/src/orders/useUpdateOrder.ts",
+                "parents": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/queries.ts"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.IOrderRepository"
+                ],
+                "children": [
+                  "cs:Dapper.SqlMapper",
+                  "cs:StackExchange.Redis.IDatabase"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/queries.ts",
+                "parents": [
+                  "ts:frontend/src/orders/useUpdateOrder.ts"
+                ],
+                "children": []
+              },
+              {
+                "card": "cs:Dapper.SqlMapper",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ],
+                "children": []
+              },
+              {
+                "card": "cs:StackExchange.Redis.IDatabase",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ],
+                "children": []
+              }
             ]
           },
           {
@@ -4577,6 +4677,97 @@
               "external:Redis",
               "external:notification-service",
               "external:Sentry"
+            ],
+            "collapse_cards": [
+              {
+                "card": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+                "parents": [],
+                "children": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderController",
+                "parents": [],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/EditOrderPage.tsx",
+                "parents": [
+                  "ts:frontend/src/App.tsx:route:/orders/:id/edit"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderService",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderController"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.IOrderRepository",
+                  "cs:Shop.Api.Orders.OrderAudit"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/OrderForm.tsx",
+                "parents": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ],
+                "children": [
+                  "ts:frontend/src/api/orderApi.ts"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.IOrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderAudit",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ],
+                "children": []
+              },
+              {
+                "card": "ts:frontend/src/api/orderApi.ts",
+                "parents": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ],
+                "children": []
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.IOrderRepository"
+                ],
+                "children": [
+                  "cs:Dapper.SqlMapper",
+                  "cs:StackExchange.Redis.IDatabase"
+                ]
+              },
+              {
+                "card": "cs:Dapper.SqlMapper",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ],
+                "children": []
+              },
+              {
+                "card": "cs:StackExchange.Redis.IDatabase",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ],
+                "children": []
+              }
             ]
           },
           {
@@ -4649,6 +4840,90 @@
               "table:shop.customers",
               "table:shop.orders",
               "external:Sentry"
+            ],
+            "collapse_cards": [
+              {
+                "card": "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+                "parents": [],
+                "children": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.ShopQuery",
+                "parents": [],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/EditOrderPage.tsx",
+                "parents": [
+                  "ts:frontend/src/App.tsx:route:/orders/:id/edit"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderService",
+                "parents": [
+                  "cs:Shop.Api.Orders.ShopQuery"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.IOrderRepository"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/OrderForm.tsx",
+                "parents": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/useOrder.ts"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.IOrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/useOrder.ts",
+                "parents": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/queries.ts"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.IOrderRepository"
+                ],
+                "children": [
+                  "cs:Dapper.SqlMapper"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/queries.ts",
+                "parents": [
+                  "ts:frontend/src/orders/useOrder.ts"
+                ],
+                "children": []
+              },
+              {
+                "card": "cs:Dapper.SqlMapper",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ],
+                "children": []
+              }
             ]
           }
         ]
@@ -4744,6 +5019,71 @@
               "table:shop.order_items",
               "table:shop.orders",
               "external:Redis"
+            ],
+            "collapse_cards": [
+              {
+                "card": "ts:frontend/src/App.tsx:route:/checkout",
+                "parents": [],
+                "children": [
+                  "ts:frontend/src/checkout/CheckoutPage.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Checkout.CheckoutController",
+                "parents": [],
+                "children": [
+                  "cs:Shop.Api.Checkout.CheckoutService"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/checkout/CheckoutPage.tsx",
+                "parents": [
+                  "ts:frontend/src/App.tsx:route:/checkout"
+                ],
+                "children": [
+                  "ts:frontend/src/api/orderApi.ts"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Checkout.CheckoutService",
+                "parents": [
+                  "cs:Shop.Api.Checkout.CheckoutController"
+                ],
+                "children": [
+                  "cs:Shop.Api.Checkout.PaymentRepository",
+                  "cs:Shop.Api.Orders.IOrderRepository"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/api/orderApi.ts",
+                "parents": [
+                  "ts:frontend/src/checkout/CheckoutPage.tsx"
+                ],
+                "children": []
+              },
+              {
+                "card": "cs:Shop.Api.Checkout.PaymentRepository",
+                "parents": [
+                  "cs:Shop.Api.Checkout.CheckoutService"
+                ],
+                "children": []
+              },
+              {
+                "card": "cs:Shop.Api.Orders.IOrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Checkout.CheckoutService"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.IOrderRepository"
+                ],
+                "children": []
+              }
             ]
           }
         ]
@@ -4895,6 +5235,106 @@
               "external:Redis",
               "external:notification-service",
               "external:Sentry"
+            ],
+            "collapse_cards": [
+              {
+                "card": "cs:Shop.Api.Orders.ShopMutation",
+                "parents": [],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+                "parents": [],
+                "children": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderService",
+                "parents": [
+                  "cs:Shop.Api.Orders.ShopMutation"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.IOrderRepository",
+                  "cs:Shop.Api.Orders.OrderAudit"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/EditOrderPage.tsx",
+                "parents": [
+                  "ts:frontend/src/test/TestRoutes.tsx:route:/*"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.IOrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderAudit",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ],
+                "children": []
+              },
+              {
+                "card": "ts:frontend/src/orders/OrderForm.tsx",
+                "parents": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/useUpdateOrder.ts"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.IOrderRepository"
+                ],
+                "children": [
+                  "cs:Dapper.SqlMapper",
+                  "cs:StackExchange.Redis.IDatabase"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/useUpdateOrder.ts",
+                "parents": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/queries.ts"
+                ]
+              },
+              {
+                "card": "cs:Dapper.SqlMapper",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ],
+                "children": []
+              },
+              {
+                "card": "cs:StackExchange.Redis.IDatabase",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ],
+                "children": []
+              },
+              {
+                "card": "ts:frontend/src/orders/queries.ts",
+                "parents": [
+                  "ts:frontend/src/orders/useUpdateOrder.ts"
+                ],
+                "children": []
+              }
             ]
           },
           {
@@ -4993,6 +5433,97 @@
               "external:Redis",
               "external:notification-service",
               "external:Sentry"
+            ],
+            "collapse_cards": [
+              {
+                "card": "cs:Shop.Api.Orders.OrderController",
+                "parents": [],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+                "parents": [],
+                "children": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderService",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderController"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.IOrderRepository",
+                  "cs:Shop.Api.Orders.OrderAudit"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/EditOrderPage.tsx",
+                "parents": [
+                  "ts:frontend/src/test/TestRoutes.tsx:route:/*"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.IOrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderAudit",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ],
+                "children": []
+              },
+              {
+                "card": "ts:frontend/src/orders/OrderForm.tsx",
+                "parents": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ],
+                "children": [
+                  "ts:frontend/src/api/orderApi.ts"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.IOrderRepository"
+                ],
+                "children": [
+                  "cs:Dapper.SqlMapper",
+                  "cs:StackExchange.Redis.IDatabase"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/api/orderApi.ts",
+                "parents": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ],
+                "children": []
+              },
+              {
+                "card": "cs:Dapper.SqlMapper",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ],
+                "children": []
+              },
+              {
+                "card": "cs:StackExchange.Redis.IDatabase",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ],
+                "children": []
+              }
             ]
           },
           {
@@ -5065,6 +5596,90 @@
               "table:shop.customers",
               "table:shop.orders",
               "external:Sentry"
+            ],
+            "collapse_cards": [
+              {
+                "card": "cs:Shop.Api.Orders.ShopQuery",
+                "parents": [],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/test/TestRoutes.tsx:route:/*",
+                "parents": [],
+                "children": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderService",
+                "parents": [
+                  "cs:Shop.Api.Orders.ShopQuery"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.IOrderRepository"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/EditOrderPage.tsx",
+                "parents": [
+                  "ts:frontend/src/test/TestRoutes.tsx:route:/*"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.IOrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderService"
+                ],
+                "children": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/OrderForm.tsx",
+                "parents": [
+                  "ts:frontend/src/orders/EditOrderPage.tsx"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/useOrder.ts"
+                ]
+              },
+              {
+                "card": "cs:Shop.Api.Orders.OrderRepository",
+                "parents": [
+                  "cs:Shop.Api.Orders.IOrderRepository"
+                ],
+                "children": [
+                  "cs:Dapper.SqlMapper"
+                ]
+              },
+              {
+                "card": "ts:frontend/src/orders/useOrder.ts",
+                "parents": [
+                  "ts:frontend/src/orders/OrderForm.tsx"
+                ],
+                "children": [
+                  "ts:frontend/src/orders/queries.ts"
+                ]
+              },
+              {
+                "card": "cs:Dapper.SqlMapper",
+                "parents": [
+                  "cs:Shop.Api.Orders.OrderRepository"
+                ],
+                "children": []
+              },
+              {
+                "card": "ts:frontend/src/orders/queries.ts",
+                "parents": [
+                  "ts:frontend/src/orders/useOrder.ts"
+                ],
+                "children": []
+              }
             ]
           }
         ]

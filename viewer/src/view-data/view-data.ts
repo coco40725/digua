@@ -114,6 +114,13 @@ export interface ReviewPathData {
   edges: string[];
   card_depths: Record<string, number>;
   anchor_cards: string[];
+  collapse_cards: CollapseCardData[];
+}
+
+export interface CollapseCardData {
+  card: string;
+  parents: string[];
+  children: string[];
 }
 
 export interface ReviewUnitData {

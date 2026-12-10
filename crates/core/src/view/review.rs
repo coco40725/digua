@@ -1,4 +1,5 @@
 mod change_merge;
+mod collapse_card;
 mod path_cards;
 mod review_change;
 mod review_change_kind;
@@ -11,6 +12,7 @@ mod unit_builder;
 mod unit_sources;
 
 pub use change_merge::merge_review_changes;
+pub use collapse_card::CollapseCard;
 pub use path_cards::PathCards;
 pub use review_change::ReviewChange;
 pub use review_change_kind::ReviewChangeKind;

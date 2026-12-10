@@ -1,17 +1,19 @@
 import { translate, translatePlural } from './i18n/translate';
 import { ROW_HEIGHT, type CardModel, type DepthToggle } from './card-model';
-import { mapRevealedCards, type CardEdge, type CardPin } from './card-reveals';
+import { mapRevealedCards, type CardPin } from './card-reveals';
+import type { CollapseLinks } from './collapse-links';
+import { settleRanks, sortRanked, type RankRequest } from './collapse-ranks';
 import type { Region } from './regions';
 
 export type DepthRegion = 'frontend' | 'backend';
 export type RegionDepths = Readonly<Record<DepthRegion, number>>;
-export type { CardEdge, CardPin } from './card-reveals';
+export type { CardPin } from './card-reveals';
 
 export const DEFAULT_REGION_DEPTHS: RegionDepths = { frontend: 1, backend: 1 };
 
 export interface DepthRequest {
   cards: ReadonlyMap<string, CardModel>;
-  cardEdges: readonly CardEdge[];
+  links: CollapseLinks;
   cardDepths: ReadonlyMap<string, number>;
   anchors: ReadonlySet<string>;
   depths: RegionDepths;
@@ -42,12 +44,8 @@ interface VisibleCards {
   owners: Map<string, string>;
 }
 
-interface RegionLinks {
-  childrenByCard: Map<string, Set<string>>;
-  parentsByCard: Map<string, Set<string>>;
-}
-
-interface DepthLevels extends RegionLinks {
+interface DepthLevels {
+  links: CollapseLinks;
   depths: Map<string, number>;
 }
 
@@ -78,31 +76,20 @@ function addLink(target: Map<string, Set<string>>, key: string, linked: string):
   target.set(key, new Set([...(target.get(key) ?? []), linked]));
 }
 
-function mapRegionLinks(cards: ReadonlyMap<string, CardModel>, cardEdges: readonly CardEdge[]): RegionLinks {
-  const links: RegionLinks = { childrenByCard: new Map(), parentsByCard: new Map() };
-
-  for (const [parent, child] of cardEdges) {
-    const region = readRegion(cards, child);
-
-    if (parent !== child && isCounted(cards, child) && region === readRegion(cards, parent)) {
-      addLink(links.childrenByCard, parent, child);
-      addLink(links.parentsByCard, child, parent);
-    }
-  }
-
-  return links;
+function listChildren(key: string, levels: DepthLevels): readonly string[] {
+  return levels.links.childrenByCard.get(key) ?? [];
 }
 
 function isOpen(key: string, request: DepthRequest, levels: DepthLevels): boolean {
   const region = readRegion(request.cards, key);
   const depth = levels.depths.get(key);
-  const children = levels.childrenByCard.get(key);
+  const children = listChildren(key, levels);
 
   if (region === undefined || depth === undefined) {
     return request.changesOnly !== true;
   }
 
-  const isPassThrough = children?.size === 1 && request.cards.get(key)?.changed === false;
+  const isPassThrough = children.length === 1 && request.cards.get(key)?.changed === false;
   const override = request.overrides.get(formatDepthKey(region, request.unitKey, key));
 
   if (request.changesOnly === true) {
@@ -116,29 +103,22 @@ function listChangedCards(request: DepthRequest): string[] {
   return [...request.cards.values()].filter((card) => card.changed && isCounted(request.cards, card.id)).map((card) => card.id);
 }
 
-function walkUpToVisible(start: string, visible: ReadonlySet<string>, levels: DepthLevels): SkippedRun | undefined {
-  const passed = new Set<string>();
-  let frontier = [...(levels.parentsByCard.get(start) ?? [])];
+function findSkippedRun(start: string, visible: ReadonlySet<string>, levels: DepthLevels): SkippedRun | undefined {
+  const ranks = settleRanks({
+    starts: levels.links.parentsByCard.get(start) ?? [], candidates: [...levels.links.order].reverse(),
+    feedersByCard: levels.links.childrenByCard, nextByCard: levels.links.parentsByCard, passes: (card) => !visible.has(card),
+  });
+  const owner = sortRanked(ranks).find((card) => visible.has(card));
+  const ownerDistance = owner === undefined ? 0 : (ranks.get(owner)?.rank.length ?? 0);
 
-  while (frontier.length > 0) {
-    const owner = frontier.find((parent) => visible.has(parent));
-
-    if (owner !== undefined) {
-      return { owner, count: passed.size };
-    }
-
-    frontier.forEach((parent) => passed.add(parent));
-    frontier = frontier.flatMap((parent) => [...(levels.parentsByCard.get(parent) ?? [])]).filter((parent) => !passed.has(parent));
-  }
-
-  return undefined;
+  return owner === undefined ? undefined : { owner, count: [...ranks.values()].filter((ranked) => ranked.rank.length < ownerDistance).length };
 }
 
 function mapSkippedRuns(found: VisibleCards, request: DepthRequest, levels: DepthLevels): Map<string, SkippedRun> {
   const skipped = new Map<string, SkippedRun>();
 
   for (const key of listChangedCards(request).filter((changed) => !found.owners.has(changed) && levels.depths.get(changed) !== 0)) {
-    const run = walkUpToVisible(key, found.visible, levels);
+    const run = findSkippedRun(key, found.visible, levels);
 
     if (run !== undefined) {
       skipped.set(key, run);
@@ -157,41 +137,40 @@ function listBaseCards(request: DepthRequest, levels: DepthLevels): string[] {
   return [...request.cards.keys()].filter((key) => !isCounted(request.cards, key) || levels.depths.get(key) === 0);
 }
 
+function listStartCards(request: DepthRequest, levels: DepthLevels, revealed: ReadonlyMap<string, string>): string[] {
+  return [...new Set([...listBaseCards(request, levels), ...listChangedCards(request), ...revealed.keys()])];
+}
+
+function mapRevealedOwners(request: DepthRequest, levels: DepthLevels, revealed: ReadonlyMap<string, string>): Map<string, string> {
+  const anchored = new Set([...listBaseCards(request, levels), ...listChangedCards(request)]);
+
+  return new Map([...revealed].filter(([key, owner]) => !anchored.has(key) && readRegion(request.cards, key) === readRegion(request.cards, owner)));
+}
+
 function collectVisible(request: DepthRequest, levels: DepthLevels, revealed: ReadonlyMap<string, string>): VisibleCards {
-  const visible = new Set(listBaseCards(request, levels));
-  const owners = new Map<string, string>();
+  const owners = mapRevealedOwners(request, levels, revealed);
+  const ranks = settleRanks({
+    starts: listStartCards(request, levels, revealed), candidates: levels.links.order,
+    feedersByCard: levels.links.parentsByCard, nextByCard: levels.links.childrenByCard, passes: (card) => isOpen(card, request, levels),
+  });
+  const visibleOrder = sortRanked(ranks);
 
-  listChangedCards(request).forEach((key) => visible.add(key));
-  revealed.forEach((owner, key) => {
-    if (!visible.has(key) && readRegion(request.cards, key) === readRegion(request.cards, owner)) {
-      owners.set(key, owner);
+  visibleOrder.forEach((card) => {
+    const owner = ranks.get(card)?.from;
+
+    if (owner !== undefined) {
+      owners.set(card, owner);
     }
-
-    visible.add(key);
   });
 
-  const queue = [...visible];
-
-  while (queue.length > 0) {
-    const current = queue.shift() ?? '';
-    const children = isOpen(current, request, levels) ? [...(levels.childrenByCard.get(current) ?? [])] : [];
-    const unvisited = children.filter((child) => !visible.has(child));
-
-    unvisited.forEach((child) => {
-      visible.add(child);
-      owners.set(child, current);
-    });
-    queue.push(...unvisited);
-  }
-
-  return { visible, owners };
+  return { visible: new Set(visibleOrder), owners };
 }
 
 function mapSharedOwners(found: VisibleCards, request: DepthRequest, levels: DepthLevels): Map<string, string[]> {
   const sharedOwners = new Map<string, string[]>();
 
   found.owners.forEach((owner, child) => {
-    const parents = [...(levels.parentsByCard.get(child) ?? [])];
+    const parents = levels.links.parentsByCard.get(child) ?? [];
     const others = parents.filter((parent) => parent !== owner && found.visible.has(parent) && isOpen(parent, request, levels));
 
     if (others.length > 0) {
@@ -202,19 +181,14 @@ function mapSharedOwners(found: VisibleCards, request: DepthRequest, levels: Dep
   return sharedOwners;
 }
 
-function collectHiddenBelow(holder: string, visible: ReadonlySet<string>, levels: DepthLevels): Set<string> {
-  const queue = [...(levels.childrenByCard.get(holder) ?? [])].filter((child) => !visible.has(child));
-  const reached = new Set(queue);
+function collectHiddenBelow(holder: string, visible: ReadonlySet<string>, levels: DepthLevels): string[] {
+  const isHidden = (card: string) => !visible.has(card);
+  const request: RankRequest = {
+    starts: listChildren(holder, levels).filter(isHidden), candidates: levels.links.order.filter(isHidden),
+    feedersByCard: levels.links.parentsByCard, nextByCard: levels.links.childrenByCard, passes: isHidden,
+  };
 
-  while (queue.length > 0) {
-    const current = queue.shift() ?? '';
-    const unvisited = [...(levels.childrenByCard.get(current) ?? [])].filter((child) => !visible.has(child) && !reached.has(child));
-
-    unvisited.forEach((child) => reached.add(child));
-    queue.push(...unvisited);
-  }
-
-  return reached;
+  return sortRanked(settleRanks(request));
 }
 
 function mapHolders(collapsed: readonly string[], visible: ReadonlySet<string>, levels: DepthLevels): Map<string, Set<string>> {
@@ -286,9 +260,8 @@ function countHiddenCards(request: DepthRequest, levels: DepthLevels, visible: R
 }
 
 export function applyDepth(request: DepthRequest): DepthView {
-  const links = mapRegionLinks(request.cards, request.cardEdges);
   const depths = new Map([...request.cardDepths].filter(([key]) => isCounted(request.cards, key)));
-  const levels: DepthLevels = { ...links, depths };
+  const levels: DepthLevels = { links: request.links, depths };
   const revealed = mapRevealedCards(request);
   const baseCards = new Set(listBaseCards(request, levels));
   const found = collectVisible(request, levels, revealed);
@@ -299,7 +272,7 @@ export function applyDepth(request: DepthRequest): DepthView {
   const hiddenByHolder = groupHiddenCards(holders, request.cards);
   const kept = [...request.cards.values()].filter((card) => visible.has(card.id)).map((card) => {
     const hiddenCards = hiddenByHolder.get(card.id) ?? [];
-    const togglable = hiddenCards.length > 0 || levels.childrenByCard.has(card.id);
+    const togglable = hiddenCards.length > 0 || listChildren(card.id, levels).length > 0;
 
     const toggled = togglable && levels.depths.has(card.id) ? addDepthToggle(card, request, hiddenCards, isOpen(card.id, request, levels)) : card;
 

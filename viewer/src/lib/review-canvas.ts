@@ -4,7 +4,9 @@ import type { LayoutGroup } from './layout-groups';
 import type { ViewData } from '../view-data/view-data';
 import type { ReviewChange, ReviewChangeKind } from './review-changes';
 import { buildCard, groupCards, type CardContext, type CardDraft } from './review-cards';
-import { applyDepth, DEFAULT_REGION_DEPTHS, type CardEdge, type DepthView, type RegionDepths } from './review-depth';
+import { applyDepth, DEFAULT_REGION_DEPTHS, type DepthView, type RegionDepths } from './review-depth';
+import type { CardEdge } from './card-reveals';
+import { mergeCollapseLinks } from './collapse-links';
 import { collectLinks, type Link } from './review-links';
 import type { ImpactPath, ReviewUnit } from './review-units';
 import { mapCardNeighbors, type CardNeighbors } from './card-neighbors';
@@ -184,7 +186,7 @@ export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStruct
   const builtCards = new Map<string, CardModel>([...drafts.values()].map((draft) => [draft.identity.key, buildCard(draft, context)]));
   const cardEdges = listCardEdges(links, findCard);
   const view = applyDepth({
-    cards: builtCards, cardEdges, cardDepths: mergeCardDepths(paths), anchors: new Set(paths.flatMap((path) => path.anchorCards ?? [])),
+    cards: builtCards, links: mergeCollapseLinks(paths.map((path) => path.collapseCards ?? [])), cardDepths: mergeCardDepths(paths), anchors: new Set(paths.flatMap((path) => path.anchorCards ?? [])),
     depths: request.regionDepths ?? DEFAULT_REGION_DEPTHS,
     overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key,
     changesOnly: request.changesOnly, pins: [...(request.pins ?? [])].map(([key, ownerId]) => ({ key, owner: findCard(ownerId) })),

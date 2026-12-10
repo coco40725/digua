@@ -1,6 +1,6 @@
 import { findEdge } from '../view-data/lookups';
 import type { PathHop } from '../view-data/architecture';
-import type { ReviewPathData, ReviewUnitData, TableImpact, TouchedPathKind, ViewData, ViewEdge } from '../view-data/view-data';
+import type { CollapseCardData, ReviewPathData, ReviewUnitData, TableImpact, TouchedPathKind, ViewData, ViewEdge } from '../view-data/view-data';
 import { translate } from './i18n/translate';
 
 export type { PathHop } from '../view-data/architecture';
@@ -19,6 +19,7 @@ export interface ImpactPath {
   changeKeys?: string[];
   cardDepths?: Readonly<Record<string, number>>;
   anchorCards?: readonly string[];
+  collapseCards?: readonly CollapseCardData[];
 }
 
 export interface ReviewUnit {
@@ -50,6 +51,7 @@ function toImpactPath(path: ReviewPathData, report: ViewData): ImpactPath {
     edges: path.edges.flatMap((edgeId) => findEdge(report, edgeId) ?? []),
     cardDepths: path.card_depths,
     anchorCards: path.anchor_cards,
+    collapseCards: path.collapse_cards,
   };
 }
 

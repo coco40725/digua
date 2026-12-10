@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { CardModel } from './card-model';
 import { buildDepthFrames } from './depth-frames';
 import type { LayoutGroup } from './layout-groups';
-import { applyDepth, formatDepthKey, type CardEdge } from './review-depth';
-import { measureTestDepths } from '../test/depth-fixtures';
+import { applyDepth, formatDepthKey } from './review-depth';
+import { createCollapseLinks, createTestDepths } from '../test/depth-fixtures';
 
 const createCard = (id: string, page = false): CardModel => ({
   id, kind: page ? 'page' : 'file', title: id, tag: '', detail: '', region: 'frontend', members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: 100,
@@ -14,12 +14,13 @@ const describeGroup = (group: LayoutGroup | string): unknown => (typeof group ==
 function frameCards(chains: string[][], overrides: Record<string, boolean>, projects: Record<string, string> = {}) {
   const cardIds = [...new Set(chains.flat())];
   const cards = new Map(cardIds.map((id) => [id, createCard(id, id === 'route')]));
-  const cardEdges = chains.flatMap((chain) => chain.slice(1).map((id, index): CardEdge => [chain[index] ?? id, id]));
   const depthOverrides = new Map(Object.entries(overrides).map(([id, open]) => [formatDepthKey('frontend', 'unit', id), open]));
-  const view = applyDepth({ cards, cardEdges, cardDepths: measureTestDepths(cards, cardEdges), anchors: new Set(), depths: { frontend: 1, backend: 1 }, overrides: depthOverrides, unitKey: 'unit' });
+  const view = applyDepth({ cards, links: createCollapseLinks(chains), cardDepths: createTestDepths(cards, CHAIN_DEPTHS), anchors: new Set(), depths: { frontend: 1, backend: 1 }, overrides: depthOverrides, unitKey: 'unit' });
 
   return buildDepthFrames({ cards: [...view.cards.values()], view, overrides: depthOverrides, unitKey: 'unit', projectByCard: new Map(Object.entries(projects)) });
 }
+
+const CHAIN_DEPTHS = { List: 1, Table: 1, Shell: 1, Row: 2, Badge: 2, Inner: 2, Shared: 2, Cell: 3, Icon: 3 };
 
 const chains = [['route', 'Page', 'List', 'Row'], ['route', 'Page', 'List', 'Badge'], ['route', 'Page', 'Table'], ['route', 'Page', 'Shell', 'Inner']];
 

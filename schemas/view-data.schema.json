@@ -556,7 +556,8 @@
         "names",
         "edges",
         "card_depths",
-        "anchor_cards"
+        "anchor_cards",
+        "collapse_cards"
       ],
       "properties": {
         "key": {
@@ -604,6 +605,38 @@
           }
         },
         "anchor_cards": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "collapse_cards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/collapse_card"
+          }
+        }
+      }
+    },
+    "collapse_card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "parents",
+        "children"
+      ],
+      "properties": {
+        "card": {
+          "type": "string"
+        },
+        "parents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "children": {
           "type": "array",
           "items": {
             "type": "string"

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CardModel } from './card-model';
 import type { Region } from './regions';
-import { applyDepth, formatDepthKey, type CardEdge, type DepthRequest } from './review-depth';
-import { measureTestDepths } from '../test/depth-fixtures';
+import { applyDepth, formatDepthKey, type DepthRequest } from './review-depth';
+import { createCollapseLinks, createTestDepths } from '../test/depth-fixtures';
 
 function createCard(id: string, region: Region, options: { page?: boolean; changed?: boolean } = {}): CardModel {
   return {
@@ -32,21 +32,20 @@ const cards = mapCards([
 ]);
 
 const treeChains = [
-  ['route', 'Page', 'List', 'Row', 'Cell', 'Query', 'Service', 'Repository'],
+  ['route', 'Page', 'List', 'Row', 'Cell'],
+  ['Query', 'Service', 'Repository'],
   ['route', 'Page', 'List', 'Row', 'Icon'],
-  ['route', 'Page', 'List', 'Badge', 'Query', 'Service', 'Mapper'],
+  ['route', 'Page', 'List', 'Badge'],
+  ['Query', 'Service', 'Mapper'],
   ['route', 'Page', 'Table'],
 ];
 
-function toEdges(chains: readonly (readonly string[])[]): CardEdge[] {
-  return chains.flatMap((chain) => chain.slice(1).map((key, index): CardEdge => [chain[index] ?? key, key]));
-}
+const TREE_DEPTHS = { List: 1, Row: 2, Cell: 3, Icon: 3, Badge: 2, Table: 1, Service: 1, Repository: 2, Mapper: 2 };
+const SHARED_DEPTHS = { List: 1, Table: 1, Shared: 2, Row: 2, Badge: 2 };
 
-function requestDepth(overrides: Record<string, boolean> = {}, chains: string[][] = treeChains, cardsById: ReadonlyMap<string, CardModel> = cards): DepthRequest {
-  const cardEdges = toEdges(chains);
-
+function requestDepth(overrides: Record<string, boolean> = {}, chains: string[][] = treeChains, cardsById: ReadonlyMap<string, CardModel> = cards, depthsByCard: Record<string, number> = TREE_DEPTHS): DepthRequest {
   return {
-    cards: cardsById, cardEdges, cardDepths: measureTestDepths(cardsById, cardEdges), anchors: new Set(['route', 'Query']),
+    cards: cardsById, links: createCollapseLinks(chains), cardDepths: createTestDepths(cardsById, depthsByCard), anchors: new Set(['route', 'Query']),
     depths: { frontend: 1, backend: 1 }, overrides: new Map(Object.entries(overrides)), unitKey: 'unit',
   };
 }
@@ -129,7 +128,7 @@ describe('applyDepth', () => {
 
   it('兩張收起的卡底下共用同一個檔案時，兩張都是它的代表，不會挑其中一張', () => {
     const chains = [['route', 'Page', 'List', 'Shared'], ['route', 'Page', 'List', 'Row'], ['route', 'Page', 'Table', 'Shared'], ['route', 'Page', 'Table', 'Badge']];
-    const view = applyDepth(requestDepth({}, chains));
+    const view = applyDepth(requestDepth({}, chains, cards, SHARED_DEPTHS));
 
     expect(view.resolve('Shared').sort()).toEqual(['List', 'Table']);
     expect(view.isHidden('Shared')).toBe(true);
@@ -145,7 +144,7 @@ describe('applyDepth', () => {
 
   it('同一張卡也被另一張展開的卡用到時，另外記下來', () => {
     const chains = [['route', 'Page', 'List', 'Shared'], ['route', 'Page', 'Table', 'Shared'], ['route', 'Page', 'Table', 'Badge']];
-    const view = applyDepth({ ...requestDepth({}, chains), depths: { frontend: 2, backend: 1 } });
+    const view = applyDepth({ ...requestDepth({}, chains, cards, SHARED_DEPTHS), depths: { frontend: 2, backend: 1 } });
     const owner = view.owners.get('Shared');
 
     expect(['List', 'Table']).toContain(owner);
@@ -155,6 +154,7 @@ describe('applyDepth', () => {
 
 describe('一層包一層的外殼', () => {
   const shellChains = [['route', 'Page', 'Shell', 'Inner', 'Branch', 'Left'], ['route', 'Page', 'Shell', 'Inner', 'Branch', 'Right']];
+  const shellDepths = { Shell: 1, Inner: 2, Branch: 3, Left: 4, Right: 4 };
   const createShellCards = (changedShell: boolean) => mapCards([
     createCard('route', 'frontend', { page: true }),
     createCard('Page', 'frontend'),
@@ -166,20 +166,20 @@ describe('一層包一層的外殼', () => {
   ]);
 
   it('沒改動、只有一個子檔案的卡片自動展開，開到分岔的那張才停', () => {
-    const view = applyDepth(requestDepth({}, shellChains, createShellCards(false)));
+    const view = applyDepth(requestDepth({}, shellChains, createShellCards(false), shellDepths));
 
     expect(['Shell', 'Inner', 'Branch'].every((key) => view.cards.has(key))).toBe(true);
     expect(view.resolve('Left')).toEqual(['Branch']);
   });
 
   it('有改動的外殼不自動展開，停在它身上給人看', () => {
-    const view = applyDepth(requestDepth({}, shellChains, createShellCards(true)));
+    const view = applyDepth(requestDepth({}, shellChains, createShellCards(true), shellDepths));
 
     expect(view.resolve('Inner')).toEqual(['Shell']);
   });
 
   it('外殼按了收起就照使用者的意思收起來', () => {
-    const view = applyDepth(requestDepth({ [formatDepthKey('frontend', 'unit', 'Shell')]: false }, shellChains, createShellCards(false)));
+    const view = applyDepth(requestDepth({ [formatDepthKey('frontend', 'unit', 'Shell')]: false }, shellChains, createShellCards(false), shellDepths));
 
     expect(view.resolve('Inner')).toEqual(['Shell']);
   });
@@ -211,8 +211,7 @@ describe('只看改動：一開始只畫改動和入口，點了才長出上下�
 
   it('改動往下走得到的資料表、外部服務一開始就畫出來，資料庫區不會是空的', () => {
     const withEnds = mapCards([...cards.values(), createCard('orders', 'database'), createCard('payments', 'external')]);
-    const chains = [...treeChains, ['Repository', 'orders'], ['Repository', 'payments']];
-    const view = applyDepth({ ...requestDepth({}, chains, withEnds), changesOnly: true, anchors: new Set(['route', 'Query', 'orders', 'payments']) });
+    const view = applyDepth({ ...requestDepth({}, treeChains, withEnds), changesOnly: true, anchors: new Set(['route', 'Query', 'orders', 'payments']) });
 
     expect(view.cards.has('orders')).toBe(true);
     expect(view.cards.has('payments')).toBe(true);
@@ -220,9 +219,8 @@ describe('只看改動：一開始只畫改動和入口，點了才長出上下�
 
   it('不在改動路上的資料表照樣先藏起來，點了才長出來', () => {
     const withTable = mapCards([...cards.values(), createCard('Unrelated', 'backend'), createCard('audit', 'database')]);
-    const chains = [...treeChains, ['Unrelated', 'audit']];
-    const hidden = applyDepth({ ...requestDepth({}, chains, withTable), changesOnly: true });
-    const shown = applyDepth({ ...requestDepth({}, chains, withTable), changesOnly: true, pins: [{ key: 'audit', owner: 'Unrelated' }] });
+    const hidden = applyDepth({ ...requestDepth({}, treeChains, withTable), changesOnly: true });
+    const shown = applyDepth({ ...requestDepth({}, treeChains, withTable), changesOnly: true, pins: [{ key: 'audit', owner: 'Unrelated' }] });
 
     expect(hidden.cards.has('audit')).toBe(false);
     expect(shown.cards.get('audit')?.revealed).toBe(true);

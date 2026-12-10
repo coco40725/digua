@@ -172,12 +172,6 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/typescript/src/declared-symbol.ts` 的 `isValueSymbol`、`isFunctionValue`
 
-### 11.43 viewer 的收合還是自己沿著卡片之間的線找
-
-審查單元、路徑、每張卡的層數、「只看改動」的入口卡都已經由 core 算進 `ViewData`，viewer 只取勾著的路徑裡最淺的層數、把入口卡取聯集。但「這張卡收起來時底下藏了哪些卡」「改動卡往上最近一張看得到的卡是誰」還是 viewer 在畫面上沿著卡片之間的線找，因為它跟使用者點開了哪幾張卡有關，屬於收合狀態。`viewer/src/test/graphRules.test.ts` 擋住 `src/lib`、`src/view-data` 讀系統地圖的 `uses`、`ViewData` 的邊、路線的 `hops`，以及用佇列一層一層往外找的寫法，`review-depth.ts` 在白名單上；有人在這個檔案裡把深度或入口的算法加回來，守門測試擋不到。AI 看不到某張卡目前收在誰底下，只能從 `context.json` 知道使用者選了什麼。
-
-**落點**　`viewer/src/lib/review-depth.ts` 的 `collectVisible`、`walkUpToVisible`、`collectHiddenBelow`，`viewer/src/test/graphRules.test.ts`
-
 ### 11.44 viewer 的資料夾還沒照目標架構分成 layout、filter
 
 讀 `ViewData` 的部分已經獨立成 `viewer/src/view-data/`（型別、解碼、查表），但排版、繞線、卡片大小、依欄位篩選都還混在 `viewer/src/lib/`，沒有拆成 `docs/plans/2026-12-10-review-goals.md` 說的 `layout/`、`filter/`。dependency-cruiser 只擋得到 `view-data` 不碰 Vue、不 import `lib`，擋不到排版的程式去讀語意欄位以外的東西。
