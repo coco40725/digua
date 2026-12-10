@@ -1022,3 +1022,20 @@ WebSocket 上的訊息：
 **代價**　每份 `report.html` 都多了 xterm 的程式碼，報告範本從約 2.3 MB 變成約 2.7 MB，直接打開的報告用不到也一樣：vite-plugin-singlefile 會把動態 import 也內嵌進來，延後載入省不了大小。配色只在建立 xterm 時讀一次，之後改 CSS 變數不會跟著變。靠右時補充抽屜在面板右邊，打開抽屜會把面板往左推。`` Ctrl+` `` 在少數鍵盤配置上可能被輸入法或系統拿走，這時只能用按鈕。
 
 **落點**　`viewer/src/components/TerminalDock.vue`、`TerminalPanel.vue`，`viewer/src/composables/useTerminalDock.ts`（`useTerminalDock`、`isTerminalShortcut`）、`useTerminalScreen.ts`、`useLayoutPrefs.ts` 的 `createTerminalPrefs`，`viewer/src/terminal/terminal-status.ts`（`describeTerminalStatus`、`needsReloadHint`）、`terminal-theme.ts` 的 `buildTerminalTheme`，`viewer/src/components/SplitDivider.vue` 的 `orientation`，`ActivityRail.vue`，`TopBar.vue` 的 `isTypingTarget`；`viewer/e2e/terminal.e2e.ts`
+
+## 9.84 系統架構先開相依地圖，原本的系統地圖留著切換，點類別才進局部圖
+
+**決定**　系統架構的畫布預設畫 `architecture.dependencies` 的最上層（`DependencyCanvas`），畫布標題列的「相依地圖／系統地圖」切回原本的分區地圖。
+
+- **挑一層**：畫面只呼叫 `selectDependencyLevel`，拿到的卡、線、循環照用，不自己找鄰居。目前在哪一層（`dependencyScope`）和看哪張地圖（`architectureMap`）只放在記憶體，重新整理回到相依地圖的最上層。
+- **排版**：不經過 ELK，`placeDependencyCanvas` 自己算座標。每張卡照 core 給的 rank 一列，同一列照分區（前端在左）、再照已經排好的鄰居平均位置、再照名字排，超過六張折行。展開某一層時，線另一端在外面的單元：用到這一層的排最上面，被用到的排在這一層下面；外部群組一律最下面。線是三次貝茲曲線，從上面卡片的底邊連到下面卡片的頂邊，同一張卡的多條線照另一端的位置沿邊分開；同一列的兩張卡（循環收成同一個 rank）往右從上面繞、往左從下面繞。
+- **線的樣式**：違反分層 > 循環 > 外部群組 > 一般，照這個順序取一種（`describeTone`）。違反和循環用新的 `--problem`（問題粉）。線中間的數字是 `count`，滑鼠停在數字上看 `kinds` 分開的數和違反、循環的說明。
+- **點卡片**：專案、套件、namespace、資料夾換到它那一層；類別（前端是檔案）跟系統地圖上點卡片一樣切換局部圖的起點（`class:<key>`），局部圖照舊在右邊。資料庫群組打開資料表結構，其他外部群組不能點。左上角的路徑一段一段按回上一層。
+- **設定檔**：`coverage.architecture_config` 寫在路徑面板第二行：沒有設定檔、照哪個檔檢查、哪幾層對不到、讀不懂（問題粉）。
+- **兩張地圖疊著**：兩個 Vue Flow 都留在畫面上，沒在看的那張設成透明、`inert`、`aria-hidden`。其他地方要在地圖上定位一張卡（`locateCanvasCard`：選取清單、狀態列、筆記、路線卡）時，先切到系統地圖。
+
+**為什麼**　9.81 的資料就是為了讓第一眼看到相依方向；放在第二個分頁裡，使用者不會去點。系統地圖留著，是因為路線、筆記、選取清單的「定位」都靠它的卡片座標，相依地圖的卡是加總過的單元，對不上一張類別卡。兩張地圖都掛著，切換時系統地圖不用重排，定位的動畫也不會因為剛掛上去而被「整張放進畫面」蓋掉；用 `display: none` 藏起來的 Vue Flow 量不到大小，切回來時位置會錯。排版不用 ELK：rank 已經是 core 用最長路徑算好的層，ELK 的分層會自己重算一次，結果可能跟 `digua query deps` 講的不一樣（PRODUCT.md 原則 3）；單元又只有幾十張，一列一列擺就夠。顏色另外加一個問題粉，是因為既有的語意色都有固定意思（DESIGN.md 的 Meaning-Only Color Rule），橘是改動、珊瑚紅是寫入，循環和違反分層拿它們來用，會讓人以為跟這次 MR 有關。
+
+**代價**　系統架構一打開就排兩張圖，系統地圖的 ELK 排版照樣在背景跑。跨好幾列的線是一條曲線直接拉過去，中間那幾列的卡會蓋住一段線，不會繞開。同一列卡太多時折行，折出來的那幾行之間沒有線，看起來像不同層，要看 rank 相同才知道是同一層。定位卡片會把使用者從相依地圖切走，要自己按「相依地圖」切回來。
+
+**落點**　`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyCanvas`、`describeTone`，`dependency-edge-style.ts` 的 `findDependencyLine`；`viewer/src/composables/useDependencyMap.ts` 的 `useDependencyMap`、`openDependencyScope`；`viewer/src/components/DependencyCanvas.vue`、`DependencyUnitNode.vue`、`DependencyExternalNode.vue`、`DependencyEdge.vue`、`CanvasZoom.vue`，`MainCanvas.vue` 的 `showDependencies` 和 `cardFocus` 的 watch，`CanvasHeader.vue` 的 `MAP_OPTIONS`；`viewer/src/filter/legend-entries.ts` 的 `listLegendGroups`；`viewer/src/styles/theme.css` 的 `--problem`；`viewer/e2e/architecture.e2e.ts`

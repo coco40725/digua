@@ -9,6 +9,7 @@ import type { Region } from '../view-data/regions';
 import { countFocusItems, selectCanvasTab } from '../filter/canvas-tabs';
 import { describeTraceStart, type TraceDirection } from '../filter/edge-trace';
 import CanvasLegend from './CanvasLegend.vue';
+import DependencyCanvas from './DependencyCanvas.vue';
 import FlowCanvas from './FlowCanvas.vue';
 import { findRouteDetailTarget, ROUTE_VIA_PREFIX } from '../layout/route-columns';
 import { findMapCard } from '../filter/route-map-marks';
@@ -36,6 +37,9 @@ const selectedId = computed(() => {
   return selection?.kind === 'class' && isArchitecture.value ? `class:${selection.id}` : selection?.id;
 });
 const clickableRegions: Region[] = ['database'];
+const hasDependencies = computed(() => isArchitecture.value && state.dependencyLevel.value !== undefined);
+const showDependencies = computed(() => hasDependencies.value && state.architectureMap.value === 'dependencies');
+const startIds = computed((): ReadonlySet<string> => new Set(state.traceStarts.value.keys()));
 const revealCardId = computed(() => state.cardFocus.value?.cardId ?? (state.lastOpenedTable.value && `structure:${state.lastOpenedTable.value}`));
 
 const startsByMode = new Map<string, Map<string, TraceDirection>>();
@@ -53,6 +57,12 @@ watch(state.selectedKey, () => {
 
 watch(state.lastOpenedTable, () => {
   state.cardFocus.value = undefined;
+});
+
+watch(() => state.cardFocus.value?.tick, (tick) => {
+  if (tick !== undefined && isArchitecture.value) {
+    state.architectureMap.value = 'system';
+  }
 });
 
 function openCanvasTab(): void {
@@ -232,7 +242,7 @@ function describeEmptyCanvas(): string {
 
 <template>
   <div v-if="showTabs" class="canvas-tabs" role="tablist" :aria-label="t('canvas.main.tabs')">
-    <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="state.layout.canvasTab.value = 'map'">{{ t('canvas.main.map') }}</button>
+    <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="state.layout.canvasTab.value = 'map'">{{ t(showDependencies ? 'canvas.main.dependencies' : 'canvas.main.map') }}</button>
     <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="t('canvas.focus.title', { title: focusTitle })" @click="state.layout.canvasTab.value = 'focus'">
       <span class="tab-title">{{ t('canvas.focus.label') }}</span>
       <span class="tab-count">{{ focusCount }}</span>
@@ -240,6 +250,8 @@ function describeEmptyCanvas(): string {
   </div>
   <div class="canvas-split" :class="{ tabbed: isTabbed }">
     <div class="map-side" :class="{ 'is-hidden': isMapHidden }" :aria-hidden="isMapHidden">
+    <DependencyCanvas v-if="hasDependencies" class="map-layer" :class="{ 'is-hidden stacked': !showDependencies }" :aria-hidden="!showDependencies" :inert="!showDependencies" :selected-ids="startIds" @focus="toggleFocus" />
+    <div class="map-layer" :class="{ 'is-hidden stacked': showDependencies }" :aria-hidden="showDependencies" :inert="showDependencies">
     <FlowCanvas
       flow-id="main"
       :canvas="state.canvas.value"
@@ -275,6 +287,7 @@ function describeEmptyCanvas(): string {
       <CanvasLegend />
     </FlowCanvas>
     </div>
+    </div>
     <Transition name="focus-slide">
       <div v-if="showFocus" class="focus-side" :class="{ 'is-hidden': isFocusHidden }" :aria-hidden="isFocusHidden" :style="isTabbed ? undefined : { width: `${focusWidth}px` }">
         <SplitDivider v-if="!isTabbed" v-model="focusWidth" measure="trailing" :min="360" :max="1600" :label="t('canvas.main.resizeFocus')" />
@@ -295,10 +308,23 @@ function describeEmptyCanvas(): string {
 }
 
 .map-side {
+  position: relative;
   display: flex;
   flex: 1;
   min-width: 0;
   min-height: 0;
+}
+
+.map-layer {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stacked {
+  position: absolute;
+  inset: 0;
 }
 
 .tabbed .focus-side {

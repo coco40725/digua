@@ -2,13 +2,14 @@
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
-import { listLegendGroups } from '../filter/legend-entries';
+import { listLegendGroups, type LegendView } from '../filter/legend-entries';
 import LegendSample from './LegendSample.vue';
 import UiIcon from './UiIcon.vue';
 
 const state = useReviewContext();
 const { t } = useI18n();
-const groups = computed(() => listLegendGroups(state.mode.value));
+const view = computed((): LegendView => (state.mode.value === 'architecture' && state.architectureMap.value === 'dependencies' ? 'dependencies' : state.mode.value));
+const groups = computed(() => listLegendGroups(view.value));
 </script>
 
 <template>
@@ -23,7 +24,8 @@ const groups = computed(() => listLegendGroups(state.mode.value));
           </li>
         </ul>
       </div>
-      <p v-if="state.mode.value === 'architecture'" class="hint">{{ t('canvas.legend.hintArchitecture') }}</p>
+      <p v-if="view === 'dependencies'" class="hint">{{ t('canvas.dependency.legend.hint') }}</p>
+      <p v-else-if="view === 'architecture'" class="hint">{{ t('canvas.legend.hintArchitecture') }}</p>
       <p v-else class="hint">{{ t('canvas.legend.hintReview') }}</p>
     </section>
     <button class="toggle" :aria-expanded="state.layout.legendOpen.value" @click="state.layout.legendOpen.value = !state.layout.legendOpen.value">

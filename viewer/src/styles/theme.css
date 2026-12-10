@@ -23,6 +23,7 @@
   --added: #74b878;
   --removed: #98a4b1;
   --write: #ef8077;
+  --problem: #e275ad;
   --line: #768390;
   --diff-added-bg: color-mix(in srgb, var(--added) 13%, transparent);
   --diff-removed-bg: color-mix(in srgb, var(--write) 12%, transparent);

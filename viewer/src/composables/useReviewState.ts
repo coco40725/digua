@@ -8,6 +8,7 @@ import { useCanvasModel } from './useCanvasModel';
 import { useFocusCanvas } from './useFocusCanvas';
 import { useAgentRestriction } from './useAgentRestriction';
 import { useCanvasNavigation } from './useCanvasNavigation';
+import { useDependencyMap } from './useDependencyMap';
 import { useEntryCatalog } from './useEntryCatalog';
 import { useFileTree } from './useFileTree';
 import { useLayoutPrefs } from './useLayoutPrefs';
@@ -49,7 +50,7 @@ function createReviewState(report: ViewData) {
 
   watch(unitSelection.unitKind, (kind) => selectUnit(units[kind].find((unit) => !unit.isTest)?.key ?? units[kind][0]?.key), { immediate: true });
 
-  return { report, changes, units, ...unitSelection, ...pathChoice, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout, enabledPaths, canvas, ...focus, schemaCanvas, layoutPending, selectUnit, ...useNotes(report) };
+  return { report, changes, units, ...unitSelection, ...pathChoice, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout, enabledPaths, canvas, ...focus, ...useDependencyMap(report), schemaCanvas, layoutPending, selectUnit, ...useNotes(report) };
 }
 
 export function useReviewState(report: ViewData): ReviewState {

@@ -2,7 +2,8 @@ import { translate } from '../i18n/translate';
 export type LegendMark =
   | 'badge-added' | 'badge-modified' | 'badge-removed'
   | 'line-calls' | 'line-references' | 'line-requests' | 'line-renders' | 'line-implements' | 'line-reads' | 'line-writes' | 'line-maps'
-  | 'line-upstream' | 'line-downstream';
+  | 'line-upstream' | 'line-downstream'
+  | 'dependency-plain' | 'dependency-external' | 'dependency-cycle' | 'dependency-violation';
 
 export interface LegendGroup {
   title: string;
@@ -36,6 +37,22 @@ const REVIEW_GROUPS: LegendGroup[] = [
 
 const ARCHITECTURE_GROUPS: LegendGroup[] = [{ title: translate('canvas.legend.lines'), entries: SHARED_LINES }, TRACE_GROUP];
 
-export function listLegendGroups(mode: 'review' | 'architecture'): LegendGroup[] {
-  return mode === 'architecture' ? ARCHITECTURE_GROUPS : REVIEW_GROUPS;
+const DEPENDENCY_GROUPS: LegendGroup[] = [{
+  title: translate('canvas.legend.lines'),
+  entries: [
+    { mark: 'dependency-plain', label: translate('canvas.dependency.legend.plain') },
+    { mark: 'dependency-external', label: translate('canvas.dependency.legend.external') },
+    { mark: 'dependency-cycle', label: translate('canvas.dependency.legend.cycle') },
+    { mark: 'dependency-violation', label: translate('canvas.dependency.legend.violation') },
+  ],
+}];
+
+export type LegendView = 'review' | 'architecture' | 'dependencies';
+
+export function listLegendGroups(view: LegendView): LegendGroup[] {
+  if (view === 'dependencies') {
+    return DEPENDENCY_GROUPS;
+  }
+
+  return view === 'architecture' ? ARCHITECTURE_GROUPS : REVIEW_GROUPS;
 }

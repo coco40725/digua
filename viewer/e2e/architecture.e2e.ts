@@ -38,9 +38,9 @@ test.describe('系統架構', () => {
     await expect(page.locator('.vue-flow__edge.edge-implements')).not.toHaveCount(0);
   });
 
-  test('分頁版面：勾路線直接切到局部圖、分頁標出條數，點系統地圖切回來', async ({ page }) => {
+  test('分頁版面：勾路線直接切到局部圖、分頁標出條數，點地圖分頁切回來', async ({ page }) => {
     const focusTab = page.getByRole('tab', { name: /局部圖/ });
-    const mapTab = page.getByRole('tab', { name: '系統地圖' });
+    const mapTab = page.getByRole('tab', { name: '相依地圖' });
 
     await page.getByRole('group', { name: '局部圖的位置' }).getByRole('button', { name: '分頁' }).click();
     await checkFirstRoute(page);
@@ -50,4 +50,38 @@ test.describe('系統架構', () => {
     await expect(mapTab).toHaveAttribute('aria-selected', 'true');
   });
 
+  test('先看到分層的相依地圖：前端資料夾在上、後端專案在下，線上寫引用數', async ({ page }) => {
+    const map = page.locator('.dependency-canvas');
+    const backend = map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true });
+    const orders = map.getByRole('button', { name: '打開 orders 的下一層', exact: true });
+
+    await expect(backend).toBeVisible();
+    await expect(page.getByRole('group', { name: '地圖' }).getByRole('button', { name: '相依地圖' })).toHaveAttribute('aria-pressed', 'true');
+    expect((await orders.boundingBox())?.y ?? Number.POSITIVE_INFINITY).toBeLessThan((await backend.boundingBox())?.y ?? 0);
+    await expect(map.locator('.dep-count', { hasText: /^3$/ }).first()).toBeVisible();
+    await expect(page.getByText('沒有 .digua/architecture.yml，不檢查分層')).toBeVisible();
+  });
+
+  test('點專案往下一層、點 namespace 再一層，點類別打開局部圖，路徑可以回到最上層', async ({ page }) => {
+    const map = page.locator('.dependency-canvas');
+    const trail = page.getByRole('navigation', { name: '相依地圖的位置' });
+
+    await map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true }).click();
+    await expect(trail.locator('[aria-current]')).toHaveText('Shop.Api');
+    await map.getByRole('button', { name: '打開 Orders 的下一層', exact: true }).click();
+    await expect(trail.locator('[aria-current]')).toHaveText('Orders');
+    await map.getByRole('button', { name: '在局部圖打開 OrderAudit' }).click();
+    await expect(page.getByRole('heading', { name: '局部圖：OrderAudit' })).toBeVisible();
+    await trail.getByRole('button', { name: '相依地圖' }).click();
+    await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
+  });
+
+  test('切到系統地圖看分區和資料夾，全部展開只在系統地圖出現', async ({ page }) => {
+    const mapKind = page.getByRole('group', { name: '地圖' });
+
+    await expect(page.getByRole('button', { name: '全部展開' })).toHaveCount(0);
+    await mapKind.getByRole('button', { name: '系統地圖' }).click();
+    await expect(page.getByRole('button', { name: '全部展開' })).toBeVisible();
+    await expect(page.locator('.dependency-canvas')).toHaveAttribute('aria-hidden', 'true');
+  });
 });
