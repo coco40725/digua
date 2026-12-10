@@ -3,7 +3,7 @@ import { classifyMember } from './card-icons';
 import { measureCardHeight, type CardModel, type CardRow } from './card-model';
 import { formatRestKey, type FolderNode } from './folder-tree';
 import { extractFolder, formatSignature } from './member-text';
-import type { SystemClass, SystemProject } from './report-model';
+import type { SystemClass, SystemProject } from '../view-data/architecture';
 
 export interface ArchitectureCardContext {
   expandedCards: ReadonlySet<string>;

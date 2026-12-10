@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupEntriesByEnd, groupPaths, listShownEntries, SHOWN_PATH_LIMIT, type PathEnd, type PathEntry } from './path-groups';
-import type { TouchedPathKind } from './report-model';
+import type { TouchedPathKind } from '../view-data/view-data';
 import type { ImpactPath, ReviewUnit } from './review-units';
 import { importInLocale } from '../test/import-in-locale';
 

@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
 import { buildElkGraph, type ElkNodeJson } from './elk-graph';
 import { readElkLayout } from './elk-result';
-import { parseReport } from './parse-report';
+import { parseViewData } from '../view-data/parse-view-data';
 import { buildReviewStructure, normalizeRegionSpans } from './review-canvas';
-import { mergeSignatureChanges } from './review-changes';
+import { listReviewChanges } from './review-changes';
 import { buildReviewUnits } from './review-units';
 
-const report = parseReport(demoText);
-const changes = mergeSignatureChanges(report);
-const units = buildReviewUnits(report, changes);
+const report = parseViewData(demoText);
+const changes = listReviewChanges(report);
+const units = buildReviewUnits(report);
 
 type Box = { x: number; y: number; width: number; height: number };
 

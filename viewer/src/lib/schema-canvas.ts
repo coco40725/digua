@@ -1,7 +1,8 @@
 import { translate } from './i18n/translate';
 import { formatHandle, measureCardHeight, type CanvasModel, type CardModel, type CardRow, type EdgeModel, type RowTone } from './card-model';
 import { placeColumns } from './column-stack';
-import type { ImpactReport, SchemaSourceKind, SchemaTable } from './report-model';
+import type { SchemaSourceKind, SchemaTable } from '../view-data/details';
+import type { ViewData } from '../view-data/view-data';
 import { isWriteOperation } from './table-impacts';
 
 export interface ColumnUse {
@@ -12,7 +13,7 @@ export interface ColumnUse {
 
 const SOURCE_LABELS: Record<SchemaSourceKind, string> = { dump: 'schema dump', migration: 'migration', 'ef-core': 'EF Core' };
 
-export function collectColumnUses(report: ImpactReport): Map<string, ColumnUse> {
+export function collectColumnUses(report: ViewData): Map<string, ColumnUse> {
   const uses = new Map<string, ColumnUse>();
   const findUse = (table: string) => uses.get(table) ?? { written: new Set<string>(), read: new Set<string>(), operations: new Set<string>() };
 
@@ -149,7 +150,7 @@ function buildForeignKeyEdges(tables: readonly SchemaTable[]): EdgeModel[] {
   })));
 }
 
-export function buildSchemaCanvas(report: ImpactReport, focusTable?: string): CanvasModel {
+export function buildSchemaCanvas(report: ViewData, focusTable?: string): CanvasModel {
   const allTables = report.schema ?? [];
   const tables = focusTable === undefined ? allTables : allTables.filter((table) => findNeighborNames(allTables, focusTable).has(table.name));
   const uses = collectColumnUses(report);

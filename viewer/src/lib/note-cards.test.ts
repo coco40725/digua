@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { countUnreadNotes, listCardNotes, mapNotesToCards, type Note } from './note-cards';
-import type { ImpactReport } from './report-model';
+import { createViewData } from '../test/view-data-fixtures';
 
-const report = { graph: { nodes: [], edges: [], truncated: false } } as unknown as ImpactReport;
+const report = createViewData({
+  nodes: [{ id: 'cs:Api:M:Shop.OrderService.Load(System.Int32)', name: 'OrderService.Load', member: 'Load', card: 'cs:Shop.OrderService', layer: 'backend' }],
+  cards: [{ key: 'cs:Shop.OrderService', kind: 'class', title: 'OrderService', region: 'backend' }],
+});
 
 function buildNote(id: string, target: Note['target']): Note {
   return { id, target, text: '說明', author: 'agent', created_at: '2026-12-08T10:00:00Z' };

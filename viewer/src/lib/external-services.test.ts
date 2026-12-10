@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ExternalCall } from './report-model';
+import type { ExternalCall } from '../view-data/details';
 import { classifyExternalRegion, describeServiceDetail } from './external-services';
 
 const call = (kind: ExternalCall['kind'], target: string): ExternalCall => ({ from: 'cs:a', service: 'Elasticsearch', kind, target, heuristic: false });

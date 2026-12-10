@@ -1,30 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { buildFocusStructure } from './focus-canvas';
 import type { LayoutGroup } from './layout-groups';
-import type { ImpactReport, SystemClass } from './report-model';
+import type { SystemClass, SystemProject } from '../view-data/architecture';
+import { createFlatGroups, createViewData } from '../test/view-data-fixtures';
 
 const cls = (key: string, members: string[], uses: SystemClass['uses'] = []): SystemClass => ({ key, name: key.split('.').at(-1) ?? key, path: `src/${key}.cs`, members, uses });
 
-const report = {
-  graph: { nodes: [], edges: [] },
-  system_map: {
-    projects: [
-      {
-        name: 'Shop.Api', path: 'Shop.Api', region: 'backend', modules: [
-          { name: 'Shop.Api.Orders', classes: [cls('Shop.Api.Orders.OrderController', ['Get', 'Put'], [{ target: 'class:Shop.Core.Orders.OrderService', kind: 'calls', member: 'Get', target_member: 'Load' }])] },
-        ],
-      },
-      {
-        name: 'Shop.Core', path: 'Shop.Core', region: 'backend', modules: [
-          { name: 'Shop.Core.Orders', classes: [
-            cls('Shop.Core.Orders.OrderService', ['Load', 'Save', 'Audit'], [{ target: 'table:orders', kind: 'reads', member: 'Load' }, { target: 'table:orders', kind: 'writes', member: 'Save' }]),
-            cls('Shop.Core.Orders.OrderReport', ['Build'], [{ target: 'table:orders', kind: 'reads', member: 'Build' }]),
-          ] },
-        ],
-      },
+const projects = [
+  {
+    name: 'Shop.Api', path: 'Shop.Api', region: 'backend', modules: [
+      { name: 'Shop.Api.Orders', classes: [cls('Shop.Api.Orders.OrderController', ['Get', 'Put'], [{ target: 'class:Shop.Core.Orders.OrderService', kind: 'calls', member: 'Get', target_member: 'Load' }])] },
     ],
   },
-} as unknown as ImpactReport;
+  {
+    name: 'Shop.Core', path: 'Shop.Core', region: 'backend', modules: [
+      { name: 'Shop.Core.Orders', classes: [
+        cls('Shop.Core.Orders.OrderService', ['Load', 'Save', 'Audit'], [{ target: 'table:orders', kind: 'reads', member: 'Load' }, { target: 'table:orders', kind: 'writes', member: 'Save' }]),
+        cls('Shop.Core.Orders.OrderReport', ['Build'], [{ target: 'table:orders', kind: 'reads', member: 'Build' }]),
+      ] },
+    ],
+  },
+] as unknown as SystemProject[];
+const report = createViewData({ architecture: { map: { projects, links: [] }, groups: createFlatGroups(projects) } });
 
 const focus = (startIds: string[]) => buildFocusStructure({ report, starts: new Map(startIds.map((id) => [id, 'both'])), expandedCards: new Set() });
 const listFrames = (groups: readonly LayoutGroup[]): string[] => groups.flatMap((group) => [...(group.level > 0 ? [group.label] : []), ...listFrames(group.children.filter((child): child is LayoutGroup => typeof child !== 'string'))]);

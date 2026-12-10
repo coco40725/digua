@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GZIP_BASE64, decodeReportText } from './parse-report';
+import { GZIP_BASE64, decodeReportText, parseViewData } from './parse-view-data';
 
 const REPORT_JSON = '{"route":"/orders","name":"</script>訂單"}';
 const GZIPPED_REPORT = 'H4sIAAAAAAAC/6tWKsovLUlVslLSzy9KSS0qVtJRykvMBQnY6BcnF2UWlNi9WNH0dNo6pVoAM8b/WiwAAAA=';
@@ -15,5 +15,16 @@ describe('decodeReportText', () => {
 
   it('不認得的 encoding 直接報錯', async () => {
     await expect(decodeReportText(GZIPPED_REPORT, 'brotli+base64')).rejects.toThrow('brotli+base64');
+  });
+});
+
+describe('parseViewData', () => {
+  it('版本對得上就照原樣讀進來', () => {
+    expect(parseViewData('{"version":1,"base":"a"}').base).toBe('a');
+  });
+
+  it('舊格式沒有 version、或版本不同，就請使用者重新分析', () => {
+    expect(() => parseViewData('{"base":"a","graph":{}}')).toThrow('digua analyze');
+    expect(() => parseViewData('{"version":2}')).toThrow('digua analyze');
   });
 });

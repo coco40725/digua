@@ -1,14 +1,14 @@
 import { ref } from 'vue';
 import { mapFileCardKeys, mapFileClasses } from '../lib/file-cards';
 import { buildFileTree, type TreeFolder } from '../lib/file-tree';
-import type { ImpactReport } from '../lib/report-model';
+import type { ViewData } from '../view-data/view-data';
 import type { ReviewChange } from '../lib/review-changes';
 
 function listOpenFolders(folders: readonly TreeFolder[]): string[] {
   return folders.flatMap((folder) => (folder.changedCount > 0 ? [folder.key, ...listOpenFolders(folder.folders)] : []));
 }
 
-export function useFileTree(report: ImpactReport, changes: readonly ReviewChange[]) {
+export function useFileTree(report: ViewData, changes: readonly ReviewChange[]) {
   const fileTree = buildFileTree(report, changes);
   const changedOnly = ref({ review: true, architecture: false });
   const openFolders = ref(new Set([...fileTree.map((project) => project.key), ...listOpenFolders(fileTree)]));

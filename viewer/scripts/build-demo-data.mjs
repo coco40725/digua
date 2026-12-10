@@ -39,9 +39,9 @@ try {
     '--schema-dump', schemaDump, '--source-url', sourceUrlTemplate,
   ], { cwd: repositoryRoot, stdio: 'inherit' });
 
-  const impactJson = readFileSync(path.join(reportDirectory, 'impact.json'), 'utf8');
+  const viewDataJson = readFileSync(path.join(reportDirectory, 'view-data.json'), 'utf8');
 
-  writeFileSync(outputPath, JSON.stringify(JSON.parse(impactJson), null, 2) + '\n');
+  writeFileSync(outputPath, JSON.stringify(JSON.parse(viewDataJson), null, 2) + '\n');
   console.log(`wrote ${path.relative(process.cwd(), outputPath)}`);
 } finally {
   rmSync(workspace, { recursive: true, force: true });

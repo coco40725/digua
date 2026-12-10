@@ -1,19 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
-import mockText from '../../demo/mock-extensions.json?raw';
 import { buildArchitectureStructure } from './architecture-canvas';
 import type { CardModel } from './card-model';
 import { collectTracedEdges } from './edge-trace';
 import type { LayoutGroup } from './layout-groups';
-import { parseReport } from './parse-report';
+import { parseViewData } from '../view-data/parse-view-data';
 import { buildReviewStructure, type ReviewStructure } from './review-canvas';
-import { mergeSignatureChanges } from './review-changes';
+import { listReviewChanges } from './review-changes';
 import { buildReviewUnits, type ReviewUnit } from './review-units';
 import { isWriteOperation } from './table-impacts';
 
-const report = parseReport(JSON.stringify({ ...JSON.parse(demoText), ...JSON.parse(mockText) }));
-const changes = mergeSignatureChanges(report);
-const units = buildReviewUnits(report, changes);
+const report = parseViewData(demoText);
+const changes = listReviewChanges(report);
+const units = buildReviewUnits(report);
 const allUnits = [...units.page, ...units.api];
 
 const listPlaced = (children: readonly (LayoutGroup | string)[]): string[] => children.flatMap((child) => (typeof child === 'string' ? [child] : listPlaced(child.children)));
@@ -67,6 +66,20 @@ describe('整份 demo 報告：MR 畫布每張卡都排得進版面', () => {
         expect(listLayoutProblems(structure), `${unit.title} changesOnly=${changesOnly}`).toEqual([]);
         expect(listLayoutProblems(pinned), `${unit.title} 叫出所有鄰居`).toEqual([]);
       }
+    }
+  });
+});
+
+describe('整份 demo 報告：畫面上的卡和線都來自 ViewData', () => {
+  it('MR 畫布的每張卡都是 ViewData 的卡，每條線都是 ViewData 的邊', () => {
+    const cardKeys = new Set(report.cards.map((card) => card.key));
+    const edgeEnds = new Set(report.edges.map((edge) => `${edge.from}>${edge.to}`));
+
+    for (const unit of allUnits) {
+      const structure = buildReviewStructure({ report, changes, unit, enabledPathKeys: new Set(unit.paths.map((path) => path.key)), expandedCards: new Set(), regionDepths: { frontend: 99, backend: 99 } });
+
+      expect(structure.cards.filter((card) => !cardKeys.has(card.id)).map((card) => card.id), unit.title).toEqual([]);
+      expect(structure.edges.filter((edge) => !edgeEnds.has(edge.id.slice(0, edge.id.indexOf('@')))).map((edge) => edge.id), unit.title).toEqual([]);
     }
   });
 });

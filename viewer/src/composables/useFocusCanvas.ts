@@ -7,14 +7,14 @@ import { buildRouteColumns } from '../lib/route-columns';
 import { mapCardNeighbors } from '../lib/card-neighbors';
 import { removeFocusCards } from '../lib/focus-hidden';
 import type { ImpactPath } from '../lib/review-units';
-import type { ImpactReport } from '../lib/report-model';
+import type { ViewData } from '../view-data/view-data';
 import { normalizeRegionSpans } from '../lib/review-canvas';
 import type { ReportMode } from './useCanvasNavigation';
 import { resolveEdgeRoutes } from './useCanvasModel';
 import { useElkLayout } from './useElkLayout';
 
 export interface FocusSources {
-  report: ImpactReport;
+  report: ViewData;
   mode: Ref<ReportMode>;
   traceStarts: Ref<Map<string, TraceDirection>>;
   expandedCards: Ref<Set<string>>;

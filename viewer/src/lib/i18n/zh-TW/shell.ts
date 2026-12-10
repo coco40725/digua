@@ -3,6 +3,7 @@ import type en from '../en/shell';
 export default {
   main: {
     reportUnreadable: 'digua serve 讀不到報告：{detail}',
+    reportOutdated: '這份報告的資料格式是第 {found} 版，畫面只讀得懂第 {expected} 版。請重新跑一次 digua analyze 產生報告。',
     drawerTitle: 'digua 補充',
   },
   topBar: {

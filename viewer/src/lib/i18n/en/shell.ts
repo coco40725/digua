@@ -1,6 +1,7 @@
 export default {
   main: {
     reportUnreadable: 'digua serve could not read the report: {detail}',
+    reportOutdated: 'This report uses data format {found}, but this viewer reads format {expected}. Run digua analyze again to rebuild the report.',
     drawerTitle: 'digua details',
   },
   topBar: {

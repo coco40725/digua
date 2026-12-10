@@ -1,18 +1,17 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
-import mockText from '../../demo/mock-extensions.json?raw';
 import { buildArchitectureStructure } from './architecture-canvas';
 import type { ElkNodeJson } from './elk-graph';
 import { readElkLayout } from './elk-result';
 import { listPackedVariants, listReviewVariants, selectClosestVariant, type LaidOutVariant } from './elk-variants';
 import { formatRestKey, listFolderKeys } from './folder-tree';
-import { parseReport } from './parse-report';
+import { parseViewData } from '../view-data/parse-view-data';
 import { buildReviewStructure } from './review-canvas';
-import { mergeSignatureChanges } from './review-changes';
+import { listReviewChanges } from './review-changes';
 import { buildReviewUnits } from './review-units';
 
-const report = parseReport(JSON.stringify({ ...JSON.parse(demoText), ...JSON.parse(mockText) }));
+const report = parseViewData(demoText);
 const sized = (width: number, height: number): ElkNodeJson => ({ id: 'root', width, height });
 
 function listPackedNodes(node: ElkNodeJson): ElkNodeJson[] {
@@ -33,8 +32,8 @@ describe('依畫面比例挑排法', () => {
   });
 
   it('MR 頁準備左到右、上到下、折排三種，都用分層排版讓線在框裡繞', () => {
-    const changes = mergeSignatureChanges(report);
-    const unit = buildReviewUnits(report, changes).page[0];
+    const changes = listReviewChanges(report);
+    const unit = buildReviewUnits(report).page[0];
     const structure = unit && buildReviewStructure({ report, changes, unit, enabledPathKeys: new Set(unit.paths.map((path) => path.key)), expandedCards: new Set() });
     const variants = structure ? listReviewVariants(structure, 1.6) : [];
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { SymbolDoc } from '../lib/report-model';
+import type { SymbolDoc } from '../view-data/details';
 import DetailCode from './DetailCode.vue';
 import CodeText from './CodeText.vue';
 import DetailSection from './DetailSection.vue';

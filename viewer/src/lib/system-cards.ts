@@ -1,12 +1,16 @@
+import type { DatabaseTable } from '../view-data/architecture';
+import type { DatabaseKind, ExternalCall } from '../view-data/details';
+import type { ViewData } from '../view-data/view-data';
 import { translate, translatePlural } from './i18n/translate';
 import { measureCardHeight, type CardModel, type CardRow, type RowTone } from './card-model';
-import type { DatabaseKind, ExternalCall, ImpactReport } from './report-model';
 import { classifyExternalRegion, describeServiceDetail, EXTERNAL_TAGS } from './external-services';
-import { isWriteOperation, sortOperations } from './table-impacts';
+import { isWriteOperation } from './table-impacts';
 
 const DATABASE_KIND_LABELS: Record<DatabaseKind, string> = { mysql: 'MySQL', postgresql: 'PostgreSQL', 'sql-server': 'SQL Server', sqlite: 'SQLite', oracle: 'Oracle' };
 const UNKNOWN_DATABASE_KIND = translate('canvas.system.unknownKind');
-
+const UNKNOWN_KIND = 'unknown';
+const DATABASE_CARD_PREFIX = 'database:';
+const TABLE_PREFIX = 'table:';
 
 function toTableTone(operations: readonly string[]): RowTone {
   if (operations.some(isWriteOperation)) {
@@ -16,68 +20,18 @@ function toTableTone(operations: readonly string[]): RowTone {
   return operations.length > 0 ? 'read' : 'outside';
 }
 
-const UNKNOWN_KIND = 'unknown';
-const DATABASE_CARD_PREFIX = 'database:';
-const TABLE_PREFIX = 'table:';
-const KIND_ORDER = Object.keys(DATABASE_KIND_LABELS);
-
-function listUsedTables(report: ImpactReport): string[] {
-  const classes = (report.system_map?.projects ?? []).flatMap((project) => project.modules.flatMap((module) => module.classes));
-
-  return classes.flatMap((cls) => (cls.uses ?? []).flatMap((use) => (use.target.startsWith(TABLE_PREFIX) ? [use.target.slice(TABLE_PREFIX.length)] : [])));
+function buildTableRow(table: DatabaseTable): CardRow {
+  return { id: `${TABLE_PREFIX}${table.name}`, label: table.name, note: table.operations.join('／'), tone: toTableTone(table.operations), dimmed: false };
 }
 
-function listTableNames(report: ImpactReport): string[] {
-  const schemaNames = report.schema?.map((table) => table.name) ?? [];
-  const otherNames = [...(report.tables ?? []).map((table) => table.table), ...listUsedTables(report)].filter((name) => !schemaNames.includes(name)).sort();
-
-  return [...new Set([...schemaNames, ...otherNames])];
-}
-
-function mapTableOperations(report: ImpactReport): Map<string, string[]> {
-  const operationsByTable = new Map<string, Set<string>>();
-  const accesses = [...(report.tables ?? []).flatMap((table) => table.operations.map((operation) => ({ table: table.table, operation }))), ...(report.column_access ?? [])];
-
-  for (const access of accesses) {
-    operationsByTable.set(access.table, (operationsByTable.get(access.table) ?? new Set()).add(access.operation));
-  }
-
-  return new Map([...operationsByTable].map(([table, operations]) => [table, sortOperations(operations)]));
-}
-
-function buildTableRows(report: ImpactReport): CardRow[] {
-  const operationsByTable = mapTableOperations(report);
-
-  return listTableNames(report).map((name) => {
-    const operations = operationsByTable.get(name) ?? [];
-
-    return { id: `${TABLE_PREFIX}${name}`, label: name, note: operations.join('／'), tone: toTableTone(operations), dimmed: false };
-  });
-}
-
-function findTableKind(report: ImpactReport, table: string): string {
-  return report.table_databases?.[table] ?? UNKNOWN_KIND;
-}
-
-function measureKindRank(report: ImpactReport, kind: string): number {
-  const providerRank = (report.database_kinds ?? []).indexOf(kind as DatabaseKind);
-
-  if (providerRank >= 0) {
-    return providerRank;
-  }
-
-  return kind === UNKNOWN_KIND ? Number.MAX_SAFE_INTEGER : KIND_ORDER.length + KIND_ORDER.indexOf(kind);
-}
-
-
-export function describeTableTag(report: ImpactReport, table: string): string {
+export function describeTableTag(report: ViewData, table: string): string {
   const kind = report.table_databases?.[table];
 
   return kind === undefined ? translate('canvas.tag.table') : translate('canvas.tag.tableOfKind', { kind: DATABASE_KIND_LABELS[kind] });
 }
 
-export function findDatabaseCardId(report: ImpactReport, table: string): string {
-  return `${DATABASE_CARD_PREFIX}${findTableKind(report, table)}`;
+export function findDatabaseCardId(report: ViewData, table: string): string {
+  return `${DATABASE_CARD_PREFIX}${report.table_databases?.[table] ?? UNKNOWN_KIND}`;
 }
 
 function buildDatabaseCard(kind: string, members: CardRow[]): CardModel {
@@ -88,22 +42,11 @@ function buildDatabaseCard(kind: string, members: CardRow[]): CardModel {
   };
 }
 
-export function buildDatabaseCards(report: ImpactReport): CardModel[] {
-  const tableRows = buildTableRows(report);
-  const rowsByKind = new Map<string, CardRow[]>();
-
-  for (const row of tableRows) {
-    const kind = findTableKind(report, row.label);
-
-    rowsByKind.set(kind, [...(rowsByKind.get(kind) ?? []), row]);
-  }
-
-  const kinds = [...rowsByKind.keys()].sort((first, second) => measureKindRank(report, first) - measureKindRank(report, second));
-
-  return kinds.map((kind) => buildDatabaseCard(kind, rowsByKind.get(kind) ?? []));
+export function buildDatabaseCards(report: ViewData): CardModel[] {
+  return (report.architecture?.databases ?? []).map((group) => buildDatabaseCard(group.kind, group.tables.map(buildTableRow)));
 }
 
-export function buildExternalCards(report: ImpactReport): CardModel[] {
+export function buildExternalCards(report: ViewData): CardModel[] {
   const services = new Map<string, ExternalCall[]>();
 
   for (const call of report.external_calls ?? []) {

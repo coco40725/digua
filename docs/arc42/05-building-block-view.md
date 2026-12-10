@@ -4,16 +4,16 @@
 
 | 區塊 | 放什麼 | 不放什麼 |
 |---|---|---|
-| `crates/core`（`digua-core`） | 快照與報告的型別、比對、合併快照與前後端接線、往上追入口、往下收集表、SQL 解析、Markdown 摘要、給 agent 的查詢（找 symbol、影響範圍、誰讀寫一張表、路線、筆記掛點）；全部是純函式 | 任何 IO：檔案、子 process、網路、環境變數（clippy 擋） |
+| `crates/core`（`digua-core`） | 快照與 `ViewData` 的型別、合併快照（`merge`）、前後端接線（`link`）、比對（`compare`）、呼叫索引（`graph`）、往上追入口與往下收集表和 SQL 解析（`trace`）、組出畫面要的資料（`view`：`review` 是 MR 審核、`architecture` 是系統架構）、Markdown 摘要（`summary`）、給 agent 的查詢（`query`，只讀 `ViewData`）；全部是純函式 | 任何 IO：檔案、子 process、網路、環境變數（clippy 擋） |
 | `crates/cli`（`digua-cli`，執行檔 `digua`） | 指令解析、git、啟動 extractor、讀寫報告資料夾（筆記、畫面選取）、本機 HTTP 伺服器（`digua serve`） | 比對與追蹤的規則 |
 | `xtask` | `cargo xtask lint`：clippy 管不到的寫法規則 | 會發布的東西 |
 | `extractors/csharp` | C# extractor 和它的測試 | 比對、追蹤 |
-| `viewer` | HTML 報告的前端程式（Vue 3、Vue Flow），打包成 `crates/cli/assets/report-template.html`；`demo/report.json` 是本機看畫面用的示範資料 | 分析邏輯；報告的資料全部來自 `impact.json` |
+| `viewer` | HTML 報告的前端程式（Vue 3、Vue Flow），打包成 `crates/cli/assets/report-template.html`；`demo/report.json` 是本機看畫面用的示範資料 | 分析邏輯：審查單元、路徑、卡片深度、入口路線這些語意都由 core 算進 `ViewData`，viewer 只篩選、收合、排版和翻譯；報告的資料全部來自 `view-data.json` |
 | `extractors/typescript` | TypeScript／React extractor 和它的測試（`node --test`） | 比對、追蹤、前後端接線 |
 | `fixtures/csharp`、`fixtures/typescript` | extractor 測試用的小型專案 | 任何公司的程式碼 |
 | `fixtures/monorepo` | 前後端放在同一個 repo 的端對端測試，`crates/cli/tests/monorepo.rs` 用 | 任何公司的程式碼 |
 | `fixtures/demo` | 產生 viewer 示範資料的虛構商店：`base/` 是改動前，`head/` 只放改過的檔案 | 任何公司的程式碼 |
-| `schemas/` | 快照與 extractor request 的 JSON Schema | — |
+| `schemas/` | 快照、extractor request、`ViewData`、筆記與畫面選取的 JSON Schema | — |
 
 crate 之間的相依方向由 Cargo 擋：`cli` 依賴 `core`，`core` 不依賴本專案任何 crate。
 

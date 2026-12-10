@@ -28,7 +28,7 @@ digua 讀一個 MR 的改動，往上追到會呼叫它的 API、排程入口和
 
 ## Operating Context
 
-- `digua analyze` 在本機跑，通常由 agent 代跑，產出 `summary.md`、`report.html`、`impact.json` 和兩份快照。不接 CI。
+- `digua analyze` 在本機跑，通常由 agent 代跑，產出 `summary.md`、`report.html`、`view-data.json` 和兩份快照。不接 CI。
 - `digua serve` 在本機開 viewer：畫面顯示 agent 寫的筆記，並把使用者目前的選取交給 agent（使用方式見 `docs/agent-guide.md`）。
 - `report.html` 仍可單獨用瀏覽器打開，不用連網、不用安裝，但看不到筆記。
 - 一個 MR 從幾個到幾十個改動都有；一個改動可能影響 0 到幾十個入口、寫入 0 到十幾張表；呼叫鏈從 1 層到 15 層以上。
@@ -38,7 +38,7 @@ digua 讀一個 MR 的改動，往上追到會呼叫它的 API、排程入口和
 - 報告有兩種模式，在同一份 `report.html` 裡切換，每份 MR 報告都帶：
   - **架構模式**：整個系統的地圖，跟 MR 無關也能看。預設只畫頁面、API、資料表三層和它們之間的連線（頁面打哪些 API、API 碰哪些表），點一個 API 才展開它經過的 service 和方法。可以疊上這次 MR：被 MR 影響到的頁面、API、表亮起來，其他淡掉。
   - **MR 審核模式**：只看這次 MR 的影響範圍，細節見下面幾條。
-- 全系統的資料來自 extractor 對 head 版本的完整快照（所有頁面、入口、呼叫邊、SQL），不只是 MR 影響到的子圖；`impact.json` 和 `report.html` 要另外帶一份彙整到「頁面、API、資料表」的系統地圖，不能把上萬個方法整包塞進去。
+- 全系統的資料來自 extractor 對 head 版本的完整快照（所有頁面、入口、呼叫邊、SQL），不只是 MR 影響到的子圖；`view-data.json` 和 `report.html` 要另外帶一份彙整到「頁面、API、資料表」的系統地圖，不能把上萬個方法整包塞進去。
 - MR 審核模式可以切換三種單位：「頁面」「API」「改動」。前後端都有的 repo 預設用頁面；只有後端的 repo 沒有頁面，預設用 API。
 - 選一個頁面（或 API）時，畫出它的整條影響：依系統分區（前端、後端、資料庫、外部服務），把跟它相關的節點都亮起來，有改動的節點標得更明顯。一個頁面常有好幾條路徑，使用者可以選要顯示哪幾條。
 - 列表本身就是整個 MR 的總覽：每一列標出這個頁面或 API 會走到幾個改動、寫入幾張表。

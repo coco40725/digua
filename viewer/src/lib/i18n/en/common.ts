@@ -1,12 +1,4 @@
 export default {
-  layer: {
-    page: 'Page',
-    frontend: 'Front end',
-    request: 'GraphQL document',
-    backendEntry: 'Back-end entry',
-    backend: 'Back end',
-    table: 'Table',
-  },
   change: {
     added: 'Added',
     removed: 'Removed',

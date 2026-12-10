@@ -1,12 +1,12 @@
 import type { CanvasModel, CardModel, EdgeModel } from './card-model';
 import { readCardWidth } from './card-width';
-import type { ImpactReport } from './report-model';
+import type { ViewData } from '../view-data/view-data';
 import { buildTableCard, collectColumnUses } from './schema-canvas';
 
 const STRUCTURE_GAP = 48;
 const STACK_GAP = 24;
 
-function markStructure(card: CardModel, report: ImpactReport, opened: ReadonlySet<string>): CardModel {
+function markStructure(card: CardModel, report: ViewData, opened: ReadonlySet<string>): CardModel {
   if (card.kind !== 'table' || !report.schema?.some((table) => `table:${table.name}` === card.id)) {
     return card;
   }
@@ -21,7 +21,7 @@ function buildLinkEdge(source: CardModel, target: CardModel): EdgeModel {
   };
 }
 
-export function addStructureCards(canvas: CanvasModel, report: ImpactReport, openedTables: readonly string[]): CanvasModel {
+export function addStructureCards(canvas: CanvasModel, report: ViewData, openedTables: readonly string[]): CanvasModel {
   const opened = new Set(openedTables);
   const cards = canvas.cards.map((card) => markStructure(card, report, opened));
   const database = canvas.regions.find((box) => box.region === 'database');

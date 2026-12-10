@@ -1,6 +1,6 @@
 import type { ChangeTone } from './card-model';
 import { translate } from './i18n/translate';
-import type { TouchedPathKind } from './report-model';
+import type { TouchedPathKind } from '../view-data/view-data';
 import type { ImpactPath, ReviewUnit } from './review-units';
 
 export interface PathEntry {

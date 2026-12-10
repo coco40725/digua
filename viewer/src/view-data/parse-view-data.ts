@@ -1,9 +1,23 @@
-import type { ImpactReport } from './report-model';
+import { translate } from '../lib/i18n/translate';
+import { VIEW_DATA_VERSION, type ViewData } from './view-data';
 
 export const GZIP_BASE64 = 'gzip+base64';
 
-export function parseReport(json: string): ImpactReport {
-  return JSON.parse(json) as ImpactReport;
+function readVersion(parsed: unknown): number {
+  const version = typeof parsed === 'object' && parsed !== null ? (parsed as { version?: unknown }).version : undefined;
+
+  return typeof version === 'number' ? version : 0;
+}
+
+export function parseViewData(json: string): ViewData {
+  const parsed: unknown = JSON.parse(json);
+  const version = readVersion(parsed);
+
+  if (version !== VIEW_DATA_VERSION) {
+    throw new Error(translate('shell.main.reportOutdated', { found: version, expected: VIEW_DATA_VERSION }));
+  }
+
+  return parsed as ViewData;
 }
 
 function decodeBase64(text: string): Uint8Array<ArrayBuffer> {

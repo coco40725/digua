@@ -1,6 +1,8 @@
 import { formatMemberName, resolveCard, type CardIdentity } from './card-keys';
 import { translate } from './i18n/translate';
-import type { ColumnAccess, ExternalCall, ExternalKind, GraphNode, ImpactReport, SourceLocation, SymbolDoc } from './report-model';
+import type { ColumnAccess, ExternalCall, ExternalKind, SymbolDoc } from '../view-data/details';
+import { findNode } from '../view-data/lookups';
+import type { SourceLocation, ViewData } from '../view-data/view-data';
 import type { ReviewChange, ReviewChangeKind } from './review-changes';
 
 export type DetailTone = 'change' | 'added' | 'removed' | 'write' | 'guess' | 'plain';
@@ -47,7 +49,7 @@ export const EXTERNAL_KIND_LABELS: Record<ExternalKind, string> = {
 const HUNK_HEADER = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 const TAB_WIDTH = 4;
 
-export function formatSourceUrl(report: ImpactReport, location: SourceLocation | undefined): string | undefined {
+export function formatSourceUrl(report: ViewData, location: SourceLocation | undefined): string | undefined {
   if (report.source_url === undefined || location === undefined) {
     return undefined;
   }
@@ -57,26 +59,25 @@ export function formatSourceUrl(report: ImpactReport, location: SourceLocation |
   return Object.entries(lines).reduce((url, [token, value]) => url.replaceAll(token, value), report.source_url);
 }
 
-export function describeSymbolName(report: ImpactReport, symbolId: string): string {
-  const node = report.graph.nodes.find((candidate) => candidate.id === symbolId);
-  const owner = resolveCard(symbolId, node);
+export function describeSymbolName(report: ViewData, symbolId: string): string {
+  const owner = resolveCard(report, symbolId);
 
-  return owner.kind === 'page' ? owner.title : `${owner.title}.${formatMemberName(symbolId, node)}`;
+  return owner.kind === 'page' ? owner.title : `${owner.title}.${formatMemberName(report, symbolId)}`;
 }
 
-function listSymbolTrail(report: ImpactReport, card: CardIdentity, name: string): string[] {
-  const project = report.system_map?.projects.find((candidate) => candidate.modules.some((module) => module.classes.some((cls) => cls.key === card.key)));
+function listSymbolTrail(report: ViewData, card: CardIdentity, name: string): string[] {
+  const project = report.architecture?.map.projects.find((candidate) => candidate.modules.some((module) => module.classes.some((cls) => cls.key === card.key)));
   const owner = card.title === name ? [] : [card.title];
 
   return project === undefined ? owner : [project.name, ...owner];
 }
 
-export function buildSymbolDetails(report: ImpactReport, changes: readonly ReviewChange[], symbolId: string): SymbolDetails {
-  const node: GraphNode | undefined = report.graph.nodes.find((candidate) => candidate.id === symbolId);
+export function buildSymbolDetails(report: ViewData, changes: readonly ReviewChange[], symbolId: string): SymbolDetails {
+  const node = findNode(report, symbolId);
   const change = changes.find((candidate) => candidate.symbolIds.includes(symbolId));
   const diffKey = change?.symbolIds.find((candidate) => report.diffs?.[candidate] !== undefined);
-  const card = resolveCard(symbolId, node);
-  const name = node?.layer === 'page' ? (node.entrypoint?.route ?? node.name) : formatMemberName(symbolId, node);
+  const card = resolveCard(report, symbolId);
+  const name = node?.layer === 'page' ? (node.entrypoint?.route ?? node.name) : formatMemberName(report, symbolId);
 
   return {
     name,

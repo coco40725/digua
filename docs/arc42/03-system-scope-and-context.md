@@ -13,7 +13,7 @@ flowchart LR
     digua -->|request JSON| tsextractor[TypeScript extractor]
     tsextractor -->|快照 JSON| digua
     tsextractor -->|讀 tsconfig 與原始檔| repo
-    digua -->|summary.md、impact.json、快照| out[(報告資料夾)]
+    digua -->|summary.md、view-data.json、快照| out[(報告資料夾)]
 ```
 
 ## 對外介面
@@ -23,4 +23,4 @@ flowchart LR
 | 命令列 | 進 | `digua analyze --repo --base --head --csharp-extractor --typescript-extractor --out`（兩個 extractor 至少給一個）；查詢、筆記、畫面伺服器的指令見第 6 章 |
 | 被分析的 repo | 讀 | 用 `git archive` 把兩個版本抽到暫存目錄，不動工作目錄（9.14） |
 | extractor | 雙向 | stdin 送 request JSON，stdout 收快照 JSON（9.3）；C# 用 `dotnet`（`DIGUA_DOTNET`，沒設就自己找，見 9.70）執行，TypeScript 用 `node`（`DIGUA_NODE`）執行 |
-| 報告資料夾 | 出 | `summary.md`、`impact.json`、`report.html`（資料內嵌，瀏覽器直接打開）、`base-snapshot.json`、`head-snapshot.json`；`digua note` 寫 `notes.json`，`digua serve` 寫 `context.json` |
+| 報告資料夾 | 出 | `summary.md`、`view-data.json`（畫面、`summary.md`、`digua query` 共用的資料，格式見 `schemas/view-data.schema.json`）、`report.html`（同一份資料內嵌，瀏覽器直接打開）、`base-snapshot.json`、`head-snapshot.json`；`digua note` 寫 `notes.json`，`digua serve` 寫 `context.json` |

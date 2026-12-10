@@ -2,7 +2,7 @@
 
 ## JSON Schema 是格式的依據
 
-快照和 extractor request 的格式定義在 `schemas/`。Rust、C#、TypeScript 的型別各自手寫：Rust 有測試確認快照讀得進來、寫回去欄位不遺失；TypeScript extractor 的測試用 ajv 拿 schema 驗證 fixture 的快照。C# 的輸出用 schema 自動驗證尚未實作。
+快照、extractor request 和 `ViewData` 的格式定義在 `schemas/`。`ViewData`（`schemas/view-data.schema.json`）由 `crates/core/tests/view_schema.rs` 用一個只認 `type`、`required`、`properties`、`additionalProperties`、`items`、`enum`、`const`、`anyOf`、`$ref` 的小驗證器，對測試組出的資料和 `viewer/demo/report.json` 各驗一次；Rust 型別多了欄位、schema 沒跟上，測試就會紅。Rust、C#、TypeScript 的型別各自手寫：Rust 有測試確認快照讀得進來、寫回去欄位不遺失；TypeScript extractor 的測試用 ajv 拿 schema 驗證 fixture 的快照。C# 的輸出用 schema 自動驗證尚未實作。
 
 ## 斷點與涵蓋範圍
 

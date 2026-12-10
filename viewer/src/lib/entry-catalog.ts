@@ -1,9 +1,9 @@
-import { mapSystemClasses } from './entry-walk';
+import type { ArchitecturePath, CatalogEntryData, CatalogRouteData, CatalogSectionKind } from '../view-data/architecture';
+import type { ViewData } from '../view-data/view-data';
+import { formatHopKey } from './hop-keys';
 import { translate, translatePlural } from './i18n/translate';
-import type { ImpactReport, SystemEntrypoint } from './report-model';
 import type { ImpactPath } from './review-units';
-import { listCatalogRoutes, type CatalogRoute } from './route-ends';
-import { isTestLocation } from './test-locations';
+import { describeEnd, describeRouteEnds, type CatalogRoute } from './route-ends';
 
 export interface CatalogEntry {
   key: string;
@@ -24,24 +24,10 @@ export interface CatalogSection {
 const PAGE_SECTION = translate('shell.entryCatalog.sectionPages');
 const API_SECTION = translate('shell.entryCatalog.sectionApis');
 const JOB_SECTION = translate('shell.entryCatalog.sectionJobs');
-const SECTION_LABELS: Partial<Record<string, string>> = { page: PAGE_SECTION, http: API_SECTION, grpc: API_SECTION, job: JOB_SECTION, main: JOB_SECTION };
+const SECTION_LABELS: Record<CatalogSectionKind, string> = { page: PAGE_SECTION, api: API_SECTION, job: JOB_SECTION };
 const SECTION_ORDER = [PAGE_SECTION, API_SECTION, JOB_SECTION];
-const GRAPHQL_ROOT = /^(?:Query|Mutation|Subscription)\./;
 
-function findSection(entry: SystemEntrypoint): string | undefined {
-  if (entry.kind === 'graphql') {
-    return GRAPHQL_ROOT.test(entry.label) ? API_SECTION : undefined;
-  }
-
-  return SECTION_LABELS[entry.kind];
-}
-
-interface WalkedContext {
-  apiLabels: ReadonlyMap<string, string>;
-  classPaths: ReadonlyMap<string, string>;
-}
-
-function describeEntry(entry: SystemEntrypoint, routes: readonly CatalogRoute[]): string {
+function describeEntry(entry: CatalogEntryData, routes: readonly CatalogRoute[]): string {
   if (entry.kind === 'page') {
     return translatePlural('shell.entryCatalog.apiCount', routes.length);
   }
@@ -52,26 +38,38 @@ function describeEntry(entry: SystemEntrypoint, routes: readonly CatalogRoute[])
   return parts.filter((part) => part !== '').join(translate('shell.entryCatalog.separator')) || translate('shell.entryCatalog.noTables');
 }
 
-function buildCatalogEntry(entry: SystemEntrypoint, report: ImpactReport, context: WalkedContext): CatalogEntry {
-  const routes = report.system_map ? listCatalogRoutes(report.system_map, entry, context.apiLabels) : [];
-  const classPath = context.classPaths.get(entry.class);
+function toRoutePath(path: ArchitecturePath): ImpactPath {
+  const names = path.hops.map((hop) => hop.name);
+
+  return { key: path.key, changeKey: '', symbolIds: path.hops.map(formatHopKey), names, label: `${names.at(-2) ?? ''} → ${names.at(-1) ?? ''}`, hops: path.hops };
+}
+
+function toCatalogRoute(entry: CatalogEntryData, route: CatalogRouteData): CatalogRoute {
+  const ends = route.ends ?? [];
+  const [end] = ends;
+  const isPage = entry.kind === 'page';
 
   return {
-    key: `${entry.kind}:${entry.label}`, kind: entry.kind, label: entry.label, section: findSection(entry),
-    isTest: entry.kind === 'page' && isTestLocation(classPath), paths: routes.flatMap((route) => route.paths), routes, summary: describeEntry(entry, routes),
+    key: route.key,
+    label: isPage || end === undefined ? route.label : describeEnd(end),
+    summary: isPage ? describeRouteEnds(ends) : '',
+    writes: route.writes,
+    endKind: route.end_kind,
+    paths: route.paths.map(toRoutePath),
   };
 }
 
-function compareEntries(left: CatalogEntry, right: CatalogEntry): number {
-  return Number(left.isTest) - Number(right.isTest) || left.label.localeCompare(right.label);
+function toCatalogEntry(entry: CatalogEntryData): CatalogEntry {
+  const routes = entry.routes.map((route) => toCatalogRoute(entry, route));
+
+  return {
+    key: entry.key, kind: entry.kind, label: entry.label, section: entry.section === undefined ? undefined : SECTION_LABELS[entry.section],
+    isTest: entry.is_test, paths: routes.flatMap((route) => route.paths), routes, summary: describeEntry(entry, routes),
+  };
 }
 
-export function buildEntryCatalog(report: ImpactReport): CatalogEntry[] {
-  const declared = report.system_map?.entrypoints ?? [];
-  const apiLabels = new Map(declared.filter((entry) => findSection(entry) === API_SECTION).map((entry) => [`class:${entry.class}#${entry.member}`, entry.label]));
-  const classPaths = new Map([...mapSystemClasses(report.system_map)].map(([key, cls]) => [key, cls.path]));
-
-  return declared.map((entry) => buildCatalogEntry(entry, report, { apiLabels, classPaths })).sort(compareEntries);
+export function buildEntryCatalog(report: ViewData): CatalogEntry[] {
+  return (report.architecture?.catalog ?? []).map(toCatalogEntry);
 }
 
 export function groupCatalogSections(entries: readonly CatalogEntry[]): CatalogSection[] {

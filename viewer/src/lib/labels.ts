@@ -1,17 +1,5 @@
 import { translate } from './i18n/translate';
-import type { NodeLayer } from './report-model';
 import type { ReviewChangeKind } from './review-changes';
-
-export const LAYER_ORDER: NodeLayer[] = ['page', 'frontend', 'request', 'backend-entry', 'backend', 'table'];
-
-export const LAYER_LABELS: Record<NodeLayer, string> = {
-  page: translate('common.layer.page'),
-  frontend: translate('common.layer.frontend'),
-  request: translate('common.layer.request'),
-  'backend-entry': translate('common.layer.backendEntry'),
-  backend: translate('common.layer.backend'),
-  table: translate('common.layer.table'),
-};
 
 export const CHANGE_LABELS: Record<ReviewChangeKind, string> = {
   added: translate('common.change.added'),

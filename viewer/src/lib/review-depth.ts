@@ -1,6 +1,6 @@
 import { translate, translatePlural } from './i18n/translate';
 import { ROW_HEIGHT, type CardModel, type DepthToggle } from './card-model';
-import { mapRevealedCards, walkLinked, type CardEdge, type CardPin } from './card-reveals';
+import { mapRevealedCards, type CardEdge, type CardPin } from './card-reveals';
 import type { Region } from './regions';
 
 export type DepthRegion = 'frontend' | 'backend';
@@ -12,6 +12,8 @@ export const DEFAULT_REGION_DEPTHS: RegionDepths = { frontend: 1, backend: 1 };
 export interface DepthRequest {
   cards: ReadonlyMap<string, CardModel>;
   cardEdges: readonly CardEdge[];
+  cardDepths: ReadonlyMap<string, number>;
+  anchors: ReadonlySet<string>;
   depths: RegionDepths;
   overrides: ReadonlyMap<string, boolean>;
   unitKey: string;
@@ -91,36 +93,6 @@ function mapRegionLinks(cards: ReadonlyMap<string, CardModel>, cardEdges: readon
   return links;
 }
 
-function listRoots(cards: ReadonlyMap<string, CardModel>, links: RegionLinks): string[] {
-  const hasCountedParent = (key: string) => [...(links.parentsByCard.get(key) ?? [])].some((parent) => isCounted(cards, parent));
-
-  return [...cards.keys()].filter((key) => isCounted(cards, key) && !hasCountedParent(key));
-}
-
-function walkDepths(starts: readonly string[], links: RegionLinks, depths: Map<string, number>): void {
-  const queue = [...starts];
-
-  starts.forEach((start) => depths.set(start, 0));
-
-  while (queue.length > 0) {
-    const current = queue.shift() ?? '';
-    const unvisited = [...(links.childrenByCard.get(current) ?? [])].filter((child) => !depths.has(child));
-
-    unvisited.forEach((child) => depths.set(child, (depths.get(current) ?? 0) + 1));
-    queue.push(...unvisited);
-  }
-}
-
-export function measureDepths(cards: ReadonlyMap<string, CardModel>, cardEdges: readonly CardEdge[]): Map<string, number> {
-  const links = mapRegionLinks(cards, cardEdges);
-  const depths = new Map<string, number>();
-
-  walkDepths(listRoots(cards, links), links, depths);
-  walkDepths([...cards.keys()].filter((key) => isCounted(cards, key) && !depths.has(key)), links, depths);
-
-  return depths;
-}
-
 function isOpen(key: string, request: DepthRequest, levels: DepthLevels): boolean {
   const region = readRegion(request.cards, key);
   const depth = levels.depths.get(key);
@@ -177,29 +149,9 @@ function mapSkippedRuns(found: VisibleCards, request: DepthRequest, levels: Dept
   return skipped;
 }
 
-function isEntryCard(key: string, request: DepthRequest, levels: DepthLevels): boolean {
-  const card = request.cards.get(key);
-
-  return card?.kind === 'page' || (card?.region === 'backend' && levels.depths.get(key) === 0);
-}
-
-function isEndCard(key: string, request: DepthRequest): boolean {
-  const region = request.cards.get(key)?.region;
-
-  return region === 'database' || region === 'external';
-}
-
-function listChangeAnchors(request: DepthRequest, levels: DepthLevels): string[] {
-  const changed = listChangedCards(request);
-  const upstream = walkLinked(changed, request.cardEdges, 1);
-  const downstream = walkLinked(changed, request.cardEdges, 0);
-
-  return [...request.cards.keys()].filter((key) => ((upstream.has(key) || downstream.has(key)) && isEntryCard(key, request, levels)) || (downstream.has(key) && isEndCard(key, request)));
-}
-
 function listBaseCards(request: DepthRequest, levels: DepthLevels): string[] {
   if (request.changesOnly === true) {
-    return listChangeAnchors(request, levels);
+    return [...request.cards.keys()].filter((key) => request.anchors.has(key));
   }
 
   return [...request.cards.keys()].filter((key) => !isCounted(request.cards, key) || levels.depths.get(key) === 0);
@@ -335,7 +287,8 @@ function countHiddenCards(request: DepthRequest, levels: DepthLevels, visible: R
 
 export function applyDepth(request: DepthRequest): DepthView {
   const links = mapRegionLinks(request.cards, request.cardEdges);
-  const levels: DepthLevels = { ...links, depths: measureDepths(request.cards, request.cardEdges) };
+  const depths = new Map([...request.cardDepths].filter(([key]) => isCounted(request.cards, key)));
+  const levels: DepthLevels = { ...links, depths };
   const revealed = mapRevealedCards(request);
   const baseCards = new Set(listBaseCards(request, levels));
   const found = collectVisible(request, levels, revealed);

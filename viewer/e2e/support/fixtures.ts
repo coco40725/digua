@@ -59,7 +59,7 @@ export const test = base.extend<{ workspace: Workspace; demo: DemoReport }>({
     const folder = path.join(workspace.root, 'report');
 
     mkdirSync(folder, { recursive: true });
-    copyFileSync(path.join(viewerRoot, 'demo/report.json'), path.join(folder, 'impact.json'));
+    copyFileSync(path.join(viewerRoot, 'demo/report.json'), path.join(folder, 'view-data.json'));
     copyFileSync(path.join(fixtureRoot, 'base-snapshot.json'), path.join(folder, 'base-snapshot.json'));
     copyFileSync(path.join(fixtureRoot, 'head-snapshot.json'), path.join(folder, 'head-snapshot.json'));
 

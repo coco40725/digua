@@ -6,13 +6,14 @@ import { measureCardHeight, type CardModel, type CardRow, type EdgeModel } from 
 import type { LayoutGroup, LayoutStructure } from './layout-groups';
 import { extractFolder, formatSignature } from './member-text';
 import { REGION_LABELS, REGION_ORDER, type Region } from './regions';
-import type { ImpactReport, SystemClass, SystemProject, SystemUse } from './report-model';
+import type { SystemClass, SystemProject, SystemUse } from '../view-data/architecture';
+import type { ViewData } from '../view-data/view-data';
 import { describeTableTag } from './system-cards';
 import { classifyExternalRegion, describeServiceDetail, EXTERNAL_PREFIX, EXTERNAL_TAGS, listServiceCalls } from './external-services';
-import { listMapProjects } from './frontend-features';
+import { listMapProjects } from './map-projects';
 
 export interface FocusRequest {
-  report: ImpactReport;
+  report: ViewData;
   starts: ReadonlyMap<string, string>;
   expandedCards: ReadonlySet<string>;
 }
@@ -35,13 +36,13 @@ interface FocusIndex {
 
 const CLASS_PREFIX = 'class:';
 const TABLE_PREFIX = 'table:';
-const indexCache = new WeakMap<ImpactReport, FocusIndex>();
+const indexCache = new WeakMap<ViewData, FocusIndex>();
 
 function describeFolder(project: SystemProject, moduleName: string, cls: SystemClass): string {
   return project.region === 'frontend' ? (extractFolder(cls.path) ?? project.name) : moduleName;
 }
 
-function mapFocusIndex(report: ImpactReport): FocusIndex {
+function mapFocusIndex(report: ViewData): FocusIndex {
   const known = indexCache.get(report);
 
   if (known !== undefined) {
@@ -130,12 +131,12 @@ function buildClassCard(placed: PlacedClass, involved: ReadonlySet<string>, requ
 
   return {
     id, kind, title: placed.cls.name, tag: TAGS_BY_KIND[kind], detail: placed.cls.path.split('/').at(-1) ?? placed.cls.path,
-    location: extractFolder(placed.cls.path), lineage: mapClassLineage(request.report.system_map).get(placed.cls.key), region: placed.project.region, members: memberRows, footer: [], changed: false, dimmed: false, dashed: false,
+    location: extractFolder(placed.cls.path), lineage: mapClassLineage(request.report).get(placed.cls.key), region: placed.project.region, members: memberRows, footer: [], changed: false, dimmed: false, dashed: false,
     expandable: moreLabel !== undefined, expanded, moreLabel, x: 0, y: 0, height: measureCardHeight(memberRows.length + (moreLabel ? 1 : 0)),
   };
 }
 
-function buildTargetCard(target: string, report: ImpactReport): CardModel {
+function buildTargetCard(target: string, report: ViewData): CardModel {
   if (target.startsWith(TABLE_PREFIX)) {
     return { id: target, kind: 'table', title: target.slice(TABLE_PREFIX.length), tag: describeTableTag(report, target.slice(TABLE_PREFIX.length)), detail: '', region: 'database', members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: measureCardHeight(0) };
   }

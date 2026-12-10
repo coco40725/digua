@@ -13,7 +13,7 @@ digua analyze --repo <repo> --base origin/main --head HEAD \
 
 兩個 extractor 至少給一個：C# 是 `digua-extractor-csharp.dll`，TypeScript 是 `digua-extractor-typescript.cjs`，release 的 tarball 放在 `extractor/` 底下。`--base` 可以填目標 branch，實際比的是它和 `--head` 的 merge-base。選用的參數有 `--schema-dump <檔案>`（匯出的資料表結構）和 `--source-url <網址樣板>`（畫面上原始碼連結的樣板），完整說明看 `digua analyze --help`。
 
-報告資料夾裡會有 `impact.json`、`summary.md`、`report.html`，和兩份完整快照 `base-snapshot.json`、`head-snapshot.json`。之後的查詢都讀 `head-snapshot.json`，所以不用重跑分析。
+報告資料夾裡會有 `view-data.json`、`summary.md`、`report.html`，和兩份完整快照 `base-snapshot.json`、`head-snapshot.json`。`view-data.json` 就是畫面畫的那一份資料（格式見 `schemas/view-data.schema.json`），之後的查詢都讀它，所以你查到的跟使用者在畫面上看到的是同一份，也不用重跑分析。
 
 先讀 `summary.md`，掌握這次改了什麼、影響到哪些頁面和 API。
 
@@ -61,6 +61,8 @@ digua context --report <報告資料夾>
 | 這張表被誰讀寫 | `digua query table <表名> --report <dir>` |
 | 這個頁面或 API 走了哪些路 | `digua query route <route> --report <dir>` |
 
+`symbol` 回的說明（`doc`）只有這次影響路徑經過的 symbol 才有，其他的會是 `null`，不代表沒寫說明。
+
 名稱可以只寫方法名（`SaveAsync`）、類別加方法名（`OrderRepository.SaveAsync`），或完整 id。表名可以不帶 schema（`orders` 會對到 `shop.orders`）。
 
 `digua query impact OrderRepository.SaveAsync` 的輸出（排版過，入口只列第一個）：
@@ -104,7 +106,7 @@ digua context --report <報告資料夾>
 
 ### 找不到時
 
-結束碼 1，stderr 會說找不到什麼。報告資料夾裡沒有快照時，會提醒先跑 `digua analyze`。
+結束碼 1，stderr 會說找不到什麼。報告資料夾裡沒有 `view-data.json`、或是舊版 digua 產生的時，會提醒先跑 `digua analyze`。
 
 ## 5. 把結論留在畫面上
 

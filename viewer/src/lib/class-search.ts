@@ -1,5 +1,5 @@
-import type { ImpactReport } from './report-model';
-import { listMapProjects } from './frontend-features';
+import type { ViewData } from '../view-data/view-data';
+import { listMapProjects } from './map-projects';
 
 export interface ClassHit {
   id: string;
@@ -15,7 +15,7 @@ function measureHitRank(name: string, query: string): number {
   return name.toLowerCase().startsWith(query) ? 0 : 1;
 }
 
-export function findClasses(report: ImpactReport, query: string, limit = DEFAULT_LIMIT): ClassHit[] {
+export function findClasses(report: ViewData, query: string, limit = DEFAULT_LIMIT): ClassHit[] {
   const needle = query.trim().toLowerCase();
 
   if (needle === '') {

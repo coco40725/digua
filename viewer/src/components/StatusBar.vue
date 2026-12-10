@@ -4,18 +4,18 @@ import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { readAgentView } from '../composables/useServeBridge';
 import { resolveCard } from '../lib/card-keys';
+import { findCard, findNode } from '../view-data/lookups';
 
 const ARCHITECTURE_CLASS_PREFIX = 'class:';
 const PANEL_SETTLE_MS = 200;
 
 const { t } = useI18n();
 const state = useReviewContext();
-const nodesById = computed(() => new Map(state.report.graph.nodes.map((node) => [node.id, node])));
 const view = computed(() => readAgentView(state));
 const latestNote = computed(() => state.notes.value.at(-1));
 
 function describeSelection(targetId: string): string {
-  const node = nodesById.value.get(targetId);
+  const node = findNode(state.report, targetId);
 
   if (node !== undefined) {
     return node.name;
@@ -23,9 +23,7 @@ function describeSelection(targetId: string): string {
 
   const bareId = targetId.startsWith(ARCHITECTURE_CLASS_PREFIX) ? targetId.slice(ARCHITECTURE_CLASS_PREFIX.length) : targetId;
 
-  const title = resolveCard(bareId, undefined).title;
-
-  return title === bareId ? (bareId.replace(/^(cs|ts):/, '').split(/[./]/).at(-1) ?? bareId) : title;
+  return findCard(state.report, bareId)?.title ?? bareId.replace(/^(cs|ts):/, '').split(/[./]/).at(-1) ?? bareId;
 }
 
 const place = computed(() => view.value.unit ?? (view.value.mode === 'architecture' ? t('shell.statusBar.architecture') : t('shell.statusBar.noPage')));
@@ -52,7 +50,7 @@ function locateView(): void {
     return;
   }
 
-  const cardId = state.mode.value === 'review' ? resolveCard(first, nodesById.value.get(first)).key : first;
+  const cardId = state.mode.value === 'review' ? resolveCard(state.report, first).key : first;
 
   state.locateCanvasCard(cardId);
 }

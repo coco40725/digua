@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CardModel } from './card-model';
 import type { Region } from './regions';
-import { applyDepth, formatDepthKey, measureDepths, type CardEdge, type DepthRequest } from './review-depth';
+import { applyDepth, formatDepthKey, type CardEdge, type DepthRequest } from './review-depth';
+import { measureTestDepths } from '../test/depth-fixtures';
 
 function createCard(id: string, region: Region, options: { page?: boolean; changed?: boolean } = {}): CardModel {
   return {
@@ -42,20 +43,27 @@ function toEdges(chains: readonly (readonly string[])[]): CardEdge[] {
 }
 
 function requestDepth(overrides: Record<string, boolean> = {}, chains: string[][] = treeChains, cardsById: ReadonlyMap<string, CardModel> = cards): DepthRequest {
-  return { cards: cardsById, cardEdges: toEdges(chains), depths: { frontend: 1, backend: 1 }, overrides: new Map(Object.entries(overrides)), unitKey: 'unit' };
+  const cardEdges = toEdges(chains);
+
+  return {
+    cards: cardsById, cardEdges, cardDepths: measureTestDepths(cardsById, cardEdges), anchors: new Set(['route', 'Query']),
+    depths: { frontend: 1, backend: 1 }, overrides: new Map(Object.entries(overrides)), unitKey: 'unit',
+  };
 }
 
-describe('measureDepths', () => {
-  it('前端從頁面元件算第 0 層、路由卡不算層，後端從第一個類別重新算', () => {
-    const depths = measureDepths(mapCards([...cards.values()].filter((card) => (treeChains[0] ?? []).includes(card.id))), toEdges([treeChains[0] ?? []]));
+describe('卡片的深度照 ViewData 給的', () => {
+  it('深度照 ViewData 給的算：卡片比預設深度淺，就打開它底下那一層', () => {
+    const deeper = applyDepth(requestDepth());
+    const shallower = applyDepth({ ...requestDepth(), cardDepths: new Map([...requestDepth().cardDepths, ['List', 0]]) });
 
-    expect(Object.fromEntries(depths)).toEqual({ Page: 0, List: 1, Row: 2, Cell: 3, Query: 0, Service: 1, Repository: 2 });
+    expect(deeper.cards.has('Row')).toBe(false);
+    expect(shallower.cards.has('Row')).toBe(true);
   });
 
-  it('同一張卡在兩條路徑上，取比較淺的那一層', () => {
-    const depths = measureDepths(cards, toEdges([...treeChains, ['route', 'Page', 'Row']]));
+  it('ViewData 沒給深度的卡不算層、不出現展開按鈕', () => {
+    const view = applyDepth({ ...requestDepth(), cardDepths: new Map([...requestDepth().cardDepths].filter(([key]) => key !== 'Table')) });
 
-    expect(depths.get('Row')).toBe(1);
+    expect(view.cards.get('Table')?.depthToggle).toBeUndefined();
   });
 });
 
@@ -204,7 +212,7 @@ describe('只看改動：一開始只畫改動和入口，點了才長出上下�
   it('改動往下走得到的資料表、外部服務一開始就畫出來，資料庫區不會是空的', () => {
     const withEnds = mapCards([...cards.values(), createCard('orders', 'database'), createCard('payments', 'external')]);
     const chains = [...treeChains, ['Repository', 'orders'], ['Repository', 'payments']];
-    const view = applyDepth({ ...requestDepth({}, chains, withEnds), changesOnly: true });
+    const view = applyDepth({ ...requestDepth({}, chains, withEnds), changesOnly: true, anchors: new Set(['route', 'Query', 'orders', 'payments']) });
 
     expect(view.cards.has('orders')).toBe(true);
     expect(view.cards.has('payments')).toBe(true);

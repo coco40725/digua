@@ -1,25 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
-import mockText from '../../demo/mock-extensions.json?raw';
 import { groupPaths } from './path-groups';
 import type { LayoutGroup } from './layout-groups';
 import { buildReviewStructure } from './review-canvas';
 import { addStructureCards } from './structure-cards';
 import { buildSchemaCanvas } from './schema-canvas';
-import { parseReport } from './parse-report';
-import { mergeSignatureChanges } from './review-changes';
+import { parseViewData } from '../view-data/parse-view-data';
+import { listReviewChanges } from './review-changes';
 import { buildReviewUnits, countCountedUnits } from './review-units';
 import { describeUnitCaption, listUnitFacts } from './unit-summary';
 
-const report = parseReport(demoText);
-const changes = mergeSignatureChanges(report);
-const units = buildReviewUnits(report, changes);
+const report = parseViewData(demoText);
+const changes = listReviewChanges(report);
+const units = buildReviewUnits(report);
 
 function listGroupCards(group: LayoutGroup | undefined): string[] {
   return (group?.children ?? []).flatMap((child) => (typeof child === 'string' ? [child] : listGroupCards(child)));
 }
 
-describe('mergeSignatureChanges', () => {
+describe('listReviewChanges', () => {
   it('同一個檔案裡同名方法一刪一增，合併成一筆簽章改變', () => {
     const loads = changes.filter((change) => change.name === 'OrderRepository.LoadAsync');
 
@@ -122,20 +121,19 @@ describe('buildReviewStructure', () => {
   });
 });
 
-describe('假資料：外部服務、資料表結構', () => {
-  const withMock = parseReport(JSON.stringify({ ...report, ...JSON.parse(mockText) }));
-  const mockChanges = mergeSignatureChanges(withMock);
-  const mockUnits = buildReviewUnits(withMock, mockChanges);
-  const mockUnit = mockUnits.page[0];
-  const buildMock = () => mockUnit && buildReviewStructure({ report: withMock, changes: mockChanges, unit: mockUnit, enabledPathKeys: new Set(mockUnit.paths.map((path) => path.key)), expandedCards: new Set(), regionDepths: { frontend: 99, backend: 99 } });
+describe('demo 資料：外部服務、資料表結構', () => {
+  const mockUnit = units.page[0];
+  const buildMock = () => mockUnit && buildReviewStructure({ report, changes, unit: mockUnit, enabledPathKeys: new Set(mockUnit.paths.map((path) => path.key)), expandedCards: new Set(), regionDepths: { frontend: 99, backend: 99 } });
 
   it('外部服務放進外部服務群組，推測的用虛線', () => {
     const structure = buildMock();
     const externalGroup = structure?.groups.find((group) => group.region === 'external');
     const archive = structure?.cards.find((card) => card.id === 'external:GCS shop-audit-archive');
+    const sentry = structure?.cards.find((card) => card.id === 'external:Sentry');
 
     expect(externalGroup?.children).toContain('external:notification-service');
-    expect(archive?.dashed).toBe(true);
+    expect(archive?.dashed).toBe(false);
+    expect(sentry?.dashed).toBe(true);
   });
 
   it('完整結構展開在資料庫右邊，對齊原本那張表，打開兩張不重疊', () => {
@@ -143,7 +141,7 @@ describe('假資料：外部服務、資料表結構', () => {
     const regionLeft: Record<string, number> = { frontend: 0, backend: 400, database: 800, external: 1200 };
     const cards = (structure?.cards ?? []).map((card, index) => ({ ...card, x: (regionLeft[card.region] ?? 0) + 24, y: index * 120 }));
     const regions = (structure?.groups ?? []).map((group) => ({ region: group.region, x: regionLeft[group.region] ?? 0, y: 0, width: 380, height: 2000, empty: false }));
-    const canvas = addStructureCards({ cards, edges: [], regions }, withMock, ['shop.order_audit', 'shop.order_items']);
+    const canvas = addStructureCards({ cards, edges: [], regions }, report, ['shop.order_audit', 'shop.order_items']);
     const cardOf = (id: string) => canvas.cards.find((card) => card.id === id);
     const audit = cardOf('structure:shop.order_audit');
     const orderItems = cardOf('structure:shop.order_items');
@@ -156,7 +154,7 @@ describe('假資料：外部服務、資料表結構', () => {
   });
 
   it('資料表結構依外鍵由左到右排，被參照的表在左邊', () => {
-    const canvas = buildSchemaCanvas(withMock);
+    const canvas = buildSchemaCanvas(report);
     const xOf = (table: string) => canvas.cards.find((card) => card.id === `table:${table}`)?.x ?? -1;
 
     expect(xOf('shop.customers')).toBeLessThan(xOf('shop.orders'));
@@ -165,7 +163,7 @@ describe('假資料：外部服務、資料表結構', () => {
   });
 
   it('單獨看一張表時，只留它和外鍵連到的表', () => {
-    const tables = buildSchemaCanvas(withMock, 'shop.payments').cards.map((card) => card.title);
+    const tables = buildSchemaCanvas(report, 'shop.payments').cards.map((card) => card.title);
 
     expect(tables.sort()).toEqual(['shop.orders', 'shop.payments']);
   });

@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { findClasses } from './class-search';
-import type { ImpactReport, SystemClass } from './report-model';
+import type { SystemClass, SystemProject } from '../view-data/architecture';
+import { createFlatGroups, createViewData } from '../test/view-data-fixtures';
 
 const makeClass = (key: string, name: string, path: string): SystemClass => ({ key, name, path, members: [] });
 
-const report = {
-  system_map: {
-    projects: [
-      { name: 'frontend', path: 'frontend', region: 'frontend', modules: [{ name: 'src/insight', classes: [makeClass('ts:frontend/src/insight/ReportPage.tsx', 'ReportPage.tsx', 'frontend/src/insight/ReportPage.tsx'), makeClass('ts:frontend/src/insight/useReport.ts', 'useReport.ts', 'frontend/src/insight/useReport.ts')] }] },
-      { name: 'Ims.Api', path: 'Ims.Api', region: 'backend', modules: [{ name: 'Ims.Api.GraphQL', classes: [makeClass('cs:Ims.Api.GraphQL.ReportQueries', 'ReportQueries', 'backend/ReportQueries.cs'), makeClass('cs:Ims.Api.GraphQL.Query', 'Query', 'backend/Query.cs')] }] },
-    ],
-    links: [],
-  },
-} as unknown as ImpactReport;
+const projects = [
+  { name: 'frontend', path: 'frontend', region: 'frontend', modules: [{ name: 'src/insight', classes: [makeClass('ts:frontend/src/insight/ReportPage.tsx', 'ReportPage.tsx', 'frontend/src/insight/ReportPage.tsx'), makeClass('ts:frontend/src/insight/useReport.ts', 'useReport.ts', 'frontend/src/insight/useReport.ts')] }] },
+  { name: 'Ims.Api', path: 'Ims.Api', region: 'backend', modules: [{ name: 'Ims.Api.GraphQL', classes: [makeClass('cs:Ims.Api.GraphQL.ReportQueries', 'ReportQueries', 'backend/ReportQueries.cs'), makeClass('cs:Ims.Api.GraphQL.Query', 'Query', 'backend/Query.cs')] }] },
+] as unknown as SystemProject[];
+const report = createViewData({ architecture: { map: { projects, links: [] }, groups: createFlatGroups(projects) } });
 
 describe('findClasses', () => {
   it('不分大小寫找名稱，字首相符的排前面，再依名字長短', () => {

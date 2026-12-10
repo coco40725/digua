@@ -1,8 +1,9 @@
 import { buildClassCard, buildFolderCard, buildRestCard, describeFolderCount, type ArchitectureCardContext } from './architecture-cards';
 import type { CardModel } from './card-model';
-import { buildFolderTree, formatRestKey, listFolderClasses, type FolderNode } from './folder-tree';
+import { formatRestKey, listFolderClasses, type FolderNode } from './folder-tree';
+import type { MapProject } from './map-projects';
 import type { LayoutGroup } from './layout-groups';
-import type { SystemClass, SystemProject } from './report-model';
+import type { SystemClass, SystemProject } from '../view-data/architecture';
 
 export interface FolderRequest {
   expandedModules: ReadonlySet<string>;
@@ -58,6 +59,6 @@ function buildFolderGroup(folder: FolderNode, scope: FolderScope, level: number)
   return { group, cards };
 }
 
-export function buildProjectGroup(project: SystemProject, request: FolderRequest): GroupDraft {
-  return buildFolderGroup(buildFolderTree(project), { project, request }, 1);
+export function buildProjectGroup(project: MapProject, request: FolderRequest): GroupDraft {
+  return buildFolderGroup(project.root, { project, request }, 1);
 }

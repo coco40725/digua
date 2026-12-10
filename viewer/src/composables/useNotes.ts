@@ -1,8 +1,8 @@
 import { computed, ref } from 'vue';
 import { countUnreadNotes, mapNotesToCards, type Note } from '../lib/note-cards';
-import type { ImpactReport } from '../lib/report-model';
+import type { ViewData } from '../view-data/view-data';
 
-export function useNotes(report: ImpactReport) {
+export function useNotes(report: ViewData) {
   const notes = ref<Note[]>([]);
   const notePlacement = computed(() => mapNotesToCards(notes.value, report));
   const served = ref(false);

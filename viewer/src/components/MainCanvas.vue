@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import type { Selection } from '../composables/useCanvasNavigation';
 import { findMemberSymbol } from '../lib/card-keys';
+import { findNode } from '../view-data/lookups';
 import type { Region } from '../lib/regions';
 import { countFocusItems, selectCanvasTab } from '../lib/canvas-tabs';
 import { describeTraceStart, type TraceDirection } from '../lib/edge-trace';
@@ -157,12 +158,12 @@ function describeCardDetails(cardId: string): Selection | 'schema' | undefined {
     return undefined;
   }
 
-  return { kind: state.report.graph.nodes.some((node) => node.id === cardId) ? 'symbol' : 'class', id: cardId };
+  return { kind: findNode(state.report, cardId) === undefined ? 'class' : 'symbol', id: cardId };
 }
 
 function describeMemberDetails(rowId: string, cardId: string): Selection {
   const classKey = rowId.slice(0, rowId.indexOf('#'));
-  const symbolId = findMemberSymbol(state.report.graph.nodes, classKey, rowId.slice(classKey.length + 1));
+  const symbolId = findMemberSymbol(state.report, classKey, rowId.slice(classKey.length + 1));
 
   return symbolId === undefined ? { kind: 'class', id: cardId.replace(/^class:/, '') } : { kind: 'symbol', id: symbolId };
 }

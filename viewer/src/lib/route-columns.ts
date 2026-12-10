@@ -2,11 +2,11 @@ import { translate, translatePlural } from './i18n/translate';
 import { measureCardHeight, type CardModel, type EdgeModel } from './card-model';
 import { measureCardWidth } from './card-width';
 import { formatTypeName } from './type-names';
-import { formatHopKey } from './entry-walk';
+import { formatHopKey } from './hop-keys';
 import { EXTERNAL_TAGS } from './external-services';
 import type { LayoutGroup, LayoutStructure } from './layout-groups';
 import type { Region } from './regions';
-import type { ImpactReport } from './report-model';
+import type { ViewData } from '../view-data/view-data';
 import type { ImpactPath, PathHop } from './review-units';
 import { describeTableTag } from './system-cards';
 
@@ -60,7 +60,7 @@ function createCard(id: string, fields: Pick<CardModel, 'kind' | 'title' | 'tag'
   return { ...card, width: measureCardWidth(card, ROUTE_CARD_WIDTH) };
 }
 
-function buildEndCard(hop: PathHop, report: ImpactReport): CardModel {
+function buildEndCard(hop: PathHop, report: ViewData): CardModel {
   if (hop.target.startsWith('table:')) {
     return createCard(`route-end:${hop.target}`, { kind: 'table', title: hop.name, tag: describeTableTag(report, hop.name), detail: translate(hop.kind === 'writes' ? 'common.edge.writes' : 'common.edge.reads'), region: 'database', mapTarget: hop.target });
   }
@@ -130,7 +130,7 @@ function buildBackendCards(parts: RouteParts, expandedVias: ReadonlySet<string>)
   return runs.map(buildRunCard);
 }
 
-function listRouteCards(path: ImpactPath, report: ImpactReport, expandedVias: ReadonlySet<string>): ColumnCard[] {
+function listRouteCards(path: ImpactPath, report: ViewData, expandedVias: ReadonlySet<string>): ColumnCard[] {
   const parts = splitRoute(path);
 
   if (parts === undefined) {
@@ -152,7 +152,7 @@ function linkChain(chain: readonly ColumnCard[]): EdgeModel[] {
   });
 }
 
-export function buildRouteColumns(paths: readonly ImpactPath[], report: ImpactReport, expandedVias: ReadonlySet<string>): LayoutStructure {
+export function buildRouteColumns(paths: readonly ImpactPath[], report: ViewData, expandedVias: ReadonlySet<string>): LayoutStructure {
   const chains = paths.map((path) => listRouteCards(path, report, expandedVias));
   const placed = new Map(chains.flat().map((entry) => [entry.card.id, entry]));
   const edges = [...new Map(chains.flatMap(linkChain).map((edge) => [edge.id, edge])).values()];

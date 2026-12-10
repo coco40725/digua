@@ -128,11 +128,11 @@ fn backend_change_reaches_the_frontend_pages_in_the_same_repository() {
     );
 
     let report_html = std::fs::read_to_string(report_directory.join("report.html")).unwrap();
-    let impact_json = std::fs::read_to_string(report_directory.join("impact.json")).unwrap();
+    let view_json = std::fs::read_to_string(report_directory.join("view-data.json")).unwrap();
     let embedded_json = decode_embedded_data(&report_html).unwrap();
 
     assert!(!report_html.contains("__DIGUA_DATA__"));
-    assert_eq!(embedded_json, impact_json);
+    assert_eq!(embedded_json, view_json);
     assert!(
         embedded_json.contains(r#""route":"/orders""#),
         "{embedded_json}"
@@ -187,45 +187,34 @@ fn backend_change_touches_the_api_path_of_every_page_calling_it() {
 }
 
 fn list_touched_routes(report_directory: &Path) -> Result<Vec<(String, String)>, String> {
-    let impact_text = std::fs::read_to_string(report_directory.join("impact.json"))
-        .map_err(|error| error.to_string())?;
-    let impact: serde_json::Value =
-        serde_json::from_str(&impact_text).map_err(|error| error.to_string())?;
-    let page_routes = impact["page_routes"]
+    let view_data = read_report_file(report_directory, "view-data.json")?;
+    let units = view_data["review"]["units"]
         .as_array()
         .cloned()
         .unwrap_or_default();
-    let find_page_route = |page_id: &str| {
-        page_routes
-            .iter()
-            .find(|page_route| page_route["page_id"] == page_id)
-            .and_then(|page_route| page_route["route"].as_str())
-            .unwrap_or_default()
-            .to_owned()
-    };
 
-    Ok(impact["touched_paths"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
+    Ok(units
         .iter()
-        .map(|touched_path| {
-            let page_id = touched_path["page_id"].as_str().unwrap_or_default();
-            let api_route = touched_path["route"]
-                .as_str()
-                .unwrap_or_default()
-                .to_owned();
+        .filter(|unit| unit["kind"] == "page")
+        .flat_map(|unit| {
+            let page_route = unit["title"].as_str().unwrap_or_default().to_owned();
+            let paths = unit["paths"].as_array().cloned().unwrap_or_default();
 
-            (find_page_route(page_id), api_route)
+            paths
+                .iter()
+                .map(|path| {
+                    (
+                        page_route.clone(),
+                        path["label"].as_str().unwrap_or_default().to_owned(),
+                    )
+                })
+                .collect::<Vec<(String, String)>>()
         })
         .collect())
 }
 
 fn list_missing_extensions(report_directory: &Path) -> Result<Vec<String>, String> {
-    let impact_text = std::fs::read_to_string(report_directory.join("impact.json"))
-        .map_err(|error| error.to_string())?;
-    let impact: serde_json::Value =
-        serde_json::from_str(&impact_text).map_err(|error| error.to_string())?;
+    let impact = read_report_file(report_directory, "view-data.json")?;
     let changes = impact["changes"].as_array().cloned().unwrap_or_default();
     let mut missing: Vec<String> = changes
         .iter()
@@ -238,11 +227,11 @@ fn list_missing_extensions(report_directory: &Path) -> Result<Vec<String>, Strin
         missing.push("source_url".to_owned());
     }
 
-    if impact["system_map"]["projects"]
+    if impact["architecture"]["map"]["projects"]
         .as_array()
         .is_none_or(Vec::is_empty)
     {
-        missing.push("system_map".to_owned());
+        missing.push("architecture.map".to_owned());
     }
 
     Ok(missing)
@@ -260,7 +249,7 @@ fn read_report_file(report_directory: &Path, file_name: &str) -> Result<serde_js
 fn analyze_keeps_both_snapshots_for_later_questions() {
     let workspace = tempfile::tempdir().unwrap();
     let report_directory = analyze_changed_repository(workspace.path()).unwrap();
-    let impact = read_report_file(&report_directory, "impact.json").unwrap();
+    let impact = read_report_file(&report_directory, "view-data.json").unwrap();
     let head: digua_core::schema::Snapshot =
         serde_json::from_value(read_report_file(&report_directory, "head-snapshot.json").unwrap())
             .unwrap();

@@ -1,20 +1,21 @@
 import { translate } from './i18n/translate';
 import { classifyMember } from './card-icons';
 import { formatMemberName, resolveCard, type CardIdentity, type CardKind } from './card-keys';
+import { findClass, findNode } from '../view-data/lookups';
 import { measureCardHeight, type CardModel, type CardRow, type ChangeTone, type RowTone } from './card-model';
 import { describeServiceDetail, EXTERNAL_TAGS, listServiceCalls } from './external-services';
 import { CHANGE_LABELS } from './labels';
-import { classifyRegion, type Region } from './regions';
+import type { Region } from './regions';
 import { extractFolder, formatSignature } from './member-text';
-import type { GraphNode, ImpactReport, SystemClass } from './report-model';
+import type { SystemClass } from '../view-data/architecture';
+import type { ViewData } from '../view-data/view-data';
 import type { ReviewChangeKind } from './review-changes';
 import type { ReviewUnit } from './review-units';
 import { describeTableTag } from './system-cards';
 import { isWriteOperation, isWrittenTable, sortOperations } from './table-impacts';
 
 export interface CardContext {
-  report: ImpactReport;
-  nodes: ReadonlyMap<string, GraphNode>;
+  report: ViewData;
   changeKinds: ReadonlyMap<string, ReviewChangeKind>;
   unit: ReviewUnit;
   shownSymbols: ReadonlySet<string>;
@@ -37,13 +38,12 @@ const CARD_TAGS: Record<CardKind, string> = {
 };
 const GROUPED_KINDS: ReadonlySet<CardKind> = new Set(['class', 'interface', 'file']);
 
-export function groupCards(symbolIds: Iterable<string>, nodes: ReadonlyMap<string, GraphNode>, serviceRegions: ReadonlyMap<string, Region>): Map<string, CardDraft> {
+export function groupCards(symbolIds: Iterable<string>, report: ViewData): Map<string, CardDraft> {
   const drafts = new Map<string, CardDraft>();
 
   for (const symbolId of symbolIds) {
-    const node = nodes.get(symbolId);
-    const identity = resolveCard(symbolId, node);
-    const draft = drafts.get(identity.key) ?? { identity, region: serviceRegions.get(symbolId) ?? classifyRegion(node?.layer, symbolId), memberIds: [] };
+    const identity = resolveCard(report, symbolId);
+    const draft = drafts.get(identity.key) ?? { identity, region: identity.region, memberIds: [] };
 
     if (GROUPED_KINDS.has(identity.kind) && !draft.memberIds.includes(symbolId)) {
       draft.memberIds.push(symbolId);
@@ -72,18 +72,16 @@ function computeChangeTone(members: readonly CardRow[]): ChangeTone | undefined 
 }
 
 function findSystemClass(draft: CardDraft, context: CardContext): SystemClass | undefined {
-  return context.report.system_map?.projects
-    .flatMap((project) => project.modules.flatMap((module) => module.classes))
-    .find((candidate) => candidate.key === draft.identity.key);
+  return findClass(context.report, draft.identity.key);
 }
 
 function buildMemberRows(draft: CardDraft, context: CardContext): CardRow[] {
   const signatures = findSystemClass(draft, context)?.member_signatures ?? {};
 
   return draft.memberIds.map((symbolId) => {
-    const node = context.nodes.get(symbolId);
+    const node = findNode(context.report, symbolId);
     const kind = context.changeKinds.get(symbolId);
-    const label = formatMemberName(symbolId, node);
+    const label = formatMemberName(context.report, symbolId);
     const signature = context.report.docs?.[symbolId]?.signature ?? signatures[label];
 
     return {
@@ -142,13 +140,13 @@ function describeCardDetail(draft: CardDraft, context: CardContext): string {
     return describeServiceDetail(listServiceCalls(context.report, draft.identity.title));
   }
 
-  const location = context.nodes.get(draft.memberIds[0] ?? draft.identity.key)?.location;
+  const location = findNode(context.report, draft.memberIds[0] ?? draft.identity.key)?.location;
 
   return location?.path.split('/').at(-1) ?? '';
 }
 
 function locateCard(draft: CardDraft, context: CardContext): string | undefined {
-  return extractFolder(context.nodes.get(draft.memberIds[0] ?? draft.identity.key)?.location?.path);
+  return extractFolder(findNode(context.report, draft.memberIds[0] ?? draft.identity.key)?.location?.path);
 }
 
 function describeCardTag(draft: CardDraft, context: CardContext): string {

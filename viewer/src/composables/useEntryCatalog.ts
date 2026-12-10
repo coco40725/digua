@@ -1,8 +1,8 @@
 import { computed, ref } from 'vue';
 import { buildEntryCatalog } from '../lib/entry-catalog';
-import type { ImpactReport } from '../lib/report-model';
+import type { ViewData } from '../view-data/view-data';
 
-export function useEntryCatalog(report: ImpactReport) {
+export function useEntryCatalog(report: ViewData) {
   const catalog = buildEntryCatalog(report);
   const openEntryKeys = ref(new Set<string>());
   const catalogPaths = computed(() => catalog.flatMap((entry) => entry.paths));

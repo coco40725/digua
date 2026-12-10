@@ -1,24 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
-import mockText from '../../demo/mock-extensions.json?raw';
 import { buildFileTree, filterFileTree, type TreeFolder } from './file-tree';
-import { parseReport } from './parse-report';
-import { mergeSignatureChanges, type ReviewChange } from './review-changes';
+import { parseViewData } from '../view-data/parse-view-data';
+import { listReviewChanges, type ReviewChange } from './review-changes';
 import { importInLocale } from '../test/import-in-locale';
 
-const report = parseReport(JSON.stringify({ ...JSON.parse(demoText), ...JSON.parse(mockText) }));
-const changes = mergeSignatureChanges(report);
+const report = parseViewData(demoText);
+const changes = listReviewChanges(report);
 const tree = buildFileTree(report, changes);
 const findFolder = (folders: readonly TreeFolder[], name: string): TreeFolder | undefined =>
   folders.find((folder) => folder.name === name) ?? folders.map((folder) => findFolder(folder.folders, name)).find(Boolean);
 
 describe('buildFileTree', () => {
   it('專案在最上層，底下是資料夾、檔案；只有一個子資料夾的層會併成一列', () => {
-    expect(tree.map((project) => project.name)).toEqual(['frontend', 'Shop.Api', 'Shop.Jobs']);
+    expect(tree.map((project) => project.name)).toEqual(['frontend', 'Shop.Api', '其他']);
     expect(findFolder(tree, 'frontend')?.folders.map((folder) => folder.name)).toEqual(['src']);
     expect(findFolder(tree, 'src')?.folders.map((folder) => folder.name)).toEqual(['api', 'checkout', 'customers', 'orders', 'test']);
     expect(findFolder(tree, 'src')?.files.map((file) => file.name)).toEqual(['App.tsx']);
-    expect(findFolder(tree, 'Shop.Api')?.folders.map((folder) => folder.name)).toEqual(['Checkout', 'Customers', 'Dapper', 'Orders']);
+    expect(findFolder(tree, 'Shop.Api')?.folders.map((folder) => folder.name)).toEqual(['Checkout', 'Customers', 'Dapper', 'Data', 'GraphQL', 'Orders', 'Stubs']);
   });
 
   it('檔案標出新增、修改、刪除，資料夾數底下有幾個改動的檔案', () => {

@@ -1,6 +1,7 @@
 import { translate } from './i18n/translate';
-import type { ImpactReport } from './report-model';
+import type { ViewData } from '../view-data/view-data';
 import type { ReviewChange } from './review-changes';
+import { listReviewNodes } from '../view-data/lookups';
 
 export type FileTone = 'added' | 'modified' | 'removed';
 
@@ -35,9 +36,9 @@ const OTHER_ROOT: ProjectRoot = { key: 'other', name: translate('shell.fileTree.
 
 const readDirectory = (path: string) => path.split('/').slice(0, -1).join('/');
 
-function listProjectRoots(report: ImpactReport): ProjectRoot[] {
-  const declared = (report.system_map?.projects ?? []).map((project) => ({ key: `project:${project.name}`, name: project.name, dir: readDirectory(project.path) }));
-  const reported = report.projects.map((project) => readDirectory(project.path)).map((dir) => {
+function listProjectRoots(report: ViewData): ProjectRoot[] {
+  const declared = (report.architecture?.map.projects ?? []).map((project) => ({ key: `project:${project.name}`, name: project.name, dir: readDirectory(project.path) }));
+  const reported = report.coverage.projects.map((project) => readDirectory(project.path)).map((dir) => {
     const name = dir.split('/').at(-1) ?? dir;
 
     return { key: `project:${name}`, name, dir };
@@ -47,9 +48,9 @@ function listProjectRoots(report: ImpactReport): ProjectRoot[] {
   return [...declared, ...reported.filter((root) => !known.has(root.dir))];
 }
 
-function listFilePaths(report: ImpactReport, changes: readonly ReviewChange[]): string[] {
-  const classPaths = (report.system_map?.projects ?? []).flatMap((project) => project.modules.flatMap((module) => module.classes.map((cls) => cls.path)));
-  const nodePaths = report.graph.nodes.flatMap((node) => (node.location ? [node.location.path] : []));
+function listFilePaths(report: ViewData, changes: readonly ReviewChange[]): string[] {
+  const classPaths = (report.architecture?.map.projects ?? []).flatMap((project) => project.modules.flatMap((module) => module.classes.map((cls) => cls.path)));
+  const nodePaths = listReviewNodes(report).flatMap((node) => (node.location ? [node.location.path] : []));
   const changePaths = changes.flatMap((change) => (change.location ? [change.location.path] : []));
 
   return [...new Set([...classPaths, ...nodePaths, ...changePaths])];
@@ -104,7 +105,7 @@ function buildFolder(draft: FolderDraft, compact: boolean): TreeFolder {
   return { key: draft.key, name: draft.name, folders, files, changedCount };
 }
 
-export function buildFileTree(report: ImpactReport, changes: readonly ReviewChange[]): TreeFolder[] {
+export function buildFileTree(report: ViewData, changes: readonly ReviewChange[]): TreeFolder[] {
   const roots = listProjectRoots(report);
   const tones = mapFileTones(changes);
   const drafts = new Map<ProjectRoot, FolderDraft>();

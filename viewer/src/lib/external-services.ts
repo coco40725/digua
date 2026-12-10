@@ -1,5 +1,6 @@
 import { translate } from './i18n/translate';
-import type { ExternalCall, ExternalKind, ImpactReport } from './report-model';
+import type { ExternalCall, ExternalKind } from '../view-data/details';
+import type { ViewData } from '../view-data/view-data';
 import type { Region } from './regions';
 
 export const EXTERNAL_PREFIX = 'external:';
@@ -19,12 +20,8 @@ export function classifyExternalRegion(kind: ExternalKind | undefined): Region {
   return kind === 'search' ? 'database' : 'external';
 }
 
-export function listServiceCalls(report: ImpactReport, service: string): ExternalCall[] {
+export function listServiceCalls(report: ViewData, service: string): ExternalCall[] {
   return (report.external_calls ?? []).filter((call) => call.service === service);
-}
-
-export function mapServiceRegions(report: ImpactReport): Map<string, Region> {
-  return new Map((report.external_calls ?? []).map((call) => [`${EXTERNAL_PREFIX}${call.service}`, classifyExternalRegion(call.kind)]));
 }
 
 function describeIndexAccess(calls: readonly ExternalCall[]): string {

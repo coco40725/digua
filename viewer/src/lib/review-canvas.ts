@@ -1,20 +1,19 @@
 import { formatHandle, type CardModel, type EdgeModel, type RegionBox } from './card-model';
 import type { Arrangement } from './elk-variants';
 import type { LayoutGroup } from './layout-groups';
-import type { GraphNode, ImpactReport } from './report-model';
+import type { ViewData } from '../view-data/view-data';
 import type { ReviewChange, ReviewChangeKind } from './review-changes';
 import { buildCard, groupCards, type CardContext, type CardDraft } from './review-cards';
 import { applyDepth, DEFAULT_REGION_DEPTHS, type CardEdge, type DepthView, type RegionDepths } from './review-depth';
 import { collectLinks, type Link } from './review-links';
-import type { ReviewUnit } from './review-units';
+import type { ImpactPath, ReviewUnit } from './review-units';
 import { mapCardNeighbors, type CardNeighbors } from './card-neighbors';
-import { mapServiceRegions } from './external-services';
 import { markTableEdges } from './table-edges';
 import { buildDepthFrames } from './depth-frames';
 import { mapClassProjects } from './folder-tree';
 
 export interface ReviewCanvasRequest {
-  report: ImpactReport;
+  report: ViewData;
   changes: readonly ReviewChange[];
   unit: ReviewUnit;
   enabledPathKeys: ReadonlySet<string>;
@@ -38,7 +37,6 @@ interface EdgeInput {
   findCard: (symbolId: string) => string;
   view: DepthView;
 }
-
 
 function mapChangeKinds(changes: readonly ReviewChange[]): Map<string, ReviewChangeKind> {
   return new Map(changes.flatMap((change) => change.symbolIds.map((symbolId) => [symbolId, change.kind] as const)));
@@ -165,19 +163,29 @@ export function normalizeRegionSpans(regions: readonly RegionBox[], arrangement:
   return regions.map((box) => spanned.get(box) ?? box);
 }
 
+function mergeCardDepths(paths: readonly ImpactPath[]): Map<string, number> {
+  const depths = new Map<string, number>();
+
+  for (const [card, depth] of paths.flatMap((path) => Object.entries(path.cardDepths ?? {}))) {
+    depths.set(card, Math.min(depth, depths.get(card) ?? depth));
+  }
+
+  return depths;
+}
+
 export function buildReviewStructure(request: ReviewCanvasRequest): ReviewStructure {
-  const nodes = new Map<string, GraphNode>(request.report.graph.nodes.map((node) => [node.id, node]));
   const paths = request.unit.paths.filter((path) => request.enabledPathKeys.has(path.key));
-  const links = collectLinks({ report: request.report, changes: request.changes, unit: request.unit, paths });
+  const links = collectLinks(paths);
   const symbolIds = [...paths.flatMap((path) => path.symbolIds), ...[...links.values()].flatMap((link) => [link.source, link.target])];
-  const drafts = groupCards(symbolIds, nodes, mapServiceRegions(request.report));
+  const drafts = groupCards(symbolIds, request.report);
   const cardKeys = mapCardKeys(drafts);
   const findCard = (symbolId: string) => cardKeys.get(symbolId) ?? symbolId;
-  const context: CardContext = { ...request, nodes, changeKinds: mapChangeKinds(request.changes), shownSymbols: new Set(symbolIds) };
+  const context: CardContext = { ...request, changeKinds: mapChangeKinds(request.changes), shownSymbols: new Set(symbolIds) };
   const builtCards = new Map<string, CardModel>([...drafts.values()].map((draft) => [draft.identity.key, buildCard(draft, context)]));
   const cardEdges = listCardEdges(links, findCard);
   const view = applyDepth({
-    cards: builtCards, cardEdges, depths: request.regionDepths ?? DEFAULT_REGION_DEPTHS,
+    cards: builtCards, cardEdges, cardDepths: mergeCardDepths(paths), anchors: new Set(paths.flatMap((path) => path.anchorCards ?? [])),
+    depths: request.regionDepths ?? DEFAULT_REGION_DEPTHS,
     overrides: request.depthOverrides ?? new Map(), unitKey: request.unit.key,
     changesOnly: request.changesOnly, pins: [...(request.pins ?? [])].map(([key, ownerId]) => ({ key, owner: findCard(ownerId) })),
   });

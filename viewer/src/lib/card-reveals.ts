@@ -28,18 +28,3 @@ export function mapRevealedCards(request: RevealRequest): Map<string, string> {
 
   return ownerByRevealed;
 }
-
-export function walkLinked(starts: readonly string[], cardEdges: readonly CardEdge[], from: 0 | 1): Set<string> {
-  const reached = new Set(starts);
-  const queue = [...starts];
-
-  while (queue.length > 0) {
-    const current = queue.shift() ?? '';
-    const next = cardEdges.filter((edge) => edge[from] === current && !(from === 0 && edge[2] === true)).map((edge) => (from === 0 ? edge[1] : edge[0])).filter((key) => !reached.has(key));
-
-    next.forEach((key) => reached.add(key));
-    queue.push(...next);
-  }
-
-  return reached;
-}

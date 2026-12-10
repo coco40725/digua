@@ -6,7 +6,7 @@ import { currentLocale, writeLocaleCookie } from './lib/i18n/locale';
 import { translate } from './lib/i18n/translate';
 import StartPage from './components/StartPage.vue';
 import { DRAWER_HASH } from './composables/useWindowSync';
-import { decodeReportText, parseReport } from './lib/parse-report';
+import { decodeReportText, parseViewData } from './view-data/parse-view-data';
 import { selectServedView, parseServeSession, type ServeSession } from './lib/start-page';
 import './styles/theme.css';
 
@@ -23,11 +23,9 @@ async function readDevReportText(localReports: Record<string, unknown>): Promise
     return response.text();
   }
 
-  const [demo, mock] = await Promise.all([import('../demo/report.json?raw'), import('../demo/mock-extensions.json?raw')]);
-  const reportFields: unknown = JSON.parse(demo.default);
-  const mockFields: unknown = JSON.parse(mock.default);
+  const demo = await import('../demo/report.json?raw');
 
-  return JSON.stringify({ ...(mockFields as object), ...(reportFields as object) });
+  return demo.default;
 }
 
 async function readServedReportText(): Promise<string> {
@@ -89,7 +87,15 @@ async function startApp(): Promise<void> {
 
   const text = await readReportText();
 
-  createApp(App, { report: parseReport(text), role, served: isServed(), startPage: session.startPage }).use(i18n).mount('#app');
+  createApp(App, { report: parseViewData(text), role, served: isServed(), startPage: session.startPage }).use(i18n).mount('#app');
 }
 
-void startApp();
+function renderStartError(error: unknown): void {
+  const target = document.getElementById('app');
+
+  if (target !== null) {
+    target.textContent = error instanceof Error ? error.message : String(error);
+  }
+}
+
+startApp().catch(renderStartError);

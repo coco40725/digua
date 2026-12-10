@@ -17,7 +17,7 @@ import PathCrumbs from './PathCrumbs.vue';
 const props = defineProps<{ classKey: string }>();
 const state = useReviewContext();
 const { t } = useI18n();
-const found = computed(() => state.report.system_map?.projects
+const found = computed(() => state.report.architecture?.map.projects
   .flatMap((project) => project.modules.map((module) => ({ project, module })))
   .flatMap(({ project, module }) => module.classes.map((cls) => ({ project, module, cls })))
   .find(({ cls }) => cls.key === props.classKey));

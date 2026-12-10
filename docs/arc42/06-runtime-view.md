@@ -20,7 +20,7 @@ sequenceDiagram
     end
     digua->>digua: 同一個版本的快照合成一份，把前端請求接到後端入口
     digua->>digua: 比對，往上追到入口（經過後端入口後沿著請求追到前端頁面），往下收集 SQL 碰到的表
-    digua-->>User: summary.md、impact.json、report.html、兩份快照
+    digua-->>User: summary.md、view-data.json、report.html、兩份快照
 ```
 
 `analyze` 不需要任何 token。
@@ -33,15 +33,15 @@ sequenceDiagram
     participant digua
     participant Folder as 報告資料夾
     Agent->>digua: query impact OrderRepository.SaveAsync --report
-    digua->>Folder: 讀 head-snapshot.json
+    digua->>Folder: 讀 view-data.json
     digua-->>Agent: JSON；名稱對到好幾個時結束碼 2，附候選
     Agent->>digua: context --report
     digua->>Folder: 讀 context.json（沒有就回 mode: null）
     Agent->>digua: note add --target --text --report
-    digua->>Folder: 讀 head-snapshot.json 找掛點，寫 notes.json（先寫暫存檔再改名）
+    digua->>Folder: 讀 view-data.json 找掛點，寫 notes.json（先寫暫存檔再改名）
 ```
 
-每次查詢都重讀快照、重建圖，不留常駐的狀態。筆記的目標依序認 `table:`、`card:`、頁面或 API 的 route，最後才當 symbol 名稱找（9.56）。
+每次查詢都重讀 `view-data.json`，用裡面 head 這邊的節點、程式之間的邊和 SQL 重建查詢用的圖（`build_view_graph_index`），不留常駐的狀態。刪掉的 symbol 和只在 base 才有的邊（`from_base`）不算。`view-data.json` 的 `version` 跟這版 digua 不同時，請使用者重新分析。筆記的目標依序認 `table:`、`card:`、頁面或 API 的 route，最後才當 symbol 名稱找（9.56）。
 
 ## serve
 
@@ -52,7 +52,7 @@ sequenceDiagram
     participant Folder as 報告資料夾
     Browser->>serve: GET /（範本裡的資料換成 __DIGUA_SERVE__）
     Browser->>serve: GET /api/report
-    serve->>Folder: 讀 impact.json
+    serve->>Folder: 讀 view-data.json
     loop 每 2 秒
         Browser->>serve: GET /api/notes
         serve->>Folder: 讀 notes.json（沒有就回 []）
@@ -79,7 +79,7 @@ sequenceDiagram
     Browser->>serve: GET /api/projects
     serve-->>Browser: projects.json 記的 repo，與找到的 extractor、dotnet、node
     Browser->>serve: POST /api/reports（選中的 repo）
-    serve->>Cache: 這個 repo 的報告資料夾裡，有 source.json 和 impact.json 的
+    serve->>Cache: 這個 repo 的報告資料夾裡，有 source.json 和 view-data.json 的
     serve-->>Browser: 最近 8 份報告的資料夾名稱、標題、是不是只看架構、時間
     opt 點最近開過的報告
         Browser->>serve: POST /api/reports/open（repo、資料夾名稱）
@@ -137,4 +137,4 @@ sequenceDiagram
 
 起始頁和 viewer 是同一個伺服器、同一份範本：`/api/session` 回 `start_page: true` 時，路徑是 `/start` 或還沒開報告就顯示起始頁，否則顯示 viewer。接請求的部分照 9.55 維持單執行緒，所以列 MR 時伺服器要等 gh、glab 跑完才回其他請求；多開的只有分析那一條執行緒，它跟伺服器共用一份狀態（目前的分析、開著的報告），每換一步就更新 stage：`fetch`、`resolve`、`extract_base`、`extract_head`、`compose`。還沒開報告時，報告的 API 回 409。
 
-origin 主機名稱含 `github` 就用 gh，含 `gitlab` 就用 glab，都不是就不列 MR（`unsupported`）。base 預設是 `origin/HEAD` 指的 branch，沒設的話依序找 `origin/main`、`origin/master`、`main`、`master`。報告放在快取資料夾的 `reports/<repo 名稱>-<路徑雜湊>/<mr-編號 或 branch-名稱>/`，只有 `impact.json` 和 `source.json` 都在、兩個 commit 都沒變才直接重用。為什麼這樣設計，以及 fork 的 PR、一次只跑一個分析這些限制，見 9.65。
+origin 主機名稱含 `github` 就用 gh，含 `gitlab` 就用 glab，都不是就不列 MR（`unsupported`）。base 預設是 `origin/HEAD` 指的 branch，沒設的話依序找 `origin/main`、`origin/master`、`main`、`master`。報告放在快取資料夾的 `reports/<repo 名稱>-<路徑雜湊>/<mr-編號 或 branch-名稱>/`，只有 `view-data.json` 和 `source.json` 都在、兩個 commit 都沒變才直接重用；改版前留下來、只有 `impact.json` 的舊資料夾會重新分析，也不會列在最近的報告裡。為什麼這樣設計，以及 fork 的 PR、一次只跑一個分析這些限制，見 9.65。

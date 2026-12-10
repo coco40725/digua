@@ -1,7 +1,6 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
-import mockText from '../../demo/mock-extensions.json?raw';
 import { sourceFiles } from '../test/sourceFiles';
 import { buildArchitectureOverlay, buildArchitectureStructure } from './architecture-canvas';
 import { CARD_BORDER, CARD_DIVIDER, CARD_HEADER, CARD_PADDING, FOOTER_LINE, ROW_HEIGHT, measureCardHeight, measureRowCenter } from './card-model';
@@ -9,8 +8,8 @@ import type { ElkNodeJson } from './elk-graph';
 import { listPackedVariants } from './elk-variants';
 import { readElkLayout } from './elk-result';
 import { formatSignature } from './member-text';
-import { parseReport } from './parse-report';
-import { formatRestKey } from './folder-tree';
+import { parseViewData } from '../view-data/parse-view-data';
+import { formatRestKey, listFolderKeys } from './folder-tree';
 import { resolveRowRoute } from './row-routes';
 
 const cardCss = `\n${sourceFiles().find((file) => file.path === 'src/components/card-node.css')?.text ?? ''}`;
@@ -51,15 +50,15 @@ describe('卡片的尺寸常數跟 CSS 一致', () => {
 
 describe('方法列的線', () => {
   it('每一條方法列的線，起點和終點都在那一列的正中間，而且不會折出一個往回勾的小鉤子', async () => {
-    const report = parseReport(JSON.stringify({ ...JSON.parse(demoText), ...JSON.parse(mockText) }));
-    const moduleKeys = (report.system_map?.projects ?? []).flatMap((project) => project.modules.map((module) => `module:${project.name}/${module.name}`));
+    const report = parseViewData(demoText);
+    const moduleKeys = listFolderKeys(report);
     const expandedModules = new Set([...moduleKeys, ...moduleKeys.map(formatRestKey)]);
     const request = { report, expandedModules, expandedCards: new Set<string>() };
     const structure = buildArchitectureStructure(request);
     const laid = await new ELK().layout(listPackedVariants(structure, 1.8)[0]?.graph as never);
     const layout = readElkLayout(laid as unknown as ElkNodeJson, structure.groups, structure.cards);
     const cardsById = new Map(layout.cards.map((card) => [card.id, card]));
-    const edges = buildArchitectureOverlay(structure, request, 'cs:Shop.Api.Orders.OrderService#UpdateAsync', []).filter((edge) => edge.sourceHandle.startsWith('out:') || edge.targetHandle.startsWith('in:'));
+    const edges = buildArchitectureOverlay(structure, request, 'cs:Shop.Api.Orders.OrderService#UpdateAsync').filter((edge) => edge.sourceHandle.startsWith('out:') || edge.targetHandle.startsWith('in:'));
 
     expect(edges.length).toBeGreaterThan(2);
 

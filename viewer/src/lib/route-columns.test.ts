@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { ImpactReport } from './report-model';
+import type { ViewData } from '../view-data/view-data';
 import type { ImpactPath, PathHop } from './review-units';
 import { buildRouteColumns, describeRunningClass, findRouteDetailTarget, ROUTE_VIA_PREFIX } from './route-columns';
 import { formatTypeName } from './type-names';
 
 const hop = (target: string, name: string, kind: string, member?: string): PathHop => ({ target, name, kind, member });
-const report = { schema: [{ name: 'shop.orders' }], database_kinds: ['mysql'] } as unknown as ImpactReport;
+const report = { schema: [{ name: 'shop.orders' }], database_kinds: ['mysql'] } as unknown as ViewData;
 const path: ImpactPath = {
   key: 'route', changeKey: '', symbolIds: [], names: [], label: '',
   hops: [

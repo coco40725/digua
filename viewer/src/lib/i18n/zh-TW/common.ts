@@ -1,14 +1,6 @@
 import type en from '../en/common';
 
 export default {
-  layer: {
-    page: '頁面',
-    frontend: '前端',
-    request: 'GraphQL 文件',
-    backendEntry: '後端入口',
-    backend: '後端',
-    table: '資料表',
-  },
   change: {
     added: '新增',
     removed: '刪除',

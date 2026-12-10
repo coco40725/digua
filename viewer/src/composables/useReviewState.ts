@@ -1,6 +1,6 @@
 import { computed, inject, provide, ref, watch, type InjectionKey } from 'vue';
-import type { ImpactReport } from '../lib/report-model';
-import { mergeSignatureChanges } from '../lib/review-changes';
+import type { ViewData } from '../view-data/view-data';
+import { listReviewChanges } from '../lib/review-changes';
 import { buildReviewUnits } from '../lib/review-units';
 import { buildSchemaCanvas } from '../lib/schema-canvas';
 import { useCanvasModel } from './useCanvasModel';
@@ -17,9 +17,9 @@ export type ReviewState = ReturnType<typeof createReviewState>;
 
 const REVIEW_STATE: InjectionKey<ReviewState> = Symbol('review-state');
 
-function createReviewState(report: ImpactReport) {
-  const changes = mergeSignatureChanges(report);
-  const units = buildReviewUnits(report, changes);
+function createReviewState(report: ViewData) {
+  const changes = listReviewChanges(report);
+  const units = buildReviewUnits(report);
   const unitSelection = useUnitSelection(units);
   const pathChoice = usePathChoice();
   const navigation = useCanvasNavigation(report.base === report.head ? 'architecture' : 'review');
@@ -43,7 +43,7 @@ function createReviewState(report: ImpactReport) {
   return { report, changes, units, ...unitSelection, ...pathChoice, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout, enabledPaths, canvas, ...focus, schemaCanvas, layoutPending, selectUnit, ...useNotes(report) };
 }
 
-export function useReviewState(report: ImpactReport): ReviewState {
+export function useReviewState(report: ViewData): ReviewState {
   const state = createReviewState(report);
 
   provide(REVIEW_STATE, state);

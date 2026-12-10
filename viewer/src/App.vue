@@ -14,9 +14,9 @@ import TopBar from './components/TopBar.vue';
 import { useReviewState } from './composables/useReviewState';
 import { useServeBridge } from './composables/useServeBridge';
 import { useWindowSync, type WindowRole } from './composables/useWindowSync';
-import type { ImpactReport } from './lib/report-model';
+import type { ViewData } from './view-data/view-data';
 
-const props = defineProps<{ report: ImpactReport; role: WindowRole; served?: boolean; startPage?: boolean }>();
+const props = defineProps<{ report: ViewData; role: WindowRole; served?: boolean; startPage?: boolean }>();
 const state = useReviewState(props.report);
 
 useServeBridge(state, props.served === true && props.role === 'main');

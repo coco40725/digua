@@ -5,7 +5,7 @@ import { compactColumns } from '../lib/column-compaction';
 import type { LaidOutCanvas } from '../lib/elk-result';
 import { listPackedVariants, listReviewVariants, type Arrangement } from '../lib/elk-variants';
 import type { LayoutStructure } from '../lib/layout-groups';
-import type { ImpactReport } from '../lib/report-model';
+import type { ViewData } from '../view-data/view-data';
 import { buildReviewStructure, normalizeRegionSpans, type ReviewStructure } from '../lib/review-canvas';
 import { resolveRowRoute } from '../lib/row-routes';
 import { markOffRouteCards, listRouteMapCards } from '../lib/route-map-marks';
@@ -18,7 +18,7 @@ import type { ReportMode } from './useCanvasNavigation';
 import { useElkLayout } from './useElkLayout';
 
 export interface CanvasSources {
-  report: ImpactReport;
+  report: ViewData;
   changes: readonly ReviewChange[];
   mode: Ref<ReportMode>;
   selectedUnit: ComputedRef<ReviewUnit | undefined>;
@@ -96,7 +96,7 @@ export function useCanvasModel(sources: CanvasSources): ComputedRef<CanvasModel 
     if (sources.mode.value === 'architecture') {
       const current = architectureStructure.value;
       const routes = architecturePaths.value;
-      const overlay = current && buildArchitectureOverlay(current, architectureRequest.value, undefined, []);
+      const overlay = current && buildArchitectureOverlay(current, architectureRequest.value, undefined);
       const cards = current && routes.length > 0 ? markOffRouteCards(layout.cards, listRouteMapCards(routes, current.anchors, sources.report)) : layout.cards;
 
       return current && overlay && { cards, regions: layout.regions, edges: resolveEdgeRoutes({ ...current, edges: overlay }, layout), anchors: current.anchors };

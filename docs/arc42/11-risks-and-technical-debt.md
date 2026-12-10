@@ -172,6 +172,30 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/typescript/src/declared-symbol.ts` 的 `isValueSymbol`、`isFunctionValue`
 
+### 11.41 `digua query symbol` 對沒被影響的 symbol 沒有說明
+
+`digua query` 改讀 `view-data.json` 之後，symbol 的說明來自 `ViewData.docs`，而 `docs` 只留影響路徑經過的 symbol（9.46）。查一個這次沒被碰到的方法，`doc` 會是 `null`，以前讀 `head-snapshot.json` 時查得到。agent 不會知道少了什麼，只會以為那個方法沒寫說明。
+
+**落點**　`crates/core/src/query/view_graph_index.rs` 的 `convert_node`，`crates/core/src/view.rs` 的 `collect_docs`
+
+### 11.42 同一份呼叫關係在 `ViewData` 裡有兩種顆粒
+
+`ViewData.edges` 是 symbol 對 symbol 的整張 head 圖，給 MR 審核和 `digua query` 用；`architecture.map` 的 `uses` 是同一批關係依類別、方法收起來的版本，給系統架構畫面用。兩邊由不同的程式從同一份快照組出（`build_view_graph`、`build_system_map`），規則改了一邊沒改另一邊，畫面上的系統架構和 agent 查到的呼叫鏈就會對不上，而且不會有測試紅。之後應該讓系統架構也從 `edges` 投影出來。
+
+**落點**　`crates/core/src/view/graph_builder.rs` 的 `build_view_graph`，`crates/core/src/view/architecture/system_map_builder.rs` 的 `build_system_map`
+
+### 11.43 viewer 的收合還是自己沿著卡片之間的線找
+
+審查單元、路徑、每張卡的層數、「只看改動」的入口卡都已經由 core 算進 `ViewData`，viewer 只取勾著的路徑裡最淺的層數、把入口卡取聯集。但「這張卡收起來時底下藏了哪些卡」「改動卡往上最近一張看得到的卡是誰」還是 viewer 在畫面上沿著卡片之間的線找，因為它跟使用者點開了哪幾張卡有關，屬於收合狀態。`viewer/src/test/graphRules.test.ts` 擋住 `src/lib`、`src/view-data` 讀系統地圖的 `uses`、`ViewData` 的邊、路線的 `hops`，以及用佇列一層一層往外找的寫法，`review-depth.ts` 在白名單上；有人在這個檔案裡把深度或入口的算法加回來，守門測試擋不到。AI 看不到某張卡目前收在誰底下，只能從 `context.json` 知道使用者選了什麼。
+
+**落點**　`viewer/src/lib/review-depth.ts` 的 `collectVisible`、`walkUpToVisible`、`collectHiddenBelow`，`viewer/src/test/graphRules.test.ts`
+
+### 11.44 viewer 的資料夾還沒照目標架構分成 layout、filter
+
+讀 `ViewData` 的部分已經獨立成 `viewer/src/view-data/`（型別、解碼、查表），但排版、繞線、卡片大小、依欄位篩選都還混在 `viewer/src/lib/`，沒有拆成 `docs/plans/2026-12-10-review-goals.md` 說的 `layout/`、`filter/`。dependency-cruiser 只擋得到 `view-data` 不碰 Vue、不 import `lib`，擋不到排版的程式去讀語意欄位以外的東西。
+
+**落點**　`viewer/src/lib/`、`viewer/.dependency-cruiser.cjs`
+
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長
@@ -212,15 +236,15 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 ### 11.15 影響圖少了介面方法的節點
 
-改動的入口路徑會經過介面方法，但 `impact.json` 的 `graph.nodes` 只放快照裡有 symbol 的節點，介面方法沒有，路徑在那一步就斷掉。HTML 報告畫路徑時，從 symbol id 推出名字，補畫一個「介面」節點；這個節點沒有位置資訊。
+改動的入口路徑會經過介面方法，但快照裡介面方法沒有 symbol。`ViewData` 組圖時替這種只出現在邊上的 id 補一個節點，名字就是 id，卡片從 id 推出（`I` 開頭的型別是介面卡），沒有位置資訊，所以點了打不開原始碼，`digua query` 也查不到它。
 
-**落點**　`crates/core/src/trace/impact_graph.rs` 的 `build_node`、`viewer/src/lib/symbol-names.ts` 的 `formatSymbolName`、`viewer/src/lib/node-labels.ts` 的 `describeNode`
+**落點**　`crates/core/src/view/graph_builder.rs` 的 `find_graph_node`、`classify_bare_layer`，`crates/core/src/view/member_names.rs` 的 `format_symbol_name`，`crates/core/src/query/view_graph_index.rs` 的 `convert_node`
 
 ### 11.16 新畫面的資料只剩 class 說明是假的
 
-`ReportExtensions` 的欄位都已經由 Rust 產生（9.40 到 9.45）：資料表結構、碰到的欄位、外部服務、diff、原始碼連結、symbol 說明、系統地圖和 `system_map.entrypoints`。還是假的只有 class 卡片的說明：class 不是 symbol，沒有來源（11.26）。dev 模式仍會疊 `mock-extensions.json`，但只補真資料沒有的欄位；真的報告不會有假資料。
+補充資料的欄位都已經由 Rust 產生（9.40 到 9.45）：資料表結構、碰到的欄位、外部服務、diff、原始碼連結、symbol 說明、系統地圖和 `system_map.entrypoints`。還是假的只有 class 卡片的說明：class 不是 symbol，沒有來源（11.26）。dev 模式只讀 `viewer/demo/report.json` 這份真資料，原本疊上去的 `mock-extensions.json` 已經拿掉。
 
-**落點**　`crates/core/src/view.rs` 的 `compose_report_extensions`、`viewer/src/main.ts` 的 `readReportText`、`viewer/demo/mock-extensions.json`
+**落點**　`crates/core/src/view.rs` 的 `compose_report_extensions`、`viewer/src/main.ts` 的 `readReportText`
 
 ### 11.26 C# 的 class 沒有說明
 
@@ -260,7 +284,7 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 `report.html` 已經在 5MB 的目標以下。現在 2.7MB 裡，viewer 本身佔 2.0MB，嵌入的資料只剩 0.66MB；要再縮就得從 viewer 下手（例如 ELK、Vue Flow 的打包大小）。在 headless Chromium 打開同一份報告，`load` 從約 550ms 降到約 100ms，畫面掛上去的時間從約 630ms 降到約 430ms，解壓縮沒有拖慢開啟（前後兩份的 viewer 版本不同，數字只能看量級）。
 
-`impact.json` 沒有壓縮，還有 5.3MB，最大的是 `system_map` 的 `uses`（沒受影響的卡片約 2.0MB）。它只存成 CI artifact，暫時不處理；真的嫌大時，再考慮讓沒受影響的卡片不帶 `uses`，但入口清單和架構模式的連線都靠它（9.46），要先改 viewer。
+`impact.json` 沒有壓縮，還有 5.3MB，最大的是 `system_map` 的 `uses`（沒受影響的卡片約 2.0MB）。換成 `view-data.json` 之後會再變大：`nodes`、`edges` 放的是 head 的整張圖（`digua query` 要靠它回答，11.42），還多了每條審查路徑的卡片層數和系統架構的入口路線。這份數字還沒在驗證的 repo 上重量過。真的嫌大時，先考慮讓沒受影響的卡片不帶 `uses`（入口路線已經改由 core 算好，viewer 只剩局部圖和架構連線用到它）。
 
 **落點**　`crates/cli/src/report.rs` 的 `render_html`，`crates/core/src/view/architecture/system_map_builder.rs` 的 `build_system_map`
 
@@ -284,9 +308,9 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 ### 11.35 深度只看單位裡勾著的路徑
 
-卡片在第幾層、「底下還有幾個」只看這個單位勾著的路徑：同一個檔案在別的頁面比較淺，這裡還是照這個單位算。勾選或取消某條路徑後，卡片的深度可能變深，原本攤開的卡片會跟著收起。外殼自動展開（沒改動、只有一個子卡片）時，一頁直接用到的模組很多的話，第 1 層就有十幾張卡。
+卡片在第幾層由 core 對每條路徑各算一次（`ReviewPath.card_depths`），viewer 取勾著的路徑裡最淺的那層；同一個檔案在別的頁面比較淺，這裡還是照這個單位算。改成每條路徑各算之前，viewer 是把勾著的路徑合成一張圖再從頭算，勾好幾條路徑時，一條路徑的根卡在合起來的圖上可能有上層，算出來會比現在深一點；只勾一條（預設）時兩種算法一樣。「只看改動」要先畫的入口卡（`anchor_cards`）也是每條路徑各算、再取聯集，改動經過兩條路徑才接得到的入口不會被算進來。勾選或取消某條路徑後，卡片的深度可能變深，原本攤開的卡片會跟著收起。外殼自動展開（沒改動、只有一個子卡片）時，一頁直接用到的模組很多的話，第 1 層就有十幾張卡。
 
-**落點**　`viewer/src/lib/review-depth.ts` 的 `measureDepths`、`collectVisible`
+**落點**　`crates/core/src/view/review/path_cards.rs` 的 `PathCards::measure`、`measure_depths`、`list_anchors`，`viewer/src/lib/review-depth.ts` 的 `collectVisible`
 
 ### 11.36 `digua serve` 單執行緒、只聽本機、用輪詢
 

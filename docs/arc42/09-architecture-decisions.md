@@ -54,6 +54,8 @@
 
 ## 9.6 影響範圍存成子圖，不存成樹
 
+> 報告改寫成 `view-data.json` 之後，影響子圖（`ImpactGraph`）只用來決定 `traced_symbols`（9.46）。畫面和 `digua query` 讀的 `ViewData` 的 `nodes`、`edges` 是 head 的整張圖，加上路徑用到的 base 節點和邊（`from_base`），不截斷；落點 `crates/core/src/view/graph_builder.rs` 的 `build_view_graph`。
+
 **決定**　`impact.json` 的 `graph` 是所有改動合起來的影響子圖：往上是追到入口的所有 symbol，往下只留走得到 SQL 的那幾條路，再加上資料表節點和讀寫的邊；每個節點標上它在哪一層（頁面、前端、GraphQL 文件、後端入口、後端、資料表）。每個改動在 `nodes` 列出它用到的節點，HTML 報告依勾選的改動挑節點來畫。超過 3,000 個節點就截斷，並標 `truncated`。
 
 **為什麼**　同一個 method 被很多地方呼叫時，存成樹會重複展開，檔案會大到沒辦法用。往下只留走得到資料表的路，是因為往下全部列出來，一個共用工具就會拉出上千個節點，reviewer 最在意的是會碰到哪些表。
@@ -307,7 +309,7 @@
 
 **代價**　先查出來、改了屬性、再 `SaveChanges` 的寫入要追蹤實體狀態，靜態分析看不出來，只會被算成讀取（11.21）。命名慣例（例如 snake_case）、`HasDefaultSchema` 這類全域設定不會套用。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/view/architecture/system_map_builder.rs` 的 `add_table_uses`、`push_db_set_uses`、`member_placement.rs` 的 `MEMBER_PREFIXES`、`crates/core/src/trace/impact_graph.rs` 的 `build_table_edges`、`create_db_set_node`、`traced_graph.rs` 的 `find_db_set`、`viewer/src/lib/edge-tables.ts` 的 `listEdgeTables`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/view/architecture/system_map_builder.rs` 的 `add_table_uses`、`push_db_set_uses`、`member_placement.rs` 的 `MEMBER_PREFIXES`、`crates/core/src/trace/impact_graph.rs` 的 `build_table_edges`、`create_db_set_node`、`traced_graph.rs` 的 `find_db_set`、`crates/core/src/view/review/table_merge.rs` 的 `list_edge_tables`
 
 ## 9.31 沒寫路由範本的 Controller action 用慣例路由
 
@@ -379,13 +381,13 @@
 - 兩種模式共用一個「連線：點選時｜全部」的開關。點選時：到資料表、外部服務這類一對多的線，點了（系統架構）或滑過、點選（MR 審核）才畫；全部：一次畫出來但先淡化，滑過才亮。一次全部畫實際試過，線會交錯、穿過卡片，所以預設是點選時。
 - 測試檔裡宣告的路由標成「測試路由」，排在最後，不算進頁面數。
 
-本機看畫面用 `npm run dev`：`index.html` 裡還是 `__DIGUA_DATA__` 時，改讀 `viewer/demo/report.json`，再疊上 `viewer/demo/mock-extensions.json`。後者是手寫的假資料，欄位形狀定在 `viewer/src/lib/report-model.ts` 的 `ReportExtensions`。兩份用欄位層級合併：`report.json` 有的欄位用真的，沒有的才拿假資料補。`report.json` 由 `npm run demo:data` 對 `fixtures/demo` 實際跑一次 `digua analyze` 產生（帶 `--schema-dump fixtures/demo/base/schema.sql` 和 `--source-url`），`ReportExtensions` 的每個欄位都已經是真資料，來源見 9.40 到 9.45；正式打包時這段會被拿掉。要用真的 MR 報告看畫面，把 `digua analyze` 產生的 `impact.json` 複製成 `viewer/demo/local-report.json`：有這個檔時 dev 模式只讀它，不疊假資料（真的報告沒有 `source_url`，疊上去原始碼連結會指到假的網址）。這個檔用 `fetch` 直接拿靜態檔，不當成模組匯入：真的報告有幾十 MB，交給 vite 轉換時，掃 `new Worker(new URL(...))` 的 plugin 會 stack 溢位。這個檔列在 `viewer/.gitignore`，公司內部 repo 的報告不會被 commit。
+本機看畫面用 `npm run dev`：`index.html` 裡還是 `__DIGUA_DATA__` 時，改讀 `viewer/demo/report.json`（一份 `ViewData`）。原本還會疊上手寫的假資料 `viewer/demo/mock-extensions.json`，所有欄位都有真資料之後拿掉了。`report.json` 由 `npm run demo:data` 對 `fixtures/demo` 實際跑一次 `digua analyze` 產生（帶 `--schema-dump fixtures/demo/base/schema.sql` 和 `--source-url`），補充資料的來源見 9.40 到 9.45；正式打包時這段會被拿掉。要用真的 MR 報告看畫面，把 `digua analyze` 產生的 `view-data.json` 複製成 `viewer/demo/local-report.json`：有這個檔時 dev 模式只讀它。這個檔用 `fetch` 直接拿靜態檔，不當成模組匯入：真的報告有幾十 MB，交給 vite 轉換時，掃 `new Worker(new URL(...))` 的 plugin 會 stack 溢位。這個檔列在 `viewer/.gitignore`，公司內部 repo 的報告不會被 commit。
 
 **為什麼**　reviewer 要回答的是「要測哪幾頁、會寫到哪張表」，單位是頁面或 API，不是單一改動。dagre 這類通用排版不會把節點關在分區裡，也不會讓同一條路徑排在同一列，所以自己寫：分區決定 x 的範圍，路徑決定列。demo 資料用 fixture 實際跑出來，不手寫，畫面上的數字才會跟真的報告一致。
 
 **代價**　一支 API 的前端段很寬時（頁面直接用到十幾個模組），第 1 層就有十幾張卡，線也多；一次勾好幾條路徑時更擠，所以預設只勾一條。外殼自動展開之後，外殼很長的頁面一打開就是一長串。排版改成非同步，切單位或展開時畫面會先停在上一次的排版，排完才換。架構圖上接到收起資料夾的線不是 ELK 排的，可能穿過別的卡片；資料夾一次全部攤開所有檔案（真實報告 2587 個）要排十幾秒，所以「全部展開」不攤開檔案。方法列的線借卡片之間的路線，同一張卡的幾條線在卡片旁邊會疊成一束。架構模式還沒做（11.16）。
 
-**落點**　`viewer/src/lib/edge-style.ts` 的 `EDGE_LINES`、`describeEdgeStyle`、`legend-entries.ts`、`components/LegendSample.vue`、`viewer/src/lib/card-width.ts` 的 `measureCardWidth`、`readCardWidth`、`canvas-tabs.ts` 的 `selectCanvasTab`、`column-stack.ts` 的 `placeColumns`、`components/MainCanvas.vue`、`CanvasHeader.vue`、`composables/useLayoutPrefs.ts` 的 `focusLayout`、`viewer/src/lib/review-units.ts` 的 `buildReviewUnits`、`review-changes.ts` 的 `mergeSignatureChanges`、`review-canvas.ts` 的 `buildReviewCanvas`、`review-links.ts` 的 `collectLinks`、`review-canvas.ts` 的 `normalizeRegionSpans`、`elk-variants.ts` 的 `listReviewVariants`、`table-edges.ts` 的 `markTableEdges`、`edge-trace.ts` 的 `collectTracedEdges`、`locateTraceStart`、`edge-merge.ts` 的 `mergeCardEdges`、`focus-canvas.ts` 的 `buildFocusStructure`、`useFocusCanvas.ts`、`FocusPane.vue`、`elk-variants.ts` 的 `listFocusVariants`、`row-routes.ts` 的 `buildBusRoute`、`unit-groups.ts` 的 `groupUnitsByRoute`、`listShownUnits`、`row-routes.ts` 的 `buildBusRoute`、`review-depth.ts` 的 `mapRevealedCards`、`countHiddenCards`、`depth-frames.ts` 的 `buildDepthFrames`、`findProjectGroup`、`folder-tree.ts` 的 `mergeSourceRoot`、`truncateDepth`、`class-search.ts` 的 `findClasses`、`components/ClassSearch.vue`、`composables/useFileFocus.ts` 的 `focusArchitectureFile`、`system-cards.ts` 的 `describeTableTag`、`review-depth.ts` 的 `owners`、`sharedOwners`、`useArchitectureFocus.ts` 的 `toggleTraceStart`、`applyTraceDirection`、`edge-trace.ts` 的 `describeTraceStart`、`findTraceStartParts`、`components/TraceStartName.vue`、`BreakableText.vue`、`code-text.ts` 的 `splitAtWordBreaks`、`elk-graph.ts` 的 `ROOT_OPTIONS`、`listRegionLayoutEdges`、`FlowCanvas.vue` 的 `findStartCorner`、`viewport-anchor.ts` 的 `createAnchor`、`computeAnchoredViewport`、`findPlacement`、`filterStickyVariants`、`FlowCanvas.vue` 的 `markAnchor`、`applyAnchor`、`listPackedVariants`、`selectClosestVariant`、`composables/useCanvasModel.ts`、`composables/useElkLayout.ts`、`schema-canvas.ts` 的 `buildSchemaCanvas`、`structure-cards.ts` 的 `addStructureCards`、`viewer/src/components/SideDrawer.vue`、`FlowCanvas.vue` 的 `placeCanvasInView`、`viewer/src/lib/code-text.ts` 的 `isRouteText`、`theme-tokens.ts` 的 `THEME_COLORS`、`SchemaPane.vue`、`SplitDivider.vue`、`architecture-canvas.ts` 的 `buildArchitectureCanvas`、`architecture-edges.ts` 的 `buildArchitectureEdges`、`row-routes.ts` 的 `resolveRowRoute`、`card-model.ts` 的 `measureCardHeight`、`measureRowCenter`、`card-icons.ts` 的 `classifyMember`、`KIND_WORDS`、`member-text.ts` 的 `formatSignature`、`folder-tree.ts` 的 `buildFolderTree`、`listDefaultFolders`、`architecture-folders.ts` 的 `buildProjectGroup`、`architecture-cards.ts` 的 `buildFolderCard`、`buildRestCard`、`row-routes.ts` 的 `buildDirectRoute`、`composables/useElkLayout.ts`、`composables/useExpansion.ts` 的 `toggleModule`、`path-groups.ts` 的 `groupEntriesByEnd`、`PathCluster.vue`、`PathEntryRow.vue`、`PathList.vue`、`ReviewPathItem.vue`、`UnitRow.vue`、`path-groups.ts` 的 `listShownEntries`、`unit-summary.ts` 的 `listUnitFacts`、`review-depth.ts` 的 `measureDepths`、`mapChildren`、`applyDepth`、`review-canvas.ts` 的 `buildEdges`、`listOutsideChains`、`composables/useExpansion.ts` 的 `applyCardDepth`、`CanvasHeader.vue`、`CardNode.vue`、`card-node.css`、`RegionNode.vue`、`KindIcon.vue`、`MainCanvas.vue` 的 `describeDetails`、`DetailsButton.vue`、`edge-routing.ts` 的 `isQuietEdge`、`report-model.ts` 的 `ReportExtensions`、`unit-summary.ts`、`viewer/src/main.ts` 的 `readReportText`、`entry-walk.ts` 的 `walkEntrypoint`、`entry-catalog.ts` 的 `buildEntryCatalog`、`catalog-groups.ts` 的 `groupSectionEntries`、`filterSections`、`components/CatalogSection.vue`、`path-hops.ts` 的 `listPathHops`、`file-tree.ts` 的 `buildFileTree`、`file-cards.ts`、`viewer/src/components/LeftPanel.vue`、`EntryCatalog.vue`、`FileTree.vue`、`composables/useFileFocus.ts`、`viewer/scripts/build-demo-data.mjs`、`fixtures/demo/`
+**落點**　`viewer/src/lib/edge-style.ts` 的 `EDGE_LINES`、`describeEdgeStyle`、`legend-entries.ts`、`components/LegendSample.vue`、`viewer/src/lib/card-width.ts` 的 `measureCardWidth`、`readCardWidth`、`canvas-tabs.ts` 的 `selectCanvasTab`、`column-stack.ts` 的 `placeColumns`、`components/MainCanvas.vue`、`CanvasHeader.vue`、`composables/useLayoutPrefs.ts` 的 `focusLayout`、`crates/core/src/view/review/unit_builder.rs` 的 `build_review_units`、`change_merge.rs` 的 `merge_review_changes`（viewer 端只剩 `viewer/src/lib/review-units.ts` 的 `buildReviewUnits`、`review-changes.ts` 的 `listReviewChanges` 把 `ViewData` 轉成畫面的型別）、`review-canvas.ts` 的 `buildReviewCanvas`、`review-links.ts` 的 `collectLinks`、`review-canvas.ts` 的 `normalizeRegionSpans`、`elk-variants.ts` 的 `listReviewVariants`、`table-edges.ts` 的 `markTableEdges`、`edge-trace.ts` 的 `collectTracedEdges`、`locateTraceStart`、`edge-merge.ts` 的 `mergeCardEdges`、`focus-canvas.ts` 的 `buildFocusStructure`、`useFocusCanvas.ts`、`FocusPane.vue`、`elk-variants.ts` 的 `listFocusVariants`、`row-routes.ts` 的 `buildBusRoute`、`unit-groups.ts` 的 `groupUnitsByRoute`、`listShownUnits`、`row-routes.ts` 的 `buildBusRoute`、`review-depth.ts` 的 `mapRevealedCards`、`countHiddenCards`、`depth-frames.ts` 的 `buildDepthFrames`、`findProjectGroup`、`crates/core/src/view/architecture/folder_tree.rs` 的 `merge_source_root`、`truncate_depth`、`class-search.ts` 的 `findClasses`、`components/ClassSearch.vue`、`composables/useFileFocus.ts` 的 `focusArchitectureFile`、`system-cards.ts` 的 `describeTableTag`、`review-depth.ts` 的 `owners`、`sharedOwners`、`useArchitectureFocus.ts` 的 `toggleTraceStart`、`applyTraceDirection`、`edge-trace.ts` 的 `describeTraceStart`、`findTraceStartParts`、`components/TraceStartName.vue`、`BreakableText.vue`、`code-text.ts` 的 `splitAtWordBreaks`、`elk-graph.ts` 的 `ROOT_OPTIONS`、`listRegionLayoutEdges`、`FlowCanvas.vue` 的 `findStartCorner`、`viewport-anchor.ts` 的 `createAnchor`、`computeAnchoredViewport`、`findPlacement`、`filterStickyVariants`、`FlowCanvas.vue` 的 `markAnchor`、`applyAnchor`、`listPackedVariants`、`selectClosestVariant`、`composables/useCanvasModel.ts`、`composables/useElkLayout.ts`、`schema-canvas.ts` 的 `buildSchemaCanvas`、`structure-cards.ts` 的 `addStructureCards`、`viewer/src/components/SideDrawer.vue`、`FlowCanvas.vue` 的 `placeCanvasInView`、`viewer/src/lib/code-text.ts` 的 `isRouteText`、`theme-tokens.ts` 的 `THEME_COLORS`、`SchemaPane.vue`、`SplitDivider.vue`、`architecture-canvas.ts` 的 `buildArchitectureCanvas`、`architecture-edges.ts` 的 `buildArchitectureEdges`、`row-routes.ts` 的 `resolveRowRoute`、`card-model.ts` 的 `measureCardHeight`、`measureRowCenter`、`card-icons.ts` 的 `classifyMember`、`KIND_WORDS`、`member-text.ts` 的 `formatSignature`、`crates/core/src/view/architecture/folder_tree.rs` 的 `build_folder_tree`、`viewer/src/lib/map-projects.ts` 的 `listMapProjects`、`folder-tree.ts` 的 `listDefaultFolders`、`architecture-folders.ts` 的 `buildProjectGroup`、`architecture-cards.ts` 的 `buildFolderCard`、`buildRestCard`、`row-routes.ts` 的 `buildDirectRoute`、`composables/useElkLayout.ts`、`composables/useExpansion.ts` 的 `toggleModule`、`path-groups.ts` 的 `groupEntriesByEnd`、`PathCluster.vue`、`PathEntryRow.vue`、`PathList.vue`、`ReviewPathItem.vue`、`UnitRow.vue`、`path-groups.ts` 的 `listShownEntries`、`unit-summary.ts` 的 `listUnitFacts`、`crates/core/src/view/review/path_cards.rs` 的 `PathCards::measure`、`review-depth.ts` 的 `mapChildren`、`applyDepth`、`review-canvas.ts` 的 `buildEdges`、`listOutsideChains`、`composables/useExpansion.ts` 的 `applyCardDepth`、`CanvasHeader.vue`、`CardNode.vue`、`card-node.css`、`RegionNode.vue`、`KindIcon.vue`、`MainCanvas.vue` 的 `describeDetails`、`DetailsButton.vue`、`edge-routing.ts` 的 `isQuietEdge`、`viewer/src/view-data/view-data.ts` 的 `ViewData`、`unit-summary.ts`、`viewer/src/main.ts` 的 `readReportText`、`crates/core/src/view/architecture/entry_catalog.rs` 的 `build_entry_catalog`、`catalog_routes.rs` 的 `list_catalog_routes`、`viewer/src/lib/entry-catalog.ts` 的 `buildEntryCatalog`、`catalog-groups.ts` 的 `groupSectionEntries`、`filterSections`、`components/CatalogSection.vue`、`file-tree.ts` 的 `buildFileTree`、`file-cards.ts`、`viewer/src/components/LeftPanel.vue`、`EntryCatalog.vue`、`FileTree.vue`、`composables/useFileFocus.ts`、`viewer/scripts/build-demo-data.mjs`、`fixtures/demo/`
 
 ## 9.35 頁面經過幾個後端入口，就列幾條路徑
 
@@ -545,15 +547,19 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.45 viewer 的補充資料跟報告放在同一份 `impact.json`，沒資料的欄位不輸出
 
-**決定**　`ImpactDocument` 用 `#[serde(flatten)]` 把 `ImpactReport` 和 `ReportExtensions` 攤平在同一層，欄位名和形狀照 `viewer/src/lib/report-model.ts`。空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`docs` 的 key 是 symbol id，從 head 的 symbol 和這次刪掉的 symbol 裡，只留影響路徑經過的那些（9.46）。`external_calls` 多帶 extractor 給的 `location`。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`。
+> `impact.json` 已經換成 `view-data.json`（`ViewData`）。補充資料還是跟報告放在同一份檔案，沒資料的欄位照樣不輸出。
 
-**為什麼**　HTML 報告只嵌一份 JSON（9.29），分兩個檔案要多一層合併。省略空欄位，dev 模式的假資料才補得進來（9.34）。
+**決定**　`ReportExtensions` 由 `compose_report_extensions` 組出，再由 `build_view_data` 攤平到 `ViewData` 最上層（`system_map` 改放在 `architecture.map`，`change_reach` 改成每條邊的 `off_change`），欄位名和形狀照 `schemas/view-data.schema.json` 和 `viewer/src/view-data/view-data.ts`。空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`docs` 的 key 是 symbol id，從 head 的 symbol 和這次刪掉的 symbol 裡，只留影響路徑經過的那些（9.46）。`external_calls` 多帶 extractor 給的 `location`。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`。
 
-**代價**　`ReportExtensions` 跟 viewer 的型別各寫一份，改合約時兩邊要一起改。
+**為什麼**　HTML 報告只嵌一份 JSON（9.29），分兩個檔案要多一層合併。省略空欄位，報告比較小。
 
-**落點**　`crates/core/src/trace/impact_report.rs` 的 `ImpactReport`、`crates/core/src/view/impact_document.rs` 的 `ImpactDocument`、`crates/core/src/view/report_extensions.rs` 的 `ReportExtensions`、`crates/core/src/view.rs` 的 `compose_report_extensions`、`crates/cli/src/main.rs` 的 `AnalyzeArguments`
+**代價**　Rust 型別、`schemas/view-data.schema.json`、viewer 的型別各寫一份，改合約時三邊要一起改；Rust 和 schema 對不上時 `crates/core/tests/view_schema.rs` 會紅，viewer 那邊靠 `vue-tsc` 和 demo 資料的測試。
+
+**落點**　`crates/core/src/trace/impact_report.rs` 的 `ImpactReport`、`crates/core/src/view/view_builder.rs` 的 `build_view_data`、`crates/core/src/view/report_extensions.rs` 的 `ReportExtensions`、`crates/core/src/view.rs` 的 `compose_report_extensions`、`crates/cli/src/main.rs` 的 `AnalyzeArguments`
 
 ## 9.46 報告只帶畫面用得到的說明，JSON 不縮排
+
+> 文中的 `impact.json` 現在是 `view-data.json`。`docs` 只留路徑經過的 symbol，所以 `digua query symbol` 查沒被影響的 symbol 時沒有說明（11.41）。
 
 **決定**　`ImpactReport::traced_symbols` 算出「影響路徑經過的 symbol」：改動本身、每條入口路徑上的每一步、影響圖上的節點。cli 把它放進 `ReportInputs::traced_symbols` 交給 core：
 
@@ -561,13 +567,15 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 - 系統地圖上，有任何一個成員在這些 symbol 裡的卡片，整張卡的 `member_signatures`、`member_summaries` 都留著；其他卡片清空這兩欄，`members`、`uses` 照舊。
 - `impact.json` 改成不縮排的 JSON；嵌進 `report.html` 的那份後來再壓縮（9.47）。
 
-**為什麼**　一個 MR 在真實的 repo 上（308 個改動、3,813 張卡、12,036 筆說明）產生的 `report.html` 有 19.8MB，其中整個系統的 `docs` 佔 4.4MB、成員簽章 1.5MB，縮排的空白約 5MB，畫面都用不到：說明只在點開影響圖上的節點、或看路徑上的卡片時才會讀。`uses` 留著，因為入口清單裡沒受影響的入口要靠它走出路徑（viewer 的 `walkEntrypoint`），架構模式的連線也要用。影響圖超過 3,000 個節點會截斷（9.6），所以路徑和改動本身另外加進來，不只看圖上的節點。
+**為什麼**　一個 MR 在真實的 repo 上（308 個改動、3,813 張卡、12,036 筆說明）產生的 `report.html` 有 19.8MB，其中整個系統的 `docs` 佔 4.4MB、成員簽章 1.5MB，縮排的空白約 5MB，畫面都用不到：說明只在點開影響圖上的節點、或看路徑上的卡片時才會讀。`uses` 留著，因為入口清單裡沒受影響的入口要靠它走出路徑（現在由 core 的 `list_catalog_routes` 走），架構模式的連線也要用。影響圖超過 3,000 個節點會截斷（9.6），所以路徑和改動本身另外加進來，不只看圖上的節點。
 
 **代價**　沒受影響的卡片在架構模式只看得到成員名稱，看不到簽章和說明；之後要看，得改成按需載入。同一份報告縮完還有 8.5MB，超過 5MB 的目標，9.47 再壓到 2.7MB（11.32）。
 
 **落點**　`crates/core/src/trace/impact_report.rs` 的 `ImpactReport::traced_symbols`，`crates/core/src/view/report_inputs.rs` 的 `ReportInputs`，`crates/core/src/view.rs` 的 `collect_docs`，`crates/core/src/view/architecture/system_map_builder.rs` 的 `remove_untraced_member_docs`，`crates/cli/src/report.rs` 的 `write_report`
 
 ## 9.47 嵌進 `report.html` 的資料先 gzip 再 base64，`changes[].nodes` 不輸出
+
+> 文中的 `impact.json` 現在是 `view-data.json`，壓縮和嵌入的作法不變；`npm run demo:data` 改讀 `view-data.json`。
 
 **決定**　嵌進報告的資料先壓縮，viewer 沒在讀的欄位不輸出：
 
@@ -585,7 +593,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 - 要靠 `impact.json` 拿「某個改動用到哪些節點」的工具拿不到了，只能自己從 `graph` 和 `entrypoints` 推。
 - Rust 多兩個相依套件。
 
-**落點**　`crates/cli/src/report.rs` 的 `render_html`、`encode_gzip_base64`，`crates/core/src/trace/change_trace.rs` 的 `ChangeTrace`，`viewer/src/main.ts` 的 `readReportText`，`viewer/src/lib/parse-report.ts` 的 `decodeReportText`，`viewer/scripts/build-template.mjs`，`viewer/scripts/build-demo-data.mjs`
+**落點**　`crates/cli/src/report.rs` 的 `render_html`、`encode_gzip_base64`，`crates/core/src/trace/change_trace.rs` 的 `ChangeTrace`，`viewer/src/main.ts` 的 `readReportText`，`viewer/src/view-data/parse-view-data.ts` 的 `decodeReportText`，`viewer/scripts/build-template.mjs`，`viewer/scripts/build-demo-data.mjs`
 
 ## 9.48 React Router 的 `lazy` 也算路由畫出來的頁面
 
@@ -633,6 +641,8 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.51 MR 頁以「頁面打的 API」為路徑，路線先對整個 codebase 算好
 
+> `page_routes`、`touched_paths`、`backend_trees` 不再寫進報告：`build_review_units`（`crates/core/src/view/review/unit_builder.rs`）用它們組出 `ViewData.review.units`，每條路徑帶畫得出來的邊 id、每張卡的層數和「只看改動」的入口卡。
+
 **決定**　分析時先在 head 的圖上，不管這次改了什麼，替整個 codebase 算出兩種路線：
 
 - **頁面路線**：每個頁面入口沿著 `renders`、`calls` 等邊往下走，只走前端，碰到別的頁面入口就停。走到的 `requests` 邊依發出請求的 symbol 分組，一個請求（一份 GraphQL 文件或一次 HTTP 呼叫）是一支 API。它的前端段是「從頁面走得到、而且走得到這個請求」的所有節點，不只最短的那一條；它接到的後端入口可能有好幾個（根欄位加上巢狀欄位的 resolver）。API 的名稱取根欄位（`Query.`、`Mutation.`、`Subscription.` 開頭）或 HTTP 路由，都沒有時用請求 symbol 的名字。
@@ -666,7 +676,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　兩頁操作方式不同：MR 頁點卡片畫線，系統架構頁點卡片開局部圖。
 
-**落點**　`viewer/src/components/FlowCanvas.vue` 的 `placeView`、`savedViews`、`components/MainCanvas.vue` 的 `startsByMode`、`viewKey`、`composables/useArchitectureFocus.ts` 的 `applyTraceStarts`、`frontend-features.ts` 的 `splitFrontendProject`、`listMapProjects`
+**落點**　`viewer/src/components/FlowCanvas.vue` 的 `placeView`、`savedViews`、`components/MainCanvas.vue` 的 `startsByMode`、`viewKey`、`composables/useArchitectureFocus.ts` 的 `applyTraceStarts`、`crates/core/src/view/architecture/map_projects.rs` 的 `split_map_projects`、`viewer/src/lib/map-projects.ts` 的 `listMapProjects`
 
 ## 9.54 主要用途改成本機 CLI 搭配 agent，拿掉 CI 整合
 
@@ -718,7 +728,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　見 11.39。
 
-**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`graph-buffer.ts` 的 `mergeTouchLines`；`crates/core/src/compare/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`viewer/src/lib/review-links.ts` 的 `isOffChange`、`edge-trace.ts` 的 `collectTracedEdges`、`card-reveals.ts` 的 `listRevealNeighbors`、`walkLinked`，`review-canvas.ts` 的 `buildLinkEdges`（`foldedSource`、`foldedTarget`）
+**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`graph-buffer.ts` 的 `mergeTouchLines`；`crates/core/src/compare/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`crates/core/src/view/graph_builder.rs` 的 `create_view_edge`（`off_change`）、`viewer/src/lib/review-links.ts` 的 `collectLinks`、`edge-trace.ts` 的 `collectTracedEdges`、`crates/core/src/view/review/path_cards.rs` 的 `list_anchors`、`walk_linked`，`review-canvas.ts` 的 `buildLinkEdges`（`foldedSource`、`foldedTarget`）
 
 ## 9.59 點卡片只選取，長出卡片改成按鈕
 
@@ -760,7 +770,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　原本只取這次 MR 碰到的操作，系統架構看的卻是整個系統：一個只讀資料表的 MR，會讓地圖上每張表都只剩 SELECT，像整個系統都不寫入。驗證的 repo 有 20 張表在別處會被寫入，地圖上全部顯示成只有 SELECT。
 
-**落點**　`viewer/src/lib/system-cards.ts` 的 `mapTableOperations`、`buildTableRows`
+**落點**　`crates/core/src/view/architecture/database_groups.rs` 的 `map_table_operations`、`list_table_names`，`viewer/src/lib/system-cards.ts` 的 `buildDatabaseCards`
 
 ## 9.64 系統架構的路徑列到終點，分頁面、API、排程三塊
 
@@ -768,7 +778,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　原本每個入口列舉呼叫鏈，只留 10 條、數到 500 條就停，頁面底下滿是「500 條路徑」，前幾條又多半是元件互相 render，跟這頁打了哪些 API、寫了哪些表無關。頁面入口原本只記路由 render 的第一個元件，像 `/insight/report` 只從 `HomePage` 開始走，真正的報表元件根本走不到，很多頁顯示 0 支 API。GraphQL 前端請求有八百多條打到型別底下的欄位，當成 API 會把清單洗掉。
 
-**落點**　`crates/core/src/view/architecture/system_graph.rs` 的 `build_entrypoint`、`list_entrypoint_placements`，`system_member_ref.rs`，`system_entrypoint.rs` 的 `renders`；`viewer/src/lib/route-ends.ts` 的 `listCatalogRoutes`、`walkReach`、`describeRouteEnds`，`entry-catalog.ts` 的 `findSection`，`components/EntryItem.vue`、`RouteRow.vue`
+**落點**　`crates/core/src/view/architecture/system_graph.rs` 的 `build_entrypoint`、`list_entrypoint_placements`，`system_member_ref.rs`，`system_entrypoint.rs` 的 `renders`；`crates/core/src/view/architecture/catalog_routes.rs` 的 `list_catalog_routes`、`route_reach.rs` 的 `RouteReach::walk`、`entry_catalog.rs` 的 `find_section`，`viewer/src/lib/route-ends.ts` 的 `describeRouteEnds`，`components/EntryItem.vue`、`RouteRow.vue`
 
 ## 9.65 不給 `--report` 的 `digua serve` 開起始頁，在畫面上選專案和 MR
 
@@ -844,7 +854,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **為什麼**　使用者說舊版像在填表單、東西擠在一欄、沒有特色，而且回到用過的專案、貼 MR 連結、看架構三種用法都常用。工作台讓專案常駐在左邊，右邊永遠是「這個專案現在能做什麼」，三種用法都在第一屏。最近開過的報告原本只能靠重選同一個 MR、等伺服器比對 commit 後重用，現在一點就開。樣式原本被十幾個元件各自 scoped 引入，報告範本因此多出 130 KB，只引入一次後比改之前還小。
 
-**代價**　舊的報告沒有 `summary`；再分析同一組 commit、直接沿用舊報告時，從 `impact.json` 補算後寫回 `source.json`（`save_missing_summary`），不用整個重跑。只打開最近開過的報告不會補。左欄佔掉 300 px，窄螢幕時改成疊在上面，第一屏看不到主要動作。最近開過的報告只看快取資料夾，快取被清掉就沒有了，也不知道報告做好之後 repo 有沒有新的 commit。
+**代價**　舊的報告沒有 `summary`；再分析同一組 commit、直接沿用舊報告時，從 `view-data.json` 補算後寫回 `source.json`（`save_missing_summary`），不用整個重跑。只打開最近開過的報告不會補。左欄佔掉 300 px，窄螢幕時改成疊在上面，第一屏看不到主要動作。最近開過的報告只看快取資料夾，快取被清掉就沒有了，也不知道報告做好之後 repo 有沒有新的 commit。
 
 **落點**　`crates/cli/src/saved_report.rs` 的 `SavedReport::list`、`find`，`report_summary.rs` 的 `ReportSummary::compute`，`analysis_job.rs` 的 `AnalysisJob::save_source`、`save_missing_summary`，`report_cache.rs` 的 `compute_project_folder`，`start_session.rs` 的 `StartSession::list_saved_reports`、`open_saved_report`；`viewer/src/lib/saved-reports.ts` 的 `formatSavedAt`、`filterProjects`，`composables/useSavedReports.ts`、`useStartPage.ts` 的 `selectLatestProject`，`listChangeBadges`、`describeScale`、`findLatestArchitecture`，`components/StartPage.vue`、`StartProjectOverview.vue`、`StartProjectRail.vue`、`StartRuntimeStatus.vue`、`StartProjectWorkspace.vue`、`StartReviewPanel.vue`、`StartArchitecturePanel.vue`、`StartRecentReports.vue`、`StartLinkForm.vue`、`StartLinkTarget.vue`、`StartAddProject.vue`、`StartWelcome.vue`、`start-page.css`
 
@@ -866,7 +876,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　舊報告的系統地圖還是只有 `calls`，要重新分析才分得出來。`extends` 只寫得出有被覆寫的方法連到的父類別；子類別沒覆寫任何方法時，從系統地圖看不出它繼承誰。泛型的型別參數不知道實際填了什麼，一律寫 `<T>`。
 
-**落點**　`crates/core/src/view/architecture/system_use_kind.rs` 的 `SystemUseKind`，`system_map_builder.rs` 的 `add_call_uses`；`viewer/src/lib/class-lineage.ts` 的 `mapClassLineage`，`dispatch-edges.ts` 的 `describeDispatchEdge`、`describeDispatchRelation`，`card-neighbors.ts` 的 `mapCardNeighbors`，`route-columns.ts` 的 `describeRunningClass`，`type-names.ts` 的 `formatTypeName`、`describeClassKey`，`route-path.ts` 的 `findRouteMidpoint`、`measureRouteLength`，`architecture-edges.ts`、`focus-canvas.ts`、`architecture-cards.ts`，`components/RoutedEdge.vue`、`FlowCanvas.vue`、`CardNode.vue`、`PickNeighbors.vue`
+**落點**　`crates/core/src/view/architecture/system_use_kind.rs` 的 `SystemUseKind`，`system_map_builder.rs` 的 `add_call_uses`；`crates/core/src/view/architecture/lineage_builder.rs` 的 `collect_class_lineage`，`viewer/src/lib/class-lineage.ts` 的 `mapClassLineage`（只把類別 key 排成文字），`dispatch-edges.ts` 的 `describeDispatchEdge`、`describeDispatchRelation`，`card-neighbors.ts` 的 `mapCardNeighbors`，`route-columns.ts` 的 `describeRunningClass`，`type-names.ts` 的 `formatTypeName`、`describeClassKey`，`route-path.ts` 的 `findRouteMidpoint`、`measureRouteLength`，`architecture-edges.ts`、`focus-canvas.ts`、`architecture-cards.ts`，`components/RoutedEdge.vue`、`FlowCanvas.vue`、`CardNode.vue`、`PickNeighbors.vue`
 
 ## 9.75 版本號和 release 交給 release-please，merge Release PR 才發版
 

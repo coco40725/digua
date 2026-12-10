@@ -1,4 +1,4 @@
-import type { TableImpact } from './report-model';
+import type { TableImpact } from '../view-data/view-data';
 
 const WRITE_OPERATIONS = new Set(['INSERT', 'UPDATE', 'DELETE', 'MERGE', 'TRUNCATE']);
 const OPERATION_ORDER = ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'MERGE', 'TRUNCATE'];
@@ -19,16 +19,4 @@ export function sortOperations(operations: Iterable<string>): string[] {
   };
 
   return [...new Set(operations)].sort((left, right) => measureRank(left) - measureRank(right) || left.localeCompare(right));
-}
-
-export function mergeTables(tables: readonly TableImpact[]): TableImpact[] {
-  const operationsByTable = new Map<string, string[]>();
-
-  for (const table of tables) {
-    operationsByTable.set(table.table, [...(operationsByTable.get(table.table) ?? []), ...table.operations]);
-  }
-
-  return [...operationsByTable.entries()]
-    .map(([table, operations]) => ({ table, operations: sortOperations(operations) }))
-    .sort((left, right) => Number(isWrittenTable(right)) - Number(isWrittenTable(left)) || left.table.localeCompare(right.table));
 }

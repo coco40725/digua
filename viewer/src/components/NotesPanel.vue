@@ -3,12 +3,12 @@ import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { resolveCard } from '../lib/card-keys';
+import { findNode } from '../view-data/lookups';
 import type { Note } from '../lib/note-cards';
 
 const state = useReviewContext();
 const { t, locale } = useI18n();
 const newestFirst = computed(() => [...state.notes.value].reverse());
-const nodesById = computed(() => new Map(state.report.graph.nodes.map((node) => [node.id, node])));
 const canvasCardIds = computed(() => new Set(state.canvas.value?.cards.map((card) => card.id) ?? []));
 
 function describeTarget(note: Note): string {
@@ -26,7 +26,7 @@ function describeTarget(note: Note): string {
     return target.card.replace(/^(cs|ts):/, '');
   }
 
-  return nodesById.value.get(target.symbol)?.name ?? resolveCard(target.symbol, undefined).title;
+  return findNode(state.report, target.symbol)?.name ?? resolveCard(state.report, target.symbol).title;
 }
 
 function formatTime(note: Note): string {

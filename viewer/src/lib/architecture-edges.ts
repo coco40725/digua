@@ -1,17 +1,15 @@
 import { describeDispatchEdge } from './dispatch-edges';
 import type { EdgeModel } from './card-model';
 import { mapClassProjects, mapFolderChains } from './folder-tree';
-import { listPathHops } from './path-hops';
-import type { GraphNode, ImpactReport, SystemClass, SystemUse } from './report-model';
-import type { ImpactPath, PathHop } from './review-units';
+import type { SystemClass, SystemUse } from '../view-data/architecture';
+import type { ViewData } from '../view-data/view-data';
 import { findDatabaseCardId } from './system-cards';
 
 export interface ArchitectureEdgeRequest {
-  report: ImpactReport;
+  report: ViewData;
   anchors: ReadonlyMap<string, string>;
   focus: string | undefined;
   frontendServices: ReadonlySet<string>;
-  paths: readonly ImpactPath[];
   rowIds?: ReadonlySet<string>;
 }
 
@@ -68,35 +66,6 @@ function createEdge(start: EdgeEnd, end: EdgeEnd, kind: string, affected: boolea
   return { id, routeKey, source: start.card, target: end.card, sourceHandle: start.handle, targetHandle: end.handle, kind, focused: false, dimmed: false, indirect: false, affected, label: describeDispatchEdge(kind) };
 }
 
-function buildHopEdge(previous: PathHop, hop: PathHop, context: AnchorContext): EdgeModel[] {
-  const sourceKey = previous.target.replace(/^class:/, '');
-  const source = previous.target.startsWith('class:') ? findAnchorCard(sourceKey, context) : undefined;
-  const end = resolveEnd({ target: hop.target, kind: 'calls', target_member: hop.member }, context);
-
-  if (source === undefined || end === undefined || source === end.card) {
-    return [];
-  }
-
-  const kind = hop.kind === 'calls' && hop.target.startsWith('external:') ? 'external' : hop.kind;
-
-  return [createEdge(placeEnd(source, 'out', formatMemberRow(sourceKey, previous.member), context), end, kind, true)];
-}
-
-function buildPathEdges(context: AnchorContext): EdgeModel[] {
-  const nodes = new Map<string, GraphNode>(context.request.report.graph.nodes.map((node) => [node.id, node]));
-  const edgeKinds = new Map<string, string>(context.request.report.graph.edges.map((edge) => [`${edge.from}>${edge.to}`, edge.kind]));
-
-  return context.request.paths.flatMap((path) => {
-    const hops = listPathHops(path, nodes, edgeKinds);
-
-    return hops.slice(1).flatMap((hop, index) => {
-      const previous = hops[index];
-
-      return previous === undefined ? [] : buildHopEdge(previous, hop, context);
-    });
-  });
-}
-
 function isFocusedClass(classKey: string, focus: string | undefined, context: AnchorContext): boolean {
   const chain = context.chains.get(classKey) ?? [];
 
@@ -141,7 +110,7 @@ function buildUseEdge(cls: SystemClass, use: SystemUse, context: AnchorContext):
 }
 
 function buildFocusEdges(context: AnchorContext): EdgeModel[] {
-  const classes = (context.request.report.system_map?.projects ?? []).flatMap((project) => project.modules.flatMap((module) => module.classes));
+  const classes = (context.request.report.architecture?.map.projects ?? []).flatMap((project) => project.modules.flatMap((module) => module.classes));
 
   return classes.flatMap((cls) => (cls.uses ?? []).flatMap((use) => buildUseEdge(cls, use, context)));
 }
@@ -150,7 +119,7 @@ export function buildArchitectureEdges(request: ArchitectureEdgeRequest): EdgeMo
   const context: AnchorContext = { chains: mapFolderChains(request.report), projects: mapClassProjects(request.report), request };
   const edgesById = new Map<string, EdgeModel>();
 
-  for (const edge of [...buildFocusEdges(context), ...buildPathEdges(context)]) {
+  for (const edge of buildFocusEdges(context)) {
     const previous = edgesById.get(edge.id);
 
     edgesById.set(edge.id, { ...(previous ?? edge), affected: edge.affected === true || previous?.affected === true });

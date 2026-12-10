@@ -58,7 +58,7 @@ const LOCALE_VARIABLES: [&str; 3] = ["LC_ALL", "LC_MESSAGES", "LANG"];
 
 #[derive(Subcommand)]
 enum DiguaCommand {
-    /// Compare two revisions and write impact.json and summary.md.
+    /// Compare two revisions and write view-data.json, report.html and summary.md.
     Analyze(AnalyzeArguments),
     /// Answer a question from a report folder: symbol, impact, table or route.
     Query(QueryCommand),
