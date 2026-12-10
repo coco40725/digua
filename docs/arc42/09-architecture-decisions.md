@@ -1028,7 +1028,7 @@ WebSocket 上的訊息：
 **決定**　系統架構的畫布預設畫 `architecture.dependencies` 的最上層（`DependencyCanvas`），畫布標題列的「相依地圖／系統地圖」切回原本的分區地圖。
 
 - **挑一層**：畫面只呼叫 `selectDependencyLevel`，拿到的卡、線、循環照用，不自己找鄰居。目前在哪一層（`dependencyScope`）和看哪張地圖（`architectureMap`）只放在記憶體，重新整理回到相依地圖的最上層。
-- **排版**：不經過 ELK，`placeDependencyCanvas` 自己算座標（前後端分兩區、循環加框，改成 9.87 的樣子）。每張卡照 core 給的 rank 一列，同一列照分區（前端在左）、再照已經排好的鄰居平均位置、再照名字排，超過六張折行。展開某一層時，線另一端在外面的單元：用到這一層的排最上面，被用到的排在這一層下面；外部群組一律最下面。線是三次貝茲曲線，從上面卡片的底邊連到下面卡片的頂邊，同一張卡的多條線照另一端的位置沿邊分開；同一列的兩張卡（循環收成同一個 rank）往右從上面繞、往左從下面繞。
+- **排版**：不經過 ELK，`placeDependencyCanvas` 自己算座標（前後端分兩區、循環加框，改成 9.87 的樣子）。每張卡照 core 給的 rank 一列，同一列照分區（前端在左）、再照已經排好的鄰居平均位置、再照名字排，超過六張折行。展開某一層時，線另一端在外面的單元：用到這一層的排最上面，被用到的排在這一層下面；外部群組一律最下面。線怎麼走改成 9.88 的樣子。
 - **線的樣式**：違反分層 > 循環 > 外部群組 > 一般，照這個順序取一種（`describeTone`）。違反和循環用新的 `--problem`（問題粉）。線中間原本寫 `count`，9.87 拿掉了，改成滑鼠停在線上看 `kinds` 分開的數和違反、循環的說明。
 - **點卡片**：專案、套件、namespace、資料夾換到它那一層；類別（前端是檔案）跟系統地圖上點卡片一樣切換局部圖的起點（`class:<key>`），局部圖照舊在右邊。資料庫群組打開資料表結構，其他外部群組不能點。左上角的路徑一段一段按回上一層。
 - **設定檔**：`coverage.architecture_config` 寫在路徑面板第二行：沒有設定檔、照哪個檔檢查、哪幾層對不到、讀不懂（問題粉）。
@@ -1036,9 +1036,9 @@ WebSocket 上的訊息：
 
 **為什麼**　9.81 的資料就是為了讓第一眼看到相依方向；放在第二個分頁裡，使用者不會去點。系統地圖留著，是因為路線、筆記、選取清單的「定位」都靠它的卡片座標，相依地圖的卡是加總過的單元，對不上一張類別卡。兩張地圖都掛著，切換時系統地圖不用重排，定位的動畫也不會因為剛掛上去而被「整張放進畫面」蓋掉；用 `display: none` 藏起來的 Vue Flow 量不到大小，切回來時位置會錯。排版不用 ELK：rank 已經是 core 用最長路徑算好的層，ELK 的分層會自己重算一次，結果可能跟 `digua query deps` 講的不一樣（PRODUCT.md 原則 3）；單元又只有幾十張，一列一列擺就夠。顏色另外加一個問題粉，是因為既有的語意色都有固定意思（DESIGN.md 的 Meaning-Only Color Rule），橘是改動、珊瑚紅是寫入，循環和違反分層拿它們來用，會讓人以為跟這次 MR 有關。
 
-**代價**　系統架構一打開就排兩張圖，系統地圖的 ELK 排版照樣在背景跑。跨好幾列的線是一條曲線直接拉過去，中間那幾列的卡會蓋住一段線，不會繞開。同一列卡太多時折行，折出來的那幾行之間沒有線，看起來像不同層，要看 rank 相同才知道是同一層。定位卡片會把使用者從相依地圖切走，要自己按「相依地圖」切回來。
+**代價**　系統架構一打開就排兩張圖，系統地圖的 ELK 排版照樣在背景跑。同一列卡太多時折行，折出來的那幾行之間沒有線，看起來像不同層，要看 rank 相同才知道是同一層。定位卡片會把使用者從相依地圖切走，要自己按「相依地圖」切回來。
 
-**落點**　`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyCanvas`、`describeTone`，`dependency-edge-style.ts` 的 `findDependencyLine`；`viewer/src/composables/useDependencyMap.ts` 的 `useDependencyMap`、`openDependencyScope`；`viewer/src/components/DependencyCanvas.vue`、`DependencyUnitNode.vue`、`DependencyExternalNode.vue`、`DependencyEdge.vue`、`CanvasZoom.vue`，`MainCanvas.vue` 的 `showDependencies` 和 `cardFocus` 的 watch，`CanvasHeader.vue` 的 `MAP_OPTIONS`；`viewer/src/filter/legend-entries.ts` 的 `listLegendGroups`；`viewer/src/styles/theme.css` 的 `--problem`；`viewer/e2e/architecture.e2e.ts`
+**落點**　`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyNodes`，`dependency-edges.ts` 的 `placeDependencyCanvas`、`describeTone`，`dependency-edge-style.ts` 的 `findDependencyLine`；`viewer/src/composables/useDependencyMap.ts` 的 `useDependencyMap`、`openDependencyScope`；`viewer/src/components/DependencyCanvas.vue`、`DependencyUnitNode.vue`、`DependencyExternalNode.vue`、`DependencyEdge.vue`、`CanvasZoom.vue`，`MainCanvas.vue` 的 `showDependencies` 和 `cardFocus` 的 watch，`CanvasHeader.vue` 的 `MAP_OPTIONS`；`viewer/src/filter/legend-entries.ts` 的 `listLegendGroups`；`viewer/src/styles/theme.css` 的 `--problem`；`viewer/e2e/architecture.e2e.ts`
 
 ## 9.85 viewer 的 template 只放名字，DESIGN.md 擋得住的規則交給測試，警告一律算失敗
 
@@ -1111,4 +1111,26 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - `is_test_location` 多認 `e2e` 資料夾，入口清單和審查單元裡 `e2e` 底下的頁面也一起標成測試。
 - 用到 `rank` 的舊報告：前端和後端的 rank 不再接著排，比較兩份報告的 rank 會對不上。
 
-**落點**　`crates/core/src/view/architecture/implied_edges.rs` 的 `ImpliedEdges`；`dependency_map_builder.rs` 的 `is_mapped`、`is_cross_region`、`mark_edges`、`mark_isolated`；`unit_tree.rs` 的 `filter_mapped_classes`、`list_folder_steps`、`split_source_folders`；`test_location.rs` 的 `TEST_DIRECTORIES`、`is_test_project_name`；`dependency_edge.rs` 的 `implied`，`ranked_unit.rs` 的 `isolated`，`dependency_map.rs` 的 `skipped_test_classes`、`skipped_root_files`；`crates/core/src/query/dependency_lookup.rs` 的 `select_edges_by_implied`，`dependency_answer.rs` 的 `implied_edges`；`schemas/view-data.schema.json`；`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyNodes`、`placeDependencyEdges`、`placeColumnLines`、`placeCycleFrame`；`viewer/src/components/DependencyCanvas.vue`、`DependencyFrameNode.vue`、`DependencyEdge.vue`、`DependencyUnitNode.vue`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`
+**落點**　`crates/core/src/view/architecture/implied_edges.rs` 的 `ImpliedEdges`；`dependency_map_builder.rs` 的 `is_mapped`、`is_cross_region`、`mark_edges`、`mark_isolated`；`unit_tree.rs` 的 `filter_mapped_classes`、`list_folder_steps`、`split_source_folders`；`test_location.rs` 的 `TEST_DIRECTORIES`、`is_test_project_name`；`dependency_edge.rs` 的 `implied`，`ranked_unit.rs` 的 `isolated`，`dependency_map.rs` 的 `skipped_test_classes`、`skipped_root_files`；`crates/core/src/query/dependency_lookup.rs` 的 `select_edges_by_implied`，`dependency_answer.rs` 的 `implied_edges`；`schemas/view-data.schema.json`；`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyNodes`、`placeColumnLines`、`placeCycleFrame`，`dependency-edges.ts` 的 `showDependencyEdges`；`viewer/src/components/DependencyCanvas.vue`、`DependencyFrameNode.vue`、`DependencyEdge.vue`、`DependencyUnitNode.vue`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`
+
+## 9.88 相依地圖的線走卡片之間的空隙，一律從終點卡的頂邊進去
+
+**決定**　相依地圖的線不再是兩端之間的一條曲線，改成走卡片之間空隙的折線（轉角 12px 圓角）。規則只有一套：
+
+- **終點一律在卡片頂邊**，箭頭朝下。起點看終點在哪：終點整張在起點下面，從起點的底邊出；終點在上面或在同一列（往上的線、同一列的循環、前端打到後端第一列的線），從起點的頂邊出。同一張卡同一邊的多條線照另一端的位置沿邊分開；底邊的出口比頂邊的入口往右錯 5px，上下疊在一起的兩張卡，出去和進來的線不會接成一直線。收起來的間接線也先占好位置，停在卡上畫出來時，其他線的端點不動。
+- **只走空隙**：卡片往外 14px 是禁區，分區框和循環框左上角的標題也是禁區。線只能走列與列之間、卡與卡之間、兩區之間，以及整張圖的最外圈。格線取這些框邊界的中點，加上每個端點的位置和離卡片一小段（最多 24px）的出入口；在格線上找「總長加轉彎」最小的路，每轉一次彎算 80px。穿過另一區的框、貼著別張卡走、跟前面的線擠同一段，都多算一點；別條線出入卡片的那一段直線多算更多，盡量不去跟它疊，所以後端連到資料庫的線會先在後端那一區往下，再從兩區下面繞過去，不從前端那一區穿過；前端打到後端的線走兩區之間的空隙或最上面那一圈，最後從後端那張卡的上方下來。
+- **同一條空隙裡的線錯開**：同一條格線上重疊的線段，照它們從哪邊來、往哪邊去排好，每條錯開 6px；錯開後撞到別條線就再挪半格，整個過程跑三輪。空隙不夠寬時縮小間距，但離卡片至少留 10px，進終點前的最後一段也至少 10px，箭頭不會貼在卡片邊上。
+- **停在卡上只多畫間接線**：找路只在換層時做一次（`routeDependencyEdges`），間接線也一起找，但排在最後，不會搶走一般線的空隙。滑鼠停在卡上時只挑出要畫的線、重新錯開、轉成 SVG 路徑（`showDependencyEdges`），不重新找路。
+- 分區框的標題列加高到 80px，循環框的卡片離框頂 72px，標題下面多出一條給線走的空隙。
+
+**為什麼**　使用者在真的專案上問：「為何 `Ims.Service` 會拿 `Api`？為何 `Ims.Service` 會被 frontend 拿？」資料沒錯，是畫法誤導。`frontend:lib → Ims.Api` 這條線從 `lib` 往上拉，進到 `Ims.Api` 的底邊，正好穿過下面 `Ims.Service` 那張卡，看起來像 `Ims.Service` 用到 `Api`、前端連到 `Ims.Service`；`Ims.Api → Ims.Core` 這種跳層的線也直接畫過 `Ims.Infrastructure`。曲線只看兩端，不知道中間有卡，所以要改成會避開卡片的路。終點固定在頂邊，是因為箭頭從下面進去時，下面那張卡看起來就像起點；固定一邊之後，看箭頭就知道方向。找路用自己的格子，不用 ELK 的正交繞線：ELK 會自己重新分層，排出來的層不一定是 core 算的 `rank`（9.84）；卡片只有幾十張，格子上找路就夠了。找路是在畫布座標的格子上找，不是沿著 ViewData 的邊走圖，`graphRules.test.ts` 擋的是後者，這裡不用加例外。
+
+**代價**
+
+- 線比較長、轉角比較多。循環裡同一列互相用到的線，會在那一列上面擠成好幾條平行線，有時還多一個小折角；循環本來就要修，這些線平常也是淡的。
+- 擠在一起的線太多時，錯開的間距會小於 6px，看起來接近一條，要停在卡上看亮起來的那幾條。
+- 找路的成本跟卡片數、線數一起長。真實專案最上層（20 個單元、50 條線）換層時要 30 到 160ms；停在卡上只要幾 ms。
+- 循環框標題的寬度是估的（240px），目前的中英文都夠；標題再變長，線可能壓到字尾。
+- 標題列加高，整張圖往下多了幾十 px。
+
+**落點**　`viewer/src/layout/dependency-edges.ts` 的 `routeDependencyEdges`、`showDependencyEdges`、`listDependencyObstacles`、`selectSourceSide`、`placePorts`、`measureStub`；`gutter-grid.ts` 的 `listGridLines`、`buildGutterGrid`；`gutter-search.ts` 的 `findGutterPath`；`gutter-spread.ts` 的 `splitSharedLanes`；`dependency-canvas.ts` 的 `DEPENDENCY_REGION_TOP`、`DEPENDENCY_CYCLE_TOP`；`viewer/src/components/DependencyCanvas.vue` 的 `routedEdges`、`placedEdges`；`viewer/src/layout/dependency-edges.test.ts`

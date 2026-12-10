@@ -3,7 +3,8 @@ import demoText from '../../demo/report.json?raw';
 import { selectDependencyLevel, type DependencyLevelView } from '../filter/dependency-level';
 import type { DependencyEdge, DependencyUnit } from '../view-data/architecture';
 import { parseViewData } from '../view-data/parse-view-data';
-import { DEPENDENCY_CARD_HEIGHT, DEPENDENCY_REGION_TOP, placeDependencyCanvas, type DependencyCanvas } from './dependency-canvas';
+import { DEPENDENCY_CARD_HEIGHT, DEPENDENCY_REGION_TOP, type DependencyCanvas } from './dependency-canvas';
+import { placeDependencyCanvas } from './dependency-edges';
 
 const createUnit = (id: string, kind: DependencyUnit['kind'] = 'project', region: DependencyUnit['region'] = 'backend'): DependencyUnit => ({ id, name: id, kind, region, class_count: 3 });
 
@@ -23,7 +24,6 @@ function createLevel(ranks: Record<string, number>, edges: DependencyEdge[], ext
 
 const findNode = (canvas: DependencyCanvas, id: string) => canvas.nodes.find((node) => node.id === id);
 const listCards = (canvas: DependencyCanvas) => canvas.nodes.filter((node) => node.kind === 'unit');
-const readControlY = (path: string) => Number(path.split(' ')[5]?.replace(',', ''));
 
 describe('placeDependencyCanvas', () => {
   it('照 rank 由上往下排：Api 在最上面，Core 在最下面，線從上面卡片的底邊連到下面卡片的頂邊', () => {
@@ -40,7 +40,7 @@ describe('placeDependencyCanvas', () => {
 
     expect(tops).toEqual([...tops].sort((one, other) => one - other));
     expect(new Set(tops).size).toBe(4);
-    expect(apiToService?.path).toMatch(new RegExp(`^M [\\d.]+ ${DEPENDENCY_REGION_TOP + DEPENDENCY_CARD_HEIGHT} C`));
+    expect(apiToService?.path).toMatch(new RegExp(`^M [\\d.]+ ${DEPENDENCY_REGION_TOP + DEPENDENCY_CARD_HEIGHT} L`));
     expect(apiToService?.tone).toBe('plain');
   });
 
@@ -67,7 +67,7 @@ describe('placeDependencyCanvas', () => {
     ]);
   });
 
-  it('同一列的循環：往右的線從上面繞，往左的線從下面繞，兩條不疊在一起', () => {
+  it('同一列的循環：兩條線都從上面繞、從終點的頂邊進去，兩條不疊在一起', () => {
     const canvas = placeDependencyCanvas(createLevel(
       { Orders: 0, Billing: 0 },
       [
@@ -75,12 +75,12 @@ describe('placeDependencyCanvas', () => {
         { from: 'Billing', to: 'Orders', count: 1, kinds: { calls: 1 }, in_cycle: true },
       ],
     ));
-    const [left, right] = [...listCards(canvas)].sort((one, other) => one.x - other.x);
-    const rightward = canvas.edges.find((edge) => edge.edge.from === left?.id);
-    const leftward = canvas.edges.find((edge) => edge.edge.from === right?.id);
+    const top = listCards(canvas)[0]?.y ?? 0;
+    const lanes = canvas.edges.map((edge) => Math.min(...edge.points.map((point) => point.y)));
 
-    expect(readControlY(rightward?.path ?? '')).toBeLessThan(left?.y ?? 0);
-    expect(readControlY(leftward?.path ?? '')).toBeGreaterThan((left?.y ?? 0) + DEPENDENCY_CARD_HEIGHT);
+    expect(canvas.edges.every((edge) => edge.points.at(-1)?.y === top && edge.points.at(0)?.y === top)).toBe(true);
+    expect(lanes.every((lane) => lane < top)).toBe(true);
+    expect(new Set(lanes).size).toBe(2);
   });
 
   it('線另一端在外面的單元：用到這一層的排在上面，被這一層用到的排在下面', () => {
