@@ -9979,49 +9979,6 @@
         ]
       }
     ],
-    "databases": [
-      {
-        "kind": "unknown",
-        "tables": [
-          {
-            "name": "shop.customers",
-            "operations": [
-              "SELECT"
-            ]
-          },
-          {
-            "name": "shop.order_audit",
-            "operations": [
-              "INSERT"
-            ]
-          },
-          {
-            "name": "shop.order_items",
-            "operations": [
-              "INSERT",
-              "DELETE"
-            ]
-          },
-          {
-            "name": "shop.orders",
-            "operations": [
-              "SELECT",
-              "UPDATE"
-            ]
-          },
-          {
-            "name": "shop.payments",
-            "operations": [
-              "INSERT"
-            ]
-          },
-          {
-            "name": "shop.products",
-            "operations": []
-          }
-        ]
-      }
-    ],
     "member_changes": {
       "cs:Shop.Api.Orders.OrderAudit": {
         "RecordAsync": "added"

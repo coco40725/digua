@@ -3,8 +3,8 @@ use crate::schema::{ExternalCall, Snapshot};
 use crate::trace::{ImpactReport, create_code_graphs};
 use crate::view::architecture::{
     ARCHITECTURE_CONFIG_PATH, ArchitectureConfigCoverage, ArchitectureConfigFile, ArchitectureView,
-    DatabaseSources, DependencyMap, build_architecture_view, build_dependency_map,
-    build_system_map, list_unmatched_layers, map_member_changes,
+    DependencyMap, build_architecture_view, build_dependency_map, build_system_map,
+    list_unmatched_layers, map_member_changes,
 };
 use crate::view::review::{
     ReviewChange, ReviewView, UnitSources, build_review_units, merge_review_changes,
@@ -28,12 +28,8 @@ pub fn build_view_data(
         &extensions.change_reach,
     );
     let review = build_review(report, &graph, &extensions.external_calls);
-    let architecture = build_architecture(
-        report,
-        (head, &head_graph),
-        (&graph, &review.changes),
-        &extensions,
-    );
+    let architecture =
+        build_architecture((head, &head_graph), (&graph, &review.changes), &extensions);
 
     let dependencies = architecture.as_ref().map(|view| &view.dependencies);
     let coverage = Coverage {
@@ -86,7 +82,6 @@ fn build_review(
 }
 
 fn build_architecture(
-    report: &ImpactReport,
     (head, head_graph): (&Snapshot, &CodeGraph),
     (graph, review_changes): (&ViewGraph, &[ReviewChange]),
     extensions: &ReportExtensions,
@@ -109,22 +104,10 @@ fn build_architecture(
         &system_map,
         &extensions.architecture_config.layers(),
     );
-    let database_sources = DatabaseSources {
-        schema_tables: extensions
-            .schema
-            .iter()
-            .map(|table| table.name.clone())
-            .collect(),
-        impact_tables: report.tables.clone(),
-        column_access: extensions.column_access.clone(),
-        table_databases: extensions.table_databases.clone(),
-        database_kinds: extensions.database_kinds.clone(),
-    };
-
     Some(ArchitectureView {
         member_changes,
         dependencies,
-        ..build_architecture_view(system_map, &database_sources)
+        ..build_architecture_view(system_map)
     })
 }
 

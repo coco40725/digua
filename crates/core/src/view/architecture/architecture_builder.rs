@@ -1,25 +1,19 @@
 use std::collections::BTreeMap;
 
-use crate::view::architecture::database_groups::build_database_groups;
 use crate::view::architecture::entry_catalog::build_entry_catalog;
 use crate::view::architecture::lineage_builder::collect_class_lineage;
 use crate::view::architecture::map_projects::split_map_projects;
 use crate::view::architecture::{
-    ArchitectureView, DatabaseSources, DependencyMap, MapModule, MapProject, SystemMap,
-    SystemProject,
+    ArchitectureView, DependencyMap, MapModule, MapProject, SystemMap, SystemProject,
 };
 
 #[must_use]
-pub fn build_architecture_view(
-    map: SystemMap,
-    database_sources: &DatabaseSources,
-) -> ArchitectureView {
+pub fn build_architecture_view(map: SystemMap) -> ArchitectureView {
     let map_projects = split_map_projects(&map);
 
     ArchitectureView {
         lineage: collect_class_lineage(&map),
         catalog: build_entry_catalog(&map),
-        databases: build_database_groups(&map, database_sources),
         groups: map_projects.iter().map(build_map_project).collect(),
         member_changes: BTreeMap::new(),
         dependencies: DependencyMap::default(),

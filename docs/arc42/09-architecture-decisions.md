@@ -772,6 +772,8 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.63 系統架構的資料表寫整個程式碼對它的操作
 
+> 資料庫卡隨系統地圖被 9.94 拿掉，只給它用的 `architecture.databases`（`database_groups.rs` 的 `build_database_groups`）之後也從 ViewData 拿掉了。
+
 **決定**　系統架構地圖上，資料庫卡裡每張表後面的操作，合併這次 MR 碰到的操作（`tables`）和整個程式碼對這張表的所有操作（`column_access`），照 SELECT、INSERT、UPDATE、DELETE 的順序列，只要有寫入就標成寫入色。
 
 **為什麼**　原本只取這次 MR 碰到的操作，系統架構看的卻是整個系統：一個只讀資料表的 MR，會讓地圖上每張表都只剩 SELECT，像整個系統都不寫入。驗證的 repo 有 20 張表在別處會被寫入，地圖上全部顯示成只有 SELECT。
@@ -1311,7 +1313,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 舊網址（系統地圖、原樣 id）一律回到相依地圖最上層，以前分享出去的連結會失去原本的位置。
 - 拿掉系統地圖之後，沒有一張圖能同時看到所有類別；要看一整層的類別只能點進那一層。
 
-**落點**　`viewer/src/place/numbered-ids.ts` 的 `listNumberedIds`、`findIdNumber`、`findNumberedId`，`place.ts` 的 `PlaceNumbers`、`ArchitecturePlace.card`，`place-route.ts` 的 `encodePlace`、`decodePlace`（`RETIRED_MAP`），`place-rules.ts` 的 `buildPlaceNumbers`；`viewer/src/filter/dependency-spot.ts` 的 `findDependencySpot`；`viewer/src/composables/useCardLocator.ts` 的 `locateCanvasCard`、`focusCanvasCard`，`useDependencyMap.ts` 的 `showDependencyCard`、`locateTick`；`DependencyCanvas.vue` 的 `placeLevelInView`，`DependencyUnitNode.vue`、`DependencyExternalNode.vue` 的 `located`；`ClassSearch.vue`、`CanvasPanel.vue`、`StatusBar.vue`、`NotesPanel.vue`、`MainCanvas.vue` 的 `locateRouteCard`；`crates/core/src/view/architecture/external_group_index.rs` 的 `map_service_cards`，`dependency_map.rs` 的 `service_groups`；`schemas/view-data.schema.json`；測試 `viewer/src/place/place.test.ts`、`usePlaceHistory.test.ts`、`dependency-spot.test.ts`、`crates/core/tests/dependency_map.rs`、`viewer/e2e/architecture.e2e.ts`、`history.e2e.ts`。刪掉 `viewer/src/layout/architecture-canvas.ts`、`architecture-cards.ts`、`architecture-edges.ts`、`architecture-folders.ts`、`system-cards.ts`、`viewer/src/filter/route-map-marks.ts`，core 的 `SystemLink`（`map.links`）、`FolderNode`（`groups[].root`）、`frontend_services`。
+**落點**　`viewer/src/place/numbered-ids.ts` 的 `listNumberedIds`、`findIdNumber`、`findNumberedId`，`place.ts` 的 `PlaceNumbers`、`ArchitecturePlace.card`，`place-route.ts` 的 `encodePlace`、`decodePlace`（`RETIRED_MAP`），`place-rules.ts` 的 `buildPlaceNumbers`；`viewer/src/filter/dependency-spot.ts` 的 `findDependencySpot`；`viewer/src/composables/useCardLocator.ts` 的 `locateCanvasCard`、`focusCanvasCard`，`useDependencyMap.ts` 的 `showDependencyCard`、`locateTick`；`DependencyCanvas.vue` 的 `placeLevelInView`，`DependencyUnitNode.vue`、`DependencyExternalNode.vue` 的 `located`；`ClassSearch.vue`、`CanvasPanel.vue`、`StatusBar.vue`、`NotesPanel.vue`、`MainCanvas.vue` 的 `locateRouteCard`；`crates/core/src/view/architecture/external_group_index.rs` 的 `map_service_cards`，`dependency_map.rs` 的 `service_groups`；`schemas/view-data.schema.json`（拿掉 `architecture.databases`）；測試 `viewer/src/place/place.test.ts`、`usePlaceHistory.test.ts`、`dependency-spot.test.ts`、`crates/core/tests/dependency_map.rs`、`viewer/e2e/architecture.e2e.ts`、`history.e2e.ts`。刪掉 `viewer/src/layout/architecture-canvas.ts`、`architecture-cards.ts`、`architecture-edges.ts`、`architecture-folders.ts`、`system-cards.ts`、`viewer/src/filter/route-map-marks.ts`，core 的 `SystemLink`（`map.links`）、`FolderNode`（`groups[].root`）、`frontend_services`、`ArchitectureView.databases`（`database_groups.rs`、`DatabaseGroup`、`DatabaseTable`、`DatabaseSources`）。
 
 ## 9.95 同一張表的不同寫法併成一張；Dapper.Contrib 的呼叫和 `[Table]` 類別也算資料表；SQL 多追幾種組法
 

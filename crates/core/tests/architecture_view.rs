@@ -1,13 +1,10 @@
 use std::collections::BTreeMap;
 
 use digua_core::schema::EntrypointKind;
-use digua_core::trace::TableImpact;
-use digua_core::trace::sql::SqlOperation;
-use digua_core::view::ColumnAccess;
 use digua_core::view::architecture::{
-    ArchitectureView, CatalogRoute, CatalogSection, DatabaseSources, RouteEndKind, SystemClass,
-    SystemEntrypoint, SystemMap, SystemMemberRef, SystemModule, SystemProject, SystemRegion,
-    SystemUse, SystemUseKind, build_architecture_view, is_test_location,
+    ArchitectureView, CatalogRoute, CatalogSection, RouteEndKind, SystemClass, SystemEntrypoint,
+    SystemMap, SystemMemberRef, SystemModule, SystemProject, SystemRegion, SystemUse,
+    SystemUseKind, build_architecture_view, is_test_location,
 };
 
 fn build_class(key: &str, path: &str, uses: Vec<SystemUse>) -> SystemClass {
@@ -104,7 +101,7 @@ fn build_backend_map(classes: Vec<SystemClass>, entrypoints: Vec<SystemEntrypoin
 }
 
 fn build_view(map: SystemMap) -> ArchitectureView {
-    build_architecture_view(map, &DatabaseSources::default())
+    build_architecture_view(map)
 }
 
 fn describe_route_names(route: &CatalogRoute) -> Vec<String> {
@@ -230,53 +227,6 @@ fn find_catalog_routes(view: &ArchitectureView, label: &str) -> Vec<CatalogRoute
     let entry = view.catalog.iter().find(|entry| entry.label == label);
 
     entry.map_or_else(Vec::new, |entry| entry.routes.clone())
-}
-
-fn build_table_sources(
-    schema_tables: &[&str],
-    table_databases: &[(&str, &str)],
-    database_kinds: &[&str],
-) -> DatabaseSources {
-    DatabaseSources {
-        schema_tables: schema_tables
-            .iter()
-            .map(|name| (*name).to_owned())
-            .collect(),
-        table_databases: table_databases
-            .iter()
-            .map(|(table, kind)| ((*table).to_owned(), (*kind).to_owned()))
-            .collect(),
-        database_kinds: database_kinds
-            .iter()
-            .map(|kind| (*kind).to_owned())
-            .collect(),
-        ..DatabaseSources::default()
-    }
-}
-
-fn describe_databases(view: &ArchitectureView) -> Vec<String> {
-    view.databases
-        .iter()
-        .map(|group| {
-            let names: Vec<&str> = group
-                .tables
-                .iter()
-                .map(|table| table.name.as_str())
-                .collect();
-
-            format!("{}: {}", group.kind, names.join(","))
-        })
-        .collect()
-}
-
-fn build_column_access(table: &str, operation: SqlOperation) -> ColumnAccess {
-    ColumnAccess {
-        from: "cs:Shop#Save".to_owned(),
-        table: table.to_owned(),
-        operation,
-        columns: Vec::new(),
-        sql: String::new(),
-    }
 }
 
 #[test]
@@ -753,134 +703,6 @@ fn frontend_groups_follow_the_project_then_its_feature_folders() {
         names,
         vec!["web", "eform/productionRecord", "api", "e2e/support"]
     );
-}
-
-#[test]
-fn tables_of_one_database_kind_share_a_group_in_schema_order() {
-    let sources = build_table_sources(
-        &["dbo.orders", "audit.log"],
-        &[("dbo.orders", "mysql"), ("audit.log", "mysql")],
-        &["mysql"],
-    );
-
-    let view = build_architecture_view(build_map(Vec::new(), Vec::new()), &sources);
-
-    assert_eq!(
-        describe_databases(&view),
-        vec!["mysql: dbo.orders,audit.log"]
-    );
-}
-
-#[test]
-fn ef_core_kinds_come_first_then_known_providers_then_unknown() {
-    let table_use = build_use("Read", "table:dbo.V02", None, SystemUseKind::Reads);
-    let map = build_backend_map(
-        vec![build_class("cs:Reader", "Reader.cs", vec![table_use])],
-        Vec::new(),
-    );
-    let mut sources = build_table_sources(
-        &["form_instance", "legacy", "lite"],
-        &[
-            ("form_instance", "mysql"),
-            ("dbo.V02", "sql-server"),
-            ("lite", "sqlite"),
-        ],
-        &["mysql"],
-    );
-
-    sources.impact_tables = vec![TableImpact {
-        table: "audit".to_owned(),
-        operations: vec![SqlOperation::Select],
-        heuristic: false,
-    }];
-    sources
-        .table_databases
-        .insert("audit".to_owned(), "postgresql".to_owned());
-
-    let view = build_architecture_view(map, &sources);
-
-    assert_eq!(
-        describe_databases(&view),
-        vec![
-            "mysql: form_instance",
-            "postgresql: audit",
-            "sql-server: dbo.V02",
-            "sqlite: lite",
-            "unknown: legacy"
-        ]
-    );
-}
-
-#[test]
-fn tables_without_a_known_database_go_to_unknown() {
-    let sources = build_table_sources(&["orders", "items"], &[], &[]);
-
-    let view = build_architecture_view(build_map(Vec::new(), Vec::new()), &sources);
-
-    assert_eq!(describe_databases(&view), vec!["unknown: orders,items"]);
-}
-
-#[test]
-fn table_names_list_schema_first_then_other_tables_sorted_once() {
-    let uses = vec![
-        build_use("Read", "table:zeta", None, SystemUseKind::Reads),
-        build_use("Read", "table:alpha", None, SystemUseKind::Reads),
-        build_use("Read", "table:orders", None, SystemUseKind::Reads),
-    ];
-    let map = build_backend_map(
-        vec![build_class("cs:Reader", "Reader.cs", uses)],
-        Vec::new(),
-    );
-    let mut sources = build_table_sources(&["orders", "items"], &[], &[]);
-
-    sources.impact_tables = vec![TableImpact {
-        table: "zeta".to_owned(),
-        operations: vec![SqlOperation::Update],
-        heuristic: false,
-    }];
-
-    let view = build_architecture_view(map, &sources);
-
-    assert_eq!(
-        describe_databases(&view),
-        vec!["unknown: orders,items,alpha,zeta"]
-    );
-}
-
-#[test]
-fn table_operations_combine_this_change_and_all_column_access_in_fixed_order() {
-    let mut sources = build_table_sources(
-        &["form_instance", "quiet"],
-        &[("form_instance", "mysql")],
-        &["mysql"],
-    );
-
-    sources.impact_tables = vec![TableImpact {
-        table: "form_instance".to_owned(),
-        operations: vec![SqlOperation::Delete, SqlOperation::Select],
-        heuristic: false,
-    }];
-    sources.column_access = vec![
-        build_column_access("form_instance", SqlOperation::Other),
-        build_column_access("form_instance", SqlOperation::Insert),
-        build_column_access("form_instance", SqlOperation::Select),
-    ];
-
-    let view = build_architecture_view(build_map(Vec::new(), Vec::new()), &sources);
-
-    let form_instance = &view.databases[0].tables[0];
-    let quiet = &view.databases[1].tables[0];
-
-    assert_eq!(
-        form_instance.operations,
-        vec![
-            SqlOperation::Select,
-            SqlOperation::Insert,
-            SqlOperation::Delete,
-            SqlOperation::Other
-        ]
-    );
-    assert_eq!(quiet.operations.len(), 0);
 }
 
 #[test]

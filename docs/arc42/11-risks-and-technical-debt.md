@@ -329,9 +329,3 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 起始頁分析時，同一個 MR 或 branch 的 base、head 都沒變，而且是同一版 digua 做的，就直接打開快取的報告，不重跑分析，`summary.md` 留在第一次分析時的語言（9.78）。畫面不讀 `summary.md`，只有直接打開它的人或 agent 才會發現。要換語言，把畫面切到想要的語言再按「重新分析」（9.93），或在終端機用想要的 `LANG` 跑一次 `digua analyze`。
 
 **落點**　`crates/cli/src/analysis_job.rs` 的 `AnalysisJob::run`（`ReportSource::is_reusable`）
-
-### 11.51 ViewData 還帶著只有系統地圖用的資料表分組
-
-`architecture.databases`（依資料庫種類分組的資料表和它們的操作）原本只給系統地圖的資料庫卡用，系統地圖拿掉之後畫面和 `digua query` 都不讀它。拿掉時剛好有另一邊在改 core 的資料表識別（9.95），為了不互相衝突先留著，`view-data.json` 多帶一份用不到的資料。
-
-**落點**　`crates/core/src/view/architecture/database_groups.rs` 的 `build_database_groups`，`architecture_view.rs` 的 `databases`

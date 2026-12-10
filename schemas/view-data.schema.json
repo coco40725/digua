@@ -675,12 +675,6 @@
             "$ref": "#/$defs/map_project"
           }
         },
-        "databases": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/database_group"
-          }
-        },
         "member_changes": {
           "type": "object",
           "additionalProperties": {
@@ -1105,41 +1099,6 @@
                 "type": "array",
                 "items": {
                   "type": "string"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "database_group": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "kind",
-        "tables"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string"
-        },
-        "tables": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "name",
-              "operations"
-            ],
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "operations": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/sql_operation"
                 }
               }
             }
