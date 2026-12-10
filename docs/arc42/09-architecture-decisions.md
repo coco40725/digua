@@ -1073,6 +1073,8 @@ WebSocket 上的訊息：
   - 亮藍不畫單邊色條（選取、目前位置都用完整外框）。
   - 分區底色不超過 4%。
   - `prefers-reduced-motion` 的全域歸零還在。
+  - 文字不截斷（9.107）：樣式裡沒有 `text-overflow: ellipsis`、`line-clamp`，同一條規則不同時寫 `overflow: hidden`（或 `clip`）和 `white-space: nowrap`；帶 `clip` 的螢幕閱讀器隱藏字不算。程式和 template 的字串不出現「…」或「...」（展開運算子不算）；翻譯字串的「…」只能直接接在字後面，接在逗號、頓號或空白後面就是在說「還有沒列出的」。
+  - 不只靠滑鼠停（9.107）：template 裡有 `@mouseenter`、`@mouseover`、`@mousemove`、`@pointerenter`、`@pointerover`、`@pointermove`、`@node-mouse-enter` 的元素，同一個元素也要有 `@click`、`@node-click`、`@focus` 或 `@focusin`。樣式裡 `:hover` 才改 `opacity`、`visibility`、`display` 的規則，選擇器清單裡至少要有一個不帶 `:hover` 的（選取、focus）。
 - **沒用到的程式算失敗**：`npm run lint` 在 ESLint 之後跑 knip（`viewer/knip.json`），沒人 import 的檔案、沒人用的 export 和型別、`package.json` 裡沒用到的套件都會紅。測試算用到；`src/test/sourceFiles.ts` 用 `import.meta.glob` 把所有原始碼讀成文字給規則測試掃，不算用到，所以排除在 knip 的 `project` 外，不然每個檔案都會被當成有人用。只在同一個檔案裡用的東西不寫 `export`。語系檔另由 `messages.test.ts` 檢查：英文語系的每個 key 都要在 `src/i18n/` 以外的原始碼裡用引號包著出現，或落在 `` `canvas.dependency.kind.${kind}` `` 這種組字的前綴底下；畫面拿掉了，字串就要一起刪。
 - **警告算失敗**：`npm run lint` 帶 `--max-warnings 0`；vitest 的 `fail-on-warning.ts` 讓印出 `console.warn`、`console.error`（包含 Vue warn）的測試失敗；`vite build` 記到警告就讓結束碼變 1。CI 跑的就是這幾個 npm script。Rust 原本就是 `clippy --all-targets -D warnings`，C# extractor 原本就開 `TreatWarningsAsErrors`，`cargo xtask lint` 和 dependency-cruiser 的規則都只有 error 一級，這次沒動。
 
@@ -1665,10 +1667,41 @@ IMS 報告展開的層數從 87 層變成 366 層；超過 15 個單元的從 39
 
 **代價**
 
-- 名字寬度是估的（跟 `card-width.ts` 同一套，偏寬一點），有時擠得下的名字也被收進「還有 N 個」。
+- 名字寬度原本是估的，擠得下的名字也被收進「還有 N 個」；9.107 改成用瀏覽器實際量。
 - 展開的卡會蓋住下面的線和卡，看完要收起來；換一層時全部收回去。
-- 每個名字的引用數只剩 `title` 和螢幕閱讀器念得到，要看數字得切到矩陣。
+- 每個名字的引用數原本只有 `title` 和螢幕閱讀器念得到；9.107 改成點名字在引用細節看。
 - 長條的項目從一顆按鈕變成兩顆，點名字不再直接打開，要點旁邊的箭頭。
 - 共同開頭是整層一起算的，只有少數名字用的開頭不會拿掉。
 
 **落點**　`viewer/src/filter/dependency-boundary.ts` 的 `splitDependencyBoundary`、`BoundaryLink`；`viewer/src/layout/outside-names.ts` 的 `placeOutsideNames`、`wrapLines`、`describeBoundaryName`、`formatOutsideKey`、`OUTSIDE_NAMES`；`boundary-layout.ts` 的 `measureStripHeight`、`isBoundaryOpenable`；`bounded-canvas.ts` 的 `splitBoundedLevel`、`placeBoundedNodes`；`viewer/src/components/DependencyCardNames.vue`、`DependencyUnitNode.vue`、`DependencyBoundaryStrip.vue`、`DependencyCanvas.vue`、`dependency-node.css`；`DESIGN.md` 的 Dependency map；測試 `viewer/src/layout/outside-names.test.ts`、`dependency-matrix.test.ts`、`viewer/e2e/architecture.e2e.ts`
+
+## 9.107 字不截斷、不加刪節號；只有滑鼠停才看得到的東西，點一下或鍵盤移過去也要看得到
+
+**決定**　整個 viewer 和起始頁照兩條規則改，兩條都寫進 `designRules.test.ts`（9.85 的清單），沒有個別檔案的例外：
+
+- **字不截斷**：不用 `text-overflow: ellipsis`、`line-clamp`，也不用 `overflow: hidden` 加 `nowrap` 把字切掉。字放不下時照這個順序處理：
+  - **拿掉重複的**：局部圖的框名原本是「eform/productionRecord › frontend/src/eform/productionRecord/pages/recordPage」，專案名寫了兩次，後面又被切成「frontend/src/eform/prod…」。現在只寫專案名加專案底下的位置「eform/productionRecord › pages/recordPage」，後端的 namespace 也拿掉專案名（`Shop.Core › Orders`）。卡上的資料夾跟框名一樣時不再寫一次。
+  - **給它需要的寬度**：局部圖的框把標題整行的寬度當最小寬度交給 ELK。矩陣列頭超過上限時先折成兩行，兩行還放不下就再放寬，不再切掉第三行。循環矩陣的說明列照行數加高。
+  - **折行，整層一起加高**：相依地圖的卡名、檔案數那行、種類那行放不下就在駝峰、`.`、`/`、空白處折行；`unit-card-text.ts` 估出一層裡最多要幾行，整層的卡一起加高，外面名字的起點也跟著往下。外部服務群組寫出每個服務的名字，卡片跟著加高。路徑面板、狀態列、終端機標題列、選取清單、檔案樹、路由清單、起始頁的專案路徑和 MR branch 都改成折行。終端機標題列另外寫出工作目錄，原本只在 `title`。
+  - **太長的清單用寫明數量的按鈕**：資料庫群組寫前兩張表和「還有 42 張，點開看全部」，整張卡就是打開資料表結構的按鈕。卡片上「碰到 N 張表」原本只列三張加「等」，現在一行三張全部列出。
+- **不只靠滑鼠停**：
+  - 相依地圖的線、循環矩陣的格子、卡上外面的名字點一下，右下角的引用細節（`DependencyEdgeDetail.vue`）寫出原本只在 `title` 的引用數和各種引用。線可以 Tab 過去按 Enter。長條的名字被點住時，長條標題後面的說明換成這一項的引用數。
+  - 原本只寫在 `title` 的說明搬進圖例：「內部有循環 N」、循環裡的「被 N 個用到 · 用到 M 個」、「第 N 層」、旁邊那一格為什麼不排進上下層、「沒畫」算哪些、點線和格子看細節、矩陣的排法。
+  - 錯誤和診斷細節（跟 origin 比對失敗的原因、重新分析失敗、讀不懂 `focus.json`、終端機的錯誤、起始頁執行環境的路徑）用 `DetailToggle.vue`：字下面一條虛線，點一下在旁邊展開全文。
+  - 選取清單的方向（下游、上游、全部、隱藏）在按鈕下面寫目前方向的說明。
+  - 有 hover 處理的元素補上 click 或 focus：選取清單和長條項目改用 `@focusin`、`@focusout`；Vue Flow 的卡片補 `@node-click`；類別搜尋的結果改成點了才打開。
+- **名字寬度用量的**：`card-width.ts` 多一個 `provideTextMeasurer`，`main.ts` 開頁時裝上用 canvas `measureText` 量的版本（字型照 `--font-ui`、`--font-code`）。卡上外面的名字（9.106）用 `measureRenderedWidth`，其他地方照舊用估的；測試環境沒有 canvas，退回估的。
+- **路徑面板不浮在圖上**：相依地圖的路徑面板改成固定放在畫布上方，不再蓋住上面那條長條的第一項，矩陣和圖都一樣。
+
+**為什麼**　使用者在局部圖看到「project eform/productionRecord › frontend/src/eform/prod…」，看不出是哪裡；`FormInstanceAggreg…`、「3 inte…」也一樣。被切掉的通常是最有用的那一段（路徑的最後、名字的結尾），而且多半是因為前面寫了重複的東西。另一半的問題是平板：沒辦法停滑鼠，`title` 和 hover 才出現的說明、引用數在平板上等於不存在。這兩條都擋得住，所以交給測試，改畫面的人不用記。
+
+**代價**
+
+- 名字長的一層，每張卡都跟著變高，畫面比較鬆。
+- 局部圖的框會被長標題撐寬。
+- 引用細節同時只開一個，點別的線或名字就換掉內容。
+- 相依地圖少了浮著的路徑面板，畫布的高度少了面板那一截。
+- 線變成可以 Tab 的按鈕，Tab 鍵要多按幾下才到後面的東西。
+- 規則用正規表示式掃，寫法太特別（例如把截斷包在共用 class、用 JavaScript 算寬度再切字）時抓不到。`title` 有沒有帶著別處看不到的資訊也擋不住，只能靠 review。
+
+**落點**　`viewer/src/test/designRules.test.ts` 的 `listTruncatedText`、`listEllipsisStrings`、`listListEllipsisTranslations`、`listHoverOnlyTags`、`listHoverOnlyReveals`；`viewer/src/layout/focus-canvas.ts` 的 `describeFrameLabel`、`describeCardLocation`；`elk-graph.ts` 的 `measureGroupHeadingWidth`；`card-width.ts` 的 `countWrappedLines`、`provideTextMeasurer`、`measureRenderedWidth`；`unit-card-text.ts`；`matrix-names.ts` 的 `placeMatrixNames`；`cycle-matrix.ts` 的 `captionHeight`；`table-edges.ts` 的 `describeTableSummary`；`bounded-canvas.ts`、`dependency-canvas.ts`、`outside-names.ts`；`viewer/src/text-measurer.ts`、`main.ts`；`viewer/src/components/DetailToggle.vue`、`DependencyEdgeDetail.vue`、`DependencyEdge.vue`、`DependencyCanvas.vue`、`DependencyTrail.vue`、`DependencyUnitNode.vue`、`DependencyExternalNode.vue`、`DependencyCardNames.vue`、`DependencyBoundaryStrip.vue`、`DependencyCycleMatrix.vue`、`DependencyMatrixView.vue`、`CanvasLegend.vue`、`PickItem.vue`、`StatusBar.vue`、`TerminalPanel.vue`、`FreshnessStatus.vue`；`DESIGN.md` 的 Dependency map、Do's and Don'ts；測試 `viewer/src/layout/unit-card-text.test.ts`、`focus-canvas.test.ts`、`elk-graph.test.ts`、`matrix-names.test.ts`、`table-edges.test.ts`
