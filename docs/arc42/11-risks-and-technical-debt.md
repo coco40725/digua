@@ -2,6 +2,8 @@
 
 依「撞上時會不會有人發現」排序，沒人會發現的排前面。
 
+編號不重排：拿掉的債留空號；原本有幾個編號重複，後來出現的那條改成 11.41 以後的號碼。
+
 ## 沒人會發現的
 
 ### 11.1 靜態分析追不到的呼叫，看起來像沒有影響
@@ -172,13 +174,19 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/typescript/src/collectors/declared-symbol.ts` 的 `isValueSymbol`、`isFunctionValue`
 
+### 11.44 守層的測試多半是文字比對，換個寫法就繞得過
+
+第 5 章列的擋法裡，Cargo、clippy、dependency-cruiser 看的是真的相依；extractor 的架構測試和 viewer 的 `graphRules.test.ts` 是對原始碼做文字比對。C# 那邊比對 namespace 字串，用完整型別名以外的寫法（例如別名）引用另一層時可能漏掉；TypeScript 那邊只看相對路徑的 import。`graphRules.test.ts` 抓的是寫法：讀 `.edges`、`.uses`、`.hops`，佇列、`while`、`walk` 開頭的函式；用遞迴或換個變數名從邊一層一層往外找，測試不會紅，viewer 就又自己走圖了（第 4 章規則 3）。review 時看到 viewer 的 `filter`、`layout` 裡出現遞迴，要特別看。
+
+**落點**　`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ArchitectureTests.cs` 的 `Layer_DoesNotReferenceAForbiddenLayer`、`extractors/typescript/test/architecture.test.ts` 的 `IMPORT_PATTERN`、`viewer/src/test/graphRules.test.ts` 的 `RULES`
+
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長
 
-被很多地方呼叫的工具 method 一改，入口可能有幾十個。總覽表、依種類分組、把路徑收進 `<details>` 之後已經好讀很多，但入口清單本身還是全部列出；GitHub 的 comment 超過 65,536 字會被截斷，只剩 artifact 連結看得到全文。
+被很多地方呼叫的工具 method 一改，入口可能有幾十個。`summary.md` 的總覽表、依種類分組、把路徑收進 `<details>` 之後已經好讀很多，但入口清單本身還是全部列出。
 
-**落點**　`crates/core/src/summary.rs` 的 `render_entrypoint_groups`、`crates/core/src/comment.rs` 的 `compose_comment`
+**落點**　`crates/core/src/summary.rs` 的 `render_entrypoint_groups`
 
 ### 11.10 舊版 .NET 專案分析不到
 
@@ -210,21 +218,15 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`crates/core/src/trace/sql.rs` 的 `collect_statement_accesses`
 
-### 11.15 影響圖少了介面方法的節點
+### 11.41 影響圖少了介面方法的節點
 
 改動的入口路徑會經過介面方法，但快照裡介面方法沒有 symbol。`ViewData` 組圖時替這種只出現在邊上的 id 補一個節點，名字就是 id，卡片從 id 推出（`I` 開頭的型別是介面卡），沒有位置資訊，所以點了打不開原始碼，`digua query` 也查不到它。
 
 **落點**　`crates/core/src/view/graph_builder.rs` 的 `find_graph_node`、`classify_bare_layer`，`crates/core/src/view/member_names.rs` 的 `format_symbol_name`，`crates/core/src/query/view_graph_index.rs` 的 `convert_node`
 
-### 11.16 新畫面的資料只剩 class 說明是假的
-
-補充資料的欄位都已經由 Rust 產生（9.40 到 9.45）：資料表結構、碰到的欄位、外部服務、diff、原始碼連結、symbol 說明、系統地圖和 `system_map.entrypoints`。還是假的只有 class 卡片的說明：class 不是 symbol，沒有來源（11.26）。dev 模式只讀 `viewer/demo/report.json` 這份真資料，原本疊上去的 `mock-extensions.json` 已經拿掉。
-
-**落點**　`crates/core/src/view.rs` 的 `compose_report_extensions`、`crates/core/src/view/view_builder.rs` 的 `build_view_data`、`viewer/src/main.ts` 的 `readReportText`
-
 ### 11.26 C# 的 class 沒有說明
 
-viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告，但 class 不是 symbol，C# extractor 只輸出 method、建構子、resolver 的 `doc`（9.38），class 卡片上沒有說明。`<inheritdoc/>` 也不展開。
+viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告，但 class 不是 symbol，C# extractor 只輸出 method、建構子、resolver 的 `doc`（9.38），class 卡片上沒有說明。`<inheritdoc/>` 也不展開。ViewData 裡其他補充資料（資料表結構、碰到的欄位、外部服務、diff、原始碼連結、symbol 說明、系統地圖）都已經由 Rust 產生，dev 模式也只讀 `viewer/demo/report.json` 這份真資料，只剩 class 說明沒有來源。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SymbolDocs.cs`
 
@@ -288,19 +290,19 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 **落點**　`crates/core/src/view/review/path_cards.rs` 的 `PathCards::measure`、`measure_depths`、`list_anchors`，`viewer/src/filter/review-depth.ts` 的 `collectVisible`
 
-### 11.36 `digua serve` 單執行緒、只聽本機、用輪詢
+### 11.42 `digua serve` 單執行緒、只聽本機、用輪詢
 
-一次只處理一個連線，一個慢的請求（例如很大的 `impact.json`）會讓其他請求排隊。只聽 `127.0.0.1`，不能從別台機器看。筆記靠畫面每 2 秒輪詢，最慢 2 秒才出現；伺服器停掉時畫面只顯示「連不上」，不會自己重連到新的 port。`digua serve` 改完 viewer 要重新編譯才會帶到新的畫面，因為範本是編進執行檔的。
+一次只處理一個連線，一個慢的請求（例如很大的 `view-data.json`）會讓其他請求排隊。只聽 `127.0.0.1`，不能從別台機器看。筆記靠畫面每 2 秒輪詢，最慢 2 秒才出現；伺服器停掉時畫面只顯示「連不上」，不會自己重連到新的 port。`digua serve` 改完 viewer 要重新編譯才會帶到新的畫面，因為範本是編進執行檔的。
 
 **落點**　`crates/cli/src/serve_command.rs`、`viewer/src/composables/useServeBridge.ts`
 
-### 11.37 MR 畫布往上靠之後，線不再避開卡片
+### 11.43 MR 畫布往上靠之後，線不再避開卡片
 
 卡片移動後 ELK 的線路線對不上，改畫直線，線可能穿過中間的卡片。往上靠只收掉垂直的空白，左右的寬度不變，寬的 MR 還是很寬。
 
 **落點**　`viewer/src/layout/column-compaction.ts`、`viewer/src/layout/row-routes.ts` 的 `buildDirectRoute`
 
-### 11.38 有些筆記在畫面上點不過去
+### 11.45 有些筆記在畫面上點不過去
 
 筆記掛的卡片如果因為深度收合沒畫在目前的畫布上，筆記分頁會標「不在目前的畫布上」，不會自動展開或換頁面。掛在 API route 上的筆記，只有那支 API 出現在左邊的 API 清單時才點得過去；頁面底下的 API 路徑不算。
 

@@ -97,7 +97,7 @@ migration 原本一支都沒讀到：SQL 放在 `Migrations/Scripts/`、`Migrati
 
 ## 頁面與 API 路線（2026-12-08）
 
-同一個 monorepo（30 個頁面、12,131 個 symbol），拿三條 MR 驗證 9.51。
+同一個 monorepo（30 個頁面、12,131 個 symbol），拿三條 MR 驗證 9.51。當時報告的資料檔還叫 `impact.json`，換成 `view-data.json` 之後還沒重量（11.32）。
 
 | MR 的內容 | 被碰到的路徑 | 涉及的頁面 | `report.html` | `impact.json` |
 |---|---|---|---|---|
