@@ -69,6 +69,7 @@ pub fn compose_report_extensions(
         external_calls,
         source_url: inputs.source_url,
         traced_symbols: inputs.traced_symbols,
+        architecture_config: inputs.architecture_config,
     }
 }
 

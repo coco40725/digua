@@ -7,7 +7,8 @@ use crate::view::architecture::frontend_services::list_frontend_services;
 use crate::view::architecture::lineage_builder::collect_class_lineage;
 use crate::view::architecture::map_projects::split_map_projects;
 use crate::view::architecture::{
-    ArchitectureView, DatabaseSources, MapModule, MapProject, SystemMap, SystemProject,
+    ArchitectureView, DatabaseSources, DependencyMap, MapModule, MapProject, SystemMap,
+    SystemProject,
 };
 
 #[must_use]
@@ -24,6 +25,7 @@ pub fn build_architecture_view(
         databases: build_database_groups(&map, database_sources),
         groups: map_projects.iter().map(build_map_project).collect(),
         member_changes: BTreeMap::new(),
+        dependencies: DependencyMap::default(),
         map,
     }
 }

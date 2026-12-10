@@ -20,6 +20,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
             &["report_summary", "web_socket_headers", "terminal_exit"],
             &[
                 "git",
+                "architecture_config",
                 "runner",
                 "schema_files",
                 "plain_text",

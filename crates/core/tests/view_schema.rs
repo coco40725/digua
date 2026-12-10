@@ -1,9 +1,13 @@
 mod support;
 
 use digua_core::query::{FocusRequest, build_focus};
+use digua_core::schema::Snapshot;
 use digua_core::schema::{EdgeKind, EntrypointKind};
 use digua_core::trace::trace_impact;
-use digua_core::view::{ReportExtensions, build_view_data};
+use digua_core::view::architecture::{ArchitectureConfig, ArchitectureConfigFile, DeclaredLayers};
+use digua_core::view::{
+    ReportExtensions, ReportInputs, build_view_data, compose_report_extensions,
+};
 use serde_json::{Map, Value};
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
 
@@ -13,8 +17,13 @@ const FOCUS_SCHEMA: &str = "focus.schema.json";
 const VIEW_DATA_SCHEMA_TEXT: &str = include_str!("../../../schemas/view-data.schema.json");
 const SNAPSHOT_SCHEMA_TEXT: &str = include_str!("../../../schemas/snapshot.schema.json");
 const FOCUS_SCHEMA_TEXT: &str = include_str!("../../../schemas/focus.schema.json");
+const ARCHITECTURE_CONFIG_SCHEMA: &str = "architecture-config.schema.json";
+const ARCHITECTURE_CONFIG_SCHEMA_TEXT: &str =
+    include_str!("../../../schemas/architecture-config.schema.json");
 const DEMO_VIEW_DATA_TEXT: &str = include_str!("../../../viewer/demo/report.json");
 const DEMO_FOCUS_TEXT: &str = include_str!("../../../viewer/demo/focus.json");
+const DEMO_HEAD_SNAPSHOT_TEXT: &str =
+    include_str!("../../../viewer/e2e/fixtures/head-snapshot.json");
 const LOCAL_REFERENCE: &str = "\"$ref\": \"#/";
 
 fn parse_json(text: &str) -> Value {
@@ -156,6 +165,7 @@ fn load_schemas() -> Map<String, Value> {
         (SNAPSHOT_SCHEMA, SNAPSHOT_SCHEMA_TEXT),
         (VIEW_DATA_SCHEMA, VIEW_DATA_SCHEMA_TEXT),
         (FOCUS_SCHEMA, FOCUS_SCHEMA_TEXT),
+        (ARCHITECTURE_CONFIG_SCHEMA, ARCHITECTURE_CONFIG_SCHEMA_TEXT),
     ]
     .into_iter()
     .map(|(file_name, text)| (file_name.to_owned(), load_schema(file_name, text)))
@@ -260,5 +270,75 @@ fn demo_focus_matches_the_schema() {
     assert_eq!(
         validate_against(FOCUS_SCHEMA, &parse_json(DEMO_FOCUS_TEXT)),
         None
+    );
+}
+
+fn build_demo_view_data(architecture_config: ArchitectureConfigFile) -> Value {
+    let head: Snapshot = serde_json::from_str(DEMO_HEAD_SNAPSHOT_TEXT)
+        .unwrap_or_else(|_| build_snapshot(Vec::new(), Vec::new()));
+    let report = trace_impact(&head, &head);
+    let inputs = ReportInputs {
+        architecture_config,
+        ..ReportInputs::default()
+    };
+    let extensions = compose_report_extensions(&head, &head, inputs);
+    let view_data = build_view_data(&report, (&head, &head), extensions);
+
+    serde_json::to_value(view_data).unwrap_or(Value::Null)
+}
+
+#[test]
+fn dependency_map_with_declared_layers_matches_the_schema() {
+    let layers = DeclaredLayers {
+        backend: vec!["Shop.Api".to_owned(), "Shop.Core".to_owned()],
+        frontend: vec!["api".to_owned(), "orders".to_owned()],
+    };
+    let config = ArchitectureConfigFile::Parsed(ArchitectureConfig { layers });
+    let view_data = build_demo_view_data(config);
+
+    assert_eq!(
+        view_data["architecture"]["dependencies"]["levels"][0]["edges"][0]["kinds"]["writes"],
+        4
+    );
+    assert_eq!(
+        view_data["coverage"]["architecture_config"]["unmatched_layers"][0],
+        "Shop.Core"
+    );
+    assert_eq!(validate_view_data(&view_data), None);
+}
+
+#[test]
+fn coverage_of_an_invalid_architecture_config_matches_the_schema() {
+    let config = ArchitectureConfigFile::Invalid("layers: invalid type".to_owned());
+    let view_data = build_demo_view_data(config);
+
+    assert_eq!(
+        view_data["coverage"]["architecture_config"]["error"],
+        "layers: invalid type"
+    );
+    assert_eq!(validate_view_data(&view_data), None);
+}
+
+fn validate_architecture_config(config: &Value) -> Option<String> {
+    validate_against(ARCHITECTURE_CONFIG_SCHEMA, config)
+}
+
+#[test]
+fn architecture_config_read_by_digua_matches_its_schema() {
+    let layers = DeclaredLayers {
+        backend: vec!["Ims.Api".to_owned()],
+        frontend: vec!["pages".to_owned()],
+    };
+    let config = serde_json::to_value(ArchitectureConfig { layers }).unwrap();
+
+    assert_eq!(validate_architecture_config(&config), None);
+}
+
+#[test]
+fn architecture_config_schema_rejects_a_misspelled_layer_list() {
+    let config = serde_json::json!({ "layers": { "backnd": ["Ims.Api"] } });
+
+    assert!(
+        validate_architecture_config(&config).is_some_and(|problem| problem.contains("backnd"))
     );
 }

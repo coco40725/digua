@@ -4,9 +4,10 @@ use serde::Serialize;
 
 use crate::schema::{ExternalCall, SchemaTable, SymbolDoc};
 use crate::view::ColumnAccess;
+use crate::view::architecture::ArchitectureConfigFile;
 
 /// viewer 補充用的資料：說明、資料表結構、資料庫種類與每張表在哪種資料庫、碰到的欄位、外部呼叫、diff、改動碰到的下游、原始碼連結、
-/// 影響路徑經過的 symbol；沒有資料的欄位不輸出。
+/// 影響路徑經過的 symbol、架構設定檔；沒有資料的欄位不輸出。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Default)]
 pub struct ReportExtensions {
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -29,4 +30,6 @@ pub struct ReportExtensions {
     pub source_url: Option<String>,
     #[serde(skip)]
     pub traced_symbols: BTreeSet<String>,
+    #[serde(skip)]
+    pub architecture_config: ArchitectureConfigFile,
 }

@@ -149,6 +149,9 @@
           "items": {
             "type": "string"
           }
+        },
+        "architecture_config": {
+          "$ref": "#/$defs/architecture_config_coverage"
         }
       }
     },
@@ -697,6 +700,9 @@
               ]
             }
           }
+        },
+        "dependencies": {
+          "$ref": "#/$defs/dependency_map"
         }
       }
     },
@@ -1259,6 +1265,271 @@
         },
         "sql": {
           "type": "string"
+        }
+      }
+    },
+    "architecture_config_coverage": {
+      "description": "被分析的 repo 根目錄 .digua/architecture.yml 讀得怎樣：沒有這個檔就不出現；讀不懂時 error 寫原因，宣告的分層一條都不套用。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "unmatched_layers": {
+          "description": "宣告了，卻對不到任何專案、套件或資料夾的分層名稱。",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "dependency_map": {
+      "description": "分層的相依地圖。units 是所有單元（專案或資料夾、namespace 或子資料夾、類別），externals 是底部的外部群組，levels 是最上層和每個可以展開的單元各一層。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "units",
+        "externals",
+        "levels"
+      ],
+      "properties": {
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependency_unit"
+          }
+        },
+        "externals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/external_group"
+          }
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependency_level"
+          }
+        }
+      }
+    },
+    "dependency_unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "region",
+        "class_count"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "project",
+            "package",
+            "namespace",
+            "folder",
+            "class"
+          ]
+        },
+        "region": {
+          "$ref": "#/$defs/system_region"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "class_count": {
+          "description": "底下有幾張類別卡（C# 是型別，前端是檔案）。",
+          "type": "integer",
+          "minimum": 0
+        },
+        "layer": {
+          "description": "落在宣告的第幾層，從 0 算，上層在前；底下的單元跟著它的專案或資料夾。",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "external_group": {
+      "description": "底部的外部群組：database 是所有資料表，http 是所有外部 HTTP，service 是一個外部服務，other 是排不進前六名的群組合在一起。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "members",
+        "count"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "database",
+            "http",
+            "service",
+            "other"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "service_kind": {
+          "enum": [
+            "http",
+            "grpc",
+            "storage",
+            "cache",
+            "queue",
+            "search"
+          ]
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "dependency_level": {
+      "description": "相依地圖的一層：scope 是展開的單元，最上層沒有；edges 至少一端在 scope 裡面，外面那端換成它的祖先或外部群組。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "units",
+        "edges"
+      ],
+      "properties": {
+        "scope": {
+          "type": "string"
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "rank"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "rank": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cycle": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependency_edge"
+          }
+        },
+        "cycles": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "dependency_edge": {
+      "description": "彙整過的一條線：count 是 ViewData.edges 裡 head 的邊有幾條落在這兩端之間，kinds 依關係分開算；實作與覆寫由實作的一方指向被實作的一方。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "count",
+        "kinds"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kinds": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "calls": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "references": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "implements": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "overrides": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "requests": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reads": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "writes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maps": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "in_cycle": {
+          "type": "boolean"
+        },
+        "violation": {
+          "type": "boolean"
         }
       }
     }

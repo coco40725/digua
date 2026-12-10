@@ -1,0 +1,673 @@
+mod support;
+
+use digua_core::schema::{
+    Edge, EdgeKind, ExternalCall, ExternalCallKind, ProjectEntry, ProjectStatus, Snapshot,
+};
+use digua_core::trace::trace_impact;
+use digua_core::view::architecture::{
+    ArchitectureConfig, ArchitectureConfigFile, DeclaredLayers, DependencyEdge, DependencyLevel,
+    DependencyMap, SystemUseKind,
+};
+use digua_core::view::{ReportInputs, ViewData, build_view_data, compose_report_extensions};
+use support::{build_db_access, build_edge, build_snapshot, build_symbol};
+
+const API_GET: &str = "cs:Ims.Api:M:Ims.Api.Orders.OrderController.Get";
+const API_LIST: &str = "cs:Ims.Api:M:Ims.Api.Orders.OrderController.List";
+const API_STARTUP: &str = "cs:Ims.Api:M:Ims.Api.Startup.Configure";
+const SERVICE_LOAD: &str = "cs:Ims.Service:M:Ims.Service.Orders.OrderService.Load";
+const SERVICE_PRICE: &str = "cs:Ims.Service:M:Ims.Service.Pricing.PriceService.Compute";
+const CORE_FIND: &str = "cs:Ims.Core:M:Ims.Core.Orders.IOrderStore.Find";
+const CORE_RULE: &str = "cs:Ims.Core:M:Ims.Core.Rules.OrderRule.Check";
+const STORE_FIND: &str = "cs:Ims.Infrastructure:M:Ims.Infrastructure.Data.OrderStore.Find";
+const BACKEND_PROJECTS: [&str; 4] = ["Ims.Api", "Ims.Service", "Ims.Core", "Ims.Infrastructure"];
+
+fn build_project(path: &str, assembly: Option<&str>) -> ProjectEntry {
+    ProjectEntry {
+        path: path.to_owned(),
+        assembly: assembly.map(str::to_owned),
+        status: ProjectStatus::Analyzed,
+        reason: None,
+    }
+}
+
+fn build_backend(edges: Vec<Edge>) -> Snapshot {
+    let symbols = [
+        API_GET,
+        API_LIST,
+        API_STARTUP,
+        SERVICE_LOAD,
+        SERVICE_PRICE,
+        CORE_FIND,
+        CORE_RULE,
+        STORE_FIND,
+    ]
+    .into_iter()
+    .map(|id| build_symbol(id, "same"))
+    .collect();
+    let mut snapshot = build_snapshot(symbols, edges);
+
+    snapshot.projects = BACKEND_PROJECTS
+        .iter()
+        .map(|name| build_project(&format!("{name}/{name}.csproj"), Some(name)))
+        .collect();
+
+    snapshot
+}
+
+fn build_layered_backend() -> Snapshot {
+    build_backend(build_layered_edges())
+}
+
+fn build_layered_edges() -> Vec<Edge> {
+    vec![
+        build_edge(API_GET, SERVICE_LOAD, EdgeKind::Calls),
+        build_edge(API_LIST, SERVICE_LOAD, EdgeKind::Calls),
+        build_edge(API_STARTUP, STORE_FIND, EdgeKind::Calls),
+        build_edge(SERVICE_LOAD, CORE_FIND, EdgeKind::Calls),
+        build_edge(SERVICE_LOAD, SERVICE_PRICE, EdgeKind::Calls),
+        build_edge(CORE_FIND, STORE_FIND, EdgeKind::Implements),
+    ]
+}
+
+fn build_view(snapshot: &Snapshot, config: ArchitectureConfigFile) -> ViewData {
+    let report = trace_impact(snapshot, snapshot);
+    let inputs = ReportInputs {
+        architecture_config: config,
+        ..ReportInputs::default()
+    };
+    let extensions = compose_report_extensions(snapshot, snapshot, inputs);
+
+    build_view_data(&report, (snapshot, snapshot), extensions)
+}
+
+fn build_map(snapshot: &Snapshot) -> DependencyMap {
+    build_map_declaring(snapshot, DeclaredLayers::default())
+}
+
+fn build_map_declaring(snapshot: &Snapshot, layers: DeclaredLayers) -> DependencyMap {
+    let config = ArchitectureConfigFile::Parsed(ArchitectureConfig { layers });
+    let view = build_view(snapshot, config);
+
+    view.architecture
+        .map_or_else(DependencyMap::default, |architecture| {
+            architecture.dependencies
+        })
+}
+
+fn find_edge<'level>(
+    level: &'level DependencyLevel,
+    from: &str,
+    to: &str,
+) -> Option<&'level DependencyEdge> {
+    level
+        .edges
+        .iter()
+        .find(|edge| edge.from == from && edge.to == to)
+}
+
+fn describe_edges(level: &DependencyLevel) -> Vec<String> {
+    level
+        .edges
+        .iter()
+        .map(|edge| format!("{} > {} ({})", edge.from, edge.to, edge.count))
+        .collect()
+}
+
+fn list_ranks(level: &DependencyLevel) -> Vec<(String, usize)> {
+    level
+        .units
+        .iter()
+        .map(|unit| (unit.id.clone(), unit.rank))
+        .collect()
+}
+
+fn create_backend_layers(names: &[&str]) -> DeclaredLayers {
+    DeclaredLayers {
+        backend: names.iter().map(|name| (*name).to_owned()).collect(),
+        frontend: Vec::new(),
+    }
+}
+
+#[test]
+fn project_edges_count_every_head_edge_between_their_classes() {
+    let map = build_map(&build_layered_backend());
+    let root = map.find_level(None).unwrap();
+    let api_to_service = find_edge(root, "backend:Ims.Api", "backend:Ims.Service").unwrap();
+
+    assert_eq!(api_to_service.count, 2);
+    assert_eq!(api_to_service.kinds.get(&SystemUseKind::Calls), Some(&2));
+    assert_eq!(
+        describe_edges(root),
+        [
+            "backend:Ims.Api > backend:Ims.Infrastructure (1)",
+            "backend:Ims.Api > backend:Ims.Service (2)",
+            "backend:Ims.Infrastructure > backend:Ims.Core (1)",
+            "backend:Ims.Service > backend:Ims.Core (1)",
+        ]
+    );
+}
+
+#[test]
+fn project_counts_its_classes() {
+    let map = build_map(&build_layered_backend());
+    let class_counts: Vec<(String, usize)> = map
+        .units
+        .iter()
+        .filter(|unit| unit.parent.is_none())
+        .map(|unit| (unit.name.clone(), unit.class_count))
+        .collect();
+
+    assert_eq!(
+        class_counts,
+        [
+            ("Ims.Api".to_owned(), 2),
+            ("Ims.Core".to_owned(), 2),
+            ("Ims.Infrastructure".to_owned(), 1),
+            ("Ims.Service".to_owned(), 2),
+        ]
+    );
+}
+
+#[test]
+fn implementation_points_from_the_implementing_project_to_the_interface() {
+    let map = build_map(&build_layered_backend());
+    let root = map.find_level(None).unwrap();
+    let implementation = find_edge(root, "backend:Ims.Infrastructure", "backend:Ims.Core").unwrap();
+
+    assert_eq!(
+        implementation.kinds.get(&SystemUseKind::Implements),
+        Some(&1)
+    );
+    assert_eq!(
+        find_edge(root, "backend:Ims.Core", "backend:Ims.Infrastructure"),
+        None
+    );
+}
+
+#[test]
+fn used_projects_rank_below_the_projects_using_them() {
+    let map = build_map(&build_layered_backend());
+
+    assert_eq!(
+        list_ranks(map.find_level(None).unwrap()),
+        [
+            ("backend:Ims.Api".to_owned(), 0),
+            ("backend:Ims.Core".to_owned(), 2),
+            ("backend:Ims.Infrastructure".to_owned(), 1),
+            ("backend:Ims.Service".to_owned(), 1),
+        ]
+    );
+}
+
+#[test]
+fn two_projects_using_each_other_form_a_cycle() {
+    let mut edges = build_layered_edges();
+
+    edges.push(build_edge(CORE_RULE, SERVICE_PRICE, EdgeKind::Calls));
+
+    let map = build_map(&build_backend(edges));
+    let root = map.find_level(None).unwrap();
+    let in_cycle: Vec<String> = root
+        .edges
+        .iter()
+        .filter(|edge| edge.in_cycle)
+        .map(|edge| format!("{} > {}", edge.from, edge.to))
+        .collect();
+
+    assert_eq!(root.cycles, [["backend:Ims.Core", "backend:Ims.Service"]]);
+    assert_eq!(
+        in_cycle,
+        [
+            "backend:Ims.Core > backend:Ims.Service",
+            "backend:Ims.Service > backend:Ims.Core",
+        ]
+    );
+}
+
+#[test]
+fn three_projects_in_a_ring_form_one_cycle_and_the_rest_stay_outside_it() {
+    let mut edges: Vec<Edge> = build_layered_edges()
+        .into_iter()
+        .filter(|edge| edge.from != API_STARTUP)
+        .collect();
+
+    edges.push(build_edge(CORE_RULE, API_LIST, EdgeKind::Calls));
+
+    let map = build_map(&build_backend(edges));
+    let root = map.find_level(None).unwrap();
+    let infrastructure_to_core =
+        find_edge(root, "backend:Ims.Infrastructure", "backend:Ims.Core").unwrap();
+    let cycle_numbers: Vec<Option<usize>> = root.units.iter().map(|unit| unit.cycle).collect();
+
+    assert_eq!(
+        root.cycles,
+        [["backend:Ims.Api", "backend:Ims.Core", "backend:Ims.Service"]]
+    );
+    assert_eq!(cycle_numbers, [Some(0), Some(0), None, Some(0)]);
+    assert!(!infrastructure_to_core.in_cycle);
+}
+
+#[test]
+fn edge_from_a_lower_declared_layer_to_a_higher_one_is_a_violation() {
+    let mut edges = build_layered_edges();
+
+    edges.push(build_edge(CORE_RULE, SERVICE_PRICE, EdgeKind::Calls));
+
+    let layers = create_backend_layers(&["Ims.Api", "Ims.Service", "Ims.Core"]);
+    let map = build_map_declaring(&build_backend(edges), layers);
+    let root = map.find_level(None).unwrap();
+    let violations: Vec<String> = root
+        .edges
+        .iter()
+        .filter(|edge| edge.violation)
+        .map(|edge| format!("{} > {}", edge.from, edge.to))
+        .collect();
+
+    assert_eq!(violations, ["backend:Ims.Core > backend:Ims.Service"]);
+}
+
+#[test]
+fn units_left_out_of_the_declared_layers_are_never_violations() {
+    let edges = vec![build_edge(STORE_FIND, API_GET, EdgeKind::Calls)];
+    let layers = create_backend_layers(&["Ims.Api", "Ims.Service", "Ims.Core"]);
+    let map = build_map_declaring(&build_backend(edges), layers);
+    let root = map.find_level(None).unwrap();
+
+    assert!(root.edges.iter().all(|edge| !edge.violation));
+}
+
+#[test]
+fn nested_classes_inherit_the_layer_of_their_project() {
+    let mut edges = build_layered_edges();
+
+    edges.push(build_edge(CORE_RULE, SERVICE_PRICE, EdgeKind::Calls));
+
+    let layers = create_backend_layers(&["Ims.Service", "Ims.Core"]);
+    let map = build_map_declaring(&build_backend(edges), layers);
+    let core_rules = map.find_level(Some("backend:Ims.Core/Rules")).unwrap();
+    let rule_edge = find_edge(
+        core_rules,
+        "cs:Ims.Core.Rules.OrderRule",
+        "backend:Ims.Service",
+    )
+    .unwrap();
+
+    assert!(rule_edge.violation);
+}
+
+#[test]
+fn inside_a_project_the_other_end_is_lifted_to_its_project() {
+    let map = build_map(&build_layered_backend());
+    let service = map.find_level(Some("backend:Ims.Service")).unwrap();
+
+    assert_eq!(
+        describe_edges(service),
+        [
+            "backend:Ims.Api > backend:Ims.Service/Orders (2)",
+            "backend:Ims.Service/Orders > backend:Ims.Core (1)",
+            "backend:Ims.Service/Orders > backend:Ims.Service/Pricing (1)",
+        ]
+    );
+    assert_eq!(
+        list_ranks(service),
+        [
+            ("backend:Ims.Service/Orders".to_owned(), 0),
+            ("backend:Ims.Service/Pricing".to_owned(), 1),
+        ]
+    );
+}
+
+#[test]
+fn inside_a_namespace_each_class_is_a_unit() {
+    let map = build_map(&build_layered_backend());
+    let orders = map.find_level(Some("backend:Ims.Service/Orders")).unwrap();
+
+    assert_eq!(
+        describe_edges(orders),
+        [
+            "backend:Ims.Api > cs:Ims.Service.Orders.OrderService (2)",
+            "cs:Ims.Service.Orders.OrderService > backend:Ims.Core (1)",
+            "cs:Ims.Service.Orders.OrderService > backend:Ims.Service/Pricing (1)",
+        ]
+    );
+}
+
+#[test]
+fn classes_have_no_level_of_their_own() {
+    let map = build_map(&build_layered_backend());
+
+    assert_eq!(
+        map.find_level(Some("cs:Ims.Service.Orders.OrderService")),
+        None
+    );
+}
+
+#[test]
+fn tables_and_services_become_external_groups_at_the_bottom() {
+    let mut snapshot = build_layered_backend();
+
+    snapshot.db_access = vec![build_db_access(STORE_FIND, "SELECT id FROM orders")];
+    snapshot.external_calls = vec![
+        build_external_call(SERVICE_LOAD, "payments.example.com", ExternalCallKind::Http),
+        build_external_call(SERVICE_PRICE, "Redis", ExternalCallKind::Cache),
+    ];
+
+    let map = build_map(&snapshot);
+    let root = map.find_level(None).unwrap();
+    let group_ids: Vec<&str> = map
+        .externals
+        .iter()
+        .map(|group| group.id.as_str())
+        .collect();
+
+    assert_eq!(group_ids, ["database", "http", "service:Redis"]);
+    assert_eq!(
+        find_edge(root, "backend:Ims.Infrastructure", "database").map(|edge| edge.count),
+        Some(1)
+    );
+    assert_eq!(
+        find_edge(root, "backend:Ims.Service", "service:Redis").map(|edge| edge.count),
+        Some(1)
+    );
+}
+
+fn build_external_call(from: &str, service: &str, kind: ExternalCallKind) -> ExternalCall {
+    ExternalCall {
+        from: from.to_owned(),
+        service: service.to_owned(),
+        kind,
+        target: "call".to_owned(),
+        heuristic: false,
+        location: None,
+    }
+}
+
+#[test]
+fn services_beyond_the_six_busiest_groups_merge_into_other() {
+    let mut snapshot = build_layered_backend();
+    let services = ["A", "B", "C", "D", "E", "F", "G", "H"];
+
+    snapshot.external_calls = services
+        .iter()
+        .map(|service| build_external_call(SERVICE_LOAD, service, ExternalCallKind::Queue))
+        .collect();
+    snapshot
+        .external_calls
+        .push(build_external_call(API_GET, "A", ExternalCallKind::Queue));
+
+    let map = build_map(&snapshot);
+    let other = map
+        .externals
+        .iter()
+        .find(|group| group.id == "other")
+        .unwrap();
+    let group_ids: Vec<&str> = map
+        .externals
+        .iter()
+        .map(|group| group.id.as_str())
+        .collect();
+
+    assert_eq!(
+        group_ids,
+        [
+            "service:A",
+            "service:B",
+            "service:C",
+            "service:D",
+            "service:E",
+            "service:F",
+            "other"
+        ]
+    );
+    assert_eq!(other.members, ["G", "H"]);
+    assert_eq!(
+        find_edge(
+            map.find_level(None).unwrap(),
+            "backend:Ims.Service",
+            "other"
+        )
+        .map(|edge| edge.count),
+        Some(2)
+    );
+}
+
+#[test]
+fn one_service_left_over_keeps_its_own_group() {
+    let mut snapshot = build_layered_backend();
+
+    snapshot.external_calls = ["A", "B", "C", "D", "E", "F", "G"]
+        .iter()
+        .map(|service| build_external_call(SERVICE_LOAD, service, ExternalCallKind::Queue))
+        .collect();
+
+    let map = build_map(&snapshot);
+
+    assert!(map.externals.iter().all(|group| group.id != "other"));
+    assert_eq!(map.externals.len(), 7);
+}
+
+#[test]
+fn invalid_config_is_reported_and_no_layer_is_applied() {
+    let mut edges = build_layered_edges();
+
+    edges.push(build_edge(CORE_RULE, SERVICE_PRICE, EdgeKind::Calls));
+
+    let config = ArchitectureConfigFile::Invalid("layers: expected a sequence".to_owned());
+    let view = build_view(&build_backend(edges), config);
+    let coverage = view.coverage.architecture_config.unwrap();
+    let dependencies = view.architecture.unwrap().dependencies;
+
+    assert_eq!(coverage.path, ".digua/architecture.yml");
+    assert_eq!(
+        coverage.error.as_deref(),
+        Some("layers: expected a sequence")
+    );
+    assert!(dependencies.units.iter().all(|unit| unit.layer.is_none()));
+}
+
+#[test]
+fn declared_names_matching_no_unit_are_reported() {
+    let layers = create_backend_layers(&["Ims.Api", "Ims.Web", "Ims.Core"]);
+    let config = ArchitectureConfigFile::Parsed(ArchitectureConfig { layers });
+    let view = build_view(&build_layered_backend(), config);
+    let coverage = view.coverage.architecture_config.unwrap();
+
+    assert_eq!(coverage.error, None);
+    assert_eq!(coverage.unmatched_layers, ["Ims.Web"]);
+}
+
+#[test]
+fn missing_config_leaves_no_trace_in_coverage() {
+    let view = build_view(&build_layered_backend(), ArchitectureConfigFile::Missing);
+
+    assert_eq!(view.coverage.architecture_config, None);
+}
+
+fn build_frontend(project_paths: &[&str], edges: &[(&str, &str)]) -> Snapshot {
+    let symbol_ids: std::collections::BTreeSet<&str> =
+        edges.iter().flat_map(|(from, to)| [*from, *to]).collect();
+    let symbols = symbol_ids
+        .into_iter()
+        .map(|id| build_symbol(id, "same"))
+        .collect();
+    let code_edges = edges
+        .iter()
+        .map(|(from, to)| build_edge(from, to, EdgeKind::Calls))
+        .collect();
+    let mut snapshot = build_snapshot(symbols, code_edges);
+
+    snapshot.projects = project_paths
+        .iter()
+        .map(|path| build_project(path, None))
+        .collect();
+
+    snapshot
+}
+
+fn list_root_units(map: &DependencyMap) -> Vec<String> {
+    map.units
+        .iter()
+        .filter(|unit| unit.parent.is_none())
+        .map(|unit| format!("{} {:?} {}", unit.id, unit.kind, unit.class_count))
+        .collect()
+}
+
+#[test]
+fn frontend_units_are_the_first_folders_below_src() {
+    let snapshot = build_frontend(
+        &["web/tsconfig.json"],
+        &[
+            ("ts:web/src/main.tsx:main", "ts:web/src/pages/Home.tsx:Home"),
+            (
+                "ts:web/src/pages/Home.tsx:Home",
+                "ts:web/src/features/orders/OrderList.tsx:OrderList",
+            ),
+            (
+                "ts:web/src/features/orders/OrderList.tsx:OrderList",
+                "ts:web/src/api/client.ts:send",
+            ),
+            (
+                "ts:web/src/features/cart/Cart.tsx:Cart",
+                "ts:web/src/api/client.ts:send",
+            ),
+        ],
+    );
+    let map = build_map(&snapshot);
+
+    assert_eq!(
+        list_root_units(&map),
+        [
+            "frontend:src Folder 1",
+            "frontend:api Folder 1",
+            "frontend:features Folder 2",
+            "frontend:pages Folder 1",
+        ]
+    );
+    assert_eq!(
+        describe_edges(map.find_level(None).unwrap()),
+        [
+            "frontend:features > frontend:api (2)",
+            "frontend:pages > frontend:features (1)",
+            "frontend:src > frontend:pages (1)",
+        ]
+    );
+    assert_eq!(
+        describe_edges(map.find_level(Some("frontend:features")).unwrap()),
+        [
+            "frontend:features/cart > frontend:api (1)",
+            "frontend:features/orders > frontend:api (1)",
+            "frontend:pages > frontend:features/orders (1)",
+        ]
+    );
+}
+
+#[test]
+fn several_frontend_packages_each_come_before_their_folders() {
+    let snapshot = build_frontend(
+        &["apps/admin/tsconfig.json", "apps/shop/tsconfig.json"],
+        &[
+            (
+                "ts:apps/admin/src/pages/Users.tsx:Users",
+                "ts:apps/admin/src/api/users.ts:load",
+            ),
+            (
+                "ts:apps/shop/src/pages/Cart.tsx:Cart",
+                "ts:apps/shop/src/api/cart.ts:load",
+            ),
+        ],
+    );
+    let map = build_map(&snapshot);
+
+    assert_eq!(
+        list_root_units(&map),
+        ["frontend:admin Package 2", "frontend:shop Package 2"]
+    );
+    assert_eq!(
+        describe_edges(map.find_level(Some("frontend:admin")).unwrap()),
+        ["frontend:admin/pages > frontend:admin/api (1)"]
+    );
+}
+
+#[test]
+fn edges_inside_one_declared_layer_are_not_violations() {
+    let layers = create_backend_layers(&["Ims.Api", "Ims.Service", "Ims.Core"]);
+    let map = build_map_declaring(&build_layered_backend(), layers);
+    let service = map.find_level(Some("backend:Ims.Service")).unwrap();
+    let orders_to_pricing = find_edge(
+        service,
+        "backend:Ims.Service/Orders",
+        "backend:Ims.Service/Pricing",
+    )
+    .unwrap();
+
+    assert!(!orders_to_pricing.violation);
+}
+
+#[test]
+fn frontend_layers_are_never_compared_with_backend_layers() {
+    let page = "ts:web/src/pages/Orders.tsx:Orders";
+    let mut snapshot = build_layered_backend();
+
+    snapshot
+        .projects
+        .push(build_project("web/tsconfig.json", None));
+    snapshot.symbols.push(build_symbol(page, "same"));
+    snapshot
+        .edges
+        .push(build_edge(page, API_GET, EdgeKind::Requests));
+
+    let layers = DeclaredLayers {
+        backend: vec!["Ims.Api".to_owned()],
+        frontend: vec!["app".to_owned(), "features".to_owned(), "pages".to_owned()],
+    };
+    let map = build_map_declaring(&snapshot, layers);
+    let request = find_edge(
+        map.find_level(None).unwrap(),
+        "frontend:pages",
+        "backend:Ims.Api",
+    )
+    .unwrap();
+
+    assert!(!request.violation);
+}
+
+#[test]
+fn services_of_one_product_share_a_group_named_by_the_product() {
+    let mut snapshot = build_layered_backend();
+
+    snapshot.external_calls = vec![
+        build_external_call(
+            SERVICE_LOAD,
+            "Elasticsearch shop-orders",
+            ExternalCallKind::Search,
+        ),
+        build_external_call(
+            SERVICE_PRICE,
+            "Elasticsearch legacy-orders",
+            ExternalCallKind::Search,
+        ),
+        build_external_call(STORE_FIND, "Azure Blob", ExternalCallKind::Storage),
+    ];
+
+    let map = build_map(&snapshot);
+    let groups: Vec<(String, Vec<String>, usize)> = map
+        .externals
+        .iter()
+        .map(|group| (group.name.clone(), group.members.clone(), group.count))
+        .collect();
+
+    assert_eq!(
+        groups,
+        [
+            (
+                "Elasticsearch".to_owned(),
+                vec![
+                    "Elasticsearch legacy-orders".to_owned(),
+                    "Elasticsearch shop-orders".to_owned()
+                ],
+                2
+            ),
+            ("Azure".to_owned(), vec!["Azure Blob".to_owned()], 1),
+        ]
+    );
+}

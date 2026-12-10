@@ -4,6 +4,7 @@ mod analysis_job;
 mod analysis_stage;
 mod analysis_status;
 mod analyze_arguments;
+mod architecture_config;
 mod change_listing;
 mod clock;
 mod context_command;

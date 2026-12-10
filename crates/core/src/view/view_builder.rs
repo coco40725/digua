@@ -2,8 +2,9 @@ use crate::graph::CodeGraph;
 use crate::schema::{ExternalCall, Snapshot};
 use crate::trace::ImpactReport;
 use crate::view::architecture::{
-    ArchitectureView, DatabaseSources, build_architecture_view, build_system_map,
-    map_member_changes,
+    ARCHITECTURE_CONFIG_PATH, ArchitectureConfigCoverage, ArchitectureConfigFile, ArchitectureView,
+    DatabaseSources, DependencyMap, build_architecture_view, build_dependency_map,
+    build_system_map, list_unmatched_layers, map_member_changes,
 };
 use crate::view::review::{
     ReviewChange, ReviewView, UnitSources, build_review_units, merge_review_changes,
@@ -35,11 +36,20 @@ pub fn build_view_data(
         &extensions,
     );
 
+    let dependencies = architecture.as_ref().map(|view| &view.dependencies);
+    let coverage = Coverage {
+        architecture_config: describe_architecture_config(
+            &extensions.architecture_config,
+            dependencies,
+        ),
+        ..build_coverage(report)
+    };
+
     ViewData {
         version: VIEW_DATA_VERSION,
         base: report.base.clone(),
         head: report.head.clone(),
-        coverage: build_coverage(report),
+        coverage,
         nodes: graph.nodes,
         edges: graph.edges,
         cards: graph.cards,
@@ -94,6 +104,12 @@ fn build_architecture(
     }
 
     let member_changes = map_member_changes(&system_map, head, review_changes);
+    let dependencies = build_dependency_map(
+        (head, &head_graph.linked_requests),
+        (&graph.edges, &extensions.external_calls),
+        &system_map,
+        &extensions.architecture_config.layers(),
+    );
     let database_sources = DatabaseSources {
         schema_tables: extensions
             .schema
@@ -108,6 +124,7 @@ fn build_architecture(
 
     Some(ArchitectureView {
         member_changes,
+        dependencies,
         ..build_architecture_view(system_map, &database_sources)
     })
 }
@@ -119,5 +136,26 @@ fn build_coverage(report: &ImpactReport) -> Coverage {
         request_target_count: report.request_target_count,
         unmatched_request_targets: report.unmatched_request_targets.clone(),
         unreached: report.unreached.clone(),
+        architecture_config: None,
     }
+}
+
+fn describe_architecture_config(
+    config_file: &ArchitectureConfigFile,
+    dependencies: Option<&DependencyMap>,
+) -> Option<ArchitectureConfigCoverage> {
+    let empty_map = DependencyMap::default();
+    let error = match config_file {
+        ArchitectureConfigFile::Missing => return None,
+        ArchitectureConfigFile::Parsed(_) => None,
+        ArchitectureConfigFile::Invalid(message) => Some(message.clone()),
+    };
+    let unmatched_layers =
+        list_unmatched_layers(dependencies.unwrap_or(&empty_map), &config_file.layers());
+
+    Some(ArchitectureConfigCoverage {
+        path: ARCHITECTURE_CONFIG_PATH.to_owned(),
+        error,
+        unmatched_layers,
+    })
 }
