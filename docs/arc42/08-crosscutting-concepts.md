@@ -2,7 +2,23 @@
 
 ## JSON Schema 是格式的依據
 
-快照、extractor request 和 `ViewData` 的格式定義在 `schemas/`。`ViewData`（`schemas/view-data.schema.json`）由 `crates/core/tests/view_schema.rs` 用一個只認 `type`、`required`、`properties`、`additionalProperties`、`items`、`enum`、`const`、`anyOf`、`$ref` 的小驗證器，對測試組出的資料和 `viewer/demo/report.json` 各驗一次；Rust 型別多了欄位、schema 沒跟上，測試就會紅。Rust、C#、TypeScript 的型別各自手寫：Rust 有測試確認快照讀得進來、寫回去欄位不遺失；TypeScript extractor 的測試用 ajv 拿 schema 驗證 fixture 的快照。C# 的輸出用 schema 自動驗證尚未實作。
+三層之間只靠 `schemas/` 的格式溝通（第 4 章規則 1）：extractor request、快照、`ViewData`，加上筆記和畫面選取。每一層用自己的語言手寫一份型別，靠 schema 和測試對齊：
+
+- 快照：Rust 有測試確認快照讀得進來、寫回去欄位不遺失；TypeScript extractor 的測試用 ajv 拿 schema 驗證 fixture 的快照。C# 的輸出用 schema 自動驗證尚未實作。
+- `ViewData`：Rust 的 `crates/core/src/view/view_data.rs`、`schemas/view-data.schema.json`、viewer 的 `viewer/src/view-data/raw/` 三份。`crates/core/tests/view_schema.rs` 用一個只認 `type`、`required`、`properties`、`additionalProperties`、`items`、`enum`、`const`、`anyOf`、`$ref` 的小驗證器，對測試組出的資料和 `viewer/demo/report.json` 各驗一次；Rust 型別多了欄位、schema 沒跟上，測試就會紅。viewer 那邊靠 `vue-tsc` 和用 demo 資料跑的測試。改格式時三邊要一起改。
+
+`ViewData` 是一份檔案裝全部：圖、審查單元、系統架構，加上資料表結構、碰到的欄位、外部呼叫、diff、symbol 說明、原始碼連結這些補充資料。補充資料由 `compose_report_extensions` 組出、`build_view_data` 攤平到最上層；空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`；`external_calls` 多帶 extractor 給的 `location`。只有一份，是因為 `report.html` 只嵌一份 JSON，agent 查詢也只讀一份（原 9.45）。`version` 跟這版 digua 不同時要重新分析。
+
+## 畫面上的每個節點和線都在 ViewData 裡
+
+這是第 4 章規則 3 在每個地方的意思：
+
+- **analyzer**：圖上可能出現的節點、邊、卡片、每條審查路徑畫哪些邊、卡片在第幾層、誰收在誰底下、系統地圖的 `uses`、架構頁每個入口的路線，都由 core 算好放進 ViewData。走幾層、最多幾條這種上限也定在 core。
+- **viewer**：只能挑（深度、只看改動、搜尋）、藏（收合、眼睛）、排版、上色、翻譯。需要上下層或鄰居時，查 ViewData 給的欄位，不從邊一層一層往外找；點一張卡只看它直接相連的那一跳。
+- **agent**：`digua query` 從同一份 ViewData 重建查詢用的圖，回答的 symbol 都是 ViewData 的節點。AI 自己不產生節點或線，只寫筆記；之後的功能視圖（尚未實作）會讓它挑起點，子圖照樣由 core 算。
+- **`summary.md`**：也從 ViewData 寫出來。
+
+擋法見第 5 章：core 的 `view_review.rs`、`view_query.rs`、`architecture_projection.rs` 測試，viewer 的 `view-data/raw/` 型別切分、dependency-cruiser 和 `graphRules.test.ts`。viewer 想多畫一種關係，先在 core 算出來、加進 schema。
 
 ## 斷點與涵蓋範圍
 
@@ -48,4 +64,4 @@ MR 報告的「改動碰到哪些表、哪些欄位」照舊算在寫查詢的�
 
 ## 寫法規則交給機器擋
 
-規則寫在 `.claude/skills/rust-coding/SKILL.md`。擋得住的都交給 Cargo、clippy、`cargo xtask lint`，不靠 review。
+Rust 的規則寫在 `.claude/skills/rust-coding/SKILL.md`，C# extractor 的寫在 `.claude/skills/csharp-extractor-coding/SKILL.md`。擋得住的都交給機器，不靠 review：Rust 靠 Cargo、clippy、`cargo xtask lint`；extractor 靠各自的架構測試；viewer 靠 ESLint、dependency-cruiser、vitest 規則測試和 `vue-tsc`（9.33）。各層的相依方向怎麼擋，整理在第 5 章。

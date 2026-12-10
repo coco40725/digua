@@ -1,49 +1,60 @@
 # 6. 執行時期視圖
 
-## analyze
+資料只往一個方向走：被分析的 repo → Snapshot → ViewData → viewer、`summary.md`、agent。`analyze` 跑完前兩段，之後的 viewer 和 agent 都只讀報告資料夾裡的 `view-data.json`，不會回頭讀快照或重跑分析。
+
+## analyze：repo → Snapshot → ViewData
 
 ```mermaid
 sequenceDiagram
     participant User as 使用者或 agent
-    participant digua
+    participant cli as cli（digua）
     participant Git as git
-    participant Ext as extractor（C#、TypeScript）
-    User->>digua: analyze --repo --base --head --csharp-extractor --typescript-extractor --out
-    digua->>Git: merge-base，再用 git archive 抽出兩個版本
-    loop 每個有給的 extractor
-        digua->>Ext: base 的 request JSON
-        Ext-->>digua: base 快照
+    participant Ext as ① extractor（C#、TypeScript）
+    participant Core as ② analyzer（digua-core）
+    participant Folder as 報告資料夾
+    User->>cli: analyze --repo --base --head --csharp-extractor --typescript-extractor --out
+    cli->>Git: merge-base，再用 git archive 抽出兩個版本
+    loop 每個有給的 extractor，base 和 head 各一次
+        cli->>Ext: ExtractorRequest（stdin）
+        Ext->>Ext: reader 讀專案，collectors 收集，SnapshotBuilder 組快照
+        Ext-->>cli: Snapshot（stdout）
     end
-    loop 每個有給的 extractor
-        digua->>Ext: head 的 request JSON
-        Ext-->>digua: head 快照
-    end
-    digua->>digua: 同一個版本的快照合成一份，把前端請求接到後端入口
-    digua->>digua: 比對，往上追到入口（經過後端入口後沿著請求追到前端頁面），往下收集 SQL 碰到的表
-    digua-->>User: summary.md、view-data.json、report.html、兩份快照
+    cli->>Git: 整個 repo 的 diff；另外讀 schema dump、migration
+    cli->>Core: 兩份 Snapshot 和補充資料
+    Core->>Core: merge，link，CodeGraph，compare，trace
+    Core->>Core: view：組出 ViewData；summary：ViewData 寫成文字
+    Core-->>cli: ViewData、summary.md 的內容
+    cli->>Folder: view-data.json、summary.md、report.html（內嵌壓縮的 ViewData）、兩份快照
+    cli-->>User: summary.md 的路徑
 ```
 
-`analyze` 不需要任何 token。
+`analyze` 不需要任何 token。cli 只負責讀檔、跑 git、跑 extractor、寫檔，中間的計算全部在 core。
 
-## query、note、context
+## ViewData → agent：query、note、context
 
 ```mermaid
 sequenceDiagram
     participant Agent as agent
-    participant digua
+    participant cli as cli（digua）
+    participant Core as core 的 query
     participant Folder as 報告資料夾
-    Agent->>digua: query impact OrderRepository.SaveAsync --report
-    digua->>Folder: 讀 view-data.json
-    digua-->>Agent: JSON；名稱對到好幾個時結束碼 2，附候選
-    Agent->>digua: context --report
-    digua->>Folder: 讀 context.json（沒有就回 mode: null）
-    Agent->>digua: note add --target --text --report
-    digua->>Folder: 讀 view-data.json 找掛點，寫 notes.json（先寫暫存檔再改名）
+    Agent->>cli: query impact OrderRepository.SaveAsync --report
+    cli->>Folder: 讀 view-data.json
+    cli->>Core: ViewData
+    Core->>Core: build_view_graph_index 重建查詢用的 CodeGraph，再回答
+    Core-->>cli: 答案
+    cli-->>Agent: JSON；名稱對到好幾個時結束碼 2，附候選
+    Agent->>cli: context --report
+    cli->>Folder: 讀 context.json（沒有就回 mode: null）
+    Agent->>cli: note add --target --text --report
+    cli->>Folder: 讀 view-data.json，由 core 找掛點，寫 notes.json（先寫暫存檔再改名）
 ```
 
 每次查詢都重讀 `view-data.json`，用裡面 head 這邊的節點、程式之間的邊和 SQL 重建查詢用的圖（`build_view_graph_index`），不留常駐的狀態。刪掉的 symbol 和只在 base 才有的邊（`from_base`）不算。`view-data.json` 的 `version` 跟這版 digua 不同時，請使用者重新分析。筆記的目標依序認 `table:`、`card:`、頁面或 API 的 route，最後才當 symbol 名稱找（9.56）。
 
-## serve
+查詢用的圖跟 analyzer 追蹤用的是同一種 `CodeGraph`、同一套往上往下的函式，所以 agent 說「這條路徑會經過 X」，viewer 畫得出同一條（第 8 章）。
+
+## ViewData → viewer：serve
 
 ```mermaid
 sequenceDiagram
@@ -62,6 +73,12 @@ sequenceDiagram
 ```
 
 只聽 `127.0.0.1`，一次處理一個連線。Host 不是 `127.0.0.1` 或 `localhost` 的請求回 403；`/api/context` 只收 `application/json`（9.55）。
+
+瀏覽器拿到 ViewData 之後，viewer 由 `view-data` 解碼、轉成畫面用的型別，`filter` 照現成欄位挑出要顯示的卡片和線，`layout` 交給 ELK 排版（在 Web Worker 裡跑），最後由 Vue 元件畫出來。這一路不會從邊再走出新的節點或線（第 5 章的 viewer 擋法）。直接打開 `report.html` 時沒有伺服器，資料改從頁面裡內嵌的那份 ViewData 解開（9.47），筆記和選取都沒有。
+
+## ViewData → `summary.md`
+
+`analyze` 的最後一步由 core 的 `render_summary` 把 ViewData 寫成文字，語言照終端機的 locale（9.78）。它跟 viewer 讀同一份 ViewData，不另外讀快照或 analyzer 中間的資料。
 
 ## serve 的起始頁（沒給 `--report`）
 
@@ -132,7 +149,7 @@ sequenceDiagram
     end
     Browser->>serve: 轉到 /，畫面換成 viewer
     Browser->>serve: GET /api/report、/api/notes、POST /api/context，都對到這份報告
-    Browser->>serve: 按「換一個 MR」回到 GET /start
+    Browser->>serve: 按「回起始頁」回到 GET /start
 ```
 
 起始頁和 viewer 是同一個伺服器、同一份範本：`/api/session` 回 `start_page: true` 時，路徑是 `/start` 或還沒開報告就顯示起始頁，否則顯示 viewer。接請求的部分照 9.55 維持單執行緒，所以列 MR 時伺服器要等 gh、glab 跑完才回其他請求；多開的只有分析那一條執行緒，它跟伺服器共用一份狀態（目前的分析、開著的報告），每換一步就更新 stage：`fetch`、`resolve`、`extract_base`、`extract_head`、`compose`。還沒開報告時，報告的 API 回 409。

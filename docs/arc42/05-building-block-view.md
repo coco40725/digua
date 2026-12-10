@@ -1,32 +1,134 @@
 # 5. 建構區塊視圖
 
+照第 4 章的三層排：每一層先講裡面有哪些模組、靠哪些介面接起來，再講相依方向由什麼擋。擋得住的規則都交給機器，不靠 review。
+
 ## 第一層
 
-| 區塊 | 放什麼 | 不放什麼 |
-|---|---|---|
-| `crates/core`（`digua-core`） | 快照與 `ViewData` 的型別、合併快照（`merge`）、前後端接線（`link`）、比對（`compare`）、呼叫索引（`graph`）、往上追入口與往下收集表和 SQL 解析（`trace`）、組出畫面要的資料（`view`：`review` 是 MR 審核、`architecture` 是系統架構）、Markdown 摘要（`summary`）、給 agent 的查詢（`query`，只讀 `ViewData`）；全部是純函式 | 任何 IO：檔案、子 process、網路、環境變數（clippy 擋） |
-| `crates/cli`（`digua-cli`，執行檔 `digua`） | 指令解析、git、啟動 extractor、讀寫報告資料夾（筆記、畫面選取）、本機 HTTP 伺服器（`digua serve`） | 比對與追蹤的規則 |
-| `xtask` | `cargo xtask lint`：clippy 管不到的寫法規則 | 會發布的東西 |
-| `extractors/csharp` | C# extractor 和它的測試。分三塊：`Reader/` 重播 build、建出每個專案的 Roslyn Compilation（`IProjectReader`）；`Collectors/` 從 Compilation 收集快照內容（`ICollector`，入口判斷是一組 `IEntrypointRule`）；`Snapshot/` 放快照型別和 `SnapshotBuilder`。`ExtractionRun.cs` 把三塊串起來。`Collectors/` 可以用另外兩塊，`Reader/` 和 `Snapshot/` 不互相用、也不用 `Collectors/`，由 `ArchitectureTests.cs` 擋 | 比對、追蹤 |
-| `viewer` | HTML 報告的前端程式（Vue 3、Vue Flow），打包成 `crates/cli/assets/report-template.html`；`demo/report.json` 是本機看畫面用的示範資料。`src/` 分成 `view-data`（讀 `ViewData`：型別、解碼、查表，轉成畫面用的型別）、`filter`（照現成欄位挑要顯示的：深度、收合、只看改動、搜尋）、`layout`（卡片、大小、ELK 排版、繞線）、`i18n`（翻譯）、`start`（起始頁的資料）、`composables`、`components` | 分析邏輯：審查單元、路徑、卡片深度、入口路線這些語意都由 core 算進 `ViewData`，viewer 只篩選、收合、排版和翻譯；報告的資料全部來自 `view-data.json` |
-| `extractors/typescript` | TypeScript／React extractor 和它的測試（`node --test`）。分三塊：`src/reader/` 找專案、建出 TypeScript program（`ProjectReader`）；`src/collectors/` 從 program 收集快照內容（`Collector`，路由入口是一組 `EntrypointRule`）；`src/snapshot/` 放快照型別和 `SnapshotBuilder`。`extraction-run.ts` 把三塊串起來。相依方向跟 C# 那邊一樣，由 `test/architecture.test.ts` 擋 | 比對、追蹤、前後端接線 |
-| `fixtures/csharp`、`fixtures/typescript` | extractor 測試用的小型專案 | 任何公司的程式碼 |
-| `fixtures/monorepo` | 前後端放在同一個 repo 的端對端測試，`crates/cli/tests/monorepo.rs` 用 | 任何公司的程式碼 |
-| `fixtures/demo` | 產生 viewer 示範資料的虛構商店：`base/` 是改動前，`head/` 只放改過的檔案 | 任何公司的程式碼 |
-| `schemas/` | 快照、extractor request、`ViewData`、筆記與畫面選取的 JSON Schema | — |
+```mermaid
+flowchart LR
+    subgraph schemas["schemas/：層與層之間的格式"]
+        req[extractor-request]
+        snap[snapshot]
+        vd[view-data]
+        nc[notes、context]
+    end
+    cli[crates/cli：串接的外殼]
+    ext["① extractors/csharp、extractors/typescript"]
+    core["② crates/core"]
+    viewer["③ viewer"]
+    cli -->|req| ext
+    ext -->|snap| cli
+    cli -->|snap| core
+    core -->|vd| cli
+    cli -->|vd、nc| viewer
+```
 
-crate 之間的相依方向由 Cargo 擋：`cli` 依賴 `core`，`core` 不依賴本專案任何 crate。
+| 區塊 | 層 | 放什麼 | 不放什麼 |
+|---|---|---|---|
+| `extractors/csharp` | ① | C# extractor（Roslyn）和它的測試 | 比對、追蹤 |
+| `extractors/typescript` | ① | TypeScript／React extractor（TypeScript Compiler API）和它的測試（`node --test`） | 比對、追蹤、前後端接線 |
+| `crates/core`（`digua-core`） | ② 加上 ③ 的文字輸出和 AI 查詢 | 快照與 `ViewData` 的型別、合併、接線、比對、追蹤、組 `ViewData`、`summary.md`、給 agent 的查詢；全部是純函式 | 任何 IO：檔案、子 process、網路、環境變數 |
+| `viewer` | ③ | HTML 報告的前端程式（Vue 3、Vue Flow），打包成 `crates/cli/assets/report-template.html`；`demo/report.json` 是本機看畫面用的示範 ViewData | 任何語意：節點、線、路徑、上下層都從 ViewData 來 |
+| `crates/cli`（`digua-cli`，執行檔 `digua`） | 外殼 | 指令解析、git、啟動 extractor、讀寫報告資料夾（ViewData、筆記、畫面選取）、本機 HTTP 伺服器（`digua serve`）和起始頁 | 比對與追蹤的規則 |
+| `schemas/` | 層之間 | `extractor-request`、`snapshot`、`view-data`、`notes`、`context` 五份 JSON Schema | — |
+| `xtask` | — | `cargo xtask lint`：clippy 管不到的寫法規則，含模組 import 方向 | 會發布的東西 |
+| `fixtures/csharp`、`fixtures/typescript` | — | extractor 測試用的小型專案 | 任何公司的程式碼 |
+| `fixtures/monorepo` | — | 前後端放在同一個 repo 的端對端測試，`crates/cli/tests/monorepo.rs` 用 | 任何公司的程式碼 |
+| `fixtures/demo` | — | 產生 viewer 示範資料的虛構商店：`base/` 是改動前，`head/` 只放改過的檔案 | 任何公司的程式碼 |
 
-## 模組分層
+crate 之間的相依由 Cargo 擋：`cli` 依賴 `core`，`core` 不依賴本專案任何 crate（`crates/core/Cargo.toml` 只有 `serde`、`sqlparser`）。extractor 是另外的程式，跟 Rust 之間只有 stdin、stdout 上的 JSON（9.3）。
 
-同一個 crate 裡，模組只能 import 比自己低層的模組，由 `cargo xtask lint` 的 `import_direction` 擋。分層登記在 `xtask/src/module_layers.rs`，由低到高：
+## ① extractor
 
-| crate | 分層 |
+C# 和 TypeScript 切法一樣，三塊加一個串接檔：
+
+| 模組 | C#（`extractors/csharp/src/Digua.Extractor.CSharp/`） | TypeScript（`extractors/typescript/src/`） | 做什麼 |
+|---|---|---|---|
+| reader | `Reader/`：介面 `IProjectReader`，實作 `BuildReplayReader` | `reader/`：介面 `ProjectReader`，實作 `CompilerProjectReader` | 找出專案，建出能分析的程式：C# 重播 build、建 Roslyn Compilation（9.7、9.14），TypeScript 建 Program（9.22） |
+| collectors | `Collectors/`：介面 `ICollector`，全部列在 `CollectorSet.Create`；入口判斷是一組 `IEntrypointRule`，列在 `EntrypointRules` | `collectors/`：介面 `Collector<Target>`，列在 `source-walker.ts` 的 `SYMBOL_COLLECTORS`、`FILE_COLLECTORS`；路由入口是一組 `EntrypointRule`（`jsx-route-rule.ts`、`route-object-rule.ts`） | 從 Compilation 或 Program 收集 symbol、邊、入口、SQL、外部呼叫、資料表結構，寫進 builder |
+| snapshot | `Snapshot/`：快照型別、`SnapshotBuilder` | `snapshot/`：`snapshot-model.ts`、`SnapshotBuilder` | 組出快照 |
+| 串接 | `ExtractionRun.cs` | `extraction-run.ts` | reader 讀、collector 收、builder 組 |
+
+相依方向：collectors 可以用 reader 和 snapshot；reader 和 snapshot 互不使用，也不用 collectors；三塊都不能用串接檔。這樣加一種入口寫法只要多一個 rule，換讀專案的方式只要換一個 reader，快照的型別不會知道資料是怎麼收來的。
+
+**怎麼擋**
+
+- C#：`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ArchitectureTests.cs`。逐檔比對有沒有引用不該用的那層的 namespace；每個檔的 namespace 要跟所在資料夾一致；不准用 `global using` 一次匯入整層。
+- TypeScript：`extractors/typescript/test/architecture.test.ts`。掃每個檔的相對 import；`src/` 底下的檔一定要在三個資料夾之一，不然就是 `extraction-run.ts`、`main.ts`。
+
+兩邊都是文字比對，不是編譯器層級的檢查（11.44）。
+
+## ② analyzer：`crates/core`
+
+模組由低到高，只能 import 比自己低層的：
+
+| 層 | 模組 | 做什麼 | 主要的型別和函式 |
+|---|---|---|---|
+| 1 | `schema`、`ui_language` | 快照的型別（照 `schemas/snapshot.schema.json`）；畫面和文字輸出用的語言 | `Snapshot`、`UiLanguage` |
+| 2 | `merge` | 同一個版本的多種語言快照合成一份 | `merge_snapshots` |
+| 2 | `compare` | 比對 base 和 head；把整個 repo 的 diff 切到每個 symbol；改到的行碰到哪些下游 | `compare_snapshots`、`slice_symbol_diffs`、`compute_change_reach` |
+| 2 | `link` | 前端請求接到後端入口 | `link_requests` |
+| 3 | `graph` | 一個版本可以拿來追蹤的圖：symbol、邊（含接上的請求）、入口、SQL、呼叫索引 | `CodeGraph`、`CallerIndex`、`CalleeIndex` |
+| 4 | `trace` | 往上追入口、往下收表；整個 codebase 的頁面路線和後端呼叫樹；SQL 解析 | `trace_impact`（產出 `ImpactReport`）、`trace/route_trace.rs`、`trace/sql.rs` |
+| 5 | `view` | `ViewData` 的型別和產生器：`review` 是 MR 審核，`architecture` 是整個 codebase | `ViewData`、`build_view_data`、`build_view_graph`、`build_review_units`、`build_architecture_view` |
+| 6 | `summary` | render 的文字版：ViewData 寫成 `summary.md` | `render_summary` |
+| 6 | `query` | AI 那一側：從 ViewData 重建一張 `CodeGraph` 再回答查詢、找筆記掛點 | `build_view_graph_index`、`find_symbols`、`resolve_note_target` |
+
+`summary` 和 `query` 放在 `view` 上面，參數只收 `ViewData`，不收快照或 `ImpactReport`。`ImpactReport` 是 `trace` 交給 `view` 的中間結果，不寫進報告。
+
+尚未實作：`view/feature`（看懂一個功能的架構，第 1 章目標一）、`view/novelty`（第一次出現的東西，第 1 章目標二，一條規則一個 `NoveltyRule`）。兩個都會是 `view` 底下的產生器，結果放進 ViewData。
+
+**怎麼擋**
+
+- 不碰 IO：根目錄 `clippy.toml` 的 `disallowed-types`、`disallowed-methods` 禁掉檔案、子 process、網路、環境變數、標準輸入輸出；`crates/cli/src/main.rs` 和 `xtask` 在檔頭關掉這兩條，所以只有 core 受限。
+- 模組方向：`cargo xtask lint` 的 `import_direction`，分層表在 `xtask/src/module_layers.rs` 的 `MODULE_LAYERS`（9.11），同層之間也不能互相 import。
+- ViewData 跟 schema 對得上：`crates/core/tests/view_schema.rs`（第 8 章）。
+- 規則 3 在 core 這邊的測試：`view_review.rs` 的 `every_id_a_review_path_draws_exists_in_the_view_data`（審查路徑畫的每個 id 都在 ViewData 裡）；`view_query.rs` 的 `every_symbol_a_query_answers_with_is_a_view_data_node`、`queries_on_view_data_answer_like_queries_on_the_head_snapshot`（查詢回答的都是 ViewData 的節點，答案跟直接查 head 快照一樣）；`architecture_projection.rs` 的 `map_uses_are_exactly_the_head_edges_projected_onto_class_members` 和 `system_map_edges.rs`（系統地圖的 `uses` 只是 ViewData 邊的投影，9.44）。
+
+## ③ render
+
+### viewer
+
+`viewer/src/` 的資料夾，由低到高：
+
+| 資料夾 | 做什麼 |
 |---|---|
-| `core` | `schema`、`ui_language` → `merge`、`compare`、`link` → `graph` → `trace` → `view` → `summary`、`query` → `lib` |
-| `cli` | `git`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response` → `report`、`query_command`、`note_command`、`context_command` → `http_exchange` → `serve_command` → `main` |
-| `xtask` | `violation`、`source_kind`、`line_index`、`verbs`、`crate_layers` → `parsed_source`、`module_layers` → `rules` → `lib`、`main` |
+| `i18n` | 翻譯，最下層（9.77） |
+| `view-data` | 讀 ViewData：解碼（`parse-view-data.ts` 的 `decodeReportText`）、查表、轉成畫面用的型別。完整的 ViewData 型別放在 `view-data/raw/` |
+| `filter` | 照 ViewData 現成的欄位挑要顯示的：深度、收合、只看改動、搜尋、筆記對到哪張卡 |
+| `layout` | 卡片大小、ELK 排版、繞線、線的樣式 |
+| `start` | 起始頁的資料，只用 `i18n` |
+| `composables`、`components` | Vue 的狀態和元件 |
 
-新增模組時，先決定它放哪一層、登記在表上。
+`i18n`、`view-data`、`filter`、`layout`、`start` 是純邏輯，不碰 Vue。
 
-viewer 的資料夾分層由 `viewer/.dependency-cruiser.cjs` 擋，由低到高：`i18n` → `view-data` → `filter` → `layout`；`start` 只用 `i18n`。這五個資料夾不碰 Vue；`view-data/raw/` 放 `ViewData` 完整的型別（含 `edges`、`uses`、`hops`、上下層），只有 `view-data` 自己能 import，`filter`、`layout` 拿到的型別沒有這些欄位。
+**怎麼擋**
+
+- `viewer/.dependency-cruiser.cjs`：五個純邏輯資料夾直接或間接都不碰 `vue`、`@vue` 開頭的套件（Vue、Vue Flow、vue-i18n），也不 import `composables`、`components`；只能往下 import（`i18n` → `view-data` → `filter` → `layout`，`start` 只用 `i18n`）；`view-data/raw/` 只有 `view-data` 自己能 import；`composables` 不 import `components`，`components` 不 import `App.vue`；不准循環 import。
+- 型別切開：`view-data/raw/` 的型別有 `edges`、`uses`、`hops`、卡片的上下層這些關係欄位；`filter`、`layout` 拿到的是 `view-data` 轉過的型別，沒有這些欄位，想自己走圖也拿不到邊。
+- `viewer/src/test/graphRules.test.ts`：掃 `view-data`、`filter`、`layout`、`i18n`、`start` 和測試資料。讀 `.uses`、ViewData 的 `.edges`、`.hops`，或呼叫 `readRaw*` 解開完整型別，只有名單上的檔案可以，每個例外都寫了原因；用佇列或堆疊一層一層往外找、`walk` 開頭的函式一律不准；`while` 迴圈只有名單上的兩個檔可以。名單上的檔案不再用到時，測試也會紅，名單不會越積越多。這也是文字比對（11.44）。
+
+### `summary.md`
+
+core 的 `summary` 從 ViewData 組出文字，cli 的 `report.rs` 寫檔。語言照終端機的 locale（9.78）。
+
+### AI 的入口
+
+core 的 `query` 加上 cli 的 `query_command`、`note_command`、`context_command`。查詢每次都重讀 `view-data.json`；筆記和畫面選取存在報告資料夾的 `notes.json`、`context.json`（9.56），讀寫由 cli 的 `report_folder` 負責。
+
+## cli：串接的外殼
+
+cli 依序做：`git` 抽版本、`runner` 啟動 extractor、交給 core、`report` 寫報告資料夾；`serve_command` 加上起始頁的那些模組（`start_session`、`analysis_job` 等）把 ViewData 和筆記交給 viewer。模組由低到高（`xtask/src/module_layers.rs`）：
+
+1. `report_summary`
+2. `git`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_stage`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`user_dirs`、`extractor_paths`、`folder_listing`、`opened_report`
+3. `report`、`query_command`、`note_command`、`context_command`、`change_listing`、`repository_failure`、`saved_report`、`merge_request_link`、`analysis_status`
+4. `http_exchange`、`analyze_arguments`、`start_state`、`merge_request_lookup`
+5. `analysis_job`
+6. `start_session`
+7. `serve_command`
+8. `main`
+
+`xtask` 自己也照同一套規則分層：`violation`、`source_kind`、`line_index`、`verbs`、`crate_layers` → `parsed_source`、`module_layers` → `rules` → `lib`、`main`。
+
+新增模組時，先決定它放哪一層、登記在 `MODULE_LAYERS`。
