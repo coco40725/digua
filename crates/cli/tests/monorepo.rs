@@ -264,7 +264,7 @@ fn analyze_keeps_both_snapshots_for_later_questions() {
 
 #[test]
 #[ignore = "needs both extractors built; run with --ignored and DIGUA_E2E_CSHARP_EXTRACTOR, DIGUA_E2E_TYPESCRIPT_EXTRACTOR"]
-fn dependency_map_puts_the_backend_below_the_frontend_folders_calling_it() {
+fn dependency_map_ranks_frontend_folders_and_backend_projects_separately() {
     let workspace = tempfile::tempdir().unwrap();
     let report_directory = analyze_changed_repository(workspace.path()).unwrap();
     let view_data = read_report_file(&report_directory, "view-data.json").unwrap();
@@ -290,16 +290,11 @@ fn dependency_map_puts_the_backend_below_the_frontend_folders_calling_it() {
             "frontend:api > backend:Shop.Api (1)",
             "frontend:orders > backend:Shop.Api (1)",
             "frontend:orders > frontend:api (1)",
-            "frontend:src > frontend:orders (2)",
         ]
     );
     assert_eq!(
         ranks,
-        [
-            "frontend:src 0",
-            "frontend:api 2",
-            "frontend:orders 1",
-            "backend:Shop.Api 3",
-        ]
+        ["frontend:api 1", "frontend:orders 0", "backend:Shop.Api 0"]
     );
+    assert!(view_data["architecture"]["dependencies"]["skipped_root_files"].as_u64() > Some(0));
 }

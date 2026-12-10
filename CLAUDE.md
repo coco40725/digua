@@ -23,3 +23,5 @@
 | `cargo xtask lint` | 註解、空行、陳述式數、呼叫疊層、命名、一檔一型別、模組 import 方向 |
 | `cargo test --workspace` | 測試 |
 | `cargo deny check` | 套件授權與已知漏洞 |
+| `cargo test --workspace -- --ignored`，帶 `DIGUA_E2E_CSHARP_EXTRACTOR`、`DIGUA_E2E_TYPESCRIPT_EXTRACTOR` 指到 build 好的兩個 extractor | 真的跑 extractor 的端對端測試，改到分析結果就要跑 |
+| viewer 裡的 `npm run check`、`lint`、`lint:deps`、`test`、`build`、`e2e` | viewer 的型別、lint、測試、範本、瀏覽器測試 |

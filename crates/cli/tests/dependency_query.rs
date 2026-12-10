@@ -267,7 +267,7 @@ fn csharp_projects_reference_the_shared_project_below_them() {
         "{edges:?}"
     );
     assert!(
-        edges.contains(&"backend:Shop > database (32)".to_owned()),
+        edges.contains(&"backend:Shop > database (61)".to_owned()),
         "{edges:?}"
     );
 }
