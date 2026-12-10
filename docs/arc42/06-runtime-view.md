@@ -173,6 +173,7 @@ sequenceDiagram
     participant Git as git
     participant Forge as gh 或 glab
     participant Job as 分析執行緒
+    participant Check as 比對 origin 的執行緒
     participant Cache as 快取資料夾
     Browser->>serve: GET / 或 /start
     Browser->>serve: GET /api/session
@@ -181,7 +182,7 @@ sequenceDiagram
     serve-->>Browser: projects.json 記的 repo，與找到的 extractor、dotnet、node
     Browser->>serve: POST /api/reports（選中的 repo）
     serve->>Cache: 這個 repo 的報告資料夾裡，有 source.json 和 view-data.json 的
-    serve-->>Browser: 最近 8 份報告的資料夾名稱、標題、是不是只看架構、時間
+    serve-->>Browser: 最近 8 份報告的資料夾名稱、標題、是不是只看架構、時間、是不是舊版 digua 做的、重新分析要送的內容
     opt 點最近開過的報告
         Browser->>serve: POST /api/reports/open（repo、資料夾名稱）
         serve->>serve: 名稱要是剛才列得出來的那幾個，改服務這份報告
@@ -210,7 +211,7 @@ sequenceDiagram
     serve->>Git: origin 的網址、origin 和本機的 branch、origin/HEAD
     serve->>Forge: gh pr list 或 glab mr list，等它跑完
     serve-->>Browser: MR 清單、branch、預設的 base、列 MR 的結果（listed、missing、failed、unsupported）
-    Browser->>serve: POST /api/analysis（repo、base、head、MR 編號、標題；只看架構時 base 和 head 是同一個 branch，帶 architecture_only）
+    Browser->>serve: POST /api/analysis（repo、base、head、MR 編號、標題；只看架構時 base 和 head 是同一個 branch，帶 architecture_only；重新分析時帶 force）
     serve->>Job: 開一條執行緒，狀態改成 running（fetch）
     serve-->>Browser: 202；已經有一個在跑就回 409
     Job->>Git: git fetch origin 兩個 origin/ 開頭的 branch
@@ -221,10 +222,10 @@ sequenceDiagram
     opt merge-base 就是 head（MR 已經合併）
         Job->>Git: rev-list --ancestry-path --merges 找出把 head 合進 base 的 merge commit，改用它的第一個 parent 算 merge-base
     end
-    alt source.json 記的兩個 commit 跟這次一樣
+    alt 沒帶 force，source.json 記的兩個 commit 和 digua 版本都跟這次一樣
         Job->>Cache: 直接用舊的報告
-    else 沒有舊報告，或有新的 commit
-        Job->>Cache: 刪掉 source.json，跑 run_analyze 寫報告，最後寫 source.json
+    else 沒有舊報告、有新的 commit、換了 digua 版本，或帶了 force
+        Job->>Cache: 刪掉 source.json，跑 run_analyze 寫報告，最後寫 source.json（兩個 commit、這次的 branch 與 MR、digua 版本）
     end
     Job->>serve: finished，伺服器改服務這份報告
     loop 每秒，直到不是 running
@@ -233,9 +234,24 @@ sequenceDiagram
     end
     Browser->>serve: 轉到 /，畫面換成 viewer
     Browser->>serve: GET /api/report、/api/notes、POST /api/context，都對到這份報告
+    loop 打開時、視窗拿回焦點時（最多 10 秒一次），之後照間隔，最慢一分鐘問一次
+        Browser->>serve: POST /api/freshness
+        opt 離上次檢查超過 --freshness-interval（預設 300 秒），沒有分析在跑
+            serve->>Check: 開一條執行緒，checking 改成 true
+            Check->>Git: git fetch origin 報告的 branch；貼連結的 MR 另抓 MR 的 ref
+            Check->>Git: 重算 head 和 merge-base，跟 source.json 記的比，不同就數多了幾個 commit
+            Check->>serve: fresh、behind（哪個 branch、幾個）或 unknown（git 的訊息）
+        end
+        serve-->>Browser: state、checking、branch、new_commits、checked_at、error、outdated、rerun
+    end
+    opt 按狀態列或最近的報告上的「重新分析」
+        Browser->>serve: POST /api/analysis（rerun 的內容，force: true），等它跑完重新載入
+    end
     Browser->>serve: 按「回起始頁」回到 GET /start
 ```
 
 起始頁和 viewer 是同一個伺服器、同一份範本：`/api/session` 回 `start_page: true` 時，路徑是 `/start` 或還沒開報告就顯示起始頁，否則顯示 viewer。接請求的部分照 9.55 維持單執行緒，所以列 MR 時伺服器要等 gh、glab 跑完才回其他請求；多開的只有分析那一條執行緒，它跟伺服器共用一份狀態（目前的分析、開著的報告），每換一步就更新 stage：`fetch`、`resolve`、`extract_base`、`extract_head`、`compose`。還沒開報告時，報告的 API 回 409。
 
-origin 主機名稱含 `github` 就用 gh，含 `gitlab` 就用 glab，都不是就不列 MR（`unsupported`）。base 預設是 `origin/HEAD` 指的 branch，沒設的話依序找 `origin/main`、`origin/master`、`main`、`master`。報告放在快取資料夾的 `reports/<repo 名稱>-<路徑雜湊>/<mr-編號 或 branch-名稱>/`，只有 `view-data.json` 和 `source.json` 都在、兩個 commit 都沒變才直接重用；改版前留下來、只有 `impact.json` 的舊資料夾會重新分析，也不會列在最近的報告裡。為什麼這樣設計，以及 fork 的 PR、一次只跑一個分析這些限制，見 9.65。
+報告開著的時候，畫面會請伺服器在背景跟 origin 比對（9.93）。比對跟分析一樣在另一條執行緒跑，接請求的主執行緒只看狀態、決定要不要開執行緒，不等 git。兩條執行緒的 `git fetch` 共用一把鎖，不會同時寫同一個 repo 的 ref。fetch 只更新 `origin/` 開頭的 remote-tracking ref 和 digua 自己的 `refs/digua/`，跟分析時一樣，不動使用者的工作目錄、本機 branch 和設定。換了一份報告（包括重新分析完），比對的結果就清掉；之前還在跑的那次比完也不會寫回來。
+
+origin 主機名稱含 `github` 就用 gh，含 `gitlab` 就用 glab，都不是就不列 MR（`unsupported`）。base 預設是 `origin/HEAD` 指的 branch，沒設的話依序找 `origin/main`、`origin/master`、`main`、`master`。報告放在快取資料夾的 `reports/<repo 名稱>-<路徑雜湊>/<mr-編號 或 branch-名稱>/`，只有 `view-data.json` 和 `source.json` 都在、兩個 commit 都沒變、做它的 digua 版本也一樣才直接重用；改版前留下來、只有 `impact.json` 的舊資料夾會重新分析，也不會列在最近的報告裡。為什麼這樣設計，以及 fork 的 PR、一次只跑一個分析這些限制，見 9.65。

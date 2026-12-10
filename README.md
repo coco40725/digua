@@ -133,6 +133,8 @@ The first line printed is the URL, `http://127.0.0.1:5310/` by default; open it 
    - **See the architecture**: switch to 「系統架構」, pick a branch and press 「打開架構」.
 3. **Wait for it**: the page shows the current step. C# projects are built first, so the first run can take a few minutes. When it finishes the page turns into the graph; finished reports are listed under 「最近開過的報告」 and reopen with one click, without running again.
 
+While a report is open, digua runs `git fetch` in the background every 5 minutes (and when you come back to the window). If the merge request or branch has new commits on origin, the status bar says so, for example "origin/develop has 3 new commits"; press "Analyze again" next to it to rebuild the report from the latest commits. Use the same button, or the one at the right of each row under 「最近開過的報告」, to rebuild a report after upgrading digua; reports made by an older digua are marked and rerun automatically the next time you analyze them. The fetch only updates `origin/` refs and leaves your working tree and local branches alone. Change the interval with `--freshness-interval <seconds>`; `0` turns the check off.
+
 For how to read the graph, press the 「?」 at the top right of the page.
 
 > [!WARNING]

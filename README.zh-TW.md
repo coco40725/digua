@@ -133,6 +133,8 @@ npm ci --prefix extractors/typescript && npm run build --prefix extractors/types
    - **看系統架構**：切到「系統架構」，挑一個 branch，按「打開架構」。
 3. **等它跑完**：畫面會顯示跑到哪一步。C# 專案要先 build，第一次可能要幾分鐘。做好之後直接換成圖；做過的報告會列在「最近開過的報告」，下次點了就開，不用重跑。
 
+報告開著的時候，digua 每 5 分鐘在背景 `git fetch` 一次（切回這個視窗時也會），這個 MR 或 branch 在 origin 上有新的 commit，底下的狀態列就會寫「origin/develop 有 3 個新的 commit」，按旁邊的「重新分析」用最新的 commit 重做。升級 digua 之後想重做同一份報告，也是按這顆，或按「最近開過的報告」那一列右邊的按鈕；舊版 digua 做的報告會標出來，下次分析時自動重跑。fetch 只更新 `origin/` 開頭的 ref，不動你的工作目錄和本機 branch。間隔用 `--freshness-interval <秒>` 調，`0` 是不檢查。
+
 圖怎麼看，按畫面右上角的「?」看說明。
 
 > [!WARNING]

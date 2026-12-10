@@ -304,6 +304,12 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 **落點**　`crates/cli/src/serve_command.rs`、`viewer/src/composables/useServeBridge.ts`、`viewer/src/composables/useAgentFocus.ts`；`crates/cli/src/http_exchange.rs` 的 `route_request`
 
+### 11.47 開發中改了 extractor 或 analyzer，快取的報告照樣被重用
+
+快取只在 commit 變了、或 `source.json` 記的 digua 版本跟現在不同時才重跑（9.93）。版本號是 `Cargo.toml` 的 `version`，改 extractor 或 analyzer 卻沒升版時，舊報告照樣直接打開。release 版本換號就會重跑；自己編的版本要按「重新分析」。比對 origin 的提示只在起始頁開的報告上有，`--report` 打開的報告不知道它分析的是哪兩個 branch，不檢查。每次檢查都要 `git fetch`，SSH 金鑰要密碼或 VPN 沒開的環境會一直是「不確定」。
+
+**落點**　`crates/cli/src/report_source.rs` 的 `DIGUA_VERSION`、`ReportSource::is_reusable`；`crates/cli/src/freshness_check.rs` 的 `FreshnessCheck::run`
+
 ### 11.43 MR 畫布往上靠之後，線不再避開卡片
 
 卡片移動後 ELK 的線路線對不上，改畫直線，線可能穿過中間的卡片。往上靠只收掉垂直的空白，左右的寬度不變，寬的 MR 還是很寬。
@@ -324,7 +330,7 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 ### 11.40 換語言重新分析同一個改動，`summary.md` 不會換語言
 
-起始頁分析時，同一個 MR 或 branch 的 base、head 都沒變，就直接打開快取的報告，不重跑分析，`summary.md` 留在第一次分析時的語言（9.78）。畫面不讀 `summary.md`，只有直接打開它的人或 agent 才會發現。要換語言，在終端機用想要的 `LANG` 跑一次 `digua analyze`。
+起始頁分析時，同一個 MR 或 branch 的 base、head 都沒變，而且是同一版 digua 做的，就直接打開快取的報告，不重跑分析，`summary.md` 留在第一次分析時的語言（9.78）。畫面不讀 `summary.md`，只有直接打開它的人或 agent 才會發現。要換語言，把畫面切到想要的語言再按「重新分析」（9.93），或在終端機用想要的 `LANG` 跑一次 `digua analyze`。
 
-**落點**　`crates/cli/src/analysis_job.rs` 的 `AnalysisJob::run`（`ReportSource::is_same_change`）
+**落點**　`crates/cli/src/analysis_job.rs` 的 `AnalysisJob::run`（`ReportSource::is_reusable`）
 
