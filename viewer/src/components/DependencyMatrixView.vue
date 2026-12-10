@@ -149,8 +149,8 @@ watch(() => props.level, () => {
       <span v-if="matrix.prefix" class="prefix">{{ t('canvas.dependency.grid.prefix', { prefix: matrix.prefix }) }}</span>
       <span class="hovered">{{ infoText }}</span>
     </p>
-    <div ref="scroller" class="matrix-scroll">
-      <div class="sheet" :style="sheetStyle">
+    <div ref="scroller" class="matrix-scroll" :style="sheetStyle">
+      <div class="sheet">
         <div class="corner" :title="t('canvas.dependency.grid.hint')"></div>
         <div class="column-heads">
           <button

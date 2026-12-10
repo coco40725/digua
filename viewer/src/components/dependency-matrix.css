@@ -45,6 +45,7 @@
   background: var(--card);
   box-shadow: 0 1px 3px var(--shadow);
   scrollbar-color: var(--border-strong) var(--surface);
+  scroll-padding: calc(var(--column-header) + var(--space-2)) var(--space-4) var(--space-4) calc(var(--row-header) + var(--space-2));
 }
 
 .sheet {
