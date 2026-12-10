@@ -128,13 +128,14 @@ cli 依序做：`git` 抽版本、`runner` 啟動 extractor、交給 core、`rep
 
 1. `report_summary`、`web_socket_headers`、`terminal_exit`、`user_dirs`、`serve_record`、`agent_docs`、`change_request`、`branch_lag`
 2. `git`、`architecture_config`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_stage`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`report_locator`、`serve_registration`、`skill_command`、`extractor_paths`、`folder_listing`、`opened_report`
-3. `terminal_attachment`、`report`、`query_command`、`note_command`、`context_command`、`focus_command`、`change_listing`、`repository_failure`、`saved_report`、`merge_request_link`、`analysis_status`、`freshness_status`
+3. `terminal_attachment`、`report`、`query_command`、`note_command`、`context_command`、`focus_command`、`change_listing`、`repository_failure`、`saved_report`、`merge_request_link`、`analysis_status`、`freshness_status`、`analyzer_fingerprint`
 4. `http_exchange`、`analyze_arguments`、`start_state`、`merge_request_lookup`、`terminal_session`
 5. `analysis_job`、`terminal_upgrade`、`terminal_connection`
 6. `freshness_check`
-7. `start_session`、`terminal_endpoint`
-8. `serve_command`
-9. `main`
+7. `freshness_watch`
+8. `start_session`、`report_session`、`terminal_endpoint`
+9. `serve_command`
+10. `main`
 
 終端機的模組各管一段：`terminal_upgrade` 只檢查升級請求，`terminal_session` 只管 PTY 和重播，`terminal_connection` 只在 WebSocket 和工作階段之間搬訊息，`terminal_endpoint` 把三者接起來、開連線執行緒。
 

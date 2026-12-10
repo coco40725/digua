@@ -7,7 +7,7 @@ use serde::Deserialize;
 use crate::analysis_stage::AnalysisStage;
 use crate::analysis_status::AnalysisStatus;
 use crate::analyze_arguments::{AnalyzeArguments, run_analyze};
-use crate::analyzer_fingerprint::compute_analyzer_fingerprint;
+use crate::analyzer_fingerprint::AnalyzerFingerprint;
 use crate::change_request::ChangeRequest;
 use crate::extractor_paths::ExtractorPaths;
 use crate::forge_remote::ForgeRemote;
@@ -39,7 +39,7 @@ impl AnalysisJob {
         self,
         shared_state: &Arc<Mutex<StartState>>,
         cache_root: PathBuf,
-        extractors: ExtractorPaths,
+        fingerprint: AnalyzerFingerprint,
         language: UiLanguage,
     ) -> Result<(), String> {
         let job = Self { language, ..self };
@@ -65,7 +65,7 @@ impl AnalysisJob {
 
         std::thread::spawn(move || {
             let report_stage = |stage: AnalysisStage| mark_stage(&job_state, stage);
-            let outcome = job.run(&cache_root, &extractors, &fetch_gate, &report_stage);
+            let outcome = job.run(&cache_root, &fingerprint, &fetch_gate, &report_stage);
 
             finish_job(&job_state, (job.title, job.repository), outcome);
         });
@@ -76,7 +76,7 @@ impl AnalysisJob {
     fn run(
         &self,
         cache_root: &Path,
-        extractors: &ExtractorPaths,
+        fingerprint: &AnalyzerFingerprint,
         fetch_gate: &Mutex<()>,
         report_stage: &dyn Fn(AnalysisStage),
     ) -> Result<(PathBuf, bool), String> {
@@ -87,7 +87,7 @@ impl AnalysisJob {
 
         let (base_sha, head_sha) = self.resolve_change()?;
         let report_folder = self.compute_report_folder(cache_root);
-        let analyzer_fingerprint = compute_analyzer_fingerprint(extractors);
+        let analyzer_fingerprint = fingerprint.compute();
         let reusable_source = self.find_reusable_source(
             &report_folder,
             (&base_sha, &head_sha),
@@ -105,7 +105,7 @@ impl AnalysisJob {
         let arguments = self.create_arguments(
             &report_folder,
             (&base_sha, &head_sha),
-            extractors,
+            &fingerprint.extractors,
             origin_url.as_deref(),
         );
 
@@ -294,6 +294,7 @@ impl AnalysisJob {
             digua_version: Some(DIGUA_VERSION.to_owned()),
             analyzer_fingerprint: Some(analyzer_fingerprint),
             request: Some(self.change.clone()),
+            repository: Some(self.repository.clone()),
         };
 
         source.save(report_folder)

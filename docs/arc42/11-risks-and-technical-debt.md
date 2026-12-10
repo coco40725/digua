@@ -298,18 +298,6 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 **落點**　`crates/cli/src/serve_command.rs`、`viewer/src/composables/useServeBridge.ts`、`viewer/src/composables/useAgentFocus.ts`；`crates/cli/src/http_exchange.rs` 的 `route_request`
 
-### 11.48 升級 .NET SDK 或 Node.js 之後，快取的報告照樣被重用
-
-快取看 `source.json` 的 `analyzer_fingerprint`（9.93），裡面有 digua 的原始碼和 extractor 檔案，沒有執行環境。C# extractor 用的 MSBuild、Roslyn 從 .NET SDK 來，TypeScript extractor 跑在 Node.js 上，升級它們分析結果可能不同，舊報告還是直接打開。要按「重新分析」。
-
-**落點**　`crates/cli/src/analyzer_fingerprint.rs` 的 `compute_analyzer_fingerprint`
-
-### 11.49 跟 origin 比對只看起始頁開的報告，fetch 失敗就一直是「不確定」
-
-比對 origin 的提示只在起始頁開的報告上有，`--report` 打開的報告不知道它分析的是哪兩個 branch，不檢查（9.93）。每次檢查都要 `git fetch`，SSH 金鑰要密碼或 VPN 沒開的環境會一直是「不確定」。
-
-**落點**　`crates/cli/src/freshness_check.rs` 的 `FreshnessCheck::run`
-
 ### 11.43 MR 畫布往上靠之後，線不再避開卡片
 
 卡片移動後 ELK 的線路線對不上，改畫直線，線可能穿過中間的卡片。往上靠只收掉垂直的空白，左右的寬度不變，寬的 MR 還是很寬。

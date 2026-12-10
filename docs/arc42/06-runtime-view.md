@@ -236,13 +236,13 @@ sequenceDiagram
     Browser->>serve: GET /api/report、/api/notes、POST /api/context，都對到這份報告
     loop 打開時、視窗拿回焦點時（最多 10 秒一次），之後照間隔，最慢一分鐘問一次
         Browser->>serve: POST /api/freshness
-        opt 離上次檢查超過 --freshness-interval（預設 300 秒），沒有分析在跑
+        opt 離上次檢查超過 --freshness-interval（預設 300 秒；上次失敗就提早，15 秒起每次加倍），沒有分析在跑
             serve->>Check: 開一條執行緒，checking 改成 true
             Check->>Git: git fetch origin 報告的 branch；貼連結的 MR 另抓 MR 的 ref
             Check->>Git: 重算 head 和 merge-base，跟 source.json 記的比，不同就數多了幾個 commit
             Check->>serve: fresh、behind（哪個 branch、幾個）或 unknown（git 的訊息）
         end
-        serve-->>Browser: state、checking、branch、new_commits、checked_at、error、outdated、rerun
+        serve-->>Browser: state、checking、branch、new_commits、checked_at、error、failures、retry_in_seconds、outdated、rerun
     end
     opt 按狀態列或最近的報告上的「重新分析」
         Browser->>serve: POST /api/analysis（rerun 的內容，force: true），等它跑完重新載入
@@ -252,6 +252,6 @@ sequenceDiagram
 
 起始頁和 viewer 是同一個伺服器、同一份範本：`/api/session` 回 `start_page: true` 時，路徑是 `/start` 或還沒開報告就顯示起始頁，否則顯示 viewer。接請求的部分照 9.55 維持單執行緒，所以列 MR 時伺服器要等 gh、glab 跑完才回其他請求；多開的只有分析那一條執行緒，它跟伺服器共用一份狀態（目前的分析、開著的報告），每換一步就更新 stage：`fetch`、`resolve`、`extract_base`、`extract_head`、`compose`。還沒開報告時，報告的 API 回 409。
 
-報告開著的時候，畫面會請伺服器在背景跟 origin 比對（9.93）。比對跟分析一樣在另一條執行緒跑，接請求的主執行緒只看狀態、決定要不要開執行緒，不等 git。兩條執行緒的 `git fetch` 共用一把鎖，不會同時寫同一個 repo 的 ref。fetch 只更新 `origin/` 開頭的 remote-tracking ref 和 digua 自己的 `refs/digua/`，跟分析時一樣，不動使用者的工作目錄、本機 branch 和設定。換了一份報告（包括重新分析完），比對的結果就清掉；之前還在跑的那次比完也不會寫回來。
+報告開著的時候，畫面會請伺服器在背景跟 origin 比對（9.93）。比對跟分析一樣在另一條執行緒跑，接請求的主執行緒只看狀態、決定要不要開執行緒，不等 git。兩條執行緒的 `git fetch` 共用一把鎖，不會同時寫同一個 repo 的 ref。fetch 只更新 `origin/` 開頭的 remote-tracking ref 和 digua 自己的 `refs/digua/`，跟分析時一樣，不動使用者的工作目錄、本機 branch 和設定。換了一份報告（包括重新分析完），比對的結果就清掉；之前還在跑的那次比完也不會寫回來。比對失敗時，下一次提早到 15 秒後，連續失敗就每次加倍，最多等到原本的間隔；畫面照伺服器給的 `retry_in_seconds` 再問。`digua serve --report` 打開的報告，只要 `source.json` 記了 repo 和 branch，也走同一段比對，只是沒有「重新分析」。
 
 origin 主機名稱含 `github` 就用 gh，含 `gitlab` 就用 glab，都不是就不列 MR（`unsupported`）。base 預設是 `origin/HEAD` 指的 branch，沒設的話依序找 `origin/main`、`origin/master`、`main`、`master`。報告放在快取資料夾的 `reports/<repo 名稱>-<路徑雜湊>/<mr-編號 或 branch-名稱>/`，只有 `view-data.json` 和 `source.json` 都在、兩個 commit 都沒變、做它的 digua 和 extractor 也一樣（9.93 的 `analyzer_fingerprint`）才直接重用；改版前留下來、只有 `impact.json` 的舊資料夾會重新分析，也不會列在最近的報告裡。為什麼這樣設計，以及 fork 的 PR、一次只跑一個分析這些限制，見 9.65。

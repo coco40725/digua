@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use digua_core::query::ViewContext;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::http_request::HttpRequest;
@@ -51,6 +52,24 @@ pub fn is_local_host(host: &str) -> bool {
     let host_name = host.rsplit_once(':').map_or(host, |(name, _)| name);
 
     LOCAL_HOSTS.contains(&host_name)
+}
+
+pub fn parse_json_body<T: DeserializeOwned>(request: &HttpRequest) -> Result<T, HttpResponse> {
+    if !request.content_type.starts_with(JSON) {
+        return Err(HttpResponse::new(
+            415,
+            TEXT,
+            "send the request as application/json",
+        ));
+    }
+
+    serde_json::from_slice(&request.body).map_err(|error| {
+        HttpResponse::new(400, TEXT, format!("the body could not be read: {error}"))
+    })
+}
+
+pub fn respond_json(status: u16, body: &Value) -> HttpResponse {
+    HttpResponse::new(status, JSON, body.to_string())
 }
 
 fn serve_report_file(

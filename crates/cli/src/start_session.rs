@@ -1,21 +1,22 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use digua_core::ui_language::UiLanguage;
 use serde::Deserialize;
-use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use crate::analysis_job::{AnalysisJob, lock_state};
 use crate::analysis_status::AnalysisStatus;
-use crate::analyzer_fingerprint::compute_analyzer_fingerprint;
+use crate::analyzer_fingerprint::AnalyzerFingerprint;
 use crate::change_listing::ChangeListing;
-use crate::extractor_paths::ExtractorPaths;
 use crate::folder_listing::FolderListing;
 use crate::freshness_check::FreshnessCheck;
 use crate::freshness_status::FreshnessStatus;
-use crate::http_exchange::{HTML, JSON, TEXT, is_local_host, refuse_foreign_host, route_request};
+use crate::freshness_watch::FreshnessWatch;
+use crate::http_exchange::{
+    HTML, TEXT, is_local_host, parse_json_body, refuse_foreign_host, respond_json, route_request,
+};
 use crate::http_request::HttpRequest;
 use crate::http_response::HttpResponse;
 use crate::merge_request_lookup::MergeRequestLookup;
@@ -34,9 +35,9 @@ use crate::user_dirs::UserDirs;
 pub struct StartSession {
     shared_state: Arc<Mutex<StartState>>,
     user_dirs: UserDirs,
-    extractors: ExtractorPaths,
+    fingerprint: AnalyzerFingerprint,
     page_token: String,
-    freshness_interval: Option<Duration>,
+    freshness: FreshnessWatch,
 }
 
 #[derive(Deserialize)]
@@ -65,25 +66,30 @@ const FILESYSTEM_ROOT: &str = "/";
 impl StartSession {
     pub fn new(
         user_dirs: UserDirs,
-        extractors: ExtractorPaths,
+        fingerprint: AnalyzerFingerprint,
         page_token: String,
         registration: Option<Arc<ServeRegistration>>,
         freshness_interval: Option<Duration>,
     ) -> Self {
+        let freshness = FreshnessWatch::new(
+            Arc::new(Mutex::new(FreshnessStatus::default())),
+            Arc::new(Mutex::new(())),
+            freshness_interval,
+        );
         let start_state = StartState {
             analysis: AnalysisStatus::Idle,
             opened_report: None,
             registration,
-            freshness: FreshnessStatus::default(),
-            fetch_gate: Arc::new(Mutex::new(())),
+            freshness: Arc::clone(&freshness.status),
+            fetch_gate: Arc::clone(&freshness.fetch_gate),
         };
 
         Self {
             shared_state: Arc::new(Mutex::new(start_state)),
             user_dirs,
-            extractors,
+            fingerprint,
             page_token,
-            freshness_interval,
+            freshness,
         }
     }
 
@@ -137,8 +143,8 @@ impl StartSession {
             .map(|project| describe_project(project))
             .collect();
         let extractors = json!({
-            "csharp": self.extractors.csharp,
-            "typescript": self.extractors.typescript,
+            "csharp": self.fingerprint.extractors.csharp,
+            "typescript": self.fingerprint.extractors.typescript,
         });
         let runtimes = json!({
             "dotnet": ExtractorRuntime::Dotnet.locate(),
@@ -205,7 +211,7 @@ impl StartSession {
             Err(response) => return response,
         };
 
-        let analyzer_fingerprint = compute_analyzer_fingerprint(&self.extractors);
+        let analyzer_fingerprint = self.fingerprint.compute();
 
         match SavedReport::list(
             &self.user_dirs.cache,
@@ -223,7 +229,7 @@ impl StartSession {
             Ok(parsed) => parsed,
             Err(response) => return response,
         };
-        let analyzer_fingerprint = compute_analyzer_fingerprint(&self.extractors);
+        let analyzer_fingerprint = self.fingerprint.compute();
         let found = SavedReport::find(
             &self.user_dirs.cache,
             &report_request.path,
@@ -288,7 +294,7 @@ impl StartSession {
             Err(response) => return response,
         };
 
-        if self.extractors.is_empty() {
+        if self.fingerprint.extractors.is_empty() {
             let message = request.language.select(
                 "digua found no extractor to run".to_owned(),
                 "digua 找不到可以執行的 extractor".to_owned(),
@@ -300,7 +306,7 @@ impl StartSession {
         let started = job.start(
             &self.shared_state,
             self.user_dirs.cache.clone(),
-            self.extractors.clone(),
+            self.fingerprint.clone(),
             request.language,
         );
 
@@ -335,14 +341,14 @@ impl StartSession {
         };
         let check = source
             .as_ref()
-            .and_then(|known| FreshnessCheck::create(&report, known, language));
-        let freshness = self.start_due_check(check.filter(|_| may_check), &report);
-        let mut body = freshness.to_json();
+            .and_then(|known| FreshnessCheck::create(&report.repository, known, language));
 
-        body["enabled"] = json!(self.freshness_interval.is_some());
-        body["interval_seconds"] =
-            json!(self.freshness_interval.map(|interval| interval.as_secs()));
-        let analyzer_fingerprint = compute_analyzer_fingerprint(&self.extractors);
+        if let Some(due_check) = check.filter(|_| may_check && self.is_checkable(&report)) {
+            self.freshness.start_due_check(due_check);
+        }
+
+        let mut body = self.freshness.describe();
+        let analyzer_fingerprint = self.fingerprint.compute();
 
         body["outdated"] = json!(
             source
@@ -354,29 +360,10 @@ impl StartSession {
         respond_json(200, &body)
     }
 
-    fn start_due_check(
-        &self,
-        check: Option<FreshnessCheck>,
-        report: &OpenedReport,
-    ) -> FreshnessStatus {
-        let mut state = lock_state(&self.shared_state);
-        let is_same_report = state.opened_report.as_ref() == Some(report);
-        let is_due = self
-            .freshness_interval
-            .is_some_and(|interval| state.freshness.is_due(Instant::now(), interval));
+    fn is_checkable(&self, report: &OpenedReport) -> bool {
+        let state = lock_state(&self.shared_state);
 
-        if let Some(due_check) =
-            check.filter(|_| is_due && is_same_report && !state.analysis.is_running())
-        {
-            let generation = state.freshness.start(Instant::now());
-
-            drop(state);
-            due_check.spawn(Arc::clone(&self.shared_state), generation);
-
-            return lock_state(&self.shared_state).freshness.clone();
-        }
-
-        state.freshness.clone()
+        state.opened_report.as_ref() == Some(report) && !state.analysis.is_running()
     }
 
     fn route_report_request(&self, request: &HttpRequest, now: &str) -> HttpResponse {
@@ -434,22 +421,4 @@ fn describe_project(repository: &Path) -> Value {
     );
 
     json!({ "path": repository, "name": name })
-}
-
-fn parse_json_body<T: DeserializeOwned>(request: &HttpRequest) -> Result<T, HttpResponse> {
-    if !request.content_type.starts_with(JSON) {
-        return Err(HttpResponse::new(
-            415,
-            TEXT,
-            "send the request as application/json",
-        ));
-    }
-
-    serde_json::from_slice(&request.body).map_err(|error| {
-        HttpResponse::new(400, TEXT, format!("the body could not be read: {error}"))
-    })
-}
-
-fn respond_json(status: u16, body: &Value) -> HttpResponse {
-    HttpResponse::new(status, JSON, body.to_string())
 }

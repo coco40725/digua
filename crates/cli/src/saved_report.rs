@@ -177,6 +177,7 @@ mod tests {
             digua_version: None,
             analyzer_fingerprint: analyzer_fingerprint.map(str::to_owned),
             request: None,
+            repository: Some(repository.to_path_buf()),
         };
 
         std::fs::create_dir_all(&report_folder).unwrap();

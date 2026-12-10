@@ -11,6 +11,8 @@ use start_support::{
 };
 
 const QUICK_INTERVAL: &str = "1";
+const SLOW_INTERVAL: &str = "300";
+const FIRST_RETRY_SECONDS: u64 = 15;
 const PAST_INTERVAL: Duration = Duration::from_millis(1100);
 
 fn start_watched_server(fixture: &StartPageFixture) -> TestResult<RunningServer> {
@@ -75,10 +77,27 @@ fn the_open_report_learns_that_origin_has_new_commits_without_touching_local_bra
     );
 }
 
+fn restart_server(
+    fixture: &StartPageFixture,
+    extra_arguments: &[&str],
+) -> TestResult<RunningServer> {
+    let arguments: Vec<&str> = ["--freshness-interval", QUICK_INTERVAL]
+        .into_iter()
+        .chain(extra_arguments.iter().copied())
+        .collect();
+
+    fixture.start_server_passing(&[], &arguments)
+}
+
 #[test]
-fn a_failed_fetch_leaves_the_state_unknown_with_git_s_reason() {
+fn a_failed_fetch_is_unknown_with_git_s_reason_and_retried_before_the_interval() {
     let fixture = StartPageFixture::new().unwrap();
-    let server = start_watched_server(&fixture).unwrap();
+
+    fixture.add_origin().unwrap();
+
+    let server = fixture
+        .start_server_passing(&[], &["--freshness-interval", SLOW_INTERVAL])
+        .unwrap();
 
     analyze(&server.address, &build_branch_job(&fixture)).unwrap();
     run_git(
@@ -96,6 +115,88 @@ fn a_failed_fetch_leaves_the_state_unknown_with_git_s_reason() {
             .is_some_and(|reason| reason.contains("origin")),
         "{unknown}"
     );
+    assert!(unknown["checked_at"].is_string(), "{unknown}");
+    assert_eq!(unknown["failures"], 1, "{unknown}");
+    assert!(
+        unknown["retry_in_seconds"]
+            .as_u64()
+            .is_some_and(|seconds| (1..=FIRST_RETRY_SECONDS).contains(&seconds)),
+        "{unknown}"
+    );
+}
+
+#[test]
+fn a_report_opened_with_the_report_flag_watches_the_branches_its_source_records() {
+    let fixture = StartPageFixture::new().unwrap();
+    let job = build_branch_job(&fixture);
+    let analyzing_server = start_watched_server(&fixture).unwrap();
+
+    analyze(&analyzing_server.address, &job).unwrap();
+    drop(analyzing_server);
+
+    let source_path = find_source(&fixture).unwrap();
+    let report_folder = source_path.parent().unwrap().to_string_lossy().into_owned();
+    let server = restart_server(&fixture, &["--report", &report_folder]).unwrap();
+    let fresh = refresh_freshness(&server.address).unwrap();
+
+    fixture.push_new_commits("feature/login", 2).unwrap();
+    std::thread::sleep(PAST_INTERVAL);
+
+    let behind = refresh_freshness(&server.address).unwrap();
+
+    assert_eq!(fresh["state"], "fresh", "{fresh}");
+    assert_eq!(fresh["rerun"], Value::Null, "{fresh}");
+    assert_eq!(behind["state"], "behind", "{behind}");
+    assert_eq!(behind["branch"], "origin/feature/login");
+    assert_eq!(behind["new_commits"], 2);
+}
+
+#[test]
+fn a_report_flag_report_without_a_recorded_repo_is_not_watched() {
+    let fixture = StartPageFixture::new().unwrap();
+    let analyzing_server = start_watched_server(&fixture).unwrap();
+
+    analyze(&analyzing_server.address, &build_branch_job(&fixture)).unwrap();
+    drop(analyzing_server);
+
+    let source_path = find_source(&fixture).unwrap();
+    let mut source: Value =
+        serde_json::from_str(&std::fs::read_to_string(&source_path).unwrap()).unwrap();
+
+    source.as_object_mut().unwrap().remove("repository");
+    std::fs::write(&source_path, source.to_string()).unwrap();
+
+    let report_folder = source_path.parent().unwrap().to_string_lossy().into_owned();
+    let server = restart_server(&fixture, &["--report", &report_folder]).unwrap();
+    let (status, _) =
+        send_request(&server.address, "POST", "/api/freshness", Some(&json!({}))).unwrap();
+
+    assert_eq!(status, 404);
+}
+
+#[test]
+fn an_upgraded_runtime_reruns_the_same_commits_after_a_restart() {
+    let fixture = StartPageFixture::new().unwrap();
+    let job = build_branch_job(&fixture);
+
+    std::fs::write(fixture.runtime_version_file(), "v22.1.0").unwrap();
+
+    let first_server = start_watched_server(&fixture).unwrap();
+
+    analyze(&first_server.address, &job).unwrap();
+    drop(first_server);
+
+    let same_runtime_server = restart_server(&fixture, &[]).unwrap();
+    let same_runtime = analyze(&same_runtime_server.address, &job).unwrap();
+
+    drop(same_runtime_server);
+    std::fs::write(fixture.runtime_version_file(), "v24.0.0").unwrap();
+
+    let upgraded_server = restart_server(&fixture, &[]).unwrap();
+    let upgraded = analyze(&upgraded_server.address, &job).unwrap();
+
+    assert_eq!(same_runtime["reused"], true, "{same_runtime}");
+    assert_eq!(upgraded["reused"], false, "{upgraded}");
 }
 
 #[test]

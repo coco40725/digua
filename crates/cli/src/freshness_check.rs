@@ -1,14 +1,12 @@
-use std::sync::{Arc, Mutex};
+use std::path::Path;
+use std::sync::Mutex;
 
 use digua_core::ui_language::UiLanguage;
 
-use crate::analysis_job::{AnalysisJob, lock_state};
+use crate::analysis_job::AnalysisJob;
 use crate::branch_lag::BranchLag;
-use crate::clock::read_utc_now;
 use crate::git;
-use crate::opened_report::OpenedReport;
 use crate::report_source::ReportSource;
-use crate::start_state::StartState;
 
 const GITHUB_REMOTE_PREFIX: &str = "refs/pull/";
 
@@ -21,13 +19,9 @@ pub struct FreshnessCheck {
 }
 
 impl FreshnessCheck {
-    pub fn create(
-        report: &OpenedReport,
-        source: &ReportSource,
-        language: UiLanguage,
-    ) -> Option<Self> {
+    pub fn create(repository: &Path, source: &ReportSource, language: UiLanguage) -> Option<Self> {
         let job = AnalysisJob {
-            repository: report.repository.clone(),
+            repository: repository.to_path_buf(),
             title: source.title.clone(),
             change: source.request.clone()?,
             force: false,
@@ -39,19 +33,6 @@ impl FreshnessCheck {
             base_sha: source.base_sha.clone(),
             head_sha: source.head_sha.clone(),
         })
-    }
-
-    pub fn spawn(self, shared_state: Arc<Mutex<StartState>>, generation: u64) {
-        let fetch_gate = Arc::clone(&lock_state(&shared_state).fetch_gate);
-
-        std::thread::spawn(move || {
-            let finding = self.run(&fetch_gate);
-            let checked_at = read_utc_now();
-
-            lock_state(&shared_state)
-                .freshness
-                .finish(generation, checked_at, finding);
-        });
     }
 
     pub fn run(&self, fetch_gate: &Mutex<()>) -> Result<Option<BranchLag>, String> {
