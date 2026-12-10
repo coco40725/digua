@@ -1,18 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, nextTick, type EffectScope } from 'vue';
 import { createWebHashHistory, type Router } from 'vue-router';
+import { listNumberedIds } from '../place/numbered-ids';
 import type { PlaceRules } from '../place/place';
 import { usePlace, type PlaceStore } from './usePlace';
 import { createPlaceRouter, linkPlaceRouter } from './usePlaceHistory';
 
+const NUMBERS = {
+  units: listNumberedIds(['page:/orders', 'page:/cart', 'api:GET /orders']),
+  spots: listNumberedIds(['backend:Shop.Api', 'backend:Shop.Api/Orders', 'cs:Shop.Orders']),
+  targets: listNumberedIds(['class:cs:Shop.Orders']),
+  paths: listNumberedIds([]),
+  tables: listNumberedIds(['shop.orders']),
+};
 const RULES: PlaceRules = {
   modes: ['review', 'architecture'],
   kinds: ['page', 'api'],
-  maps: ['dependencies', 'system'],
   units: { page: new Set(['page:/orders', 'page:/cart']), api: new Set(['api:GET /orders']) },
   firstUnits: { page: 'page:/orders', api: 'api:GET /orders' },
-  scopes: new Set(['project:Shop.Api', 'folder:Shop.Api/Orders']),
+  scopes: new Set(['backend:Shop.Api', 'backend:Shop.Api/Orders']),
+  numbers: NUMBERS,
 };
+const unitNumber = (key: string) => NUMBERS.units.numbers.get(key);
+const spotNumber = (id: string) => NUMBERS.spots.numbers.get(id);
 
 interface Opened {
   router: Router;
@@ -87,8 +97,8 @@ describe('位置寫進瀏覽器的上一頁、下一頁', () => {
     const before = window.history.length;
     const { router } = await openReport();
 
-    expect(router.currentRoute.value.fullPath).toBe('/review/page?unit=page:/orders');
-    expect(window.location.hash).toBe('#/review/page?unit=page:/orders');
+    expect(router.currentRoute.value.fullPath).toBe(`/review/page?unit=${unitNumber('page:/orders')}`);
+    expect(window.location.hash).toBe(`#/review/page?unit=${unitNumber('page:/orders')}`);
     expect(window.history.length).toBe(before);
   });
 
@@ -97,17 +107,17 @@ describe('位置寫進瀏覽器的上一頁、下一頁', () => {
 
     store.mode.value = 'architecture';
     await settle(router);
-    store.dependencyScope.value = 'project:Shop.Api';
+    store.dependencyScope.value = 'backend:Shop.Api';
     await settle(router);
-    store.dependencyScope.value = 'folder:Shop.Api/Orders';
+    store.dependencyScope.value = 'backend:Shop.Api/Orders';
     await settle(router);
     store.moveArchitecture({ starts: new Map([['class:cs:Shop.Orders', 'both']]) });
     await settle(router);
 
     await moveBrowser(router, -1);
-    expect([store.dependencyScope.value, store.place.value.architecture.starts.size]).toEqual(['folder:Shop.Api/Orders', 0]);
+    expect([store.dependencyScope.value, store.place.value.architecture.starts.size]).toEqual(['backend:Shop.Api/Orders', 0]);
     await moveBrowser(router, -1);
-    expect(store.dependencyScope.value).toBe('project:Shop.Api');
+    expect(store.dependencyScope.value).toBe('backend:Shop.Api');
     await moveBrowser(router, -1);
     expect(store.dependencyScope.value).toBeNull();
     await moveBrowser(router, -1);
@@ -139,30 +149,53 @@ describe('位置寫進瀏覽器的上一頁、下一頁', () => {
     expect(push).not.toHaveBeenCalled();
 
     store.mode.value = 'architecture';
-    store.architectureMap.value = 'system';
+    store.dependencyScope.value = 'backend:Shop.Api';
     store.openSchemaPlace('shop.orders');
     await settle(router);
 
     expect(push).toHaveBeenCalledTimes(1);
-    expect(router.currentRoute.value.fullPath).toBe('/architecture/system?schema=shop.orders');
+    expect(router.currentRoute.value.fullPath).toBe(`/architecture/dependencies/${spotNumber('backend:Shop.Api')}?schema=0`);
     await moveBrowser(router, -1);
-    expect(router.currentRoute.value.fullPath).toBe('/review/page?unit=page:/orders');
+    expect(router.currentRoute.value.fullPath).toBe(`/review/page?unit=${unitNumber('page:/orders')}`);
   });
 
   it('重新整理時照網址回到原本的位置', async () => {
-    const { store } = await openReport('#/architecture/dependencies/project:Shop.Api?start=down:class:cs:Shop.Orders');
+    const { store } = await openReport(`#/architecture/dependencies/${spotNumber('backend:Shop.Api')}?card=${spotNumber('cs:Shop.Orders')}&start=0.down`);
 
     expect(store.mode.value).toBe('architecture');
-    expect(store.dependencyScope.value).toBe('project:Shop.Api');
+    expect(store.dependencyScope.value).toBe('backend:Shop.Api');
+    expect(store.dependencyCard.value).toBe('cs:Shop.Orders');
     expect([...store.place.value.architecture.starts]).toEqual([['class:cs:Shop.Orders', 'down']]);
   });
 
   it('網址對不上報告時修正後用 replace 寫回，不多一筆', async () => {
     const before = window.history.length;
-    const { router, store } = await openReport('#/architecture/dependencies/folder:gone');
+    const { router, store } = await openReport('#/architecture/dependencies/99?card=99&start=99.both');
 
     expect(store.dependencyScope.value).toBeNull();
     expect(router.currentRoute.value.fullPath).toBe('/architecture/dependencies');
     expect(window.history.length).toBe(before);
+  });
+
+  it('拿掉的系統地圖網址用 replace 換成相依地圖', async () => {
+    const before = window.history.length;
+    const { router, store } = await openReport('#/architecture/system/backend:Shop.Api?start=both:class:cs:Shop.Orders');
+
+    expect(store.mode.value).toBe('architecture');
+    expect(router.currentRoute.value.fullPath).toBe('/architecture/dependencies');
+    expect(window.history.length).toBe(before);
+  });
+
+  it('換一層時拿掉標出的卡；定位到同一層的別張卡只換 card', async () => {
+    const { router, store } = await openReport();
+
+    store.mode.value = 'architecture';
+    store.moveArchitecture({ scope: 'backend:Shop.Api/Orders', card: 'cs:Shop.Orders' });
+    await settle(router);
+    expect(router.currentRoute.value.query.card).toBe(String(spotNumber('cs:Shop.Orders')));
+    store.dependencyScope.value = 'backend:Shop.Api';
+    await settle(router);
+    expect(store.dependencyCard.value).toBeUndefined();
+    expect(router.currentRoute.value.query.card).toBeUndefined();
   });
 });

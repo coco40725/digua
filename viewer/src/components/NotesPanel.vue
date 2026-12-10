@@ -6,6 +6,7 @@ import { resolveCard } from '../view-data/card-keys';
 import { findNode } from '../view-data/lookups';
 import type { Note } from '../filter/note-cards';
 
+const CLASS_KEY = /^(cs|ts):/;
 const state = useReviewContext();
 const { t, locale } = useI18n();
 const newestFirst = computed(() => [...state.notes.value].reverse());
@@ -59,7 +60,7 @@ function openNote(note: Note): void {
     return;
   }
 
-  if (state.mode.value === 'architecture' && cardKey.startsWith('cs:')) {
+  if (state.mode.value === 'architecture' && CLASS_KEY.test(cardKey)) {
     state.focusCanvasCard(`class:${cardKey}`);
   } else {
     state.locateCanvasCard(cardKey);
@@ -75,7 +76,11 @@ function isReachable(note: Note): boolean {
 
   const cardKey = findCardKey(note);
 
-  return cardKey !== undefined && (state.mode.value === 'architecture' || canvasCardIds.value.has(cardKey));
+  if (cardKey === undefined) {
+    return false;
+  }
+
+  return state.mode.value === 'architecture' ? CLASS_KEY.test(cardKey) || state.isLocatable(cardKey) : canvasCardIds.value.has(cardKey);
 }
 
 function findCardKey(note: Note): string | undefined {

@@ -8,7 +8,8 @@ import PickItem from './PickItem.vue';
 
 const state = useReviewContext();
 const { t } = useI18n();
-const cards = computed(() => state.canvas.value?.cards ?? []);
+const isArchitecture = computed(() => state.mode.value === 'architecture');
+const cards = computed(() => (isArchitecture.value ? state.focusCanvas.value?.cards : state.canvas.value?.cards) ?? []);
 const entries = computed(() => listPickEntries([...state.traceStarts.value.keys()], (targetId) => locateTraceStart(cards.value, targetId)?.cardId));
 const openId = ref<string>();
 
@@ -25,12 +26,12 @@ function toggleOpen(targetId: string): void {
 }
 
 function locateStart(targetId: string): void {
-  const point = locateTraceStart(cards.value, targetId);
+  const cardId = isArchitecture.value ? targetId : locateTraceStart(cards.value, targetId)?.cardId;
 
   openId.value = targetId;
 
-  if (point !== undefined) {
-    state.locateCanvasCard(point.cardId);
+  if (cardId !== undefined) {
+    state.locateCanvasCard(cardId);
   }
 }
 </script>

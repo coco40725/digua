@@ -10,6 +10,7 @@ const HTTP_GROUP_ID: &str = "http";
 const OTHER_GROUP_ID: &str = "other";
 const SERVICE_GROUP_PREFIX: &str = "service:";
 const MAX_NAMED_GROUPS: usize = 6;
+const EXTERNAL_CARD_PREFIX: &str = "external:";
 
 /// 相依地圖底部的外部群組，以及每張資料表、每個外部服務落在哪個群組。
 pub struct ExternalGroupIndex {
@@ -49,6 +50,19 @@ impl ExternalGroupIndex {
 
     pub fn find_group(&self, target: &ReferenceTarget) -> Option<&str> {
         self.group_ids_by_target.get(target).map(String::as_str)
+    }
+
+    #[must_use]
+    pub fn map_service_cards(&self) -> BTreeMap<String, String> {
+        self.group_ids_by_target
+            .iter()
+            .filter_map(|(target, group_id)| match target {
+                ReferenceTarget::Service(service) => {
+                    Some((format!("{EXTERNAL_CARD_PREFIX}{service}"), group_id.clone()))
+                }
+                ReferenceTarget::Class(_) | ReferenceTarget::Table(_) => None,
+            })
+            .collect()
     }
 }
 

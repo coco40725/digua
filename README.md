@@ -40,9 +40,9 @@ digua reads both versions of the merge request, traces every change up to the pa
 
 ### Seeing the architecture
 
-Without comparing anything, digua reads one branch and draws the projects, folders and classes, and how each page and API reaches tables and external services. Useful when you take over an unfamiliar project, or want to know which pages pass through the service you are about to change.
+Without comparing anything, digua reads one branch and draws a layered dependency map: click from projects and folders down to classes, then open the focus pane to see what a class connects to. You also see how each page and API reaches tables and external services, and searching for a class jumps to the level that lists it. Useful when you take over an unfamiliar project, or want to know which pages pass through the service you are about to change.
 
-![Architecture: a map of projects, folders and classes](docs/images/architecture.png)
+![Architecture: the layered dependency map](docs/images/architecture.png)
 
 Check an entry point on the left and the focus pane lays that route out in four columns: page, API, back end, tables:
 

@@ -45,8 +45,6 @@ export default {
     backend: '後端',
     database: '資料庫與索引',
     external: '外部服務',
-    externalFromFrontend: '外部服務（前端呼叫）',
-    externalFromBackend: '外部服務（後端呼叫）',
   },
   caption: {
     architecture: '{projects} 個專案、{tables} 張表、{services} 個外部服務',
@@ -91,14 +89,10 @@ export default {
     showUsed: '－ 只看用到的',
     collapse: '－ 收起',
     others: '＋ 其他 {count} 個',
-    expand: '展開',
   },
   folder: {
     files: '{count} 個檔案 | {count} 個檔案',
     classes: '{count} 個類別 | {count} 個類別',
-    restFiles: '其他 {count} 個檔案 | 其他 {count} 個檔案',
-    restClasses: '其他 {count} 個類別 | 其他 {count} 個類別',
-    restDetail: '點了才攤開',
   },
   frame: {
     files: '{owner} 展開的 {count} 個檔案 | {owner} 展開的 {count} 個檔案',
@@ -140,10 +134,6 @@ export default {
     index: '{name}（{columns}）',
     uniqueIndex: '唯一 {name}（{columns}）',
     source: '來源：{source}',
-  },
-  system: {
-    unknownKind: '種類不明',
-    databaseDetail: '{count} 張表，點開看結構 | {count} 張表，點開看結構',
   },
   tableEdges: {
     summary: '碰到 {count} 張表：{names} | 碰到 {count} 張表：{names}',
@@ -187,14 +177,6 @@ export default {
     hiddenCards: '藏了 {count} 張沒改動的卡 | 藏了 {count} 張沒改動的卡',
     cardScope: '畫布要畫哪些卡',
     focusPosition: '局部圖的位置',
-    expandAll: '全部展開',
-    expandAllTitle: '展開全部 {folders} 個資料夾；檔案還是收在「其他 N 個檔案」，點了才攤開（一次攤開 {files} 個檔案，排版要十幾秒）',
-    collapseAll: '全部收起',
-    mapKind: '地圖',
-    dependencies: '相依地圖',
-    dependenciesTitle: '專案和第一層資料夾，照誰用到誰由上往下排',
-    system: '系統地圖',
-    systemTitle: '各分區和裡面的資料夾、類別',
   },
   focus: {
     label: '局部圖',
@@ -229,9 +211,7 @@ export default {
   main: {
     routeCount: '{count} 條路線 | {count} 條路線',
     emptyReview: '從左邊選一個頁面，再勾選至少一個經過的入口',
-    emptyArchitecture: '這份報告沒有可以畫在架構圖上的東西',
     tabs: '畫布',
-    map: '系統地圖',
     dependencies: '相依地圖',
     noChanges: '勾選的路徑沒有改動，所以只剩頁面和入口',
     showAllCards: '看全部卡片',

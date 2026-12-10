@@ -36,13 +36,6 @@ export interface SystemProject {
   modules: SystemModule[];
 }
 
-export interface SystemLink {
-  from: string;
-  to: string;
-  kind: SystemUseKind;
-  count: number;
-}
-
 export interface SystemEntrypoint {
   id: string;
   kind: SystemEntrypointKind;
@@ -54,7 +47,6 @@ export interface SystemEntrypoint {
 
 export interface SystemMap {
   projects: SystemProject[];
-  links: SystemLink[];
   entrypoints?: SystemEntrypoint[];
 }
 
@@ -100,15 +92,6 @@ export interface CatalogEntryData {
   routes: CatalogRouteData[];
 }
 
-export interface FolderNodeData {
-  key: string;
-  label: string;
-  path: string;
-  classes: string[];
-  folders: FolderNodeData[];
-  file_count: number;
-}
-
 export interface MapModuleData {
   name: string;
   classes: string[];
@@ -119,7 +102,6 @@ export interface MapProjectData {
   path: string;
   region: SystemRegion;
   modules: MapModuleData[];
-  root: FolderNodeData;
 }
 
 export interface DatabaseTable {
@@ -181,6 +163,7 @@ export interface DependencyMap {
   units: DependencyUnit[];
   externals: ExternalGroup[];
   levels: DependencyLevel[];
+  service_groups?: Record<string, string>;
   skipped_test_classes?: number;
   skipped_root_files?: number;
 }
@@ -196,7 +179,6 @@ export interface ArchitectureView {
   lineage?: Record<string, ClassLineage>;
   catalog?: CatalogEntryData[];
   groups?: MapProjectData[];
-  frontend_services?: string[];
   databases?: DatabaseGroup[];
   member_changes?: Record<string, Record<string, ReviewChangeKind>>;
   dependencies?: DependencyMap;

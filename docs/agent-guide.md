@@ -218,7 +218,7 @@ digua focus --name order-audit \
 digua focus --clear
 ```
 
-`--clear` 時，如果畫面正停在你的聚焦，局部圖會關掉，回到完整的地圖。
+`--clear` 時，如果畫面正停在你的聚焦，局部圖會關掉，回到相依地圖。
 
 畫面怎麼顯示焦點（要 `digua serve` 開著的畫面才會跟著動，直接打開 `report.html` 不會）：
 

@@ -44,8 +44,6 @@ export default {
     backend: 'Back end',
     database: 'Databases and indexes',
     external: 'External services',
-    externalFromFrontend: 'External services (called from the front end)',
-    externalFromBackend: 'External services (called from the back end)',
   },
   caption: {
     architecture: 'Projects: {projects} · Tables: {tables} · External services: {services}',
@@ -90,14 +88,10 @@ export default {
     showUsed: '− Only what is used',
     collapse: '− Collapse',
     others: '+ {count} more',
-    expand: 'Expand',
   },
   folder: {
     files: '{count} file | {count} files',
     classes: '{count} class | {count} classes',
-    restFiles: '{count} more file | {count} more files',
-    restClasses: '{count} more class | {count} more classes',
-    restDetail: 'Click to open',
   },
   frame: {
     files: '{count} file opened from {owner} | {count} files opened from {owner}',
@@ -139,10 +133,6 @@ export default {
     index: '{name} ({columns})',
     uniqueIndex: 'unique {name} ({columns})',
     source: 'Source: {source}',
-  },
-  system: {
-    unknownKind: 'Unknown type',
-    databaseDetail: '{count} table, click to see the structure | {count} tables, click to see the structure',
   },
   tableEdges: {
     summary: 'Touches {count} table: {names} | Touches {count} tables: {names}',
@@ -186,14 +176,6 @@ export default {
     hiddenCards: '{count} unchanged card hidden | {count} unchanged cards hidden',
     cardScope: 'Cards to draw',
     focusPosition: 'Focus position',
-    expandAll: 'Expand all',
-    expandAllTitle: 'Expand all {folders} folders. Files stay in “N more files” until you click it (opening all {files} files at once takes 10+ seconds to lay out)',
-    collapseAll: 'Collapse all',
-    mapKind: 'Map',
-    dependencies: 'Dependencies',
-    dependenciesTitle: 'Projects and top-level folders, laid out top-down by who uses whom',
-    system: 'System map',
-    systemTitle: 'Every region with its folders and classes',
   },
   focus: {
     label: 'Focus',
@@ -228,9 +210,7 @@ export default {
   main: {
     routeCount: '{count} route | {count} routes',
     emptyReview: 'Pick a page on the left, then check at least one entry point it goes through',
-    emptyArchitecture: 'Nothing in this report can be drawn on the architecture map',
     tabs: 'Canvas',
-    map: 'System map',
     dependencies: 'Dependencies',
     noChanges: 'The checked routes have no changes, so only pages and entry points are left',
     showAllCards: 'Show all cards',

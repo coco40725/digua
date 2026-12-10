@@ -6,10 +6,10 @@ import { listLegendGroups, type LegendView } from '../filter/legend-entries';
 import LegendSample from './LegendSample.vue';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 
+const props = defineProps<{ view: LegendView }>();
 const state = useReviewContext();
 const { t } = useI18n();
-const view = computed((): LegendView => (state.mode.value === 'architecture' && state.architectureMap.value === 'dependencies' ? 'dependencies' : state.mode.value));
-const groups = computed(() => listLegendGroups(view.value));
+const groups = computed(() => listLegendGroups(props.view));
 const toggleIcon = computed((): UiIconName => (state.layout.legendOpen.value ? 'chevron-down' : 'chevron-up'));
 
 function toggleLegend(): void {

@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 
-const props = defineProps<{ node: PlacedDependencyNode; parentName?: string; selected: boolean; lit: boolean }>();
+const props = defineProps<{ node: PlacedDependencyNode; parentName?: string; selected: boolean; lit: boolean; located: boolean }>();
 const emit = defineEmits<{ press: [] }>();
 const { t } = useI18n();
 const unit = computed(() => props.node.unit);
@@ -28,7 +28,7 @@ const subline = computed(() => {
   return props.node.isolated === true ? t('canvas.dependency.isolated', { size }) : size;
 });
 
-const cardClasses = computed(() => ({ [unit.value?.region ?? 'backend']: true, outside: isOutside.value, isolated: props.node.isolated === true, selected: props.selected, lit: props.lit }));
+const cardClasses = computed(() => ({ [unit.value?.region ?? 'backend']: true, outside: isOutside.value, isolated: props.node.isolated === true, selected: props.selected, lit: props.lit, located: props.located }));
 const cardSize = computed(() => ({ width: `${props.node.width}px`, height: `${props.node.height}px` }));
 
 const actionLabel = computed(() => t(isClass.value ? 'canvas.dependency.openFocus' : 'canvas.dependency.openLevel', { name: unit.value?.name ?? '' }));

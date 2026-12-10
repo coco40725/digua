@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
 
-const props = defineProps<{ node: PlacedDependencyNode; lit: boolean }>();
+const props = defineProps<{ node: PlacedDependencyNode; lit: boolean; located: boolean }>();
 const emit = defineEmits<{ press: [] }>();
 const { t } = useI18n();
 const group = computed(() => props.node.external);
@@ -44,7 +44,7 @@ function emitGroupPress(): void {
     v-if="group"
     :type="buttonType"
     class="dep-card external-group"
-    :class="{ database: isDatabase, external: !isDatabase, lit }"
+    :class="{ database: isDatabase, external: !isDatabase, lit, located }"
     :style="{ width: `${node.width}px`, height: `${node.height}px` }"
     :title="cardTitle"
     @click="emitGroupPress"

@@ -182,6 +182,12 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ArchitectureTests.cs` 的 `Layer_DoesNotReferenceAForbiddenLayer`、`extractors/typescript/test/architecture.test.ts` 的 `IMPORT_PATTERN`、`viewer/src/test/graphRules.test.ts` 的 `RULES`
 
+### 11.50 網址裡的號碼拿到別份報告會指到別的東西
+
+網址裡的層、卡、起點、路線都是號碼，號碼是 id 在那份報告排序後的位置（9.94）。同一份報告怎麼重新整理都一樣，但重新分析之後只要多一個或少一個類別、方法，後面的號碼就整批位移。拿舊網址開新報告不會出錯，只會安靜地停在別一層、標出別張卡、局部圖換了起點，看的人不一定發現。
+
+**落點**　`viewer/src/place/numbered-ids.ts` 的 `listNumberedIds`，`place-rules.ts` 的 `buildPlaceNumbers`
+
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長
@@ -270,6 +276,8 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 ### 11.34 大專案的系統架構還是靠收合撐著
 
+> 已隨系統地圖一起拿掉（9.94）。相依地圖不經過 ELK，一層只有幾十張卡；下面的數字留著當紀錄。
+
 真實報告（前端 2587 個檔案、308 個改動）在 headless Chromium 量的時間：
 
 | | 改前 | 改後 |
@@ -334,3 +342,8 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 **落點**　`crates/cli/src/analysis_job.rs` 的 `AnalysisJob::run`（`ReportSource::is_reusable`）
 
+### 11.51 ViewData 還帶著只有系統地圖用的資料表分組
+
+`architecture.databases`（依資料庫種類分組的資料表和它們的操作）原本只給系統地圖的資料庫卡用，系統地圖拿掉之後畫面和 `digua query` 都不讀它。拿掉時剛好有另一邊在改 core 的資料表識別（9.95），為了不互相衝突先留著，`view-data.json` 多帶一份用不到的資料。
+
+**落點**　`crates/core/src/view/architecture/database_groups.rs` 的 `build_database_groups`，`architecture_view.rs` 的 `databases`

@@ -3,10 +3,8 @@ import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import type { FocusLayout } from '../filter/canvas-tabs';
-import type { ArchitectureMap } from '../composables/useDependencyMap';
 import ClassSearch from './ClassSearch.vue';
 import { describeArchitecture } from '../view-data/canvas-captions';
-import { listFolderKeys } from '../view-data/folder-tree';
 import { describeUnitCaption } from '../view-data/unit-summary';
 
 const state = useReviewContext();
@@ -15,19 +13,11 @@ const FOCUS_LAYOUT_OPTIONS: readonly { value: FocusLayout; label: string; title:
   { value: 'split', label: t('canvas.header.split'), title: t('canvas.header.splitTitle') },
   { value: 'tabs', label: t('canvas.header.tabs'), title: t('canvas.header.tabsTitle') },
 ];
-const MAP_OPTIONS: readonly { value: ArchitectureMap; label: string; title: string }[] = [
-  { value: 'dependencies', label: t('canvas.header.dependencies'), title: t('canvas.header.dependenciesTitle') },
-  { value: 'system', label: t('canvas.header.system'), title: t('canvas.header.systemTitle') },
-];
 const CARD_SCOPE_OPTIONS: readonly { value: boolean; label: string; title: string }[] = [
   { value: true, label: t('canvas.header.changesOnly'), title: t('canvas.header.changesOnlyTitle') },
   { value: false, label: t('canvas.header.allCards'), title: t('canvas.header.allCardsTitle') },
 ];
 const hiddenCount = computed(() => state.canvas.value?.hiddenCount ?? 0);
-const folderKeys = listFolderKeys(state.report);
-const fileCount = state.fileClasses.size;
-const isSystemMap = computed(() => !state.hasDependencyMap || state.architectureMap.value === 'system');
-const isAllOpen = computed(() => folderKeys.every((key) => state.expandedModules.value.has(key)));
 const caption = computed(() => {
   if (state.mode.value === 'architecture') {
     return describeArchitecture(state.report);
@@ -40,20 +30,8 @@ function selectCardScope(changesOnly: boolean): void {
   state.layout.changesOnly.value = changesOnly;
 }
 
-function selectArchitectureMap(map: ArchitectureMap): void {
-  state.architectureMap.value = map;
-}
-
 function selectFocusLayout(layout: FocusLayout): void {
   state.layout.focusLayout.value = layout;
-}
-
-function expandAllFolders(): void {
-  state.applyModules([...state.expandedModules.value, ...folderKeys]);
-}
-
-function collapseAllFolders(): void {
-  state.applyModules([]);
 }
 </script>
 
@@ -78,21 +56,7 @@ function collapseAllFolders(): void {
       </div>
     </div>
     <div v-if="state.mode.value === 'architecture'" class="expand-all">
-      <div v-if="state.hasDependencyMap" class="focus-layout" role="group" :aria-label="t('canvas.header.mapKind')">
-        <button
-          v-for="option in MAP_OPTIONS"
-          :key="option.value"
-          type="button"
-          :class="{ active: state.architectureMap.value === option.value }"
-          :aria-pressed="state.architectureMap.value === option.value"
-          :title="option.title"
-          @click="selectArchitectureMap(option.value)"
-        >
-          {{ option.label }}
-        </button>
-      </div>
       <ClassSearch />
-      <span v-if="state.layoutPending.value" class="pending" role="status">{{ t('canvas.layoutPending') }}</span>
       <div class="focus-layout" role="group" :aria-label="t('canvas.header.focusPosition')">
         <button
           v-for="option in FOCUS_LAYOUT_OPTIONS"
@@ -106,15 +70,6 @@ function collapseAllFolders(): void {
           {{ option.label }}
         </button>
       </div>
-      <button
-        v-if="isSystemMap"
-        :disabled="isAllOpen"
-        :title="t('canvas.header.expandAllTitle', { folders: folderKeys.length, files: fileCount })"
-        @click="expandAllFolders"
-      >
-        {{ t('canvas.header.expandAll') }}
-      </button>
-      <button v-if="isSystemMap" :disabled="state.expandedModules.value.size === 0" @click="collapseAllFolders">{{ t('canvas.header.collapseAll') }}</button>
     </div>
   </div>
 </template>

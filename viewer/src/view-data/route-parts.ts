@@ -27,6 +27,3 @@ export function splitRoute(path: ImpactPath): RouteParts | undefined {
   return { page: requestIndex > 0 ? hops[0] : undefined, api, backend: hops.slice(apiIndex + 1, end === undefined ? hops.length : -1), end };
 }
 
-export function listPathTargets(path: ImpactPath): string[] {
-  return (readRawPath(path).hops ?? []).map((hop) => hop.target);
-}

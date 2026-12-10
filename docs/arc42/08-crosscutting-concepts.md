@@ -17,7 +17,7 @@
 
 這是第 4 章規則 3 在每個地方的意思：
 
-- **analyzer**：圖上可能出現的節點、邊、卡片、每條審查路徑畫哪些邊、卡片在第幾層、誰收在誰底下、系統地圖的 `uses`、架構頁每個入口的路線，都由 core 算好放進 ViewData。走幾層、最多幾條這種上限也定在 core。
+- **analyzer**：圖上可能出現的節點、邊、卡片、每條審查路徑畫哪些邊、卡片在第幾層、誰收在誰底下、局部圖用的類別 `uses`、相依地圖的單元樹和外部服務的分組、架構頁每個入口的路線，都由 core 算好放進 ViewData。走幾層、最多幾條這種上限也定在 core。
 - **viewer**：只能挑（深度、只看改動、搜尋）、藏（收合、眼睛）、排版、上色、翻譯。需要上下層或鄰居時，查 ViewData 給的欄位，不從邊一層一層往外找；點一張卡只看它直接相連的那一跳。
 - **agent**：`digua query` 從同一份 ViewData 重建查詢用的圖，回答的 symbol 都是 ViewData 的節點。AI 自己不產生節點或線，只寫筆記和挑起點：`digua focus` 只收目標字串，要看的卡和成員由 core 的 `build_focus` 從 ViewData 算出來，`focus.json` 只放卡片 key 和節點 id、不放邊；viewer 拿這些 id 查表放卡，線照 ViewData 畫，不用再走圖。
 - **`summary.md`**：也從 ViewData 寫出來。

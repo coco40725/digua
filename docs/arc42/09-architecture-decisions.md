@@ -531,6 +531,8 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.44 系統地圖：C# 依 namespace 分模組，前端依資料夾分模組
 
+> 系統地圖被 9.94 拿掉；`groups` 的專案與模組分組還留著，給搜尋和局部圖用，資料夾樹（`root`）拿掉了。
+
 **決定**　`system_map` 的專案、卡片、成員從 head 快照的 symbol、邊、接上的前端請求、`db_access` 組出來，`uses` 從 `ViewData.edges` 投影出來：
 
 - 專案：快照的 `projects`。C# 用 assembly 名稱，前端用專案檔所在資料夾的名稱（`frontend/tsconfig.json` → `frontend`）。C# 的 symbol 看 id 裡的 assembly 歸專案，前端看路徑落在哪個專案資料夾底下，取最長的那個。
@@ -796,6 +798,8 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.66 系統架構勾選路線時，焦點區排成四欄，地圖只標位置
 
+> 「地圖只標位置」隨系統地圖被 9.94 拿掉：路線卡的定位改成跳到相依地圖上列著那張卡的那一層。
+
 **決定**　系統架構左邊勾了路線（9.64），焦點區就換成路線模式：四欄依序是頁面、API／排程、後端、資料表與外部服務，每條路線一串卡，線一律畫出來。後端中間經過的方法先收成一張「經過 N 個方法」（滑過看名字），點了才一個方法一張卡展開；同一個方法連續經過介面、實作、子類別時（`IMapping` → `Mapping` → `FacebookAdMapping<T>` 的 `EnsureCompleteAsync`）合成一張卡，標題是方法名，泛型類別的 `` `1 `` 寫成 `<T>`，原本一個類別一張卡，同名的方法連排好幾張看起來像重複；路線卡的種類字寫 `method`，下面一行前面寫 `class`，接真正執行的那個類別，經過的介面或父類別寫在括號裡（`class FacebookAdMapping<T>（經過 IMapping、Mapping）`），API 卡不寫種類字；原本卡頭寫 `class`、標題卻是方法名，分不出哪個是類別、哪個是方法；路線上的線一律當成追到的線，加粗、用亮藍、沿方向流動，跟 MR 審核點選後的線一樣；路線卡的 ⓘ 打開卡片背後真的方法（`mapTarget` 加 `mapMember`，合併的卡片取最後那個實作類別的方法；資料表、外部服務直接用它們自己），原本拿 `route-hop:` 開頭的卡片 id 去找類別，細節是空的；API 或排程本身就是入口時沒有頁面欄。路線卡比一般卡窄（最少 240 px，方法名或類別鏈比較長時照 `measureCardWidth` 跟著變寬，原本固定 240 px，長的方法名會被切掉；收起的「經過 N 個方法」不寫種類字，它不是命名空間），打開路線模式時焦點區至少佔畫面寬度六成。大地圖在有勾路線時不再畫線，只把路線經過的卡留亮、其他卡變淡。焦點區標題寫「路線：N 條」，關閉鈕清掉勾選的路線；畫布切成「分頁」時，局部圖分頁上的數字在路線模式算勾了幾條路線（否則算選取數），從沒勾到勾了第一條路線也跟第一次選取一樣自動切到局部圖，原本只看選取數，勾路線時數字永遠是 0、也不會切過去；沒勾路線時焦點區照舊是點卡片的自由焦點。系統地圖連同一個檔案（或類別）裡方法之間的呼叫也記下來，只略過方法呼叫自己。
 
 **為什麼**　系統架構的地圖用 rectpacking 把資料夾塞滿，沒有方向，路線畫在上面只會是橫跨好幾個框的長灰線；地圖回答「在哪裡」，分欄回答「怎麼走」。「頁面 → API → 後端 → 資料」是固定順序的流程，照流程圖的做法分欄、把次要的中間步驟收起來。系統地圖原本丟掉同一個檔案裡的呼叫，TS 一個檔就是一張卡，`reportCalls.loadMetrics` 經過同檔的 GraphQL 文件才打到後端、`summaryReading.load` 經過同檔的函式才往下走，這些都斷掉，頁面因此列不出它打的 API。
@@ -1028,6 +1032,8 @@ WebSocket 上的訊息：
 
 ## 9.84 系統架構先開相依地圖，原本的系統地圖留著切換，點類別才進局部圖
 
+> 系統地圖和「兩張地圖疊著」被 9.94 拿掉，定位改成跳到相依地圖上列著那張卡的那一層；排版、線的樣式、點卡片照舊。
+
 **決定**　系統架構的畫布預設畫 `architecture.dependencies` 的最上層（`DependencyCanvas`），畫布標題列的「相依地圖／系統地圖」切回原本的分區地圖。
 
 - **挑一層**：畫面只呼叫 `selectDependencyLevel`，拿到的卡、線、循環照用，不自己找鄰居。目前在哪一層（`dependencyScope`）和看哪張地圖（`architectureMap`）只放在記憶體，重新整理回到相依地圖的最上層。
@@ -1211,6 +1217,8 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 
 ## 9.92 畫面停在哪裡寫進網址，瀏覽器的上一頁、下一頁一次退一層
 
+> 網址裡的值改成數字、拿掉「地圖」這一項、多一個標出的卡（`card`），見 9.94；其他規則照舊。
+
 **決定**　viewer 用 vue-router 的 hash 模式（`createWebHashHistory`）記「畫面停在哪裡」（`Place`）。換一個地方就推一筆瀏覽器歷史，上一頁、下一頁（瀏覽器按鈕、滑鼠側鍵、Alt+←／→）一次退一層、進一層。網址就是目前的地方，重新整理或貼到新分頁會回到同一處。
 
 - **算一個地方的**：
@@ -1268,6 +1276,36 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 **代價**　見 11.48、11.49。指紋寧可多變：改 `crates/cli/src` 裡跟分析無關的程式（終端機、HTTP）也會讓報告重跑；extractor 內容沒變但重編一次、或複製到別處，修改時間變了也會重跑。這些只是多跑一次分析。build script 讀約 1.6MB 原始碼，跑一次約 5ms，只在列出的路徑有檔案變動時才跑。每 5 分鐘一次 `git fetch` 會多一點網路流量，也會更新 `origin/` 開頭的 remote-tracking ref；這跟按「分析」時本來就會做的事一樣，不碰工作目錄、本機 branch 和設定。`source.json` 多兩個欄位：舊版 digua 讀新的 `source.json` 不受影響（多的欄位會被忽略），新版讀舊的就當成舊版做的、要重跑。
 
 **落點**　`crates/cli/build.rs`，`crates/cli/src/analyzer_fingerprint.rs` 的 `compute_analyzer_fingerprint`，`report_source.rs` 的 `DIGUA_VERSION`、`ReportSource::is_reusable`、`is_current_build`、`describe_rerun`，`analysis_job.rs` 的 `find_reusable_source`，`change_request.rs` 的 `ChangeRequest`，`analysis_job.rs` 的 `AnalysisJob`（`force`、`fetch_branches` 的 `fetch_gate`），`freshness_check.rs` 的 `FreshnessCheck::run`、`spawn`，`freshness_status.rs` 的 `FreshnessStatus::is_due`、`finish`，`branch_lag.rs`，`start_state.rs` 的 `StartState::open_report`，`start_session.rs` 的 `describe_freshness`、`start_due_check`，`serve_command.rs` 的 `--freshness-interval`，`saved_report.rs` 的 `outdated`、`rerun`；`viewer/src/start/freshness.ts` 的 `parseFreshness`、`describeFreshness`、`computeFreshnessDelay`，`composables/useFreshness.ts`，`components/FreshnessStatus.vue`、`StartRecentReports.vue`；測試 `crates/cli/tests/freshness.rs`、`viewer/src/start/freshness.test.ts`、`viewer/src/composables/useFreshness.test.ts`、`viewer/e2e/freshness.e2e.ts`
+
+## 9.94 系統架構只留相依地圖，定位一張卡改成跳到列著它的那一層；網址裡的位置一律寫數字
+
+> 取代 9.84 的「原本的系統地圖留著切換」「兩張地圖疊著」和 9.92 網址裡寫原樣 id 的作法；9.44、9.34 的系統地圖畫法、11.34 跟著一起拿掉。
+
+**決定**
+
+- **拿掉系統地圖**：系統架構只剩分層的相依地圖（9.81、9.84、9.87–9.90），一路點下去是專案 → namespace 或資料夾 → 類別 → 局部圖。畫布標題列的「相依地圖／系統地圖」切換、「全部展開」「全部收起」、分區地圖本身（資料夾卡、「其他 N 個檔案」、系統地圖上的路線標記和連線）都刪了。MR 審核的畫布不受影響。
+- **定位**：選取清單、狀態列的「agent 看得到」、筆記、局部圖的路線卡、「找檔案或類別」的搜尋，原本都是切到系統地圖再捲到那張卡；現在一律交給 `locateCanvasCard`：
+  - 類別（`class:<key>`）和它的方法（`<key>#<成員>`）：跳到列著那個類別的那一層（單元的 `parent`），網址加 `card`，那張卡加一圈亮藍外框，畫面移到它身上。
+  - 資料表：打開資料表結構，聚焦那張表。
+  - 外部服務：跳到最上層，標出它所在的外部群組。哪個服務在哪個群組由 core 給（`dependencies.service_groups`），併進「其他」的服務也查得到；viewer 不自己照名稱分組。
+  - 相依地圖上沒有的類別（測試、前端根目錄的檔案）定位不了；搜尋到這種類別時改成直接打開局部圖。
+  - 換到別一層就拿掉 `card`。定位算一步瀏覽器歷史，上一頁回到定位前的那一層。
+- **網址裡只有數字**：`Place` 裡每個指到報告內容的值（相依地圖的層、標出的卡、局部圖的起點、路線、MR 審核的單元、資料表結構聚焦的表）寫進網址時換成數字，例如 `#/architecture/dependencies/25?card=826&start=774.both`。數字是那個 id 在一份清單裡的位置：viewer 從 ViewData 收集同一類的 id（層和卡是相依地圖的單元加外部群組；起點是所有類別、方法、資料表和外部服務的卡；路線是入口清單的路徑 key；單元是 MR 審核的單元 key；表是 schema 和卡片裡的表名），去重之後照字元碼排序（`listNumberedIds`，不用 `localeCompare`，不受語系影響）。agent 聚焦寫 `created_at` 換成的毫秒數。
+- **認不得就丟**：不是數字、超出範圍、方向不認得的值一律丟掉，再照 9.92 的規則換成最近的合法位置，用 `replace` 寫回網址。舊網址的 `/architecture/system/…` 和原樣 id（`start=both:class:…`）也這樣處理：落到相依地圖的最上層。
+
+**為什麼**　相依地圖上線之後，系統地圖只剩「定位」這件事撐著：選取清單、筆記、路線卡要找一張類別卡，只有系統地圖有。代價是兩張圖一起排，系統地圖的 ELK 在背景跑（9.84 的代價），定位還會把人從相依地圖切走。相依地圖已經是一棵樹，每個單元都有 `parent`，類別卡要去的那一層是查一次表就知道，不用走圖（`graphRules.test.ts` 照樣擋）；外部服務歸哪個群組要照 core 的分組和「其他」合併規則，viewer 自己算會跟 `digua query deps` 不一致，所以請 core 把對照放進 ViewData。
+
+網址改寫數字，是因為使用者程式裡的名字什麼都有：空白、`/`、`:`、`#`、`?`、中文、泛型的 `List<T>`、很長的 namespace，照原樣放進網址會被切錯，或長到不好複製。數字不用編碼、長度固定。編號放在 viewer、不請 core 加欄位：同一份 ViewData 收到的 id 集合一樣，排序只看字元碼，算出來的號碼就一樣，重新整理、複製網址都回到同一處；core 的陣列順序也是固定的，但靠排序就不用另外保證這件事，ViewData 也不用為了網址多一個欄位。
+
+**代價**
+
+- 數字只在同一份報告裡有意義。拿網址去開另一份報告（例如重新分析之後），多了或少了一個 id，後面的號碼全部位移，可能落到別張卡、別一層；不會壞掉，但會停在不對的地方（11.50）。
+- 網址看不出停在哪裡，要打開才知道。
+- 打開報告時要把所有類別、方法、資料表排序一次，驗證的 repo 約一萬多個 id，在主執行緒上花幾十毫秒。
+- 舊網址（系統地圖、原樣 id）一律回到相依地圖最上層，以前分享出去的連結會失去原本的位置。
+- 拿掉系統地圖之後，沒有一張圖能同時看到所有類別；要看一整層的類別只能點進那一層。
+
+**落點**　`viewer/src/place/numbered-ids.ts` 的 `listNumberedIds`、`findIdNumber`、`findNumberedId`，`place.ts` 的 `PlaceNumbers`、`ArchitecturePlace.card`，`place-route.ts` 的 `encodePlace`、`decodePlace`（`RETIRED_MAP`），`place-rules.ts` 的 `buildPlaceNumbers`；`viewer/src/filter/dependency-spot.ts` 的 `findDependencySpot`；`viewer/src/composables/useCardLocator.ts` 的 `locateCanvasCard`、`focusCanvasCard`，`useDependencyMap.ts` 的 `showDependencyCard`、`locateTick`；`DependencyCanvas.vue` 的 `placeLevelInView`，`DependencyUnitNode.vue`、`DependencyExternalNode.vue` 的 `located`；`ClassSearch.vue`、`CanvasPanel.vue`、`StatusBar.vue`、`NotesPanel.vue`、`MainCanvas.vue` 的 `locateRouteCard`；`crates/core/src/view/architecture/external_group_index.rs` 的 `map_service_cards`，`dependency_map.rs` 的 `service_groups`；`schemas/view-data.schema.json`；測試 `viewer/src/place/place.test.ts`、`usePlaceHistory.test.ts`、`dependency-spot.test.ts`、`crates/core/tests/dependency_map.rs`、`viewer/e2e/architecture.e2e.ts`、`history.e2e.ts`。刪掉 `viewer/src/layout/architecture-canvas.ts`、`architecture-cards.ts`、`architecture-edges.ts`、`architecture-folders.ts`、`system-cards.ts`、`viewer/src/filter/route-map-marks.ts`，core 的 `SystemLink`（`map.links`）、`FolderNode`（`groups[].root`）、`frontend_services`。
 
 ## 9.95 同一張表的不同寫法併成一張；Dapper.Contrib 的呼叫和 `[Table]` 類別也算資料表；SQL 多追幾種組法
 

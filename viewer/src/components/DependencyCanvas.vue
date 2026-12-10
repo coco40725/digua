@@ -25,7 +25,8 @@ const { t } = useI18n();
 const FLOW_ID = 'dependencies';
 const DEFAULT_ZOOM = 1;
 const CLASS_PREFIX = 'class:';
-const { fitView, onNodesInitialized } = useVueFlow(FLOW_ID);
+const { fitView, setCenter, onNodesInitialized } = useVueFlow(FLOW_ID);
+const LOCATE_DURATION_MS = 300;
 const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
 const allUnits = new Map((state.report.architecture?.dependencies?.units ?? []).map((unit) => [unit.id, unit]));
 const config = state.report.coverage.architecture_config;
@@ -162,10 +163,20 @@ function openUnit(node: PlacedDependencyNode): void {
 
 async function placeLevelInView(): Promise<void> {
   await nextTick();
-  await fitView({ padding: 0.1, maxZoom: DEFAULT_ZOOM, minZoom: 0.2 });
+
+  const located = placedNodes.value.find((node) => node.id === state.dependencyCard.value);
+
+  if (located === undefined) {
+    await fitView({ padding: 0.1, maxZoom: DEFAULT_ZOOM, minZoom: 0.2 });
+
+    return;
+  }
+
+  await setCenter(located.x + located.width / 2, located.y + located.height / 2, { zoom: DEFAULT_ZOOM, duration: LOCATE_DURATION_MS });
 }
 
 watch(placedNodes, () => void placeLevelInView(), { flush: 'post' });
+watch(() => state.locateTick.value, () => void placeLevelInView(), { flush: 'post' });
 onNodesInitialized(() => void placeLevelInView());
 watch(() => state.dependencyScope.value, () => {
   hoveredId.value = undefined;
@@ -230,6 +241,7 @@ function fitLevelView(): void {
           :parent-name="findParentName(data.unit)"
           :selected="props.selectedIds.has(`${CLASS_PREFIX}${data.id}`)"
           :lit="neighborIds.has(data.id)"
+          :located="data.id === state.dependencyCard.value"
           @press="openUnit(data)"
           @focus="markHovered(data.id)"
           @blur="removeHover"
@@ -242,7 +254,7 @@ function fitLevelView(): void {
         <DependencyCycleMatrix :node="data" :active-id="hoveredId" :pair="hoveredPair" :titles="cellTitles" @pair="markHoveredPair" @leave="removePairHover" />
       </template>
       <template #node-external="{ data }">
-        <DependencyExternalNode :node="data" :lit="neighborIds.has(data.id)" @press="openAllTables" />
+        <DependencyExternalNode :node="data" :lit="neighborIds.has(data.id)" :located="data.id === state.dependencyCard.value" @press="openAllTables" />
       </template>
       <template #edge-dependency="edgeProps">
         <DependencyEdge
@@ -274,7 +286,7 @@ function fitLevelView(): void {
       </p>
     </nav>
     <p v-if="nodes.length === 0" class="empty">{{ t('canvas.dependency.empty') }}</p>
-    <CanvasLegend />
+    <CanvasLegend view="dependencies" />
     <CanvasZoom :flow-id="FLOW_ID" :default-zoom="DEFAULT_ZOOM" @fit="fitLevelView" />
   </div>
 </template>

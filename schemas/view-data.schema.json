@@ -675,12 +675,6 @@
             "$ref": "#/$defs/map_project"
           }
         },
-        "frontend_services": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
         "databases": {
           "type": "array",
           "items": {
@@ -710,20 +704,13 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "projects",
-        "links"
+        "projects"
       ],
       "properties": {
         "projects": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/system_project"
-          }
-        },
-        "links": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/system_link"
           }
         },
         "entrypoints": {
@@ -856,40 +843,6 @@
         },
         "target_member": {
           "type": "string"
-        }
-      }
-    },
-    "system_link": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "from",
-        "to",
-        "kind",
-        "count"
-      ],
-      "properties": {
-        "from": {
-          "type": "string"
-        },
-        "to": {
-          "type": "string"
-        },
-        "kind": {
-          "enum": [
-            "calls",
-            "references",
-            "implements",
-            "overrides",
-            "requests",
-            "reads",
-            "writes",
-            "maps"
-          ]
-        },
-        "count": {
-          "type": "integer",
-          "minimum": 0
         }
       }
     },
@@ -1123,8 +1076,7 @@
         "name",
         "path",
         "region",
-        "modules",
-        "root"
+        "modules"
       ],
       "properties": {
         "name": {
@@ -1157,48 +1109,6 @@
               }
             }
           }
-        },
-        "root": {
-          "$ref": "#/$defs/folder_node"
-        }
-      }
-    },
-    "folder_node": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "key",
-        "label",
-        "path",
-        "classes",
-        "folders",
-        "file_count"
-      ],
-      "properties": {
-        "key": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "path": {
-          "type": "string"
-        },
-        "classes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "folders": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/folder_node"
-          }
-        },
-        "file_count": {
-          "type": "integer",
-          "minimum": 0
         }
       }
     },
@@ -1292,7 +1202,7 @@
       }
     },
     "dependency_map": {
-      "description": "分層的相依地圖。units 是所有單元（專案或資料夾、namespace 或子資料夾、類別），externals 是底部的外部群組，levels 是最上層和每個可以展開的單元各一層；測試類別和前端根目錄的檔案不放進來，只記數量。",
+      "description": "分層的相依地圖。units 是所有單元（專案或資料夾、namespace 或子資料夾、類別），externals 是底部的外部群組，levels 是最上層和每個可以展開的單元各一層，service_groups 是每個外部服務落在哪個群組；測試類別和前端根目錄的檔案不放進來，只記數量。",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1317,6 +1227,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/dependency_level"
+          }
+        },
+        "service_groups": {
+          "description": "每個外部服務的卡片（external:<服務名稱>）落在哪個外部群組（external_group 的 id）；併進「其他」的服務寫 other。viewer 定位外部服務時拿它找群組。",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
           }
         },
         "skipped_test_classes": {

@@ -5,9 +5,9 @@ use digua_core::trace::TableImpact;
 use digua_core::trace::sql::SqlOperation;
 use digua_core::view::ColumnAccess;
 use digua_core::view::architecture::{
-    ArchitectureView, CatalogRoute, CatalogSection, DatabaseSources, FolderNode, RouteEndKind,
-    SystemClass, SystemEntrypoint, SystemMap, SystemMemberRef, SystemModule, SystemProject,
-    SystemRegion, SystemUse, SystemUseKind, build_architecture_view, is_test_location,
+    ArchitectureView, CatalogRoute, CatalogSection, DatabaseSources, RouteEndKind, SystemClass,
+    SystemEntrypoint, SystemMap, SystemMemberRef, SystemModule, SystemProject, SystemRegion,
+    SystemUse, SystemUseKind, build_architecture_view, is_test_location,
 };
 
 fn build_class(key: &str, path: &str, uses: Vec<SystemUse>) -> SystemClass {
@@ -92,7 +92,6 @@ fn build_entry(kind: EntrypointKind, label: &str, class: &str, member: &str) -> 
 fn build_map(projects: Vec<SystemProject>, entrypoints: Vec<SystemEntrypoint>) -> SystemMap {
     SystemMap {
         projects,
-        links: Vec::new(),
         entrypoints,
     }
 }
@@ -106,30 +105,6 @@ fn build_backend_map(classes: Vec<SystemClass>, entrypoints: Vec<SystemEntrypoin
 
 fn build_view(map: SystemMap) -> ArchitectureView {
     build_architecture_view(map, &DatabaseSources::default())
-}
-
-fn describe_tree(folder: &FolderNode) -> Vec<String> {
-    folder
-        .folders
-        .iter()
-        .flat_map(|child| {
-            let own_line = format!("{}({})", child.label, child.file_count);
-            let nested_lines = describe_tree(child)
-                .into_iter()
-                .map(|line| format!("  {line}"));
-
-            std::iter::once(own_line).chain(nested_lines)
-        })
-        .collect()
-}
-
-fn find_root(view: &ArchitectureView, project_name: &str) -> Option<FolderNode> {
-    let project = view
-        .groups
-        .iter()
-        .find(|project| project.name == project_name);
-
-    project.map(|project| project.root.clone())
 }
 
 fn describe_route_names(route: &CatalogRoute) -> Vec<String> {
@@ -765,7 +740,7 @@ fn map_project_modules_list_class_keys() {
 }
 
 #[test]
-fn frontend_box_root_lists_its_own_files_and_feature_folders() {
+fn frontend_groups_follow_the_project_then_its_feature_folders() {
     let view = build_view(build_map(vec![build_web_project()], Vec::new()));
 
     let names: Vec<&str> = view
@@ -773,184 +748,10 @@ fn frontend_box_root_lists_its_own_files_and_feature_folders() {
         .iter()
         .map(|group| group.name.as_str())
         .collect();
-    let web_root = find_root(&view, "web").unwrap();
-    let api_root = find_root(&view, "api").unwrap();
 
     assert_eq!(
         names,
         vec!["web", "eform/productionRecord", "api", "e2e/support"]
-    );
-    assert_eq!(web_root.key, "project:web");
-    assert_eq!(web_root.classes, vec!["ts:web/main.ts"]);
-    assert_eq!(web_root.folders.len(), 0);
-    assert_eq!(api_root.classes, vec!["ts:web/src/api/client.ts"]);
-    assert_eq!(api_root.file_count, 1);
-}
-
-#[test]
-fn folders_under_src_move_up_to_the_box_top_level() {
-    let modules = vec![
-        build_module(".", vec![build_file("web/main.ts")]),
-        build_module("src/lib/x/y", vec![build_file("web/src/lib/x/y/run.ts")]),
-    ];
-    let project = build_project("lib/x", SystemRegion::Frontend, modules);
-
-    let view = build_view(build_map(vec![project], Vec::new()));
-    let root = find_root(&view, "lib/x").unwrap();
-
-    assert_eq!(describe_tree(&root), vec!["lib/x/y(1)"]);
-    assert_eq!(root.folders[0].key, "module:lib/x/src/lib/x/y");
-}
-
-#[test]
-fn folder_tree_keeps_two_levels_and_groups_deeper_folders_by_relative_path() {
-    let deep = build_project(
-        "web-deep",
-        SystemRegion::Backend,
-        vec![
-            build_module(
-                "src/eform/productionRecord/sections",
-                vec![build_file(
-                    "web/src/eform/productionRecord/sections/Head.tsx",
-                )],
-            ),
-            build_module(
-                "src/eform/productionRecord/sections/guided",
-                vec![
-                    build_file("web/src/eform/productionRecord/sections/guided/Step.tsx"),
-                    build_file("web/src/eform/productionRecord/sections/guided/Next.tsx"),
-                ],
-            ),
-            build_module(
-                "src/eform/processPatrol",
-                vec![build_file("web/src/eform/processPatrol/Patrol.tsx")],
-            ),
-            build_module("src/api", vec![build_file("web/src/api/client.ts")]),
-        ],
-    );
-    let slashed = SystemProject {
-        modules: deep
-            .modules
-            .iter()
-            .map(|module| build_module(&module.name.replace('/', "."), module.classes.clone()))
-            .collect(),
-        ..deep
-    };
-
-    let view = build_view(build_map(vec![slashed], Vec::new()));
-    let root = find_root(&view, "web-deep").unwrap();
-
-    assert_eq!(
-        describe_tree(&root),
-        vec![
-            "api(1)",
-            "eform(4)",
-            "  processPatrol(1)",
-            "  productionRecord.sections(1)",
-            "  productionRecord.sections.guided(2)",
-        ]
-    );
-}
-
-#[test]
-fn backend_namespaces_split_on_dots_and_a_single_top_namespace_is_flattened() {
-    let backend = build_project(
-        "Shop.Api",
-        SystemRegion::Backend,
-        vec![
-            build_module("Shop.Api", vec![build_type("Shop.Api.Program")]),
-            build_module(
-                "Shop.Api.Orders",
-                vec![build_type("Shop.Api.Orders.OrderService")],
-            ),
-            build_module(
-                "Shop.Api.Orders.Rules",
-                vec![build_type("Shop.Api.Orders.Rules.PriceRule")],
-            ),
-        ],
-    );
-
-    let view = build_view(build_map(vec![backend], Vec::new()));
-    let root = find_root(&view, "Shop.Api").unwrap();
-
-    assert_eq!(root.classes, vec!["cs:Shop.Api.Program"]);
-    assert_eq!(describe_tree(&root), vec!["Orders(2)", "  Rules(1)"]);
-    assert_eq!(root.folders[0].key, "module:Shop.Api/Shop.Api.Orders");
-    assert_eq!(
-        root.folders[0].folders[0].key,
-        "module:Shop.Api/Shop.Api.Orders.Rules"
-    );
-    assert_eq!(root.file_count, 3);
-}
-
-#[test]
-fn frontend_feature_box_keeps_compacted_folder_key_and_full_path() {
-    let view = build_view(build_map(vec![build_web_project()], Vec::new()));
-
-    let root = find_root(&view, "eform/productionRecord").unwrap();
-
-    assert_eq!(root.key, "project:eform/productionRecord");
-    assert_eq!(root.classes.len(), 0);
-    assert_eq!(describe_tree(&root), vec!["hooks(1)", "pages(2)"]);
-    assert_eq!(
-        root.folders[1].key,
-        "module:eform/productionRecord/src/eform/productionRecord/pages"
-    );
-    assert_eq!(root.folders[1].path, "src/eform/productionRecord/pages");
-    assert_eq!(root.file_count, 3);
-}
-
-#[test]
-fn frontend_services_are_external_targets_only_frontend_code_calls() {
-    let page = build_class(
-        "ts:web/src/Page.tsx",
-        "web/src/Page.tsx",
-        vec![
-            build_use("Page", "external:maps", None, SystemUseKind::Calls),
-            build_use("Page", "external:analytics", None, SystemUseKind::Calls),
-            build_use("Page", "external:mailer", None, SystemUseKind::Calls),
-            build_use("Page", "class:cs:Api", Some("Get"), SystemUseKind::Requests),
-        ],
-    );
-    let other_page = build_class(
-        "ts:web/src/lib/Other.tsx",
-        "web/src/lib/Other.tsx",
-        vec![build_use(
-            "Other",
-            "external:maps",
-            None,
-            SystemUseKind::Calls,
-        )],
-    );
-    let frontend = build_project(
-        "web",
-        SystemRegion::Frontend,
-        vec![
-            build_module("src", vec![page]),
-            build_module("src/lib", vec![other_page]),
-        ],
-    );
-    let api = build_class(
-        "cs:Api",
-        "Api.cs",
-        vec![build_use(
-            "Get",
-            "external:mailer",
-            None,
-            SystemUseKind::Calls,
-        )],
-    );
-    let backend = build_project(
-        "Shop",
-        SystemRegion::Backend,
-        vec![build_module("Shop", vec![api])],
-    );
-
-    let view = build_view(build_map(vec![frontend, backend], Vec::new()));
-
-    assert_eq!(
-        view.frontend_services,
-        vec!["external:maps", "external:analytics"]
     );
 }
 

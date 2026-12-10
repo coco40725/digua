@@ -362,6 +362,16 @@ fn tables_and_services_become_external_groups_at_the_bottom() {
 
     assert_eq!(group_ids, ["database", "http", "service:Redis"]);
     assert_eq!(
+        map.service_groups
+            .iter()
+            .map(|(card, group)| (card.as_str(), group.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            ("external:Redis", "service:Redis"),
+            ("external:payments.example.com", "http")
+        ]
+    );
+    assert_eq!(
         find_edge(root, "backend:Ims.Infrastructure", "database").map(|edge| edge.count),
         Some(1)
     );
@@ -420,6 +430,14 @@ fn services_beyond_the_six_busiest_groups_merge_into_other() {
         ]
     );
     assert_eq!(other.members, ["G", "H"]);
+    assert_eq!(
+        map.service_groups.get("external:G").map(String::as_str),
+        Some("other")
+    );
+    assert_eq!(
+        map.service_groups.get("external:A").map(String::as_str),
+        Some("service:A")
+    );
     assert_eq!(
         find_edge(
             map.find_level(None).unwrap(),

@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue';
 import type { AgentFocusPlan } from '../filter/agent-focus-plan';
 import type { Note } from '../filter/note-cards';
-import type { AgentFocus } from '../view-data/agent-focus';
+import { readAgentFocusTime, type AgentFocus } from '../view-data/agent-focus';
 import { useAgentFocus } from './useAgentFocus';
 import type { ReviewState } from './useReviewState';
 
@@ -75,7 +75,7 @@ function rememberShownFocus(createdAt: string): void {
 }
 
 function receiveFocus(state: ReviewState, focus: AgentFocus, plan: AgentFocusPlan): void {
-  const isShown = readShownFocus() === focus.created_at || state.place.place.value.architecture.agent === focus.created_at;
+  const isShown = readShownFocus() === focus.created_at || state.place.place.value.architecture.agent === readAgentFocusTime(focus);
 
   rememberShownFocus(focus.created_at);
 
