@@ -682,15 +682,25 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **落點**　`crates/cli/src/main.rs`、`docs/plans/2026-12-08-agent-cli.md`
 
-## 9.55 `digua serve` 用標準函式庫的單執行緒伺服器，只服務本機
+## 9.55 `digua serve` 用標準函式庫的伺服器，一般請求單執行緒處理，只服務本機
 
-**決定**　`digua serve` 只用 `std::net::TcpListener`，綁 `127.0.0.1`，一次處理一個連線。路由是 `GET /`、`GET /api/report`、`GET /api/notes`、`POST /api/context`。畫面每 2 秒輪詢筆記，選取停 500 ms 後才送。Host 不是 `127.0.0.1` 或 `localhost` 的請求一律 403；`/api/context` 只收 `application/json`。
+**決定**　`digua serve` 只用 `std::net::TcpListener`，綁 `127.0.0.1`。一般的 HTTP 請求在主執行緒一次處理一個，回完就關掉連線；路由列在第 3 章的對外介面。畫面每 2 秒輪詢筆記，選取停 500 ms 後才送。Host 不是 `127.0.0.1` 或 `localhost` 的請求一律 403；`/api/context` 只收 `application/json`。
+
+唯一的例外是終端機面板的 `GET /api/terminal`（9.80）：主執行緒照樣讀完請求、檢查 Host、Origin 和 token（第 8 章），回 101 之後把這條 socket 交給一條自己的執行緒，主執行緒馬上回去接下一個請求。WebSocket 的格式交給 `tungstenite`，只用它的同步 API，不開 TLS；PTY 交給 `pty-process`。
 
 **為什麼**　使用者只有一個人、一個分頁，請求很少，不值得為此加 async runtime 或 HTTP 套件（9.1、9.17）。輪詢比 WebSocket 或 SSE 簡單，2 秒的延遲對「agent 寫完筆記、人看到」夠快。綁 localhost 只擋得住別台機器；瀏覽器裡別的網站還是能對 `127.0.0.1` 送請求，DNS rebinding 甚至讀得到回應。檢查 Host 擋住 rebinding，要求 JSON 讓別的網站沒辦法用不經 preflight 的表單送出假的選取。
 
-**代價**　見 11.42。
+終端機的 WebSocket 會一直開著，留在主執行緒就會卡住其他所有請求。比過三種做法：
 
-**落點**　`crates/cli/src/serve_command.rs`、`http_exchange.rs` 的 `route_request`、`is_local_host`、`viewer/src/composables/useServeBridge.ts`
+- 每個連線都開執行緒：起始頁和報告的路由都要改成可以跨執行緒共用，每支 API 都得重新想鎖，風險跟改動都最大。
+- 換成 async runtime 加 HTTP 套件（tokio 加 axum 或 hyper）：相依多一大包，也違反「不用 async」的寫法規則。
+- 只有升級成 WebSocket 的那條連線開執行緒：一般請求的行為完全不變，多出來的執行緒只碰終端機自己的狀態（`TerminalSession` 裡用 `Mutex` 保護）。
+
+選最後一種。`tungstenite` 是 MIT 或 Apache-2.0，只管 frame 的編解碼，不綁任何 runtime，可以直接包住已經讀過請求的 `TcpStream`。`pty-process` 是 MIT，只依賴 `rustix`；wezterm 的 `portable-pty` 為了跨平台帶了 `serial2`、`shared_library`、`winapi` 這些用不到的東西，digua 只編 Linux（第 2 章）。兩個都過 `cargo deny check`。
+
+**代價**　見 11.42。WebSocket 的執行緒用同步 API，沒辦法同時等「畫面送來的訊息」和「程式的新輸出」，所以 socket 設 10 ms 的讀取逾時，兩邊輪流看：輸出最多晚 10 ms 才送出，終端機接著的時候這條執行緒一秒醒來約 100 次。
+
+**落點**　`crates/cli/src/serve_command.rs` 的 `serve_connection`、`http_exchange.rs` 的 `route_request`、`is_local_host`、`terminal_endpoint.rs` 的 `TerminalEndpoint::open`、`terminal_connection.rs` 的 `serve_terminal_connection`、`viewer/src/composables/useServeBridge.ts`
 
 ## 9.56 筆記和畫面選取是報告資料夾裡的 JSON 檔
 
@@ -921,3 +931,28 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 **代價**　「往上走到入口就停」的規則有兩份，一份在 `trace`，一份在 `FeatureGraph::list_steps`，靠上面那支測試守著，改其中一份要記得另一份。每個起點各走一次，一張卡片當起點時會走好幾次，起點多時比一次走完慢。路徑超過上限時先留往上的，往下的先被截掉，截掉幾條寫在 `omitted_paths`。
 
 **落點**　`crates/core/src/view/feature/feature_builder.rs` 的 `build_feature_view`、`FEATURE_NODE_LIMIT`、`FEATURE_PATH_LIMIT`；`feature_graph.rs` 的 `FeatureGraph::list_steps`；`seed_reach.rs` 的 `SeedReach::walk`；`walk_budget.rs` 的 `WalkBudget`；`crates/core/src/trace.rs` 的 `collect_unvisited_callers`；`crates/core/tests/view_feature.rs`
+
+## 9.80 終端機面板跑使用者自己的 `claude`，`digua serve` 開一個 PTY 工作階段，重新整理接得回去
+
+**決定**　`digua serve` 管一個終端機工作階段（`TerminalSession`），畫面用 `GET /api/terminal` 升級成 WebSocket 接上（9.55）。
+
+- **跑什麼**：`--terminal-command`（或環境變數 `DIGUA_TERMINAL_COMMAND`）用空白切成程式和參數，不支援引號；沒給就找 `PATH` 上能執行的 `claude`，再來是 `$SHELL`，都沒有就 `/bin/sh`。環境變數沿用 `digua serve` 自己的，另外設 `TERM=xterm-256color`。
+- **在哪裡跑**：起始頁模式下已經開了報告，就在那份報告分析的 repo（`OpenedReport::repository`）；其他情況（還沒開報告、`--report` 模式）用 `digua serve` 啟動時的目錄，讀不到才用家目錄。
+- **什麼時候啟動**：第一個畫面接上時才啟動，不是 `digua serve` 一開就跑。目錄在啟動和重新啟動的那一刻才決定。
+- **重新整理**：一個 serve 只有一個工作階段，所有分頁共用。WebSocket 斷掉不會停掉程式；重新接上時先收到 `attached`，接著是最近 256 KiB 輸出的重播，之後才是新的輸出。
+- **結束與重新啟動**：程式結束時送 `exited`（結束碼、訊號，或啟動失敗的原因），工作階段停在結束狀態，畫面送 `restart` 才重新啟動，重播跟著清空。還在跑的程式也可以 `restart`：先對整個 process group 送 SIGHUP，再對程式本身送 SIGKILL。`digua serve` 結束時 PTY 關掉，裡面的程式收到 SIGHUP。
+
+WebSocket 上的訊息：
+
+| 方向 | frame | 內容 |
+|---|---|---|
+| 畫面 → 伺服器 | 文字 | `{"type":"input","data":"…"}` 鍵盤輸入；`{"type":"resize","cols":N,"rows":N}` 視窗大小（都要至少 1）；`{"type":"restart"}` 重新啟動 |
+| 畫面 → 伺服器 | 二進位 | 原樣寫進 PTY，跟 `input` 一樣 |
+| 伺服器 → 畫面 | 文字 | `attached`（`command`、`directory`、`exit`：還在跑時是 `null`）；`started`（`command`、`directory`，畫面要清掉舊內容）；`exited`（`code`、`signal`、`failure`）；`error`（`message`，畫面送來的訊息讀不懂或寫不進去） |
+| 伺服器 → 畫面 | 二進位 | 程式的輸出，原樣的位元組；重播也是一則二進位訊息 |
+
+**為什麼**　面板裡要是使用者自己的 `claude`，他的 skill、CLAUDE.md、plugin、設定才會照常生效；自己刻聊天介面做不到（DESIGN.md「終端機面板」）。等畫面接上才啟動，沒打開面板就不會白跑一個 `claude`。目錄選分析的 repo，`claude` 讀到的才是那個 repo 的 CLAUDE.md；退回 `digua serve` 啟動的目錄，是因為大家通常就在 repo 裡下指令，而且 `--report` 的報告資料夾沒記 repo 在哪裡。重播存的是位元組，不是畫面：伺服器不用解析 ANSI，`claude` 這類全螢幕程式重畫時會送出整個畫面，重播最後一段就畫得回來。輸出走二進位 frame，切在半個 UTF-8 字元的地方由 xterm 自己接起來，伺服器不用管。
+
+**代價**　重播是從 256 KiB 的位置硬切，開頭可能是半個跳脫序列，最上面會有幾個亂碼。好幾個分頁同時開著時共用同一個大小，後送 `resize` 的贏。程式把 PTY 交給背景程式之後自己結束，要等背景程式也放掉 PTY 才收得到 `exited`。只有一個工作階段：要多個的話，`/api/terminal` 要帶 id，`TerminalEndpoint` 改放一張表。`--terminal-command` 不支援引號，參數裡有空白就要包一支 script。
+
+**落點**　`crates/cli/src/terminal_session.rs` 的 `TerminalSession`（`attach`、`write_input`、`resize`、`restart`、`spawn_process`、`stop_process`），`terminal_command.rs` 的 `TerminalCommand::resolve`，`scrollback.rs` 的 `Scrollback`，`terminal_input.rs` 的 `TerminalInput`，`terminal_event.rs` 的 `TerminalEvent`，`terminal_attachment.rs`，`terminal_exit.rs`，`terminal_connection.rs` 的 `serve_terminal_connection`，`serve_command.rs` 的 `create_directory_locator`、`resolve_terminal_command`，`opened_report.rs` 的 `OpenedReport::repository`；`crates/cli/tests/terminal.rs`

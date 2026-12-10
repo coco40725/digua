@@ -1,15 +1,19 @@
 use digua_core::ui_language::UiLanguage;
 
-/// 從 socket 讀到的一個 HTTP 請求：方法、路徑、Host、Content-Type、內容。
+use crate::web_socket_headers::WebSocketHeaders;
+
+/// 從 socket 讀到的一個 HTTP 請求：方法、路徑與查詢字串、Host、Content-Type、內容、WebSocket 標頭。
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HttpRequest {
     pub method: String,
     pub path: String,
+    pub query: String,
     pub host: String,
     pub content_type: String,
     pub content_length: usize,
     pub body: Vec<u8>,
     pub language: UiLanguage,
+    pub websocket: WebSocketHeaders,
 }
 
 impl HttpRequest {
@@ -19,10 +23,11 @@ impl HttpRequest {
         let mut parts = request_line.split_whitespace();
         let method = parts.next().ok_or("request line has no method")?.to_owned();
         let target = parts.next().ok_or("request line has no path")?;
-        let path = target.split('?').next().unwrap_or(target).to_owned();
+        let (path, query) = target.split_once('?').unwrap_or((target, ""));
         let mut request = Self {
             method,
-            path,
+            path: path.to_owned(),
+            query: query.to_owned(),
             ..Self::default()
         };
 
@@ -32,12 +37,23 @@ impl HttpRequest {
             let header_name = name.to_ascii_lowercase();
 
             language_headers.apply_header(&header_name, header_value.trim());
+            request
+                .websocket
+                .apply_header(&header_name, header_value.trim());
             request.apply_header(&header_name, header_value.trim())?;
         }
 
         request.language = language_headers.into_language();
 
         Ok(request)
+    }
+
+    pub fn find_query_value(&self, name: &str) -> Option<&str> {
+        self.query
+            .split('&')
+            .filter_map(|pair| pair.split_once('='))
+            .find(|(key, _)| *key == name)
+            .map(|(_, query_value)| query_value)
     }
 
     fn apply_header(&mut self, name: &str, header_value: &str) -> Result<(), String> {

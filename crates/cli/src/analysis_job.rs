@@ -66,7 +66,7 @@ impl AnalysisJob {
             let report_stage = |stage: AnalysisStage| mark_stage(&job_state, stage);
             let outcome = job.run(&cache_root, &extractors, &report_stage);
 
-            finish_job(&job_state, job.title, outcome);
+            finish_job(&job_state, (job.title, job.repository), outcome);
         });
 
         Ok(())
@@ -307,7 +307,7 @@ fn mark_stage(shared_state: &Mutex<StartState>, next_stage: AnalysisStage) {
 
 fn finish_job(
     shared_state: &Mutex<StartState>,
-    title: String,
+    (title, repository): (String, PathBuf),
     outcome: Result<(PathBuf, bool), String>,
 ) {
     let mut state = lock_state(shared_state);
@@ -317,6 +317,7 @@ fn finish_job(
             state.opened_report = Some(OpenedReport {
                 folder,
                 title: title.clone(),
+                repository,
             });
             state.analysis = AnalysisStatus::Finished { title, reused };
         }

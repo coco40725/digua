@@ -18,7 +18,7 @@
 | [5. 建構區塊視圖](05-building-block-view.md) | 每一層裡的模組和介面，相依方向由什麼擋 | 新增模組或型別，不確定放哪；想知道某條規則是誰在擋 |
 | [6. 執行時期視圖](06-runtime-view.md) | 資料怎麼從 Snapshot 走到 ViewData，再到 viewer、`summary.md`、agent；起始頁的流程 | 改分析、查詢或畫面伺服器的流程 |
 | [7. 部署視圖](07-deployment-view.md) | release 打包 | 改發布方式 |
-| [8. 跨切面概念](08-crosscutting-concepts.md) | schema、畫面上的節點和線都在 ViewData 裡、斷點與涵蓋範圍、不下結論、執行 repo 程式碼的風險、圖上的線怎麼畫 | 動到輸出格式、想讓 viewer 多畫一種東西、錯誤處理、報告用語、畫布上的線 |
+| [8. 跨切面概念](08-crosscutting-concepts.md) | schema、畫面上的節點和線都在 ViewData 裡、斷點與涵蓋範圍、不下結論、執行 repo 程式碼的風險、終端機面板怎麼擋、圖上的線怎麼畫 | 動到輸出格式、想讓 viewer 多畫一種東西、錯誤處理、報告用語、畫布上的線、`digua serve` 對外的入口 |
 | [9. 架構決策](09-architecture-decisions.md) | 每條四段：決定、為什麼、代價、落點；三層架構本身寫在第 4、5 章，不在這裡 | 想推翻或繞過一條既有決策之前 |
 | [10. 品質需求](10-quality-requirements.md) | PoC 驗收標準與量到的數字 | 想知道「多準才算夠」、目前做到多準 |
 | [11. 風險與技術債](11-risks-and-technical-debt.md) | 依「撞上時會不會有人發現」排序，沒人會發現的排前面 | 動到已知有債的地方 |

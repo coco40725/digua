@@ -63,10 +63,11 @@ impl SavedReport {
             .find(|saved_report| saved_report.label == label))
     }
 
-    pub fn into_opened(self) -> OpenedReport {
+    pub fn into_opened(self, repository: &Path) -> OpenedReport {
         OpenedReport {
             folder: self.folder,
             title: self.title,
+            repository: repository.to_path_buf(),
         }
     }
 }
@@ -196,9 +197,9 @@ mod tests {
 
         assert_eq!(
             found
-                .map(SavedReport::into_opened)
-                .map(|opened| opened.title),
-            Some("title of mr-7".to_owned())
+                .map(|saved_report| saved_report.into_opened(repository))
+                .map(|opened| (opened.title, opened.repository)),
+            Some(("title of mr-7".to_owned(), repository.to_path_buf()))
         );
         assert_eq!(
             SavedReport::find(cache.path(), repository, "../mr-7", UiLanguage::English).unwrap(),

@@ -16,16 +16,23 @@ use crate::view_command::describe_feature_view;
 pub const HTML: &str = "text/html; charset=utf-8";
 pub const JSON: &str = "application/json";
 pub const TEXT: &str = "text/plain; charset=utf-8";
-const LOCAL_HOSTS: [&str; 2] = ["127.0.0.1", "localhost"];
+pub const LOCAL_HOSTS: [&str; 2] = ["127.0.0.1", "localhost"];
 const VIEW_PATH_PREFIX: &str = "/api/views/";
 
-pub fn route_request(request: &HttpRequest, report_directory: &Path, now: &str) -> HttpResponse {
+pub fn route_request(
+    request: &HttpRequest,
+    report_directory: &Path,
+    now: &str,
+    page_token: &str,
+) -> HttpResponse {
     if !is_local_host(&request.host) {
         return refuse_foreign_host();
     }
 
     let outcome = match (request.method.as_str(), request.path.as_str()) {
-        ("GET", "/") => render_serve_page().map(|page| HttpResponse::new(200, HTML, page)),
+        ("GET", "/") => {
+            render_serve_page(page_token).map(|page| HttpResponse::new(200, HTML, page))
+        }
         ("GET", "/api/session") => Ok(HttpResponse::new(200, JSON, r#"{"start_page":false}"#)),
         ("GET", "/api/report") => serve_report_file(report_directory, VIEW_DATA_FILE, None),
         ("GET", "/api/notes") => serve_report_file(report_directory, "notes.json", Some("[]")),
@@ -144,6 +151,7 @@ mod tests {
     use super::*;
 
     const NOW: &str = "2026-12-08T10:00:00Z";
+    const PAGE_TOKEN: &str = "feed";
 
     fn build_request(method: &str, path: &str) -> HttpRequest {
         HttpRequest {
@@ -157,7 +165,12 @@ mod tests {
     #[test]
     fn notes_default_to_an_empty_list() {
         let report = tempfile::tempdir().unwrap();
-        let response = route_request(&build_request("GET", "/api/notes"), report.path(), NOW);
+        let response = route_request(
+            &build_request("GET", "/api/notes"),
+            report.path(),
+            NOW,
+            PAGE_TOKEN,
+        );
 
         assert_eq!(
             (response.status, response.body.as_slice()),
@@ -173,7 +186,7 @@ mod tests {
             body: br#"{"mode":"review","unit":null,"selected":["cs:A"]}"#.to_vec(),
             ..build_request("POST", "/api/context")
         };
-        let response = route_request(&request, report.path(), NOW);
+        let response = route_request(&request, report.path(), NOW, PAGE_TOKEN);
         let saved = std::fs::read_to_string(report.path().join("context.json")).unwrap();
         let context: ViewContext = serde_json::from_str(&saved).unwrap();
 
@@ -194,8 +207,14 @@ mod tests {
             ..build_request("GET", "/api/notes")
         };
 
-        assert_eq!(route_request(&foreign, report.path(), NOW).status, 403);
-        assert_eq!(route_request(&local, report.path(), NOW).status, 200);
+        assert_eq!(
+            route_request(&foreign, report.path(), NOW, PAGE_TOKEN).status,
+            403
+        );
+        assert_eq!(
+            route_request(&local, report.path(), NOW, PAGE_TOKEN).status,
+            200
+        );
     }
 
     #[test]
@@ -207,14 +226,22 @@ mod tests {
             ..build_request("POST", "/api/context")
         };
 
-        assert_eq!(route_request(&request, report.path(), NOW).status, 415);
+        assert_eq!(
+            route_request(&request, report.path(), NOW, PAGE_TOKEN).status,
+            415
+        );
         assert!(!report.path().join("context.json").exists());
     }
 
     #[test]
     fn a_server_started_with_a_report_has_no_start_page() {
         let report = tempfile::tempdir().unwrap();
-        let response = route_request(&build_request("GET", "/api/session"), report.path(), NOW);
+        let response = route_request(
+            &build_request("GET", "/api/session"),
+            report.path(),
+            NOW,
+            PAGE_TOKEN,
+        );
 
         assert_eq!(response.body, br#"{"start_page":false}"#);
     }
@@ -222,10 +249,13 @@ mod tests {
     #[test]
     fn page_is_the_viewer_waiting_for_the_server() {
         let report = tempfile::tempdir().unwrap();
-        let response = route_request(&build_request("GET", "/"), report.path(), NOW);
+        let response = route_request(&build_request("GET", "/"), report.path(), NOW, PAGE_TOKEN);
         let page = String::from_utf8(response.body).unwrap();
 
         assert!(page.contains("__DIGUA_SERVE__"));
         assert!(!page.contains("__DIGUA_DATA__"));
+        assert!(
+            page.contains(r#"<script id="digua-terminal-token" type="text/plain">feed</script>"#)
+        );
     }
 }

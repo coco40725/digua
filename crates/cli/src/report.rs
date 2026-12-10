@@ -85,10 +85,14 @@ fn write_json(path: &Path, snapshot: &Snapshot) -> Result<(), String> {
         .map_err(|error| format!("{} could not be written: {error}", path.display()))
 }
 
-pub fn render_serve_page() -> Result<String, String> {
+pub fn render_serve_page(terminal_token: &str) -> Result<String, String> {
+    let served_elements = format!(
+        r#"{SERVE_DATA_ELEMENT}<script id="digua-terminal-token" type="text/plain">{terminal_token}</script>"#
+    );
+
     ensure_data_element()?;
 
-    Ok(REPORT_TEMPLATE.replacen(DATA_ELEMENT, SERVE_DATA_ELEMENT, 1))
+    Ok(REPORT_TEMPLATE.replacen(DATA_ELEMENT, &served_elements, 1))
 }
 
 fn ensure_data_element() -> Result<(), String> {

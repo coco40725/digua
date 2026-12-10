@@ -17,7 +17,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
     CrateLayers {
         source_root: "crates/cli/src/",
         layers: &[
-            &["report_summary"],
+            &["report_summary", "web_socket_headers", "terminal_exit"],
             &[
                 "git",
                 "runner",
@@ -37,8 +37,14 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "extractor_paths",
                 "folder_listing",
                 "opened_report",
+                "terminal_token",
+                "terminal_command",
+                "scrollback",
+                "terminal_event",
+                "terminal_input",
             ],
             &[
+                "terminal_attachment",
                 "report",
                 "query_command",
                 "note_command",
@@ -55,9 +61,10 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "analyze_arguments",
                 "start_state",
                 "merge_request_lookup",
+                "terminal_session",
             ],
-            &["analysis_job"],
-            &["start_session"],
+            &["analysis_job", "terminal_upgrade", "terminal_connection"],
+            &["start_session", "terminal_endpoint"],
             &["serve_command"],
             &["main"],
         ],

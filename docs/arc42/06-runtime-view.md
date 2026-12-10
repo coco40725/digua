@@ -114,9 +114,45 @@ sequenceDiagram
     serve->>Folder: 寫 context.json，補上伺服器時間
 ```
 
-只聽 `127.0.0.1`，一次處理一個連線。Host 不是 `127.0.0.1` 或 `localhost` 的請求回 403；`/api/context` 只收 `application/json`（9.55）。功能子圖的名稱只能是英數字、`-`、`_`，最長 64 字，其他名稱回 400，所以 `/api/views/<名稱>` 讀不到 `views/` 以外的檔案。畫面要知道 agent 剛算好一份子圖，跟筆記一樣靠每 2 秒輪詢清單，比對名稱和產生時間；單執行緒的伺服器沒辦法一直開著連線推播（11.42）。
+只聽 `127.0.0.1`，一般請求一次處理一個連線（終端機的 WebSocket 例外，見下一節）。Host 不是 `127.0.0.1` 或 `localhost` 的請求回 403；`/api/context` 只收 `application/json`（9.55）。功能子圖的名稱只能是英數字、`-`、`_`，最長 64 字，其他名稱回 400，所以 `/api/views/<名稱>` 讀不到 `views/` 以外的檔案。畫面要知道 agent 剛算好一份子圖，跟筆記一樣靠每 2 秒輪詢清單，比對名稱和產生時間（11.42）。
 
 瀏覽器拿到 ViewData 之後，viewer 由 `view-data` 解碼、轉成畫面用的型別，`filter` 照現成欄位挑出要顯示的卡片和線，`layout` 交給 ELK 排版（在 Web Worker 裡跑），最後由 Vue 元件畫出來。這一路不會從邊再走出新的節點或線（第 5 章的 viewer 擋法）。直接打開 `report.html` 時沒有伺服器，資料改從頁面裡內嵌的那份 ViewData 解開（9.47），筆記和選取都沒有。
+
+## 終端機面板：serve 的 WebSocket
+
+```mermaid
+sequenceDiagram
+    participant Browser as 瀏覽器
+    participant Main as serve 主執行緒
+    participant Conn as 連線執行緒
+    participant Session as TerminalSession
+    participant Reader as 輸出執行緒
+    participant PTY as PTY 裡的 claude 或 shell
+    Browser->>Main: GET /，頁面裡有 digua-terminal-token
+    Browser->>Main: GET /api/terminal?token=…（Origin、Upgrade: websocket）
+    Main->>Main: 檢查 Host、Origin、token、握手（第 8 章）
+    alt 有一項不過
+        Main-->>Browser: 403、400 或 426，關掉連線
+    else 都過
+        Main-->>Browser: 101 Switching Protocols
+        Main->>Conn: 把 socket 交出去，回頭接下一個請求
+        Conn->>Session: attach
+        opt 第一次接上
+            Session->>PTY: 在 repo 或啟動目錄開 PTY、啟動程式
+            Session->>Reader: 開一條執行緒讀 PTY
+        end
+        Conn-->>Browser: attached（指令、目錄、結束狀態）
+        Conn-->>Browser: 二進位：最近 256 KiB 的重播
+        loop 每 10 ms 輪流
+            Browser->>Conn: input、resize、restart
+            Conn->>Session: 寫進 PTY、改大小、重新啟動
+            Reader->>Session: 新的輸出，存進重播、發給每個接上的連線
+            Conn-->>Browser: 二進位輸出、started、exited
+        end
+    end
+```
+
+一般請求還是照 9.55 在主執行緒一個一個處理，終端機的連線各自一條執行緒，所以終端機開著時畫面照常能讀報告、送選取。工作階段整個 serve 只有一個：關掉分頁、重新整理只斷掉連線執行緒，程式照跑，重新接上會先收到重播。程式結束時，輸出執行緒讀到 PTY 關閉，等程式結束拿到結束碼，送 `exited` 給每個接上的連線；工作階段停在這裡，等畫面送 `restart`。直接打開 `report.html` 時頁面裡沒有 token，畫面不會去連。訊息格式和這些選擇的理由見 9.80。
 
 ## ViewData → `summary.md`
 

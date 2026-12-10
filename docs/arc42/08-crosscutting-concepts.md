@@ -39,6 +39,20 @@
 
 C# extractor 會跑被分析 repo 的 `dotnet build`，等於執行那個 repo 的 MSBuild 設定和 source generator。只對信任的 repo 跑，不要放在帶有高權限憑證的 CI job 裡。TypeScript extractor 只讀檔，不執行 repo 的程式碼，也不跑 `npm install`。
 
+### 終端機面板
+
+`digua serve` 的 `/api/terminal`（9.80）把鍵盤輸入直接寫進使用者的 `claude` 或 shell，誰連得上它，誰就能用使用者的身分在這台機器上執行任何指令。所以這個入口一層一層擋，任何一層不過就回錯誤、不升級：
+
+1. **只聽本機**：伺服器只綁 `127.0.0.1`，別台機器連不進來（9.55）。
+2. **Host**：不是 `127.0.0.1` 或 `localhost` 就回 403，擋 DNS rebinding。
+3. **Origin**：一定要有，而且要剛好是 `http://127.0.0.1:<port>` 或 `http://localhost:<port>`，`<port>` 是這個 serve 真正在聽的 port；沒有 Origin、別的網站、別的 port、`https`、`null` 都回 403。瀏覽器的 WebSocket 不受同源政策限制，別的網站可以直接對 `ws://127.0.0.1:5310` 開連線，只能靠伺服器自己看 Origin 擋。
+4. **token**：`digua serve` 啟動時從 `/dev/urandom` 讀 32 個位元組，轉成 64 個十六進位字元。token 只寫在 `GET /`（和 `/start`）回的 HTML 裡（`<script id="digua-terminal-token" type="text/plain">`），沒有任何 JSON API 給它。升級請求要帶 `?token=`，沒帶或不對都回 403；比對時不提早結束，不會因為前幾個字對了就比較慢。別的網站讀不到這頁 HTML（同源政策，加上 Host 擋住 rebinding），所以就算偽造得了 Origin 也拿不到 token；本機其他程式偽造得了 Origin，但讀這頁一樣要先連上 serve，這一層防的是瀏覽器裡的網站，不是本機上已經能執行程式的人。
+5. **握手**：要是 `GET`、`Upgrade: websocket`、`Connection` 含 `upgrade`，不是就回 400；版本不是 13 或沒有金鑰回 426。
+
+token 每次啟動 `digua serve` 都不一樣，伺服器重開之後舊頁面要重新載入才連得上。直接打開 `report.html` 時沒有伺服器，也沒有 token，終端機一律顯示不能用。這幾條拒絕的路都有測試：`terminal_upgrade.rs` 的單元測試一條一條擋，並附一支會通過的對照組；`crates/cli/tests/terminal.rs` 的 `only_the_served_page_with_the_token_may_open_the_terminal` 對真正跑起來的 `digua serve` 再走一次。
+
+落點：`crates/cli/src/terminal_upgrade.rs` 的 `ensure_terminal_upgrade`、`terminal_token.rs` 的 `TerminalToken`、`report.rs` 的 `render_serve_page`、`http_exchange.rs` 的 `is_local_host`、`LOCAL_HOSTS`。
+
 ## 圖上的線
 
 系統架構頁、局部圖、MR 頁的線都照同一套規則畫，前端後端一樣：

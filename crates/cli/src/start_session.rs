@@ -28,6 +28,7 @@ pub struct StartSession {
     shared_state: Arc<Mutex<StartState>>,
     user_dirs: UserDirs,
     extractors: ExtractorPaths,
+    page_token: String,
 }
 
 #[derive(Deserialize)]
@@ -54,7 +55,7 @@ struct FolderRequest {
 const FILESYSTEM_ROOT: &str = "/";
 
 impl StartSession {
-    pub fn new(user_dirs: UserDirs, extractors: ExtractorPaths) -> Self {
+    pub fn new(user_dirs: UserDirs, extractors: ExtractorPaths, page_token: String) -> Self {
         let start_state = StartState {
             analysis: AnalysisStatus::Idle,
             opened_report: None,
@@ -64,7 +65,12 @@ impl StartSession {
             shared_state: Arc::new(Mutex::new(start_state)),
             user_dirs,
             extractors,
+            page_token,
         }
+    }
+
+    pub fn shared_state(&self) -> Arc<Mutex<StartState>> {
+        Arc::clone(&self.shared_state)
     }
 
     pub fn route(&self, request: &HttpRequest, now: &str) -> HttpResponse {
@@ -74,7 +80,7 @@ impl StartSession {
 
         let outcome = match (request.method.as_str(), request.path.as_str()) {
             ("GET", "/" | "/start") => {
-                render_serve_page().map(|page| HttpResponse::new(200, HTML, page))
+                render_serve_page(&self.page_token).map(|page| HttpResponse::new(200, HTML, page))
             }
             ("GET", "/api/session") => Ok(self.describe_session()),
             ("GET", "/api/projects") => self.list_projects(),
@@ -224,7 +230,7 @@ impl StartSession {
             return HttpResponse::new(409, TEXT, message);
         }
 
-        state.opened_report = Some(saved_report.into_opened());
+        state.opened_report = Some(saved_report.into_opened(&report_request.path));
 
         respond_json(200, &json!({ "opened": true }))
     }
@@ -292,7 +298,7 @@ impl StartSession {
             .map(|report| report.folder.clone());
 
         match report_folder {
-            Some(folder) => route_request(request, &folder, now),
+            Some(folder) => route_request(request, &folder, now, &self.page_token),
             None if request.path.starts_with("/api/") => {
                 let message = request.language.select(
                     "No report is open yet; pick an MR or branch on the start page first"

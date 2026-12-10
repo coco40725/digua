@@ -120,16 +120,18 @@ core 的 `query` 加上 cli 的 `query_command`、`note_command`、`context_comm
 
 ## cli：串接的外殼
 
-cli 依序做：`git` 抽版本、`runner` 啟動 extractor、交給 core、`report` 寫報告資料夾；`serve_command` 加上起始頁的那些模組（`start_session`、`analysis_job` 等）把 ViewData 和筆記交給 viewer。模組由低到高（`xtask/src/module_layers.rs`）：
+cli 依序做：`git` 抽版本、`runner` 啟動 extractor、交給 core、`report` 寫報告資料夾；`serve_command` 加上起始頁的那些模組（`start_session`、`analysis_job` 等）把 ViewData 和筆記交給 viewer。終端機面板也全部在 cli：它開 PTY、跑子 process、管 socket，跟比對和追蹤的規則無關，core 不需要知道它（9.80）。模組由低到高（`xtask/src/module_layers.rs`）：
 
-1. `report_summary`
-2. `git`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_stage`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`user_dirs`、`extractor_paths`、`folder_listing`、`opened_report`
-3. `report`、`query_command`、`note_command`、`context_command`、`view_command`、`change_listing`、`repository_failure`、`saved_report`、`merge_request_link`、`analysis_status`
-4. `http_exchange`、`analyze_arguments`、`start_state`、`merge_request_lookup`
-5. `analysis_job`
-6. `start_session`
+1. `report_summary`、`web_socket_headers`、`terminal_exit`
+2. `git`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_stage`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`user_dirs`、`extractor_paths`、`folder_listing`、`opened_report`、`terminal_token`、`terminal_command`、`scrollback`、`terminal_event`、`terminal_input`
+3. `terminal_attachment`、`report`、`query_command`、`note_command`、`context_command`、`view_command`、`change_listing`、`repository_failure`、`saved_report`、`merge_request_link`、`analysis_status`
+4. `http_exchange`、`analyze_arguments`、`start_state`、`merge_request_lookup`、`terminal_session`
+5. `analysis_job`、`terminal_upgrade`、`terminal_connection`
+6. `start_session`、`terminal_endpoint`
 7. `serve_command`
 8. `main`
+
+終端機的模組各管一段：`terminal_upgrade` 只檢查升級請求，`terminal_session` 只管 PTY 和重播，`terminal_connection` 只在 WebSocket 和工作階段之間搬訊息，`terminal_endpoint` 把三者接起來、開連線執行緒。
 
 `xtask` 自己也照同一套規則分層：`violation`、`source_kind`、`line_index`、`verbs`、`crate_layers` → `parsed_source`、`module_layers` → `rules` → `lib`、`main`。
 

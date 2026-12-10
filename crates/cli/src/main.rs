@@ -31,11 +31,23 @@ mod repository_failure;
 mod runner;
 mod saved_report;
 mod schema_files;
+mod scrollback;
 mod serve_command;
 mod start_session;
 mod start_state;
+mod terminal_attachment;
+mod terminal_command;
+mod terminal_connection;
+mod terminal_endpoint;
+mod terminal_event;
+mod terminal_exit;
+mod terminal_input;
+mod terminal_session;
+mod terminal_token;
+mod terminal_upgrade;
 mod user_dirs;
 mod view_command;
+mod web_socket_headers;
 
 use std::process::ExitCode;
 
