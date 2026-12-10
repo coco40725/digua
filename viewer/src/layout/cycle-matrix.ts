@@ -28,7 +28,7 @@ export interface CycleMatrix {
 
 export const MATRIX_CELL = 34;
 export const MATRIX_INDEX_WIDTH = 24;
-export const MATRIX_CAPTION = 56;
+export const MATRIX_CAPTION = 38;
 const NAME_FIT = { font: 12, padding: MATRIX_INDEX_WIDTH + 12, minWidth: 120, maxWidth: 220 };
 export const MATRIX_PADDING = 8;
 export const MATRIX_GAP = 32;

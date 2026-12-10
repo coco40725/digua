@@ -26,7 +26,6 @@ const hover = ref<MatrixHover>({});
 const openedKey = ref<string>();
 const activeKey = ref<string>();
 const scroller = ref<HTMLElement>();
-const cellsByPosition = computed(() => new Map(matrix.value.cells.map((cell) => [`${cell.row}:${cell.column}`, cell])));
 const opened = computed(() => matrix.value.cells.find((cell) => cell.key === openedKey.value));
 const tabKey = computed(() => activeKey.value ?? matrix.value.cells[0]?.key);
 const located = computed(() => matrix.value.rowHeaders.find((header) => header.id === props.locatedId && header.card !== undefined)?.index);
@@ -64,21 +63,6 @@ function describeCellLabel(cell: MatrixCell): string {
 
   return t('canvas.dependency.grid.infoCell', { row: from?.label, from: from?.name.full, column: to?.label, to: to?.name.full, count: cell.edge.count }, cell.edge.count);
 }
-
-function describeHovered(row: number | undefined, column: number | undefined): string {
-  const rowHeader = row === undefined ? undefined : matrix.value.rowHeaders[row];
-  const columnHeader = column === undefined ? undefined : matrix.value.columnHeaders[column];
-  const parts = [rowHeader === undefined ? '' : describeRow(rowHeader), columnHeader === undefined ? '' : describeColumn(columnHeader)].filter(Boolean);
-
-  return parts.length > 0 ? parts.join(' · ') : t('canvas.dependency.grid.infoIdle');
-}
-
-const infoText = computed(() => {
-  const { row, column } = hover.value;
-  const cell = cellsByPosition.value.get(`${row}:${column}`);
-
-  return cell === undefined ? describeHovered(row, column) : describeCellLabel(cell);
-});
 
 function markPointerCell(event: MouseEvent): void {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
@@ -144,10 +128,9 @@ watch(() => props.level, () => {
 
 <template>
   <div class="matrix-area">
-    <p class="matrix-info" aria-live="polite">
+    <p class="matrix-info">
       <span class="caption" :title="t('canvas.dependency.grid.hint')">{{ t('canvas.dependency.grid.caption') }}</span>
       <span v-if="matrix.prefix" class="prefix">{{ t('canvas.dependency.grid.prefix', { prefix: matrix.prefix }) }}</span>
-      <span class="hovered">{{ infoText }}</span>
     </p>
     <div ref="scroller" class="matrix-scroll" :style="sheetStyle">
       <div class="sheet">

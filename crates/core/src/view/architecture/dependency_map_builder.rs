@@ -165,9 +165,14 @@ fn mark_edges(edges: &mut [DependencyEdge], ranked_units: &[RankedUnit], tree: &
 }
 
 fn mark_isolated(ranked_units: Vec<RankedUnit>, edges: &[DependencyEdge]) -> Vec<RankedUnit> {
-    let end_ids: BTreeSet<&str> = edges
+    let level_ids: BTreeSet<&str> = ranked_units
         .iter()
-        .flat_map(|edge| [edge.from.as_str(), edge.to.as_str()])
+        .map(|ranked| ranked.id.as_str())
+        .collect();
+    let end_ids: BTreeSet<String> = edges
+        .iter()
+        .filter(|edge| is_level_link(edge, &level_ids))
+        .flat_map(|edge| [edge.from.clone(), edge.to.clone()])
         .collect();
 
     ranked_units
@@ -177,6 +182,10 @@ fn mark_isolated(ranked_units: Vec<RankedUnit>, edges: &[DependencyEdge]) -> Vec
             ..ranked
         })
         .collect()
+}
+
+fn is_level_link(edge: &DependencyEdge, level_ids: &BTreeSet<&str>) -> bool {
+    level_ids.contains(edge.from.as_str()) && level_ids.contains(edge.to.as_str())
 }
 
 fn is_cross_region(edge: &DependencyEdge, tree: &UnitTree) -> bool {

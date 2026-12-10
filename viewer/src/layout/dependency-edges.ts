@@ -39,7 +39,7 @@ const REGION_LABEL = { inset: 8, width: 160, height: 44 };
 const CYCLE_LABEL = { width: 240, height: 28 };
 const CYCLE_BREAK_LABEL = { width: 560, height: 48 };
 const LABEL_MARGIN = 4;
-const FRAME_KINDS: ReadonlySet<PlacedDependencyNode['kind']> = new Set(['region', 'cycle']);
+const FRAME_KINDS: ReadonlySet<PlacedDependencyNode['kind']> = new Set(['region', 'cycle', 'shelf']);
 
 const toBox = (node: Pick<PlacedDependencyNode, 'x' | 'y' | 'width' | 'height'>): Box => ({ left: node.x, top: node.y, right: node.x + node.width, bottom: node.y + node.height });
 const isMatrixPair = (source: PlacedDependencyNode, target: PlacedDependencyNode) => source.kind === 'unit' && target.kind === 'unit' && source.cycle !== undefined && source.cycle === target.cycle;

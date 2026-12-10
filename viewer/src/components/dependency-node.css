@@ -39,15 +39,6 @@ button.dep-card:hover,
   background: var(--card);
 }
 
-.dep-card.isolated {
-  background: var(--surface);
-  box-shadow: none;
-}
-
-.dep-card.isolated .title {
-  color: var(--muted);
-}
-
 .dep-card.selected {
   border-color: var(--accent);
   background: var(--accent-soft);

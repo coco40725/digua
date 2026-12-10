@@ -1333,7 +1333,7 @@
                 "minimum": 0
               },
               "isolated": {
-                "description": "這一層沒有任何線碰到這個單元。",
+                "description": "這一層沒有線把這個單元連到同一層的其他單元；只連到這一層外面的單元、資料庫或外部服務也算。",
                 "type": "boolean"
               },
               "order": {

@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
 
 const props = defineProps<{ node: PlacedDependencyNode; label: string; hint?: string; detail?: string }>();
-const frameClasses = computed((): Record<string, boolean> => (props.node.kind === 'cycle' ? { cycle: true } : { [props.node.region ?? 'frontend']: true }));
+const frameClasses = computed((): Record<string, boolean> => (props.node.kind === 'region' ? { [props.node.region ?? 'frontend']: true } : { [props.node.kind]: true }));
 const frameSize = computed(() => ({ width: `${props.node.width}px`, height: `${props.node.height}px` }));
 </script>
 
@@ -58,7 +58,15 @@ const frameSize = computed(() => ({ width: `${props.node.width}px`, height: `${p
   color: var(--problem);
 }
 
-.cycle .label {
+.shelf {
+  border: 1px dashed var(--card-edge);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.cycle .label,
+.shelf .label {
   margin: 6px 12px 0;
   font-size: var(--text-xs);
   font-weight: 500;

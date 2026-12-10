@@ -94,7 +94,8 @@ test.describe('系統架構', () => {
     await expect(page).toHaveURL(/matrix=1/);
     await expect(map.locator('.matrix-scroll .cell')).not.toHaveCount(0);
     await map.locator('.matrix-scroll .cell').first().focus();
-    await expect(map.locator('.matrix-info .hovered')).toContainText('用到');
+    await expect(map.locator('.matrix-scroll .row-band')).toHaveCount(1);
+    await expect(map.locator('.matrix-info')).not.toContainText('用到第');
     await map.locator('.matrix-scroll .cell').first().press('Enter');
     await expect(map.getByRole('region', { name: '引用細節' })).toBeVisible();
 

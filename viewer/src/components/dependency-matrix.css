@@ -30,11 +30,6 @@
   color: var(--muted);
 }
 
-.matrix-info .hovered {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .matrix-scroll {
   flex: 1;
   min-width: 0;

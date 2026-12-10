@@ -1106,7 +1106,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - **間接的線**：原本 core 把「經過別的單元也走得到」的線標 `implied`，畫面平常不畫、停在卡上才畫。使用者不接受線被收起來，9.89 把 `implied` 整個拿掉，每條線都畫。
 - **前後端各排各的**：算 rank 和找循環時，不看前端和後端之間的線，兩區都從第 0 列排起。畫面把兩區放成左右兩個分區框（前端在左），框的底色和框線跟系統地圖的分區一樣；跨區的線直接在兩框之間連。外面的單元照舊排在最上面或最下面，外部群組排在兩框下面。
 - **不算單元的東西**：測試類別（`is_test_location` 認得的資料夾和檔名，多認一個 `e2e`；以及最後一段是 `test`、`tests`、`spec`、`specs`、`e2e`，或結尾是 `Tests`、`Test` 的 C# 專案）不進單元樹，連到它們的引用也不算，只在 `skipped_test_classes` 記數量。只有一個前端專案時，專案根目錄和 `src` 根目錄的檔案（`vite.config.ts`、`main.tsx`、`router.tsx`）也不進來，記在 `skipped_root_files`。有好幾個前端專案時，根目錄的檔案照舊歸在套件底下。
-- **沒有線的單元**：一層裡沒有任何線碰到的單元標 `isolated`，畫面排在自己那一區最下面，卡片退成 `surface` 底、名字用 `muted`。不刪掉，因為它真的在 codebase 裡（例如 `Ims.Analyzers`、只有一支檔案的 `styles`）。
+- **沒有線的單元**：一層裡沒有任何線碰到的單元標 `isolated`，畫面排在自己那一區最下面，卡片退成 `surface` 底、名字用 `muted`。不刪掉，因為它真的在 codebase 裡（例如 `Ims.Analyzers`、只有一支檔案的 `styles`）。`isolated` 後來改成「沒有線連到同一層的其他單元」，畫面改收在分區旁邊的一格，見 9.104。
 - **循環**：同一個循環的卡排在一起，外面一個問題粉虛線框，框上寫「循環 N：幾個單元互相用到」，停在框名上看成員。卡片不再各自標「循環 N」，也不再用問題粉外框。循環裡的線怎麼畫，改成 9.90 的相依矩陣。
 - **線上不寫數字**：`count` 留在 ViewData 和 `digua query deps`，畫面不畫。滑鼠停在線上（線兩側各 7px 的透明區）看引用數、`kinds` 分開的數，以及違反分層、循環的說明。
 
@@ -1555,7 +1555,7 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 - **外面不畫成線**：一端在這一層外面的線（外面的單元、資料庫、外部服務，跨區的也一樣）不畫成線，外面的東西也不畫成卡。上面一條「用到這一層的」、下面一條「這一層用到的」列出它們，每一項後面的數字是連到這一層的幾個單元，停在上面看引用數合計。每張卡下面多兩排小標籤，向上箭頭是外面用到它的、向下箭頭是它用到的外面單元，停在標籤上看那條線的引用數。停在長條的一項上，它連到的卡和那些卡上的同名標籤變亮；停在卡上，長條裡跟它有關的項目變亮；Tab 移過去也一樣。只有兩端都在這一層的線照舊畫。
 - **單元多的一層畫成矩陣**：一層超過 15 個單元（`MATRIX_UNIT_THRESHOLD`）時預設畫成相依矩陣，路徑面板上有「圖／矩陣」切換，每一層各自記。列是用到的一方、欄是被用到的一方；外面用到這一層的接在列的最後，這一層用到的外面單元、資料庫接在欄的最後，用虛線隔開、用字母編號。格子寫引用數；循環裡的格子用問題粉、解開循環要拿掉的再加虛線框、違反分層用實心粉。點列頭、欄號跟點卡片一樣往下一層或開局部圖，點格子在右下角看兩端、各種引用和要拿掉的引用位置。格子可以用 Tab 進去、方向鍵在有線的格子之間移動。表頭黏在上面和左邊，整張表在畫布裡捲動，所以 550 個單元的一層也能用。
 - **順序由 core 給**：每一層的 `RankedUnit.order` 是矩陣裡的位置：先分區，再照 `rank` 由上往下，同一個循環排在一起；循環裡拿掉 9.97 算出的 `cycle_breaks` 的線，照剩下的線排成用到的在前面。所以一般的線都落在對角線右上方，落在左下方的（`DependencyEdge.upward`）剛好就是解開循環要拿掉的那幾條。畫面只照 `order` 排，循環矩陣（9.90）和循環裡的卡片也改照這個順序擺，粉色虛線框的格子都在對角線左下方。`graphRules.test.ts` 多一條：相依地圖的上下順序只能讀 core 給的 `rank`、`order`，畫面不能自己排。
-- **矩陣的名字**：一層裡一半以上的名字用同一段開頭（不分大小寫，切在駝峰、`.`、`/`、`_`、`-` 的邊界上，至少 3 個字、至少 3 個名字）時，列頭拿掉這段，寫在說明列「共同前綴：guideRoller」；拿掉後剩不到 3 個字的留整個名字。副檔名用淡色小一號字放在後面。列頭寬度照最長的名字算，有上限，超過的在單字邊界折成兩行（`BreakableText` 的 `<wbr>`），不從字中間切。欄頭只寫編號。停在格子、列頭、欄號上時，表上面的說明列寫出完整的名字和引用數（「第 3 列 NewPage.tsx 用到第 G 欄 lib：1 處引用」），`title` 也留著。循環矩陣一樣。
+- **矩陣的名字**：一層裡一半以上的名字用同一段開頭（不分大小寫，切在駝峰、`.`、`/`、`_`、`-` 的邊界上，至少 3 個字、至少 3 個名字）時，列頭拿掉這段，寫在說明列「共同前綴：guideRoller」；拿掉後剩不到 3 個字的留整個名字。副檔名用淡色小一號字放在後面。列頭寬度照最長的名字算，有上限，超過的在單字邊界折成兩行（`BreakableText` 的 `<wbr>`），不從字中間切。欄頭只寫編號。停在格子、列頭、欄號上時，表上面的說明列寫出完整的名字和引用數（「第 3 列 NewPage.tsx 用到第 G 欄 lib：1 處引用」），`title` 也留著。循環矩陣一樣。說明列裡跟著滑鼠換的這一段後來拿掉了，見 9.104。
 - **網址**：畫法寫在 `matrix`（`1` 是矩陣、`0` 是圖），只有跟那一層的預設不同時才寫；換一層就回到那一層的預設。切換算一步瀏覽器歷史。
 
 **為什麼**　使用者說第一層很好用，已經拿它修了真的專案的相依；但點進去就看不懂。IMS 前端的 `eform` 底下有 6 個資料夾，這一層 61 條線裡 52 條連到外面九個單元（上面的 `api`、`components`、`insight`、`model`、`platform`，下面的 `hooks`、`i18n`、`lib`、`Ims.Api`），每張卡各自拉一條線到每個外面的單元，整張圖是一團麵。改成標籤之後這一層只畫 9 條線，外面的關係一樣都看得到：每張卡寫著它碰到哪些外面的單元，長條寫著每個外面的單元碰到幾張卡。使用者不接受把線藏起來（9.89），所以不是收起來，而是換一種畫法，數字停一下就有。
@@ -1577,3 +1577,25 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 - `order` 是新欄位，舊報告沒有時畫面照 `units` 的順序排，循環裡的格子不一定在左下方。
 
 **落點**　`crates/core/src/view/architecture/level_order.rs` 的 `LevelOrder`（`new`、`mark_units`、`mark_upward`、`sort_cycle_members`）；`ranked_unit.rs` 的 `order`；`dependency_edge.rs` 的 `upward`；`dependency_map_builder.rs` 的 `build_level`；`schemas/view-data.schema.json`；`crates/core/tests/dependency_order.rs`；`viewer/src/filter/dependency-boundary.ts` 的 `splitDependencyBoundary`，`dependency-level.ts` 的 `MATRIX_UNIT_THRESHOLD`、`selectDefaultLayout`；`viewer/src/layout/bounded-canvas.ts` 的 `splitBoundedLevel`、`placeBoundedNodes`，`boundary-layout.ts` 的 `measureChipArea`、`measureStripHeight`，`dependency-matrix.ts` 的 `buildDependencyMatrix`、`findNextCell`、`formatOutsideLabel`，`matrix-names.ts` 的 `findCommonPrefix`、`shortenMatrixName`、`placeMatrixNames`，`cycle-matrix.ts` 的 `measureMatrixSize`，`dependency-canvas.ts` 的 `sortSegment`；`viewer/src/place/place.ts` 的 `ArchitecturePlace.layout`、`selectScopeLayout`，`place-route.ts` 的 `LAYOUT_KEY`，`place-rules.ts` 的 `denseScopes`；`viewer/src/components/DependencyCanvas.vue`、`DependencyTrail.vue`、`DependencyBoundaryStrip.vue`、`DependencyCardChips.vue`、`DependencyMatrixView.vue`、`DependencyMatrixDetail.vue`、`MatrixRowName.vue`、`DependencyCycleMatrix.vue`；`viewer/src/composables/useDependencyText.ts`；`viewer/src/test/graphRules.test.ts`；測試 `viewer/src/layout/dependency-matrix.test.ts`、`matrix-names.test.ts`、`viewer/src/place/place.test.ts`、`viewer/e2e/architecture.e2e.ts`
+
+## 9.104 跟同一層其他單元沒有線的單元收在分區旁邊；矩陣上面不再跟著滑鼠寫全名
+
+**決定**
+
+- **`isolated` 改成「同一層裡沒有線連到別的單元」**：core 算 `RankedUnit.isolated` 時只看兩端都是這一層單元的線。只連到這一層外面的單元、資料庫、外部服務，或完全沒有線，都算 `isolated`。原本的「沒有任何線碰到」是它的一部分，所以不另開欄位，沿用同一個名字；`digua query deps` 的 `isolated` 也跟著變。
+- **畫面收在分區旁邊的一格**：每一層的圖（最上層也一樣）上，`isolated` 的卡不排進上下層，排版和線的走法都不算它們，改放在分區框裡的一格虛線框，框上寫「跟這一層其他單元沒有直接相連」，停在框名上有說明。後端放右邊、前端放左邊，跟循環矩陣一樣放在離另一區遠的那側；一欄最多疊 6 張，多的往旁邊再開一欄，照 core 的 `order` 排。卡片照常能點、照常有外面標籤，停在長條上照常變亮。一層全部都是 `isolated` 時沒有東西可以靠，照一般的排法排，不另外收一格。卡片不再退成 `surface` 底，也不再寫「這一層沒有線」，框名已經講了。矩陣照 `order` 排，不受影響。
+- **畫面不自己算**：哪些單元沒有相連只讀 core 的 `isolated`。`graphRules.test.ts` 多一條：`isolated` 只能照抄 core 給的值，不能從線算。
+- **矩陣上面的說明列**：一層的相依矩陣和循環矩陣上面，停在格子、列頭、欄號時跟著換的完整名字拿掉了，只留「列用到欄」和「共同前綴：…」。列和欄照樣變亮，`title`、格子的 `aria-label`、點格子開的引用細節都留著。循環矩陣的說明列從三行高縮成兩行高。
+
+**為什麼**　IMS 後端 `Ims.Core` 這一層，`Auth`、`FormTypes`、`Health`、`Staff` 只被 `Ims.Api`、`Ims.Infrastructure`、`Ims.Service` 用到，跟這一層其他 10 個 namespace 一條線都沒有，卻跟有線的卡排在同一列，線只好繞過它們，看起來像它們也在上下層的關係裡。舊的 `isolated` 只認「完全沒有線」；展開之後連到外面的線變成卡上的標籤（9.103），這些卡在畫面上已經沒有線，core 卻沒有這樣標。改由 core 判斷，`digua query deps` 和畫面才講同一件事。舊的意思只是新意思的特例，分成兩個欄位只會讓人搞不清楚該看哪個。放在旁邊而不是最下面，是因為最下面那一列正好是線最後進去的地方。IMS 報告畫成圖的 49 層（最上層加 48 層展開的）裡，38 層有 `isolated` 的單元，其中 21 層還有其他相連的單元，會多出旁邊那一格。
+
+說明列跟著滑鼠換字，使用者覺得一直跳、很干擾。停在格子上本來就有 `title`，列和欄也會變亮，看得出是哪兩個。
+
+**代價**
+
+- 最上層一個單元如果只連到資料庫或外部服務，也會收進旁邊那一格，它到外部群組的線從那一格拉下去，比原本長。IMS 報告目前沒有這種單元。
+- 舊報告的 `isolated` 還是舊的意思，只連到外面單元的卡照樣排在上下層裡。
+- 只有一區的層（展開之後都是）也照「前端放左邊」：前端的層那一格在左邊。
+- 不跟著滑鼠寫全名之後，列頭被縮短的名字（拿掉共同前綴、折兩行）要停一下等 `title` 才看得到全名。
+
+**落點**　`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `mark_isolated`、`is_level_link`；`ranked_unit.rs` 的 `isolated`；`crates/core/src/query/level_unit_answer.rs`；`schemas/view-data.schema.json`；`docs/agent-guide.md`；`crates/core/tests/dependency_map.rs` 的 `unit_linked_only_to_units_outside_its_level_is_isolated`、`unit_linked_only_to_a_database_on_the_top_level_is_isolated`；`viewer/src/layout/dependency-canvas.ts` 的 `placeColumnLines`、`placeRankedLines`、`placeShelf`、`addShelf`，`dependency-edges.ts` 的 `FRAME_KINDS`，`cycle-matrix.ts` 的 `MATRIX_CAPTION`；`viewer/src/components/DependencyCanvas.vue`、`DependencyFrameNode.vue`、`DependencyUnitNode.vue`、`DependencyCycleMatrix.vue`、`DependencyMatrixView.vue`；`viewer/src/test/graphRules.test.ts`；測試 `viewer/src/layout/dependency-canvas.test.ts`、`viewer/e2e/architecture.e2e.ts`

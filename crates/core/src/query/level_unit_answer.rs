@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::view::architecture::DependencyUnit;
 
-/// 相依地圖一層裡的一個單元，連同在自己的分區裡建議排第幾列、在這層的第幾個循環裡、這層有沒有線碰到它。
+/// 相依地圖一層裡的一個單元，連同在自己的分區裡建議排第幾列、在這層的第幾個循環裡、有沒有線連到同一層的其他單元。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LevelUnitAnswer {
     #[serde(flatten)]

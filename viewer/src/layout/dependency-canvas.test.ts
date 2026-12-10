@@ -208,12 +208,28 @@ describe('placeDependencyCanvas', () => {
     expect(skip?.points.every((point) => service === undefined || point.x <= service.x || point.x >= service.x + service.width || point.y <= service.y || point.y >= service.y + service.height)).toBe(true);
   });
 
-  it('沒有線的單元排在自己那一區的最下面', () => {
+  it('core 標成 isolated 的單元收在分區旁邊的一格，不排進上下層；後端放右邊、前端放左邊', () => {
     const level = createLevel({ Api: 0, Core: 1 }, [{ from: 'Api', to: 'Core', count: 1, kinds: { calls: 1 } }]);
-    const withIsolated = { ...level, cards: [...level.cards, { unit: createUnit('Analyzers'), rank: 0, order: 0, isolated: true, expandable: true }] };
-    const canvas = placeDependencyCanvas(withIsolated);
+    const shelved = (id: string, region: DependencyUnit['region']) => ({ unit: createUnit(id, 'folder', region), rank: 0, order: 0, isolated: true, expandable: true });
+    const linkedWeb = { unit: createUnit('web', 'folder', 'frontend'), rank: 0, order: 0, isolated: false, expandable: true };
+    const canvas = placeDependencyCanvas({ ...level, cards: [...level.cards, shelved('Analyzers', 'backend'), linkedWeb, shelved('styles', 'frontend')] });
+    const [api, core, analyzers, web, styles] = ['Api', 'Core', 'Analyzers', 'web', 'styles'].map((id) => findNode(canvas, id));
+    const backendShelf = findNode(canvas, 'frame:shelf:backend');
+    const frontendShelf = findNode(canvas, 'frame:shelf:frontend');
 
-    expect(findNode(canvas, 'Analyzers')?.y).toBeGreaterThan(findNode(canvas, 'Core')?.y ?? 0);
+    expect(backendShelf?.y).toBe(api?.y);
+    expect(analyzers?.x).toBeGreaterThan((core?.x ?? 0) + (core?.width ?? 0));
+    expect(styles?.x).toBeLessThan(web?.x ?? 0);
+    expect(backendShelf !== undefined && analyzers !== undefined && analyzers.x >= backendShelf.x && analyzers.y + analyzers.height <= backendShelf.y + backendShelf.height).toBe(true);
+    expect(frontendShelf?.region).toBe('frontend');
+  });
+
+  it('一層裡全部都是 isolated 時照一般的排法，不另外收一格', () => {
+    const lone = (id: string) => ({ unit: createUnit(id), rank: 0, order: 0, isolated: true, expandable: true });
+    const canvas = placeDependencyCanvas(createLevel({}, [], { cards: [lone('Rules'), lone('Checks')] }));
+
+    expect(canvas.nodes.filter((node) => node.kind === 'shelf')).toEqual([]);
+    expect(findNode(canvas, 'Rules')?.y).toBe(findNode(canvas, 'Checks')?.y);
   });
 
   it('一個循環的單元排在一起，外面一個框包住卡片和表格；循環裡的線只在表格，進出循環的線照樣畫', () => {

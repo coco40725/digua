@@ -85,7 +85,7 @@ function describeEdgeState(placedEdge: PlacedDependencyEdge): 'lit' | 'faded' | 
   return placedEdge.edge.from === hovered || placedEdge.edge.to === hovered ? 'lit' : 'faded';
 }
 
-const NODE_TYPES: Record<PlacedDependencyNode['kind'], string> = { unit: 'unit', outside: 'unit', external: 'external', region: 'frame', cycle: 'frame', matrix: 'matrix', strip: 'strip' };
+const NODE_TYPES: Record<PlacedDependencyNode['kind'], string> = { unit: 'unit', outside: 'unit', external: 'external', region: 'frame', cycle: 'frame', shelf: 'frame', matrix: 'matrix', strip: 'strip' };
 const FRAME_LAYER = -1;
 const EDGE_OPACITY: Record<'lit' | 'faded' | 'rest', number> = { lit: 1, faded: 0.15, rest: 1 };
 
@@ -124,6 +124,10 @@ function describeFrameLabel(node: PlacedDependencyNode): string {
     return t('canvas.dependency.cycleFrame', { number: (node.cycle ?? 0) + 1, count: node.cycleSize ?? 0 }, node.cycleSize ?? 0);
   }
 
+  if (node.kind === 'shelf') {
+    return t('canvas.dependency.shelf');
+  }
+
   return node.region === undefined ? '' : REGION_LABELS[node.region];
 }
 
@@ -132,6 +136,10 @@ function describeFrameDetail(node: PlacedDependencyNode): string | undefined {
 }
 
 function describeFrameHint(node: PlacedDependencyNode): string | undefined {
+  if (node.kind === 'shelf') {
+    return t('canvas.dependency.shelfTitle');
+  }
+
   return node.kind === 'cycle' ? t('canvas.dependency.cycleTitle', { number: (node.cycle ?? 0) + 1, names: listCycleNames(node.cycle) }) : undefined;
 }
 

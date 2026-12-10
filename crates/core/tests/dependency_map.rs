@@ -795,6 +795,60 @@ fn unit_that_no_edge_touches_is_isolated() {
     assert_eq!(isolated, ["frontend:styles"]);
 }
 
+fn list_isolated(level: &DependencyLevel) -> Vec<&str> {
+    level
+        .units
+        .iter()
+        .filter(|unit| unit.isolated)
+        .map(|unit| unit.id.as_str())
+        .collect()
+}
+
+#[test]
+fn unit_linked_only_to_units_outside_its_level_is_isolated() {
+    let snapshot = build_frontend(
+        &["web/tsconfig.json"],
+        &[
+            (
+                "ts:web/src/features/orders/List.tsx:List",
+                "ts:web/src/features/billing/Total.tsx:Total",
+            ),
+            (
+                "ts:web/src/features/help/Help.tsx:Help",
+                "ts:web/src/lib/http.ts:send",
+            ),
+            (
+                "ts:web/src/pages/Home.tsx:Home",
+                "ts:web/src/features/help/Help.tsx:Help",
+            ),
+        ],
+    );
+    let map = build_map(&snapshot);
+    let features = map.find_level(Some("frontend:features")).unwrap();
+
+    assert_eq!(list_isolated(features), ["frontend:features/help"]);
+    assert_eq!(
+        list_isolated(map.find_level(None).unwrap()),
+        [] as [&str; 0]
+    );
+}
+
+#[test]
+fn unit_linked_only_to_a_database_on_the_top_level_is_isolated() {
+    let mut snapshot = build_backend(vec![build_edge(API_GET, SERVICE_LOAD, EdgeKind::Calls)]);
+
+    snapshot.db_access = vec![build_db_access(CORE_RULE, "SELECT id FROM rules")];
+
+    let map = build_map(&snapshot);
+    let root = map.find_level(None).unwrap();
+
+    assert!(find_edge(root, "backend:Ims.Core", "database").is_some());
+    assert_eq!(
+        list_isolated(root),
+        ["backend:Ims.Core", "backend:Ims.Infrastructure"]
+    );
+}
+
 #[test]
 fn test_folders_and_test_files_stay_off_the_map_and_are_counted() {
     let snapshot = build_frontend(

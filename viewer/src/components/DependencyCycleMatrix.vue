@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
 import { MATRIX_CAPTION, MATRIX_CELL, MATRIX_INDEX_WIDTH, MATRIX_PADDING, type CycleMatrixCell } from '../layout/cycle-matrix';
 import MatrixRowName from './MatrixRowName.vue';
@@ -20,33 +20,7 @@ const boxStyle = computed(() => ({
   '--matrix-padding': `${MATRIX_PADDING}px`,
 }));
 
-const hoveredRow = ref<string>();
-const positions = computed(() => new Map((matrix.value?.members ?? []).map((member, index) => [member.id, { index: index + 1, name: member.name }])));
-
-function describeInfo(): string {
-  const pair = props.pair;
-  const rowId = hoveredRow.value ?? props.activeId;
-  const from = positions.value.get(pair?.from ?? '');
-  const to = positions.value.get(pair?.to ?? '');
-  const row = positions.value.get(rowId ?? '');
-
-  if (pair?.edge !== undefined && from !== undefined && to !== undefined) {
-    return t('canvas.dependency.grid.infoCell', { row: from.index, from: from.name, column: to.index, to: to.name, count: pair.edge.count }, pair.edge.count);
-  }
-
-  return row === undefined ? '' : t('canvas.dependency.grid.infoRow', { row: row.index, name: row.name });
-}
-
-const infoText = computed(describeInfo);
 const prefixText = computed(() => (matrix.value?.prefix ? t('canvas.dependency.grid.prefix', { prefix: matrix.value.prefix }) : ''));
-
-function markRow(memberId: string | undefined): void {
-  hoveredRow.value = memberId;
-}
-
-function removeRow(): void {
-  hoveredRow.value = undefined;
-}
 
 const isPair = (cell: CycleMatrixCell) => props.pair?.from === cell.from && props.pair.to === cell.to;
 const isCrossed = (cell: CycleMatrixCell) => props.activeId !== undefined && (cell.from === props.activeId || cell.to === props.activeId);
@@ -80,7 +54,6 @@ function emitPair(cell: CycleMatrixCell): void {
 }
 
 function emitLeave(): void {
-  hoveredRow.value = undefined;
   emit('leave');
 }
 </script>
@@ -88,11 +61,9 @@ function emitLeave(): void {
 <template>
   <div v-if="matrix" class="dep-matrix" :style="boxStyle" @mouseleave="emitLeave">
     <table>
-      <caption :title="t('canvas.dependency.matrix.hint')" aria-live="polite">
+      <caption :title="t('canvas.dependency.matrix.hint')">
         <span class="caption-text">
-          <span class="sr-only">{{ cycleName }}</span>
-          <span v-if="infoText" class="info">{{ infoText }}</span>
-          <template v-else>{{ t('canvas.dependency.matrix.caption') }}<span v-if="prefixText" class="prefix"> · {{ prefixText }}</span></template>
+          <span class="sr-only">{{ cycleName }}</span>{{ t('canvas.dependency.matrix.caption') }}<span v-if="prefixText" class="prefix"> · {{ prefixText }}</span>
         </span>
       </caption>
       <thead>
@@ -105,7 +76,7 @@ function emitLeave(): void {
       </thead>
       <tbody>
         <tr v-for="(row, rowIndex) in matrix.users" :key="row.member.id">
-          <th scope="row" tabindex="0" :class="describeRowClasses(row.member.id)" :title="row.member.name" @mouseenter="markRow(row.member.id)" @mouseleave="removeRow" @focus="markRow(row.member.id)" @blur="removeRow">
+          <th scope="row" :class="describeRowClasses(row.member.id)" :title="row.member.name">
             <span class="index" aria-hidden="true">{{ rowIndex + 1 }}</span><MatrixRowName :name="row.member.short" /><span class="sr-only">{{ row.member.name }}</span>
           </th>
           <td
@@ -154,11 +125,7 @@ caption {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-caption .info {
-  color: var(--ink);
+  -webkit-line-clamp: 2;
 }
 
 caption .prefix {

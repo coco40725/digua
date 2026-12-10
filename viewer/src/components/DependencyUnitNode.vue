@@ -32,7 +32,7 @@ const subline = computed(() => {
     return `${t('canvas.dependency.cycleLinks', { ...links })} · ${size}`;
   }
 
-  return props.node.isolated === true ? t('canvas.dependency.isolated', { size }) : size;
+  return size;
 });
 
 const sublineTitle = computed(() => {
@@ -44,7 +44,7 @@ const sublineTitle = computed(() => {
 const hasChips = computed(() => props.chips !== undefined && props.chips.users.length + props.chips.used.length > 0);
 const chipsId = computed(() => `chips-${props.node.id}`);
 const describedBy = computed(() => (hasChips.value ? chipsId.value : undefined));
-const cardClasses = computed(() => ({ [unit.value?.region ?? 'backend']: true, bounded: props.chips !== undefined, outside: isOutside.value, isolated: props.node.isolated === true, selected: props.selected, lit: props.lit, located: props.located }));
+const cardClasses = computed(() => ({ [unit.value?.region ?? 'backend']: true, bounded: props.chips !== undefined, outside: isOutside.value, selected: props.selected, lit: props.lit, located: props.located }));
 const cardSize = computed(() => ({ width: `${props.node.width}px`, height: `${props.node.height}px` }));
 
 const actionLabel = computed(() => t(isClass.value ? 'canvas.dependency.openFocus' : 'canvas.dependency.openLevel', { name: unit.value?.name ?? '' }));

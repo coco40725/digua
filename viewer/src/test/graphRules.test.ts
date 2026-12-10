@@ -68,6 +68,11 @@ const RULES: readonly GraphRule[] = [
     },
   },
   {
+    name: '相依地圖一層裡哪些單元跟其他單元沒有相連，只讀 core 給的 isolated，不從線算',
+    pattern: /\bisolated\b\??\s*(?::|=(?!=))(?!\s*(?:(?:ranked|card)\.isolated\b|true\b|false\b|boolean\b))/,
+    allowed: {},
+  },
+  {
     name: 'walk 開頭的函式',
     pattern: /\bfunction walk[A-Z]|\bwalk[A-Z]\w* = /,
     allowed: {},
@@ -114,6 +119,14 @@ describe('判準本身', () => {
     expect(listViolations([{ path: 'src/layout/x.ts', text: 'report.edges.filter((edge) => edge.from === id)' }], rule)).toEqual(['src/layout/x.ts']);
     expect(listViolations([{ path: 'src/layout/x.ts', text: 'request.data?.edges' }], rule)).toEqual(['src/layout/x.ts']);
     expect(listViolations([{ path: 'src/layout/x.ts', text: 'structure.edges.map(drawEdge)' }], rule)).toEqual([]);
+  });
+
+  it('從線算出哪些單元沒有相連抓得到；照抄 core 的 isolated 不算', () => {
+    const rule = findRule('相依地圖一層裡哪些單元跟其他單元沒有相連，只讀 core 給的 isolated，不從線算');
+
+    expect(listViolations([{ path: 'src/filter/x.ts', text: 'isolated: !level.edges.some((edge) => edge.from === ranked.id)' }], rule)).toEqual(['src/filter/x.ts']);
+    expect(listViolations([{ path: 'src/layout/x.ts', text: 'const isolated = linkedIds.has(card.unit.id);' }], rule)).toEqual(['src/layout/x.ts']);
+    expect(listViolations([{ path: 'src/filter/x.ts', text: 'isolated: ranked.isolated === true' }], rule)).toEqual([]);
   });
 
   it('名單上的檔案照樣放行', () => {
