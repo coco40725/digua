@@ -99,12 +99,12 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 |---|---|
 | `i18n` | 翻譯，最下層（9.77） |
 | `view-data` | 讀 ViewData：解碼（`parse-view-data.ts` 的 `decodeReportText`）、查表、轉成畫面用的型別。完整的 ViewData 型別放在 `view-data/raw/`。`focus.json` 的型別和解碼在 `agent-focus.ts`（`parseAgentFocus`，`null` 當成沒有焦點） |
-| `filter` | 照 ViewData 現成的欄位挑要顯示的：深度、收合、只看改動、搜尋、筆記對到哪張卡；`agent-focus-plan.ts` 的 `buildAgentFocusPlan` 把焦點的卡片 key 和節點 id 換成局部圖的起點、要整張展開的卡、要放的卡和列（`AgentFocusPlan`），只查表；`dependency-level.ts` 的 `selectDependencyLevel` 挑出相依地圖的一層：這層的卡片與建議的列、線另一端在外面的單元、用到的外部群組、線、循環，還沒有元件用 |
+| `filter` | 照 ViewData 現成的欄位挑要顯示的：深度、收合、只看改動、搜尋、筆記對到哪張卡；`agent-focus-plan.ts` 的 `buildAgentFocusPlan` 把焦點的卡片 key 和節點 id 換成局部圖的起點、要整張展開的卡、要放的卡和列（`AgentFocusPlan`），只查表；`dependency-level.ts` 的 `selectDependencyLevel` 挑出相依地圖的一層：這層的卡片與建議的列、線另一端在外面的單元、用到的外部群組、線、循環；`dependency-spot.ts` 的 `findDependencySpot` 查一張卡在相依地圖的哪一層（類別看單元的 `parent`，外部服務看 `service_groups`，資料表打開結構圖），只查表（9.94） |
 | `layout` | 卡片大小、ELK 排版、繞線、線的樣式；`focus-canvas.ts` 的 `buildFocusStructure` 組系統架構的局部圖，有給 `shown` 時只放那些卡和列，線是它們之間的 `uses` |
-| `place` | 畫面停在哪裡（`Place`：模式、MR 審核的單元、地圖與相依地圖的層、局部圖的起點與路線、agent 聚焦、資料表結構圖）和網址之間的互換、比對、對不上報告時的修正（`encodePlace`、`decodePlace`、`isSamePlace`、`normalizePlace`），只用 `filter`、`view-data` 的型別（9.92） |
+| `place` | 畫面停在哪裡（`Place`：模式、MR 審核的單元、相依地圖的層和標出的卡、局部圖的起點與路線、agent 聚焦、資料表結構圖）和網址之間的互換、比對、對不上報告時的修正（`encodePlace`、`decodePlace`、`isSamePlace`、`normalizePlace`）；網址裡的值都是 `numbered-ids.ts` 從 ViewData 排出來的號碼。只用 `filter`、`view-data` 的型別（9.92、9.94） |
 | `start` | 起始頁的資料，只用 `i18n` |
 | `terminal` | 終端機面板跟 `digua serve` 之間的連線：訊息格式（`terminal-protocol.ts`）、連線狀態機（`terminal-state.ts`：`unavailable`、`idle`、`connecting`、`connected`、`reconnecting`、`exited`，斷線照 0.5、1、2、4、8 秒退避，最多 10 秒）、包住 WebSocket 的 `TerminalConnection`、標題列的狀態文字（`terminal-status.ts`）、從 CSS 變數組出 xterm 的配色（`terminal-theme.ts`）；不 import 我們自己的其他資料夾 |
-| `composables`、`components` | Vue 的狀態和元件。`useAgentFocus` 每 2 秒向 `digua serve` 要一次 `/api/focus`，內容變了才重新解碼，交出焦點和 `buildAgentFocusPlan` 換好的局部圖輸入；`useServeBridge` 把它交給 `useAgentRestriction`，切到局部圖、套上 `shown` 和聚焦自己的展開（9.82）。`usePlace` 把 `Place` 包成一個 `shallowRef`，模式、地圖、層、起點這些狀態都是讀寫它的 computed；`usePlaceHistory` 用 vue-router 的 hash 模式把它接上瀏覽器的上一頁、下一頁和網址（9.92） |
+| `composables`、`components` | Vue 的狀態和元件。`useAgentFocus` 每 2 秒向 `digua serve` 要一次 `/api/focus`，內容變了才重新解碼，交出焦點和 `buildAgentFocusPlan` 換好的局部圖輸入；`useServeBridge` 把它交給 `useAgentRestriction`，切到局部圖、套上 `shown` 和聚焦自己的展開（9.82）。`usePlace` 把 `Place` 包成一個 `shallowRef`，模式、層、標出的卡、起點這些狀態都是讀寫它的 computed；`useCardLocator` 的 `locateCanvasCard` 是「在畫布上找一張卡」的唯一入口，MR 審核捲到那張卡，系統架構跳到相依地圖上列著它的那一層（9.94）；`usePlaceHistory` 用 vue-router 的 hash 模式把它接上瀏覽器的上一頁、下一頁和網址（9.92） |
 
 `i18n`、`view-data`、`filter`、`layout`、`place`、`start`、`terminal` 是純邏輯，不碰 Vue。`composables/useTerminalSession.ts` 把 `TerminalConnection` 包成 Vue 的狀態，`useTerminalDock` 管面板顯示、停靠和快捷鍵，`useTerminalScreen` 把 xterm 接上連線，畫面是 `TerminalDock.vue` 和 `TerminalPanel.vue`（9.83）。
 
