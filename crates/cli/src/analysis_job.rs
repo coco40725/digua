@@ -7,6 +7,7 @@ use serde::Deserialize;
 use crate::analysis_stage::AnalysisStage;
 use crate::analysis_status::AnalysisStatus;
 use crate::analyze_arguments::{AnalyzeArguments, run_analyze};
+use crate::analyzer_fingerprint::compute_analyzer_fingerprint;
 use crate::change_request::ChangeRequest;
 use crate::extractor_paths::ExtractorPaths;
 use crate::forge_remote::ForgeRemote;
@@ -85,13 +86,15 @@ impl AnalysisJob {
         report_stage(AnalysisStage::Resolve);
 
         let (base_sha, head_sha) = self.resolve_change()?;
-        let change_label = self.compute_change_label();
-        let report_folder = compute_report_folder(cache_root, &self.repository, &change_label);
-        let existing_source = ReportSource::find(&report_folder)?;
+        let report_folder = self.compute_report_folder(cache_root);
+        let analyzer_fingerprint = compute_analyzer_fingerprint(extractors);
+        let reusable_source = self.find_reusable_source(
+            &report_folder,
+            (&base_sha, &head_sha),
+            &analyzer_fingerprint,
+        )?;
 
-        if let Some(source) =
-            existing_source.filter(|known| !self.force && known.is_reusable(&base_sha, &head_sha))
-        {
+        if let Some(source) = reusable_source {
             save_missing_summary(source, &report_folder)?;
 
             return Ok((report_folder, true));
@@ -107,9 +110,31 @@ impl AnalysisJob {
         );
 
         run_analyze(&arguments, self.language, report_stage)?;
-        self.save_source(&report_folder, base_sha, head_sha)?;
+        self.save_source(&report_folder, (base_sha, head_sha), analyzer_fingerprint)?;
 
         Ok((report_folder, false))
+    }
+
+    fn find_reusable_source(
+        &self,
+        report_folder: &Path,
+        (base_sha, head_sha): (&str, &str),
+        analyzer_fingerprint: &str,
+    ) -> Result<Option<ReportSource>, String> {
+        if self.force {
+            return Ok(None);
+        }
+
+        let existing_source = ReportSource::find(report_folder)?;
+
+        Ok(existing_source
+            .filter(|known| known.is_reusable(base_sha, head_sha, analyzer_fingerprint)))
+    }
+
+    fn compute_report_folder(&self, cache_root: &Path) -> PathBuf {
+        let change_label = self.compute_change_label();
+
+        compute_report_folder(cache_root, &self.repository, &change_label)
     }
 
     fn compute_change_label(&self) -> String {
@@ -257,8 +282,8 @@ impl AnalysisJob {
     fn save_source(
         &self,
         report_folder: &Path,
-        base_sha: String,
-        head_sha: String,
+        (base_sha, head_sha): (String, String),
+        analyzer_fingerprint: String,
     ) -> Result<(), String> {
         let summary = ReportSummary::load(report_folder)?;
         let source = ReportSource {
@@ -267,6 +292,7 @@ impl AnalysisJob {
             head_sha,
             summary: Some(summary),
             digua_version: Some(DIGUA_VERSION.to_owned()),
+            analyzer_fingerprint: Some(analyzer_fingerprint),
             request: Some(self.change.clone()),
         };
 

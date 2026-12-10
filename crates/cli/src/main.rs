@@ -5,6 +5,7 @@ mod analysis_job;
 mod analysis_stage;
 mod analysis_status;
 mod analyze_arguments;
+mod analyzer_fingerprint;
 mod architecture_config;
 mod branch_lag;
 mod change_listing;

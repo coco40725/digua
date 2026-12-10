@@ -31,6 +31,7 @@ impl SavedReport {
     pub fn list(
         cache_root: &Path,
         repository: &Path,
+        analyzer_fingerprint: &str,
         language: UiLanguage,
     ) -> Result<Vec<Self>, String> {
         let project_folder = compute_project_folder(cache_root, repository);
@@ -39,7 +40,8 @@ impl SavedReport {
             return Ok(Vec::new());
         }
 
-        let mut saved_reports = load_saved_reports(&project_folder, repository, language)?;
+        let mut saved_reports =
+            load_saved_reports(&project_folder, repository, analyzer_fingerprint, language)?;
 
         saved_reports.sort_by_key(|saved_report| std::cmp::Reverse(saved_report.saved_at));
         saved_reports.truncate(MAX_LISTED_REPORTS);
@@ -51,6 +53,7 @@ impl SavedReport {
         cache_root: &Path,
         repository: &Path,
         label: &str,
+        analyzer_fingerprint: &str,
         language: UiLanguage,
     ) -> Result<Option<Self>, String> {
         let project_folder = compute_project_folder(cache_root, repository);
@@ -59,7 +62,8 @@ impl SavedReport {
             return Ok(None);
         }
 
-        let saved_reports = load_saved_reports(&project_folder, repository, language)?;
+        let saved_reports =
+            load_saved_reports(&project_folder, repository, analyzer_fingerprint, language)?;
 
         Ok(saved_reports
             .into_iter()
@@ -78,6 +82,7 @@ impl SavedReport {
 fn load_saved_reports(
     project_folder: &Path,
     project_repository: &Path,
+    analyzer_fingerprint: &str,
     language: UiLanguage,
 ) -> Result<Vec<SavedReport>, String> {
     let read_failure = |error: std::io::Error| {
@@ -92,7 +97,9 @@ fn load_saved_reports(
     for report_entry in report_entries {
         let report_folder = report_entry.map_err(read_failure)?.path();
 
-        if let Some(saved_report) = describe_report(report_folder, project_repository)? {
+        if let Some(saved_report) =
+            describe_report(report_folder, project_repository, analyzer_fingerprint)?
+        {
             saved_reports.push(saved_report);
         }
     }
@@ -103,6 +110,7 @@ fn load_saved_reports(
 fn describe_report(
     report_folder: PathBuf,
     repository: &Path,
+    analyzer_fingerprint: &str,
 ) -> Result<Option<SavedReport>, String> {
     let Some(label) = report_folder
         .file_name()
@@ -118,7 +126,7 @@ fn describe_report(
         label,
         architecture_only: source.base_sha == source.head_sha,
         saved_at: read_saved_at(&report_folder),
-        outdated: !source.is_current_version(),
+        outdated: !source.is_current_build(analyzer_fingerprint),
         rerun: source.describe_rerun(repository),
         title: source.title,
         summary: source.summary,
@@ -142,11 +150,23 @@ mod tests {
     use super::*;
     use crate::report_cache::compute_report_folder;
 
+    const CURRENT_FINGERPRINT: &str = "0.1.0+1111.2222";
+
     fn save_report(
         cache_root: &Path,
         repository: &Path,
         label: &str,
         (base_sha, head_sha): (&str, &str),
+    ) {
+        save_report_built(cache_root, repository, label, (base_sha, head_sha), None);
+    }
+
+    fn save_report_built(
+        cache_root: &Path,
+        repository: &Path,
+        label: &str,
+        (base_sha, head_sha): (&str, &str),
+        analyzer_fingerprint: Option<&str>,
     ) {
         let report_folder = compute_report_folder(cache_root, repository, label);
         let source = ReportSource {
@@ -155,6 +175,7 @@ mod tests {
             head_sha: head_sha.to_owned(),
             summary: None,
             digua_version: None,
+            analyzer_fingerprint: analyzer_fingerprint.map(str::to_owned),
             request: None,
         };
 
@@ -184,8 +205,13 @@ mod tests {
 
         std::fs::create_dir_all(half_done).unwrap();
 
-        let saved_reports =
-            SavedReport::list(cache.path(), repository, UiLanguage::English).unwrap();
+        let saved_reports = SavedReport::list(
+            cache.path(),
+            repository,
+            CURRENT_FINGERPRINT,
+            UiLanguage::English,
+        )
+        .unwrap();
         let mut labels: Vec<(&str, bool)> = saved_reports
             .iter()
             .map(|saved_report| (saved_report.label.as_str(), saved_report.architecture_only))
@@ -203,8 +229,14 @@ mod tests {
 
         save_report(cache.path(), repository, "mr-7", ("aaa", "bbb"));
 
-        let found =
-            SavedReport::find(cache.path(), repository, "mr-7", UiLanguage::English).unwrap();
+        let found = SavedReport::find(
+            cache.path(),
+            repository,
+            "mr-7",
+            CURRENT_FINGERPRINT,
+            UiLanguage::English,
+        )
+        .unwrap();
 
         assert_eq!(
             found
@@ -213,12 +245,66 @@ mod tests {
             Some(("title of mr-7".to_owned(), repository.to_path_buf()))
         );
         assert_eq!(
-            SavedReport::find(cache.path(), repository, "../mr-7", UiLanguage::English).unwrap(),
+            SavedReport::find(
+                cache.path(),
+                repository,
+                "../mr-7",
+                CURRENT_FINGERPRINT,
+                UiLanguage::English,
+            )
+            .unwrap(),
             None
         );
         assert_eq!(
-            SavedReport::list(cache.path(), Path::new("/never/used"), UiLanguage::English).unwrap(),
+            SavedReport::list(
+                cache.path(),
+                Path::new("/never/used"),
+                CURRENT_FINGERPRINT,
+                UiLanguage::English,
+            )
+            .unwrap(),
             Vec::new()
+        );
+    }
+
+    #[test]
+    fn only_reports_from_another_analyzer_build_are_outdated() {
+        let cache = tempfile::tempdir().unwrap();
+        let repository = Path::new("/home/me/shop");
+
+        save_report_built(
+            cache.path(),
+            repository,
+            "mr-1",
+            ("aaa", "bbb"),
+            Some(CURRENT_FINGERPRINT),
+        );
+        save_report_built(
+            cache.path(),
+            repository,
+            "mr-2",
+            ("aaa", "bbb"),
+            Some("0.1.0+1111.3333"),
+        );
+        save_report(cache.path(), repository, "mr-3", ("aaa", "bbb"));
+
+        let saved_reports = SavedReport::list(
+            cache.path(),
+            repository,
+            CURRENT_FINGERPRINT,
+            UiLanguage::English,
+        )
+        .unwrap();
+        let mut outdated_by_label: Vec<(&str, bool)> = saved_reports
+            .iter()
+            .map(|saved_report| (saved_report.label.as_str(), saved_report.outdated))
+            .collect();
+
+        outdated_by_label.sort_unstable();
+
+        assert_eq!(
+            outdated_by_label,
+            [("mr-1", false), ("mr-2", true), ("mr-3", true)]
         );
     }
 }

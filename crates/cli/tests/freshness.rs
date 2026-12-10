@@ -134,7 +134,7 @@ fn a_merge_request_report_watches_the_merge_request_ref() {
 }
 
 #[test]
-fn force_and_another_digua_version_both_rerun_the_same_commits() {
+fn force_and_a_source_without_the_analyzer_fingerprint_both_rerun_the_same_commits() {
     let fixture = StartPageFixture::new().unwrap();
     let server = start_watched_server(&fixture).unwrap();
     let job = build_branch_job(&fixture);
@@ -148,7 +148,10 @@ fn force_and_another_digua_version_both_rerun_the_same_commits() {
     let mut source: Value =
         serde_json::from_str(&std::fs::read_to_string(&source_path).unwrap()).unwrap();
 
-    source["digua_version"] = json!("0.0.0-older");
+    source
+        .as_object_mut()
+        .unwrap()
+        .remove("analyzer_fingerprint");
     std::fs::write(&source_path, source.to_string()).unwrap();
 
     let outdated = read_json(&server.address, "/api/freshness").unwrap();
@@ -158,8 +161,33 @@ fn force_and_another_digua_version_both_rerun_the_same_commits() {
     assert_eq!(rerun["head"], "origin/feature/login");
     assert_eq!(forced["reused"], false, "{forced}");
     assert_eq!(reused["reused"], true, "{reused}");
+    assert_eq!(source["digua_version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(outdated["outdated"], true, "{outdated}");
     assert_eq!(after_upgrade["reused"], false, "{after_upgrade}");
+}
+
+#[test]
+fn a_rebuilt_extractor_reruns_the_same_commits_without_a_version_bump() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = start_watched_server(&fixture).unwrap();
+    let job = build_branch_job(&fixture);
+
+    analyze(&server.address, &job).unwrap();
+
+    let reused = analyze(&server.address, &job).unwrap();
+    let current = read_json(&server.address, "/api/freshness").unwrap();
+
+    std::fs::write(fixture.extractor_file(), "rebuilt").unwrap();
+
+    let outdated = read_json(&server.address, "/api/freshness").unwrap();
+    let after_rebuild = analyze(&server.address, &job).unwrap();
+    let reused_again = analyze(&server.address, &job).unwrap();
+
+    assert_eq!(reused["reused"], true, "{reused}");
+    assert_eq!(current["outdated"], false, "{current}");
+    assert_eq!(outdated["outdated"], true, "{outdated}");
+    assert_eq!(after_rebuild["reused"], false, "{after_rebuild}");
+    assert_eq!(reused_again["reused"], true, "{reused_again}");
 }
 
 #[test]

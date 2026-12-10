@@ -47,7 +47,7 @@ impl StartPageFixture {
 
     fn write_fake_extractor(&self) -> TestResult<(PathBuf, PathBuf)> {
         let runtime = self.root.path().join("fake-node.sh");
-        let extractor = self.root.path().join("fake-extractor.cjs");
+        let extractor = self.extractor_file();
         let calls_file = self.extractor_calls_file();
         let script = format!(
             "#!/bin/sh\ncat > /dev/null\necho call >> '{}'\nprintf '%s' '{EMPTY_SNAPSHOT}'\n",
@@ -59,6 +59,10 @@ impl StartPageFixture {
         std::fs::write(&extractor, "")?;
 
         Ok((runtime, extractor))
+    }
+
+    pub fn extractor_file(&self) -> PathBuf {
+        self.root.path().join("fake-extractor.cjs")
     }
 
     pub fn extractor_calls_file(&self) -> PathBuf {

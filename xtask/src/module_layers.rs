@@ -68,6 +68,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "merge_request_link",
                 "analysis_status",
                 "freshness_status",
+                "analyzer_fingerprint",
             ],
             &[
                 "http_exchange",

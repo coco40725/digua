@@ -9,7 +9,7 @@ use crate::report_summary::{ReportSummary, VIEW_DATA_FILE};
 const SOURCE_FILE: &str = "source.json";
 pub const DIGUA_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// 起始頁做出的報告：哪兩個 commit、哪一段變更、哪一版 digua 做的、規模多大，存在 `source.json`。
+/// 起始頁做出的報告：哪兩個 commit、哪一段變更、哪一版 digua 和 extractor 做的、規模多大，存在 `source.json`。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReportSource {
     pub title: String,
@@ -19,6 +19,8 @@ pub struct ReportSource {
     pub summary: Option<ReportSummary>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub digua_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub analyzer_fingerprint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request: Option<ChangeRequest>,
 }
@@ -43,12 +45,12 @@ impl ReportSource {
         self.base_sha == base_sha && self.head_sha == head_sha
     }
 
-    pub fn is_current_version(&self) -> bool {
-        self.digua_version.as_deref() == Some(DIGUA_VERSION)
+    pub fn is_current_build(&self, analyzer_fingerprint: &str) -> bool {
+        self.analyzer_fingerprint.as_deref() == Some(analyzer_fingerprint)
     }
 
-    pub fn is_reusable(&self, base_sha: &str, head_sha: &str) -> bool {
-        self.is_current_version() && self.is_same_change(base_sha, head_sha)
+    pub fn is_reusable(&self, base_sha: &str, head_sha: &str, analyzer_fingerprint: &str) -> bool {
+        self.is_current_build(analyzer_fingerprint) && self.is_same_change(base_sha, head_sha)
     }
 
     pub fn describe_rerun(&self, repository: &Path) -> Option<Value> {
@@ -88,6 +90,8 @@ impl ReportSource {
 mod tests {
     use super::*;
 
+    const CURRENT_FINGERPRINT: &str = "0.1.0+1111.2222";
+
     fn build_source() -> ReportSource {
         ReportSource {
             title: "#12 Add login".to_owned(),
@@ -95,6 +99,7 @@ mod tests {
             head_sha: "bbb".to_owned(),
             summary: None,
             digua_version: Some(DIGUA_VERSION.to_owned()),
+            analyzer_fingerprint: Some(CURRENT_FINGERPRINT.to_owned()),
             request: None,
         }
     }
@@ -154,20 +159,20 @@ mod tests {
     }
 
     #[test]
-    fn a_report_made_by_another_digua_version_is_not_reused() {
+    fn a_report_made_by_another_analyzer_build_is_not_reused() {
         let current = build_source();
-        let older = ReportSource {
-            digua_version: Some("0.0.1".to_owned()),
+        let rebuilt = ReportSource {
+            analyzer_fingerprint: Some("0.1.0+1111.3333".to_owned()),
             ..build_source()
         };
-        let unversioned = ReportSource {
-            digua_version: None,
+        let versioned_only = ReportSource {
+            analyzer_fingerprint: None,
             ..build_source()
         };
 
-        assert!(current.is_reusable("aaa", "bbb"));
-        assert!(!current.is_reusable("aaa", "ccc"));
-        assert!(!older.is_reusable("aaa", "bbb"));
-        assert!(!unversioned.is_reusable("aaa", "bbb"));
+        assert!(current.is_reusable("aaa", "bbb", CURRENT_FINGERPRINT));
+        assert!(!current.is_reusable("aaa", "ccc", CURRENT_FINGERPRINT));
+        assert!(!rebuilt.is_reusable("aaa", "bbb", CURRENT_FINGERPRINT));
+        assert!(!versioned_only.is_reusable("aaa", "bbb", CURRENT_FINGERPRINT));
     }
 }

@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use crate::analysis_job::{AnalysisJob, lock_state};
 use crate::analysis_status::AnalysisStatus;
+use crate::analyzer_fingerprint::compute_analyzer_fingerprint;
 use crate::change_listing::ChangeListing;
 use crate::extractor_paths::ExtractorPaths;
 use crate::folder_listing::FolderListing;
@@ -204,9 +205,12 @@ impl StartSession {
             Err(response) => return response,
         };
 
+        let analyzer_fingerprint = compute_analyzer_fingerprint(&self.extractors);
+
         match SavedReport::list(
             &self.user_dirs.cache,
             &project_request.path,
+            &analyzer_fingerprint,
             request.language,
         ) {
             Ok(saved_reports) => respond_json(200, &json!(saved_reports)),
@@ -219,10 +223,12 @@ impl StartSession {
             Ok(parsed) => parsed,
             Err(response) => return response,
         };
+        let analyzer_fingerprint = compute_analyzer_fingerprint(&self.extractors);
         let found = SavedReport::find(
             &self.user_dirs.cache,
             &report_request.path,
             &report_request.label,
+            &analyzer_fingerprint,
             request.language,
         );
         let saved_report = match found {
@@ -336,10 +342,12 @@ impl StartSession {
         body["enabled"] = json!(self.freshness_interval.is_some());
         body["interval_seconds"] =
             json!(self.freshness_interval.map(|interval| interval.as_secs()));
+        let analyzer_fingerprint = compute_analyzer_fingerprint(&self.extractors);
+
         body["outdated"] = json!(
             source
                 .as_ref()
-                .is_some_and(|known| !known.is_current_version())
+                .is_some_and(|known| !known.is_current_build(&analyzer_fingerprint))
         );
         body["rerun"] = json!(source.and_then(|known| known.describe_rerun(&report.repository)));
 
