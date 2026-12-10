@@ -1,7 +1,8 @@
 use std::path::{Path, PathBuf};
 
+use digua_core::ui_language::UiLanguage;
+
 use crate::git;
-use crate::ui_language::UiLanguage;
 
 const DUBIOUS_OWNERSHIP: &str = "dubious ownership";
 const UNTRUSTED_REPOSITORY_MARKER: &str = "repository at '";

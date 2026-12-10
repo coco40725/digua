@@ -8,3 +8,4 @@ pub mod query;
 pub mod schema;
 pub mod sql;
 pub mod summary;
+pub mod ui_language;

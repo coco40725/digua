@@ -5,7 +5,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
     CrateLayers {
         source_root: "crates/core/src/",
         layers: &[
-            &["schema"],
+            &["schema", "ui_language"],
             &["sql", "compare", "link"],
             &["extension"],
             &["impact"],
@@ -16,7 +16,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
     CrateLayers {
         source_root: "crates/cli/src/",
         layers: &[
-            &["report_summary", "ui_language"],
+            &["report_summary"],
             &[
                 "git",
                 "runner",

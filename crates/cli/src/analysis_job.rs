@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use digua_core::ui_language::UiLanguage;
 use serde::Deserialize;
 
 use crate::analysis_stage::AnalysisStage;
@@ -17,7 +18,6 @@ use crate::report_cache::{
 use crate::report_source::ReportSource;
 use crate::report_summary::ReportSummary;
 use crate::start_state::StartState;
-use crate::ui_language::UiLanguage;
 
 /// 起始頁送來的一次分析：repo、兩端的 branch、MR 編號與標題；貼連結時帶 MR 的 ref，只看架構時只讀 head。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

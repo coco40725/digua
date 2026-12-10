@@ -1,5 +1,6 @@
+use digua_core::ui_language::UiLanguage;
+
 use crate::forge_remote::ForgeRemote;
-use crate::ui_language::UiLanguage;
 
 const GITLAB_MARKER: &str = "/-/merge_requests/";
 const GITHUB_MARKER: &str = "/pull/";

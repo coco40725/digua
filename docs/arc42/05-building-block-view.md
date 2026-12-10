@@ -23,7 +23,7 @@ crate 之間的相依方向由 Cargo 擋：`cli` 依賴 `core`，`core` 不依�
 
 | crate | 分層 |
 |---|---|
-| `core` | `schema` → `sql`、`compare`、`link` → `extension` → `impact` → `summary`、`query` → `lib` |
+| `core` | `schema`、`ui_language` → `sql`、`compare`、`link` → `extension` → `impact` → `summary`、`query` → `lib` |
 | `cli` | `git`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response` → `report`、`query_command`、`note_command`、`context_command` → `http_exchange` → `serve_command` → `main` |
 | `xtask` | `violation`、`source_kind`、`line_index`、`verbs`、`crate_layers` → `parsed_source`、`module_layers` → `rules` → `lib`、`main` |
 

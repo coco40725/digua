@@ -9,6 +9,7 @@ pub enum UiLanguage {
 const LOCALE_COOKIE: &str = "digua.locale";
 
 impl UiLanguage {
+    #[must_use]
     pub fn parse_headers(cookie: Option<&str>, accept_language: Option<&str>) -> Self {
         let chosen = cookie.and_then(find_cookie_locale);
 
@@ -18,7 +19,8 @@ impl UiLanguage {
         }
     }
 
-    pub fn select(self, english: String, chinese: String) -> String {
+    #[must_use]
+    pub fn select<Text>(self, english: Text, chinese: Text) -> Text {
         match self {
             Self::English => english,
             Self::Chinese => chinese,

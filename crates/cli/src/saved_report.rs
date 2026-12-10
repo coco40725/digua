@@ -1,13 +1,13 @@
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use digua_core::ui_language::UiLanguage;
 use serde::Serialize;
 
 use crate::opened_report::OpenedReport;
 use crate::report_cache::compute_project_folder;
 use crate::report_source::ReportSource;
 use crate::report_summary::ReportSummary;
-use crate::ui_language::UiLanguage;
 
 const MAX_LISTED_REPORTS: usize = 8;
 const SOURCE_FILE: &str = "source.json";

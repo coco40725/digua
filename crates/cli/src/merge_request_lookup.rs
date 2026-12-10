@@ -1,13 +1,13 @@
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use digua_core::ui_language::UiLanguage;
 use serde::Serialize;
 
 use crate::forge_remote::{ForgeRemote, run_forge_tool};
 use crate::git;
 use crate::merge_request::MergeRequest;
 use crate::merge_request_link::{MergeRequestLink, compute_local_ref};
-use crate::ui_language::UiLanguage;
 
 const REMOTE_PREFIX: &str = "origin/";
 const MAX_NOTE_CHARACTERS: usize = 300;

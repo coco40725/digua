@@ -1,8 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use digua_core::ui_language::UiLanguage;
 use serde::Serialize;
-
-use crate::ui_language::UiLanguage;
 
 const GIT_FOLDER: &str = ".git";
 const HIDDEN_PREFIXES: [char; 2] = ['.', '$'];

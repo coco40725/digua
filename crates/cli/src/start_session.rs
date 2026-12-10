@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use digua_core::ui_language::UiLanguage;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -20,7 +21,6 @@ use crate::repository_failure::{RepositoryFailure, find_repository, trust_reposi
 use crate::runner::ExtractorRuntime;
 use crate::saved_report::SavedReport;
 use crate::start_state::StartState;
-use crate::ui_language::UiLanguage;
 use crate::user_dirs::UserDirs;
 
 /// 沒給 `--report` 的 `digua serve`：起始頁選 repo、選 MR、跑分析，做好之後照常服務 viewer。

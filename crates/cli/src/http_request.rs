@@ -1,4 +1,4 @@
-use crate::ui_language::UiLanguage;
+use digua_core::ui_language::UiLanguage;
 
 /// 從 socket 讀到的一個 HTTP 請求：方法、路徑、Host、Content-Type、內容。
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
