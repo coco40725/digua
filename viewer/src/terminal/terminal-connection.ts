@@ -54,6 +54,10 @@ export class TerminalConnection {
     return this.sendFrame(encodeInput(keystrokes));
   }
 
+  sendBytes(bytes: Uint8Array<ArrayBuffer>): boolean {
+    return this.sendFrame(bytes);
+  }
+
   resize(columns: number, lines: number): void {
     this.lastSize = { columns, lines };
     this.sendFrame(encodeResize(columns, lines));
@@ -80,7 +84,7 @@ export class TerminalConnection {
     this.options.onChange(this.state, this.lastError);
   }
 
-  private sendFrame(frame: string): boolean {
+  private sendFrame(frame: string | Uint8Array<ArrayBuffer>): boolean {
     if (this.socket === null || this.socket.readyState !== SOCKET_OPEN) {
       return false;
     }

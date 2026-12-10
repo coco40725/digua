@@ -21,8 +21,12 @@ function selectMode(mode: ReportMode): void {
   state.select(undefined);
 }
 
+function isTypingTarget(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable) || (target instanceof Element && target.closest('dialog') !== null);
+}
+
 function runShortcut(event: KeyboardEvent): void {
-  if (event.target instanceof HTMLInputElement || (event.target instanceof Element && event.target.closest('dialog')) || event.metaKey || event.ctrlKey) {
+  if (isTypingTarget(event.target) || event.metaKey || event.ctrlKey) {
     return;
   }
 

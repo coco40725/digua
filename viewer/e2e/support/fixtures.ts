@@ -33,6 +33,7 @@ function createWorkspace(started: RunningServer[]): Workspace {
     DIGUA_DOTNET: process.execPath,
     DIGUA_TYPESCRIPT_EXTRACTOR: path.join(fixtureRoot, 'replay-extractor.cjs'),
     DIGUA_CSHARP_EXTRACTOR: path.join(fixtureRoot, 'empty-extractor.cjs'),
+    DIGUA_TERMINAL_COMMAND: '/bin/sh',
   };
 
   const start = async (extraEnv: NodeJS.ProcessEnv = {}) => {

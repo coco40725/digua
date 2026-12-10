@@ -4,7 +4,7 @@ import { useTerminalSession } from './useTerminalSession';
 class FakeSocket {
   readyState = 0;
   binaryType = 'blob';
-  sentFrames: string[] = [];
+  sentFrames: (string | Uint8Array)[] = [];
   onmessage: ((message: MessageEvent) => void) | null = null;
   onclose: (() => void) | null = null;
 
@@ -14,7 +14,7 @@ class FakeSocket {
     this.url = url;
   }
 
-  send(frame: string): void {
+  send(frame: string | Uint8Array): void {
     this.sentFrames.push(frame);
   }
 
@@ -103,11 +103,23 @@ describe('useTerminalSession', () => {
     session.send('ls\r');
     session.restart();
 
-    expect(sockets[0]?.sentFrames.map((frame) => JSON.parse(frame) as unknown)).toEqual([
+    expect(sockets[0]?.sentFrames.map((frame) => JSON.parse(frame as string) as unknown)).toEqual([
       { type: 'resize', cols: 120, 'rows': 40 },
       { type: 'input', 'data': 'ls\r' },
       { type: 'restart' },
     ]);
+  });
+
+  it('xterm 交出來的位元組（滑鼠回報）原樣用二進位 frame 送出，沒接上就不送', () => {
+    const { session, sockets } = startSession();
+    const bytes = Uint8Array.of(27, 91, 77, 200);
+
+    session.open();
+    expect(session.sendBytes(bytes)).toBe(false);
+
+    sockets[0]?.acceptConnection();
+    expect(session.sendBytes(bytes)).toBe(true);
+    expect(sockets[0]?.sentFrames).toEqual([bytes]);
   });
 
   it('斷線後照退避時間重連，頁面自己關掉就不再重連', () => {

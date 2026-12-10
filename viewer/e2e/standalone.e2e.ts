@@ -13,4 +13,6 @@ test('digua analyze 做出的 report.html 不開伺服器、直接用瀏覽器�
   await page.goto(pathToFileURL(path.join(out, 'report.html')).href);
   await expect(page.locator('.canvas-header .caption')).toHaveText('/orders/:id/edit 會走到 6 個改動，寫入 3 張表');
   await expect(page.getByRole('tab', { name: '系統架構' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '終端機面板' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '終端機', exact: true })).toHaveCount(0);
 });

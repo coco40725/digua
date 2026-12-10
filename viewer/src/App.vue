@@ -10,9 +10,11 @@ import SideDrawer from './components/SideDrawer.vue';
 import SplitDivider from './components/SplitDivider.vue';
 import StartPageLink from './components/StartPageLink.vue';
 import StatusBar from './components/StatusBar.vue';
+import TerminalDock from './components/TerminalDock.vue';
 import TopBar from './components/TopBar.vue';
 import { useReviewState } from './composables/useReviewState';
 import { useServeBridge } from './composables/useServeBridge';
+import { useTerminalDock } from './composables/useTerminalDock';
 import { useWindowSync, type WindowRole } from './composables/useWindowSync';
 import type { ViewData } from './view-data/view-data';
 
@@ -21,6 +23,7 @@ const state = useReviewState(props.report);
 
 useServeBridge(state, props.served === true && props.role === 'main');
 const windows = useWindowSync(state, props.role);
+useTerminalDock(props.served === true && props.role === 'main', state.layout);
 const helpOpen = ref(false);
 const { t } = useI18n();
 </script>
@@ -36,10 +39,12 @@ const { t } = useI18n();
       <ActivityRail />
       <LeftPanel :style="{ width: `${state.layout.listWidth.value}px` }" />
       <SplitDivider v-if="!state.layout.listCollapsed.value" v-model="state.layout.listWidth.value" measure="leading" :min="220" :max="640" :label="t('shell.app.listWidth')" />
-      <main>
-        <CanvasHeader />
-        <MainCanvas />
-      </main>
+      <TerminalDock>
+        <main>
+          <CanvasHeader />
+          <MainCanvas />
+        </main>
+      </TerminalDock>
       <template v-if="state.drawerOpen.value && !windows.detached.value">
         <SplitDivider v-if="!state.drawerCollapsed.value" v-model="state.layout.detailWidth.value" measure="trailing" :min="320" :max="1100" :label="t('shell.app.drawerWidth')" />
         <SideDrawer :style="{ width: state.drawerCollapsed.value ? undefined : `${state.layout.detailWidth.value}px` }" @popout="windows.openDrawerWindow()" />

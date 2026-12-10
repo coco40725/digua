@@ -52,7 +52,7 @@ C# extractor 會跑被分析 repo 的 `dotnet build`，等於執行那個 repo �
 4. **token**：`digua serve` 啟動時從 `/dev/urandom` 讀 32 個位元組，轉成 64 個十六進位字元。token 只寫在 `GET /`（和 `/start`）回的 HTML 裡（`<script id="digua-terminal-token" type="text/plain">`），沒有任何 JSON API 給它。升級請求要帶 `?token=`，沒帶或不對都回 403；比對時不提早結束，不會因為前幾個字對了就比較慢。別的網站讀不到這頁 HTML（同源政策，加上 Host 擋住 rebinding），所以就算偽造得了 Origin 也拿不到 token；本機其他程式偽造得了 Origin，但讀這頁一樣要先連上 serve，這一層防的是瀏覽器裡的網站，不是本機上已經能執行程式的人。
 5. **握手**：要是 `GET`、`Upgrade: websocket`、`Connection` 含 `upgrade`，不是就回 400；版本不是 13 或沒有金鑰回 426。
 
-token 每次啟動 `digua serve` 都不一樣，伺服器重開之後舊頁面要重新載入才連得上。直接打開 `report.html` 時沒有伺服器，也沒有 token，終端機一律顯示不能用。這幾條拒絕的路都有測試：`terminal_upgrade.rs` 的單元測試一條一條擋，並附一支會通過的對照組；`crates/cli/tests/terminal.rs` 的 `only_the_served_page_with_the_token_may_open_the_terminal` 對真正跑起來的 `digua serve` 再走一次。
+token 每次啟動 `digua serve` 都不一樣，伺服器重開之後舊頁面要重新載入才連得上。直接打開 `report.html` 時沒有伺服器，也沒有 token，畫面上不會出現終端機面板。這幾條拒絕的路都有測試：`terminal_upgrade.rs` 的單元測試一條一條擋，並附一支會通過的對照組；`crates/cli/tests/terminal.rs` 的 `only_the_served_page_with_the_token_may_open_the_terminal` 對真正跑起來的 `digua serve` 再走一次。
 
 落點：`crates/cli/src/terminal_upgrade.rs` 的 `ensure_terminal_upgrade`、`terminal_token.rs` 的 `TerminalToken`、`report.rs` 的 `render_serve_page`、`http_exchange.rs` 的 `is_local_host`、`LOCAL_HOSTS`。
 

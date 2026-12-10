@@ -951,13 +951,13 @@ WebSocket 上的訊息：
 | 伺服器 → 畫面 | 文字 | `attached`（`command`、`directory`、`exit`：還在跑時是 `null`）；`started`（`command`、`directory`，畫面要清掉舊內容）；`exited`（`code`、`signal`、`failure`）；`error`（`message`，畫面送來的訊息讀不懂或寫不進去） |
 | 伺服器 → 畫面 | 二進位 | 程式的輸出，原樣的位元組；重播也是一則二進位訊息 |
 
-畫面這一側只做連線，終端機的畫面（xterm、面板停靠）另外做。`useTerminalSession` 從頁面讀 token，沒有 token（直接打開 `report.html`、`vite` 開發模式）就是 `unavailable`，不會去連。它不會自己連線，元件呼叫 `open()` 才連，避免沒打開面板就啟動 `claude`。斷線照 0.5、1、2、4、8 秒退避重連，最多等 10 秒，一直重試；收到 `attached` 時把最後一次 `resize` 的大小補送一次，因為伺服器那邊可能是新開的程式。`attached` 和 `started` 之前會先通知元件清畫面，接著的二進位訊息就是重播或新程式的輸出。
+畫面這一側的連線在這裡說，面板本身（xterm、停靠、收合）見 9.83。`useTerminalSession` 從頁面讀 token，沒有 token（直接打開 `report.html`、`vite` 開發模式）就是 `unavailable`，不會去連。它不會自己連線，元件呼叫 `open()` 才連，避免沒打開面板就啟動 `claude`。斷線照 0.5、1、2、4、8 秒退避重連，最多等 10 秒，一直重試；收到 `attached` 時把最後一次 `resize` 的大小補送一次，因為伺服器那邊可能是新開的程式。`attached` 和 `started` 之前會先通知元件清畫面，接著的二進位訊息就是重播或新程式的輸出。
 
 **為什麼**　面板裡要是使用者自己的 `claude`，他的 skill、CLAUDE.md、plugin、設定才會照常生效；自己刻聊天介面做不到（DESIGN.md「終端機面板」）。等畫面接上才啟動，沒打開面板就不會白跑一個 `claude`。目錄選分析的 repo，`claude` 讀到的才是那個 repo 的 CLAUDE.md；退回 `digua serve` 啟動的目錄，是因為大家通常就在 repo 裡下指令，而且 `--report` 的報告資料夾沒記 repo 在哪裡。重播存的是位元組，不是畫面：伺服器不用解析 ANSI，`claude` 這類全螢幕程式重畫時會送出整個畫面，重播最後一段就畫得回來。輸出走二進位 frame，切在半個 UTF-8 字元的地方由 xterm 自己接起來，伺服器不用管。
 
 **代價**　重播是從 256 KiB 的位置硬切，開頭可能是半個跳脫序列，最上面會有幾個亂碼。好幾個分頁同時開著時共用同一個大小，後送 `resize` 的贏。程式把 PTY 交給背景程式之後自己結束，要等背景程式也放掉 PTY 才收得到 `exited`。只有一個工作階段：要多個的話，`/api/terminal` 要帶 id，`TerminalEndpoint` 改放一張表。`--terminal-command` 不支援引號，參數裡有空白就要包一支 script。`digua serve` 重開之後 token 換了，舊的頁面會一直停在 `reconnecting`，要重新載入頁面才拿得到新的 token；瀏覽器不讓頁面看到 WebSocket 被拒絕的狀態碼，畫面分不出「伺服器還沒起來」和「token 不對」。
 
-**落點**　`crates/cli/src/terminal_session.rs` 的 `TerminalSession`（`attach`、`write_input`、`resize`、`restart`、`spawn_process`、`stop_process`），`terminal_command.rs` 的 `TerminalCommand::resolve`，`scrollback.rs` 的 `Scrollback`，`terminal_input.rs` 的 `TerminalInput`，`terminal_event.rs` 的 `TerminalEvent`，`terminal_attachment.rs`，`terminal_exit.rs`，`terminal_connection.rs` 的 `serve_terminal_connection`，`serve_command.rs` 的 `create_directory_locator`、`resolve_terminal_command`，`opened_report.rs` 的 `OpenedReport::repository`；`crates/cli/tests/terminal.rs`；`viewer/src/terminal/terminal-protocol.ts`（`parseServerControl`、`readTerminalToken`、`buildTerminalUrl`）、`terminal-state.ts`（`advanceTerminalState`、`computeRetryDelay`）、`terminal-connection.ts` 的 `TerminalConnection`，`viewer/src/composables/useTerminalSession.ts`
+**落點**　`crates/cli/src/terminal_session.rs` 的 `TerminalSession`（`attach`、`write_input`、`resize`、`restart`、`spawn_process`、`stop_process`），`terminal_command.rs` 的 `TerminalCommand::resolve`，`scrollback.rs` 的 `Scrollback`，`terminal_input.rs` 的 `TerminalInput`，`terminal_event.rs` 的 `TerminalEvent`，`terminal_attachment.rs`，`terminal_exit.rs`，`terminal_connection.rs` 的 `serve_terminal_connection`，`serve_command.rs` 的 `create_directory_locator`、`resolve_terminal_command`，`opened_report.rs` 的 `OpenedReport::repository`；`crates/cli/tests/terminal.rs`；`viewer/src/terminal/terminal-protocol.ts`（`parseServerControl`、`readTerminalToken`、`buildTerminalUrl`）、`terminal-state.ts`（`advanceTerminalState`、`computeRetryDelay`）、`terminal-connection.ts` 的 `TerminalConnection`（`sendBytes` 送 xterm 的二進位輸入），`viewer/src/composables/useTerminalSession.ts`
 
 ## 9.81 相依地圖以專案和第一層資料夾為單元，線上的數字是 ViewData 邊的條數
 
@@ -1003,3 +1003,22 @@ WebSocket 上的訊息：
 **代價**　agent 寫焦點時，使用者正在看的局部圖會被換掉，只能按上一步回去。開著的畫面重新整理時，如果 `focus.json` 還在，會再切一次到聚焦。歷史最多 50 步，更早的點選退不回去。聚焦時使用者另外點的卡只會加上起點的樣式，不會帶出它的上下游，要按顯示全部才看得到。`context.json` 舊檔沒有 `focus`，讀的時候當成沒在聚焦。
 
 **落點**　`viewer/src/composables/useAgentRestriction.ts` 的 `useAgentRestriction`、`applyAgentFocus`、`removeAgentFocus`，`useFocusHistory.ts` 的 `useFocusHistory`，`useServeBridge.ts` 的 `subscribeAgentFocus`、`readAgentView`；`viewer/src/filter/focus-history.ts` 的 `recordFocusSnapshot`、`advanceFocusHistory`，`agent-focus-plan.ts` 的 `buildAgentFocusPlan`；`viewer/src/components/AgentFocusBar.vue`、`FocusPane.vue`、`StatusBar.vue`；`crates/core/src/query/view_context.rs` 的 `ViewContext`；`schemas/context.schema.json`
+
+## 9.83 終端機面板用打包進去的 xterm.js，停靠位置由使用者選，預設展開、靠右
+
+**決定**　`digua serve` 打開的主視窗有一塊終端機面板，裡面是 xterm.js（`@xterm/xterm`、`@xterm/addon-fit`），跟 viewer 一起打包進單一 HTML，不從 CDN 載入。
+
+- **什麼時候出現**：只有 `served`、主視窗（不是彈出的補充視窗），而且頁面裡有 token（`useTerminalSession` 不是 `unavailable`）才顯示。直接打開的 `report.html` 沒有面板，圖示列上也沒有它的按鈕。
+- **停靠**：使用者用標題列的兩個按鈕選右邊或下面，預設展開、靠右。靠右時面板在畫布和補充抽屜之間，靠下時只佔畫布那一欄的寬度。寬度和高度用 `SplitDivider` 拖（靠下時是橫的分隔線），位置、寬高、收合都存在 `useLayoutPrefs`（localStorage 的 `digua.layout.v3`）。
+- **收合**：標題列的收起按鈕、圖示列最下面的終端機按鈕、`` Ctrl+` `` 都能切換。收起來時面板 `display: none`，畫布回到全幅（DESIGN.md 的 Canvas-Is-Largest）；xterm 和連線都留著，程式照跑，再打開時畫面還在。面板第一次變成看得到的那一刻才 `open()`，上次收起來的話，要等使用者打開才啟動 `claude`。
+- **標題列**：標題、指令（等寬字，滑過顯示工作目錄）、連線狀態（綠點是執行中；橘色是連線中、斷線重連中；灰點是已結束，寫出結束碼或訊號）、程式結束時的重新啟動、停靠切換、收起。啟動失敗時標題列下面多一行原因和「再試一次」。
+- **一直連不上**：同一輪重試到第三次（大約 3.5 秒）還沒接上，標題列下面提示 serve 重開過的話要重新載入頁面，附一顆重新載入的按鈕。這是 9.80 的代價：token 換了，畫面分不出是伺服器沒起來還是 token 不對。
+- **配色和字**：xterm 的配色在建立時從 `:root` 的 CSS 變數讀（`--bg` 底、`--ink` 字、`--accent` 游標、選取用半透明的 `--accent`，ANSI 16 色對到畫面既有的顏色），字型是 `--font-code`，13px，不載入網路字型。
+- **大小**：`ResizeObserver` 看面板的大小，變了就用 fit addon 重算行列，行列有變才送 `resize`。
+- **鍵盤**：焦點在 xterm 裡時，頂列的 `/`、`F`、`Esc` 快捷鍵不作用（`TopBar` 跳過 textarea 和可編輯元素），`Esc` 要留給 `claude`。`` Ctrl+` `` 由 xterm 的 `attachCustomKeyEventHandler` 放掉，不送進程式，交給視窗切換面板。
+
+**為什麼**　使用者要的是自己的 `claude` 跑在畫面旁邊（9.80），不是另一個聊天介面，所以畫面只放一個真的終端機模擬器；xterm.js 是瀏覽器裡最成熟的一套，fit addon 負責換算行列。打包進去是因為 viewer 要能離線當單一 HTML 打開（第 2 章、DESIGN.md 的 No-Network Font Rule）。停靠位置交給使用者，是因為螢幕寬窄差很多：寬螢幕靠右，畫布還夠寬；筆電靠下，畫布保住整個寬度。收起時不拆掉 xterm，是因為重建要等重播，畫面會閃，`claude` 的全螢幕畫面也要等它下次重畫才回得來。
+
+**代價**　每份 `report.html` 都多了 xterm 的程式碼，報告範本從約 2.3 MB 變成約 2.7 MB，直接打開的報告用不到也一樣：vite-plugin-singlefile 會把動態 import 也內嵌進來，延後載入省不了大小。配色只在建立 xterm 時讀一次，之後改 CSS 變數不會跟著變。靠右時補充抽屜在面板右邊，打開抽屜會把面板往左推。`` Ctrl+` `` 在少數鍵盤配置上可能被輸入法或系統拿走，這時只能用按鈕。
+
+**落點**　`viewer/src/components/TerminalDock.vue`、`TerminalPanel.vue`，`viewer/src/composables/useTerminalDock.ts`（`useTerminalDock`、`isTerminalShortcut`）、`useTerminalScreen.ts`、`useLayoutPrefs.ts` 的 `createTerminalPrefs`，`viewer/src/terminal/terminal-status.ts`（`describeTerminalStatus`、`needsReloadHint`）、`terminal-theme.ts` 的 `buildTerminalTheme`，`viewer/src/components/SplitDivider.vue` 的 `orientation`，`ActivityRail.vue`，`TopBar.vue` 的 `isTypingTarget`；`viewer/e2e/terminal.e2e.ts`

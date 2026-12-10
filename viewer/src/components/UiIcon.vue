@@ -1,5 +1,5 @@
 <script setup lang="ts">
-export type UiIconName = 'chevron-right' | 'chevron-down' | 'chevron-up' | 'chevron-left' | 'close' | 'arrow-right' | 'fit' | 'copy' | 'more' | 'level-down' | 'plus' | 'minus' | 'eye' | 'eye-off';
+export type UiIconName = 'chevron-right' | 'chevron-down' | 'chevron-up' | 'chevron-left' | 'close' | 'arrow-right' | 'fit' | 'copy' | 'more' | 'level-down' | 'plus' | 'minus' | 'eye' | 'eye-off' | 'dock-right' | 'dock-bottom' | 'restart';
 
 const STROKES: Record<UiIconName, string[]> = {
   'chevron-right': ['M6 3.5L10.5 8L6 12.5'],
@@ -16,6 +16,9 @@ const STROKES: Record<UiIconName, string[]> = {
   minus: ['M3.5 8h9'],
   eye: ['M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z', 'M8 6.2a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6z'],
   'eye-off': ['M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z', 'M8 6.2a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6z', 'M2.5 2.5l11 11'],
+  'dock-right': ['M2 3.5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5z', 'M9.5 2v12'],
+  'dock-bottom': ['M2 3.5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5z', 'M2 9.5h12'],
+  restart: ['M13 8a5 5 0 1 1-1.5-3.55', 'M13 2.5v3h-3'],
 };
 
 withDefaults(defineProps<{ name: UiIconName; size?: number }>(), { size: 14 });

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useTerminalDockContext } from '../composables/useTerminalDock';
 
 const emit = defineEmits<{ close: [] }>();
 const dialog = ref<HTMLDialogElement>();
 const { t } = useI18n();
+const terminal = useTerminalDockContext();
 
 onMounted(() => dialog.value?.showModal());
 </script>
@@ -23,6 +25,9 @@ onMounted(() => dialog.value?.showModal());
         <template #search><kbd>/</kbd></template>
         <template #fullCanvas><kbd>F</kbd></template>
         <template #clear><kbd>Esc</kbd></template>
+      </i18n-t>
+      <i18n-t v-if="terminal.available.value" keypath="terminal.help.shortcut" tag="li">
+        <template #toggle><kbd>Ctrl</kbd>+<kbd>`</kbd></template>
       </i18n-t>
       <li>{{ t('shell.help.limits') }}</li>
     </ul>
