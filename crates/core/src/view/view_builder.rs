@@ -104,6 +104,7 @@ fn build_architecture(
         &system_map,
         &extensions.architecture_config.layers(),
     );
+
     Some(ArchitectureView {
         member_changes,
         dependencies,
