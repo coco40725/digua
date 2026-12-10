@@ -1,9 +1,10 @@
-import type { DependencyEdge, DependencyUnit } from '../view-data/architecture';
+import type { BreakEdge, CycleBreak, DependencyEdge, DependencyUnit } from '../view-data/architecture';
 
 export interface CycleMatrixCell {
   from: string;
   to: string;
   edge?: DependencyEdge;
+  cut?: BreakEdge;
 }
 
 interface CycleMatrixMember {
@@ -31,10 +32,11 @@ export function measureMatrixSize(count: number): { width: number; height: numbe
   return { width: 2 * MATRIX_PADDING + MATRIX_NAME_WIDTH + count * MATRIX_CELL, height: 2 * MATRIX_PADDING + MATRIX_CAPTION + (count + 1) * MATRIX_CELL };
 }
 
-export function buildCycleMatrix(members: readonly DependencyUnit[], edges: readonly DependencyEdge[]): CycleMatrix {
+export function buildCycleMatrix(members: readonly DependencyUnit[], edges: readonly DependencyEdge[], cycleBreak?: CycleBreak): CycleMatrix {
   const memberIds = new Set(members.map((unit) => unit.id));
   const edgesByPair = new Map(edges.filter((edge) => memberIds.has(edge.from) && memberIds.has(edge.to)).map((edge) => [`${edge.from}->${edge.to}`, edge]));
-  const createCell = (from: string, to: string): CycleMatrixCell => ({ from, to, edge: from === to ? undefined : edgesByPair.get(`${from}->${to}`) });
+  const cutsByPair = new Map((cycleBreak?.edges ?? []).map((cut) => [`${cut.from}->${cut.to}`, cut]));
+  const createCell = (from: string, to: string): CycleMatrixCell => ({ from, to, edge: from === to ? undefined : edgesByPair.get(`${from}->${to}`), cut: cutsByPair.get(`${from}->${to}`) });
 
   return {
     members: members.map((unit) => ({ id: unit.id, name: unit.name })),

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
 
-const props = defineProps<{ node: PlacedDependencyNode; label: string; hint?: string }>();
+const props = defineProps<{ node: PlacedDependencyNode; label: string; hint?: string; detail?: string }>();
 const frameClasses = computed((): Record<string, boolean> => (props.node.kind === 'cycle' ? { cycle: true } : { [props.node.region ?? 'frontend']: true }));
 const frameSize = computed(() => ({ width: `${props.node.width}px`, height: `${props.node.height}px` }));
 </script>
@@ -10,6 +10,7 @@ const frameSize = computed(() => ({ width: `${props.node.width}px`, height: `${p
 <template>
   <div class="dep-frame" :class="frameClasses" :style="frameSize">
     <span class="label" :title="hint">{{ label }}</span>
+    <span v-if="detail" class="detail" :title="detail">{{ detail }}</span>
   </div>
 </template>
 
@@ -61,5 +62,20 @@ const frameSize = computed(() => ({ width: `${props.node.width}px`, height: `${p
   margin: 6px 12px 0;
   font-size: var(--text-xs);
   font-weight: 500;
+}
+
+.detail {
+  display: block;
+  box-sizing: border-box;
+  max-width: min(560px, 100%);
+  margin: 2px 0 0;
+  padding: 0 12px;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: auto;
 }
 </style>

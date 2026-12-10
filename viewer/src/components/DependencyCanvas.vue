@@ -7,7 +7,9 @@ import { placeDependencyNodes, type PlacedDependencyEdge, type PlacedDependencyN
 import { routeDependencyEdges, showDependencyEdges } from '../layout/dependency-edges';
 import { findDependencyLine } from '../layout/dependency-edge-style';
 import type { CycleMatrixCell } from '../layout/cycle-matrix';
-import type { DependencyEdge as DependencyLink, DependencyUnit, SystemUseKind } from '../view-data/architecture';
+import { describeCycleBreak, listCutSiteLines } from '../filter/cycle-break-text';
+import type { BreakEdge, DependencyEdge as DependencyLink, DependencyUnit, SystemUseKind } from '../view-data/architecture';
+import { findNode } from '../view-data/lookups';
 import { REGION_LABELS } from '../view-data/regions';
 import CanvasLegend from './CanvasLegend.vue';
 import CanvasZoom from './CanvasZoom.vue';
@@ -88,7 +90,17 @@ function describeEdgeTitle(edge: DependencyLink): string {
   return [t('canvas.dependency.edgeTitle', { from: describeNodeName(edge.from), to: describeNodeName(edge.to), count: edge.count }, edge.count), kinds.join(' · '), ...notes].join('\n');
 }
 
-const cellTitles = computed((): ReadonlyMap<string, string> => new Map((level.value?.edges ?? []).filter((edge) => edge.in_cycle === true).map((edge) => [`${edge.from}->${edge.to}`, describeEdgeTitle(edge)])));
+const describeMemberName = (symbolId: string) => findNode(state.report, symbolId)?.member ?? symbolId.split(':').at(-1) ?? symbolId;
+const cutsByPair = computed((): ReadonlyMap<string, BreakEdge> => new Map((level.value?.cycleBreaks ?? []).flatMap((cycleBreak) => cycleBreak.edges).map((cut) => [`${cut.from}->${cut.to}`, cut])));
+
+function describeCellTitle(edge: DependencyLink): string {
+  const cut = cutsByPair.value.get(`${edge.from}->${edge.to}`);
+  const cutLines = cut === undefined ? [] : listCutSiteLines(cut, describeMemberName);
+
+  return [describeEdgeTitle(edge), ...cutLines].join('\n');
+}
+
+const cellTitles = computed((): ReadonlyMap<string, string> => new Map((level.value?.edges ?? []).filter((edge) => edge.in_cycle === true).map((edge) => [`${edge.from}->${edge.to}`, describeCellTitle(edge)])));
 
 function describeEdgeState(placedEdge: PlacedDependencyEdge): 'lit' | 'faded' | 'rest' {
   const hovered = hoveredId.value;
@@ -141,6 +153,10 @@ function describeFrameLabel(node: PlacedDependencyNode): string {
   }
 
   return node.region === undefined ? '' : REGION_LABELS[node.region];
+}
+
+function describeFrameDetail(node: PlacedDependencyNode): string | undefined {
+  return node.kind === 'cycle' && node.cycleBreak !== undefined ? describeCycleBreak(node.cycleBreak, describeNodeName) : undefined;
 }
 
 function describeFrameHint(node: PlacedDependencyNode): string | undefined {
@@ -248,7 +264,7 @@ function fitLevelView(): void {
         />
       </template>
       <template #node-frame="{ data }">
-        <DependencyFrameNode :node="data" :label="describeFrameLabel(data)" :hint="describeFrameHint(data)" />
+        <DependencyFrameNode :node="data" :label="describeFrameLabel(data)" :hint="describeFrameHint(data)" :detail="describeFrameDetail(data)" />
       </template>
       <template #node-matrix="{ data }">
         <DependencyCycleMatrix :node="data" :active-id="hoveredId" :pair="hoveredPair" :titles="cellTitles" @pair="markHoveredPair" @leave="removePairHover" />

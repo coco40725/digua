@@ -141,11 +141,33 @@ export interface DependencyEdge {
   violation?: boolean;
 }
 
+interface ReferenceSite {
+  path: string;
+  line: number;
+  kind: SystemUseKind;
+  from: string;
+  to: string;
+}
+
+export interface BreakEdge {
+  from: string;
+  to: string;
+  count: number;
+  sites?: ReferenceSite[];
+}
+
+export interface CycleBreak {
+  references: number;
+  exact: boolean;
+  edges: BreakEdge[];
+}
+
 export interface DependencyLevel {
   scope?: string;
   units: RankedUnit[];
   edges: DependencyEdge[];
   cycles?: string[][];
+  cycle_breaks?: CycleBreak[];
 }
 
 export interface DependencyMap {

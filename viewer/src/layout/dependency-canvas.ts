@@ -1,5 +1,5 @@
-import type { DependencyCard, DependencyLevelView } from '../filter/dependency-level';
-import type { DependencyEdge, DependencyUnit, ExternalGroup } from '../view-data/architecture';
+import type { CycleLinks, DependencyCard, DependencyLevelView } from '../filter/dependency-level';
+import type { CycleBreak, DependencyEdge, DependencyUnit, ExternalGroup } from '../view-data/architecture';
 import { REGION_ORDER, type Region } from '../view-data/regions';
 import { MATRIX_GAP, buildCycleMatrix, measureMatrixSize, type CycleMatrix } from './cycle-matrix';
 
@@ -18,6 +18,8 @@ export interface PlacedDependencyNode {
   region?: Region;
   cycle?: number;
   cycleSize?: number;
+  cycleLinks?: CycleLinks;
+  cycleBreak?: CycleBreak;
   matrix?: CycleMatrix;
   isolated?: boolean;
   expandable: boolean;
@@ -48,7 +50,7 @@ interface ColumnLayout {
 export const DEPENDENCY_CARD_WIDTH = 232;
 export const DEPENDENCY_CARD_HEIGHT = 84;
 export const DEPENDENCY_REGION_TOP = 80;
-const DEPENDENCY_CYCLE_TOP = 72;
+const DEPENDENCY_CYCLE_TOP = 92;
 const COLUMN_GAP = 48;
 const LINE_GAP = 40;
 const BAND_GAP = 112;
@@ -64,7 +66,7 @@ const measureLineWidth = (count: number) => count * DEPENDENCY_CARD_WIDTH + Math
 const compareNames = (one: string, other: string) => (one < other ? -1 : Number(one > other));
 
 function createCardNode(card: DependencyCard): CardNode {
-  return { id: card.unit.id, kind: 'unit', unit: card.unit, region: card.unit.region, cycle: card.cycle, isolated: card.isolated, expandable: card.expandable, width: DEPENDENCY_CARD_WIDTH, height: DEPENDENCY_CARD_HEIGHT };
+  return { id: card.unit.id, kind: 'unit', unit: card.unit, region: card.unit.region, cycle: card.cycle, cycleLinks: card.cycleLinks, isolated: card.isolated, expandable: card.expandable, width: DEPENDENCY_CARD_WIDTH, height: DEPENDENCY_CARD_HEIGHT };
 }
 
 function createOutsideNode(unit: DependencyUnit): CardNode {
@@ -127,8 +129,9 @@ function placeCycleFrame(members: readonly PlacedDependencyNode[], cycle: number
   const right = Math.max(...members.map((node) => node.x + node.width)) + CYCLE_PADDING;
   const bottom = Math.max(...members.map((node) => node.y + node.height)) + CYCLE_PADDING;
   const cycleSize = members.filter((node) => node.kind === 'unit').length;
+  const cycleBreak = members.find((node) => node.kind === 'matrix')?.cycleBreak;
 
-  return { id: `frame:cycle:${cycle}`, kind: 'cycle', cycle, cycleSize, x: left, y: top, width: right - left, height: bottom - top, expandable: false };
+  return { id: `frame:cycle:${cycle}`, kind: 'cycle', cycle, cycleSize, cycleBreak, x: left, y: top, width: right - left, height: bottom - top, expandable: false };
 }
 
 interface PlacedBlock {
@@ -138,6 +141,7 @@ interface PlacedBlock {
 
 interface LineSink {
   edges: readonly DependencyEdge[];
+  cycleBreaks: readonly CycleBreak[];
   placed: Map<string, PlacedDependencyNode>;
   blocks: PlacedBlock[];
 }
@@ -168,7 +172,8 @@ function placeCycleSegment(segment: readonly DependencyCard[], top: number, sink
   const cardsTop = top + DEPENDENCY_CYCLE_TOP;
   const cardsLeft = matrixFirst ? size.width + MATRIX_GAP : 0;
   const nodeIds = lines.flatMap((line, index) => placeLine(line, { left: cardsLeft, top: cardsTop + index * LINE_PITCH }, sink));
-  const matrix: PlacedDependencyNode = { id: `matrix:cycle:${cycle}`, kind: 'matrix', cycle, matrix: buildCycleMatrix(segment.map((card) => card.unit), sink.edges), x: matrixFirst ? 0 : cardsWidth + MATRIX_GAP, y: cardsTop, ...size, expandable: false };
+  const cycleBreak = sink.cycleBreaks[cycle];
+  const matrix: PlacedDependencyNode = { id: `matrix:cycle:${cycle}`, kind: 'matrix', cycle, cycleBreak, matrix: buildCycleMatrix(segment.map((card) => card.unit), sink.edges, cycleBreak), x: matrixFirst ? 0 : cardsWidth + MATRIX_GAP, y: cardsTop, ...size, expandable: false };
 
   sink.placed.set(matrix.id, matrix);
   sink.blocks.push({ nodeIds: [...nodeIds, matrix.id], width: cardsWidth + MATRIX_GAP + size.width });
@@ -176,9 +181,10 @@ function placeCycleSegment(segment: readonly DependencyCard[], top: number, sink
   return Math.max(cardsTop + lines.length * LINE_PITCH, cardsTop + size.height + LINE_GAP);
 }
 
-function placeColumnLines(region: Region, cards: readonly DependencyCard[], edges: readonly DependencyEdge[]): ColumnLayout {
+function placeColumnLines(region: Region, cards: readonly DependencyCard[], level: Pick<DependencyLevelView, 'edges' | 'cycleBreaks'>): ColumnLayout {
+  const edges = level.edges;
   const bands = [...new Set(cards.map(describeBand))].sort((one, other) => one - other);
-  const sink: LineSink = { edges, placed: new Map(), blocks: [] };
+  const sink: LineSink = { edges, cycleBreaks: level.cycleBreaks, placed: new Map(), blocks: [] };
   let top = 0;
 
   for (const band of bands) {
@@ -301,7 +307,7 @@ export function placeDependencyNodes(level: DependencyLevelView): PlacedDependen
   const users = sortByName(level.outside.filter((unit) => userIds.has(unit.id)).map(createOutsideNode));
   const used = sortByName(level.outside.filter((unit) => !userIds.has(unit.id)).map(createOutsideNode));
   const regions = REGION_ORDER.filter((region) => level.cards.some((card) => card.unit.region === region));
-  const columns = regions.map((region) => placeColumnLines(region, level.cards.filter((card) => card.unit.region === region), level.edges));
+  const columns = regions.map((region) => placeColumnLines(region, level.cards.filter((card) => card.unit.region === region), level));
   const columnTop = measureRowHeight(users.length);
   const columnNodes = placeColumns(columns, columnTop);
   const columnsRight = Math.max(DEPENDENCY_CARD_WIDTH, ...columnNodes.map((node) => node.x + node.width));

@@ -24,8 +24,19 @@ const subline = computed(() => {
   }
 
   const size = unit.value?.region === 'frontend' ? t('canvas.folder.files', { count }, count) : t('canvas.folder.classes', { count }, count);
+  const links = props.node.cycleLinks;
+
+  if (links !== undefined) {
+    return `${t('canvas.dependency.cycleLinks', { ...links })} · ${size}`;
+  }
 
   return props.node.isolated === true ? t('canvas.dependency.isolated', { size }) : size;
+});
+
+const sublineTitle = computed(() => {
+  const links = props.node.cycleLinks;
+
+  return links === undefined ? undefined : t('canvas.dependency.cycleLinksTitle', { ...links, name: unit.value?.name ?? '' });
 });
 
 const cardClasses = computed(() => ({ [unit.value?.region ?? 'backend']: true, outside: isOutside.value, isolated: props.node.isolated === true, selected: props.selected, lit: props.lit, located: props.located }));
@@ -59,7 +70,7 @@ function emitPress(): void {
       <span class="title">{{ unit.name }}</span>
       <UiIcon v-if="node.expandable || isClass" :name="goIcon" :size="14" class="go" />
     </span>
-    <span class="subline">{{ subline }}</span>
+    <span class="subline" :title="sublineTitle">{{ subline }}</span>
   </button>
 </template>
 

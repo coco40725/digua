@@ -1,9 +1,15 @@
-import type { DependencyEdge, DependencyLevel, DependencyMap, DependencyUnit, ExternalGroup } from '../view-data/architecture';
+import type { CycleBreak, DependencyEdge, DependencyLevel, DependencyMap, DependencyUnit, ExternalGroup } from '../view-data/architecture';
+
+export interface CycleLinks {
+  usedBy: number;
+  uses: number;
+}
 
 export interface DependencyCard {
   unit: DependencyUnit;
   rank: number;
   cycle?: number;
+  cycleLinks?: CycleLinks;
   isolated: boolean;
   expandable: boolean;
 }
@@ -16,6 +22,7 @@ export interface DependencyLevelView {
   externals: ExternalGroup[];
   edges: DependencyEdge[];
   cycles: string[][];
+  cycleBreaks: CycleBreak[];
   skippedTestClasses: number;
   skippedRootFiles: number;
 }
@@ -30,10 +37,15 @@ function listTrail(unitsById: ReadonlyMap<string, DependencyUnit>, unitId: strin
   return unit === undefined ? [] : [...listTrail(unitsById, unit.parent), unit];
 }
 
-function toCard(unitsById: ReadonlyMap<string, DependencyUnit>, ranked: DependencyLevel['units'][number]): DependencyCard[] {
-  const unit = unitsById.get(ranked.id);
+function countCycleLinks(unitId: string, cycleEdges: readonly DependencyEdge[]): CycleLinks {
+  return { usedBy: cycleEdges.filter((edge) => edge.to === unitId).length, uses: cycleEdges.filter((edge) => edge.from === unitId).length };
+}
 
-  return unit === undefined ? [] : [{ unit, rank: ranked.rank, cycle: ranked.cycle, isolated: ranked.isolated === true, expandable: unit.kind !== 'class' }];
+function toCard(unitsById: ReadonlyMap<string, DependencyUnit>, ranked: DependencyLevel['units'][number], cycleEdges: readonly DependencyEdge[]): DependencyCard[] {
+  const unit = unitsById.get(ranked.id);
+  const cycleLinks = ranked.cycle === undefined ? undefined : countCycleLinks(ranked.id, cycleEdges);
+
+  return unit === undefined ? [] : [{ unit, rank: ranked.rank, cycle: ranked.cycle, cycleLinks, isolated: ranked.isolated === true, expandable: unit.kind !== 'class' }];
 }
 
 export function selectDependencyLevel(map: DependencyMap, scope: string | null): DependencyLevelView | undefined {
@@ -47,15 +59,17 @@ export function selectDependencyLevel(map: DependencyMap, scope: string | null):
   const insideIds = new Set(level.units.map((ranked) => ranked.id));
   const endIds = new Set(level.edges.flatMap((edge) => [edge.from, edge.to]).filter((endId) => !insideIds.has(endId)));
   const trail = listTrail(unitsById, level.scope);
+  const cycleEdges = level.edges.filter((edge) => edge.in_cycle === true);
 
   return {
     scope: trail.at(-1),
     trail,
-    cards: level.units.flatMap((ranked) => toCard(unitsById, ranked)),
+    cards: level.units.flatMap((ranked) => toCard(unitsById, ranked, cycleEdges)),
     outside: map.units.filter((unit) => endIds.has(unit.id)),
     externals: map.externals.filter((group) => endIds.has(group.id)),
     edges: level.edges,
     cycles: level.cycles ?? [],
+    cycleBreaks: level.cycle_breaks ?? [],
     skippedTestClasses: map.skipped_test_classes ?? 0,
     skippedRootFiles: map.skipped_root_files ?? 0,
   };

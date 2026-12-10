@@ -30,7 +30,7 @@ function describeColumnClasses(memberId: string): Record<string, boolean> {
 }
 
 function describeCellClasses(cell: CycleMatrixCell): Record<string, boolean> {
-  return { filled: cell.edge !== undefined, violation: cell.edge?.violation === true, self: cell.from === cell.to, crossed: isCrossed(cell), current: isPair(cell) };
+  return { filled: cell.edge !== undefined, violation: cell.edge?.violation === true, cut: cell.cut !== undefined, self: cell.from === cell.to, crossed: isCrossed(cell), current: isPair(cell) };
 }
 
 function describeCellTitle(cell: CycleMatrixCell): string | undefined {
@@ -80,7 +80,7 @@ function emitLeave(): void {
             @mouseenter="emitPair(cell)"
             @focus="emitPair(cell)"
             @blur="emitLeave"
-          >{{ cell.edge?.count }}</td>
+          >{{ cell.edge?.count }}<span v-if="cell.cut" class="sr-only">{{ t('canvas.dependency.cycleBreak.mark') }}</span></td>
         </tr>
       </tbody>
     </table>
@@ -183,6 +183,16 @@ td.violation {
   background: var(--problem);
   color: var(--on-accent);
   font-weight: 600;
+}
+
+td.cut {
+  outline: 2px dashed var(--problem);
+  outline-offset: -4px;
+  font-weight: 600;
+}
+
+td.violation.cut {
+  outline-color: var(--on-accent);
 }
 
 td.current {

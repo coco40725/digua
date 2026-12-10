@@ -16,6 +16,7 @@ function createLevel(ranks: Record<string, number>, edges: DependencyEdge[], ext
     externals: [],
     edges,
     cycles: [],
+    cycleBreaks: [],
     skippedTestClasses: 0,
     skippedRootFiles: 0,
     ...extra,
@@ -88,6 +89,22 @@ describe('placeDependencyCanvas', () => {
     expect(filled.sort()).toEqual(inCycle.map((edge) => `${edge.from}->${edge.to}`).sort());
     expect(cells.filter((cell) => cell.from === cell.to).every((cell) => cell.edge === undefined)).toBe(true);
     expect(cells.find((cell) => cell.from === 'Billing' && cell.to === 'Orders')?.edge?.violation).toBe(true);
+  });
+
+  it('core 給的解法標在對應的格子上，框也帶著它，別的格子不標', () => {
+    const cycleCard = (id: string) => ({ unit: createUnit(id), rank: 0, cycle: 0, isolated: false, expandable: true });
+    const inCycle = [
+      { from: 'Orders', to: 'Billing', count: 9, kinds: { calls: 9 }, in_cycle: true },
+      { from: 'Billing', to: 'Orders', count: 1, kinds: { implements: 1 }, in_cycle: true },
+    ];
+    const cut = { from: 'Billing', to: 'Orders', count: 1, sites: [{ path: 'Billing/Invoice.cs', line: 12, kind: 'implements' as const, from: 'cs:Invoice.Load', to: 'cs:IOrders.Load' }] };
+    const cycleBreaks = [{ references: 1, exact: true, edges: [cut] }];
+    const canvas = placeDependencyCanvas(createLevel({}, inCycle, { cards: ['Orders', 'Billing'].map(cycleCard), cycleBreaks }));
+    const cells = findNode(canvas, 'matrix:cycle:0')?.matrix?.users.flatMap((row) => row.cells) ?? [];
+    const cutCells = cells.flatMap((cell) => (cell.cut === undefined ? [] : [`${cell.from}->${cell.to}`]));
+
+    expect(cutCells).toEqual(['Billing->Orders']);
+    expect(findNode(canvas, 'frame:cycle:0')?.cycleBreak).toEqual(cycleBreaks[0]);
   });
 
   it('表格排在卡片旁邊、跟第一行卡片頂端對齊：前端在卡片左邊，後端在右邊，都不壓到卡片', () => {
