@@ -24,7 +24,8 @@ use sqlparser::ast::{Statement, visit_relations};
 use sqlparser::dialect::MySqlDialect;
 use sqlparser::parser::Parser;
 
-use crate::schema::{SchemaTable, SchemaTableSource};
+use crate::graph::TableAliases;
+use crate::schema::{SchemaTable, SchemaTableSource, Snapshot};
 
 pub(crate) const HOLE: &str = "__digua_hole__";
 const HOLE_NAME: &str = "*";
@@ -71,6 +72,49 @@ fn remove_standalone_holes(sql: &str) -> String {
         .collect();
 
     kept_words.join(" ")
+}
+
+/// 快照裡出現過的表名（SQL 碰到的、結構來源裡的）各自該用的寫法。
+#[must_use]
+pub fn collect_table_aliases(snapshots: &[&Snapshot]) -> TableAliases {
+    let sql_names: Vec<String> = snapshots
+        .iter()
+        .flat_map(|snapshot| snapshot.db_access.iter())
+        .flat_map(|access| parse_table_accesses(&access.sql))
+        .map(|access| access.table)
+        .collect();
+    let schema_names = snapshots
+        .iter()
+        .flat_map(|snapshot| snapshot.schema_tables.iter())
+        .map(|table| table.name.as_str());
+
+    TableAliases::new(sql_names.iter().map(String::as_str).chain(schema_names))
+}
+
+/// 跟 `parse_table_accesses` 一樣，表名換成 `table_aliases` 裡該用的寫法。
+#[must_use]
+pub fn parse_aliased_accesses(sql: &str, table_aliases: &TableAliases) -> Vec<TableAccess> {
+    let accesses: BTreeSet<TableAccess> = parse_table_accesses(sql)
+        .into_iter()
+        .map(|access| TableAccess {
+            table: table_aliases.resolve(&access.table),
+            ..access
+        })
+        .collect();
+
+    accesses.into_iter().collect()
+}
+
+/// 跟 `parse_column_usages` 一樣，表名換成 `table_aliases` 裡該用的寫法。
+#[must_use]
+pub fn parse_aliased_column_usages(sql: &str, table_aliases: &TableAliases) -> Vec<ColumnUsage> {
+    parse_column_usages(sql)
+        .into_iter()
+        .map(|usage| ColumnUsage {
+            table: table_aliases.resolve(&usage.table),
+            ..usage
+        })
+        .collect()
 }
 
 /// 兩個表名是不是同一張表：不分大小寫相同，或其中一個沒有 schema 前綴、跟另一個去掉前綴後相同。

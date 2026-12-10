@@ -46,9 +46,12 @@ pub use view_region::ViewRegion;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::compare::{compute_change_reach, slice_symbol_diffs};
+use crate::graph::TableAliases;
 use crate::link::{LinkedRequests, is_same_http_call, link_requests};
 use crate::schema::{ExternalCall, OutboundRequest, SchemaTable, Snapshot, SymbolDoc};
-use crate::trace::sql::{parse_column_usages, parse_table_accesses};
+use crate::trace::sql::{
+    collect_table_aliases, parse_aliased_accesses, parse_aliased_column_usages,
+};
 use crate::view::sql_only_tables::list_sql_only_tables;
 
 #[must_use]
@@ -59,9 +62,14 @@ pub fn compose_report_extensions(
 ) -> ReportExtensions {
     let linked_requests = link_requests(head);
     let external_calls = collect_external_calls(head, &linked_requests);
-    let column_access = collect_column_accesses(head);
-    let sql_only_tables = list_sql_only_tables(head, &inputs.schema_tables, &column_access);
-    let table_databases = collect_table_databases(head, &inputs.schema_tables);
+    let table_aliases = collect_table_aliases(&[base, head]);
+    let column_access = collect_column_accesses(head, &table_aliases);
+    let sql_only_tables = list_sql_only_tables(
+        head,
+        (&inputs.schema_tables, &table_aliases),
+        &column_access,
+    );
+    let table_databases = collect_table_databases(head, &inputs.schema_tables, &table_aliases);
 
     ReportExtensions {
         docs: collect_docs(base, head),
@@ -105,6 +113,7 @@ fn collect_database_kinds(head: &Snapshot) -> Vec<String> {
 fn collect_table_databases(
     head: &Snapshot,
     schema_tables: &[SchemaTable],
+    table_aliases: &TableAliases,
 ) -> BTreeMap<String, String> {
     let mut table_databases: BTreeMap<String, String> = BTreeMap::new();
     let database_kinds = collect_database_kinds(head);
@@ -120,7 +129,7 @@ fn collect_table_databases(
             continue;
         };
 
-        for table_access in parse_table_accesses(&access.sql) {
+        for table_access in parse_aliased_accesses(&access.sql, table_aliases) {
             table_databases.insert(table_access.table, database.clone());
         }
     }
@@ -128,11 +137,11 @@ fn collect_table_databases(
     table_databases
 }
 
-fn collect_column_accesses(head: &Snapshot) -> Vec<ColumnAccess> {
+fn collect_column_accesses(head: &Snapshot, table_aliases: &TableAliases) -> Vec<ColumnAccess> {
     let mut column_accesses: Vec<ColumnAccess> = Vec::new();
 
     for access in &head.db_access {
-        let usages = parse_column_usages(&access.sql);
+        let usages = parse_aliased_column_usages(&access.sql, table_aliases);
 
         column_accesses.extend(usages.into_iter().map(|usage| ColumnAccess {
             from: access.from.clone(),

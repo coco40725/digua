@@ -1,6 +1,7 @@
 use crate::graph::CodeGraph;
+use crate::graph::TableAliases;
 use crate::schema::ProjectEntry;
-use crate::trace::sql::{SqlOperation, parse_table_accesses};
+use crate::trace::sql::{SqlOperation, parse_aliased_accesses};
 use crate::trace::{GraphEdge, GraphEdgeKind, TABLE_ID_PREFIX};
 use crate::view::architecture::{MemberPlacement, ProjectLookup};
 
@@ -14,12 +15,18 @@ pub fn list_unplaced_db_set_edges(head: &CodeGraph, projects: &[ProjectEntry]) -
         .filter(|(_, db_set_id)| {
             MemberPlacement::locate(db_set_id, None, &project_lookups).is_none()
         })
-        .flat_map(|((symbol_id, sql), _)| list_direct_table_edges(symbol_id, sql))
+        .flat_map(|((symbol_id, sql), _)| {
+            list_direct_table_edges(symbol_id, sql, &head.table_aliases)
+        })
         .collect()
 }
 
-fn list_direct_table_edges(symbol_id: &str, sql: &str) -> Vec<GraphEdge> {
-    parse_table_accesses(sql)
+fn list_direct_table_edges(
+    symbol_id: &str,
+    sql: &str,
+    table_aliases: &TableAliases,
+) -> Vec<GraphEdge> {
+    parse_aliased_accesses(sql, table_aliases)
         .into_iter()
         .map(|access| GraphEdge {
             from: symbol_id.to_owned(),

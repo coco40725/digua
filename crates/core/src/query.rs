@@ -55,9 +55,9 @@ pub use view_graph_index::build_view_graph_index;
 use std::collections::BTreeSet;
 
 use crate::compare::ChangeKind;
-use crate::graph::CodeGraph;
+use crate::graph::{CodeGraph, TableAliases};
 use crate::schema::EntrypointKind;
-use crate::trace::sql::{SqlOperation, parse_table_accesses};
+use crate::trace::sql::{SqlOperation, parse_aliased_accesses};
 use crate::trace::{
     PageRoute, TABLE_ID_PREFIX, list_symbol_tables, trace_entry_tree, trace_page_routes,
     trace_symbol_reach,
@@ -126,11 +126,11 @@ fn find_table_user(
     let symbol = graph.symbols_by_id.get(symbol_id)?;
     let touching: Vec<&String> = statements
         .iter()
-        .filter(|sql| is_touching_table(sql, table))
+        .filter(|sql| is_touching_table(sql, table, &graph.table_aliases))
         .collect();
     let operations: BTreeSet<SqlOperation> = touching
         .iter()
-        .flat_map(|sql| parse_table_accesses(sql))
+        .flat_map(|sql| parse_aliased_accesses(sql, &graph.table_aliases))
         .filter(|access| is_same_table(&access.table, table))
         .map(|access| access.operation)
         .collect();
@@ -152,7 +152,7 @@ fn resolve_table_name(graph: &CodeGraph, asked: &str) -> String {
         .sql_by_symbol
         .values()
         .flatten()
-        .flat_map(|sql| parse_table_accesses(sql))
+        .flat_map(|sql| parse_aliased_accesses(sql, &graph.table_aliases))
         .map(|access| access.table)
         .filter(|found| is_same_table(found, asked))
         .collect();
@@ -170,8 +170,8 @@ fn is_same_table(found: &str, asked: &str) -> bool {
         || (!asked.contains('.') && unqualified.eq_ignore_ascii_case(asked))
 }
 
-fn is_touching_table(sql: &str, table: &str) -> bool {
-    parse_table_accesses(sql)
+fn is_touching_table(sql: &str, table: &str, table_aliases: &TableAliases) -> bool {
+    parse_aliased_accesses(sql, table_aliases)
         .iter()
         .any(|access| is_same_table(&access.table, table))
 }

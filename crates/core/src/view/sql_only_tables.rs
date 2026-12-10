@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 
+use crate::graph::TableAliases;
 use crate::schema::{SchemaColumn, SchemaTable, SchemaTableSource, Snapshot};
-use crate::trace::sql::{is_same_table_name, parse_table_accesses};
+use crate::trace::sql::{is_same_table_name, parse_aliased_accesses};
 use crate::view::ColumnAccess;
 
 const ALL_COLUMNS: &str = "*";
@@ -10,13 +11,13 @@ const ALL_COLUMNS: &str = "*";
 #[must_use]
 pub fn list_sql_only_tables(
     head: &Snapshot,
-    schema_tables: &[SchemaTable],
+    (schema_tables, table_aliases): (&[SchemaTable], &TableAliases),
     column_accesses: &[ColumnAccess],
 ) -> Vec<SchemaTable> {
     let accessed_names: BTreeSet<String> = head
         .db_access
         .iter()
-        .flat_map(|access| parse_table_accesses(&access.sql))
+        .flat_map(|access| parse_aliased_accesses(&access.sql, table_aliases))
         .map(|access| access.table)
         .collect();
 

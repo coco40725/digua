@@ -1,6 +1,6 @@
 use crate::graph::CodeGraph;
 use crate::schema::{ExternalCall, Snapshot};
-use crate::trace::ImpactReport;
+use crate::trace::{ImpactReport, create_code_graphs};
 use crate::view::architecture::{
     ARCHITECTURE_CONFIG_PATH, ArchitectureConfigCoverage, ArchitectureConfigFile, ArchitectureView,
     DatabaseSources, DependencyMap, build_architecture_view, build_dependency_map,
@@ -20,8 +20,7 @@ pub fn build_view_data(
     (base, head): (&Snapshot, &Snapshot),
     extensions: ReportExtensions,
 ) -> ViewData {
-    let base_graph = CodeGraph::new(base);
-    let head_graph = CodeGraph::new(head);
+    let (base_graph, head_graph) = create_code_graphs(base, head);
     let graph = build_view_graph(
         report,
         (&base_graph, &head_graph),

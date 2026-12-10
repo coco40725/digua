@@ -5,7 +5,7 @@ use serde::Serialize;
 use crate::compare::ChangeKind;
 use crate::graph::CodeGraph;
 use crate::schema::{EdgeKind, EntrypointKind, Symbol, SymbolKind};
-use crate::trace::sql::{SqlOperation, TableAccess, parse_table_accesses};
+use crate::trace::sql::{SqlOperation, TableAccess, parse_aliased_accesses};
 use crate::trace::{ChangeTrace, GraphEdge, GraphEdgeKind, GraphNode, NodeLayer};
 
 /// 所有改動的影響子圖合在一起：給 HTML 報告畫圖用；節點太多時截斷。
@@ -186,7 +186,7 @@ pub(crate) fn build_table_edges(
         .flat_map(|sql| {
             let db_set_id = graph.find_db_set(id, sql);
 
-            parse_table_accesses(sql)
+            parse_aliased_accesses(sql, &graph.table_aliases)
                 .into_iter()
                 .flat_map(move |access| build_access_edges(id, db_set_id, &access))
         })

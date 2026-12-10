@@ -1,8 +1,10 @@
 use crate::compare::ChangeKind;
 use crate::graph::CodeGraph;
 use crate::schema::{
-    DbAccess, Edge, EdgeKind, EdgeResolution, ExtractorIdentity, Snapshot, Symbol,
+    DbAccess, Edge, EdgeKind, EdgeResolution, ExtractorIdentity, SchemaTable, SchemaTableSource,
+    Snapshot, Symbol,
 };
+use crate::trace::sql::collect_table_aliases;
 use crate::view::{ViewData, ViewEdge, ViewEdgeKind, ViewNode};
 
 /// 用 `ViewData` 裡 head 這邊的節點、程式之間的邊和 SQL 組回可以查詢的圖；
@@ -27,12 +29,29 @@ pub fn build_view_graph_index(view: &ViewData) -> CodeGraph {
         unresolved: Vec::new(),
         outbound_requests: Vec::new(),
         external_calls: Vec::new(),
-        schema_tables: Vec::new(),
+        schema_tables: list_code_tables(&view.schema),
         graphql_fields: Vec::new(),
         database_kinds: Vec::new(),
     };
 
-    CodeGraph::new(&snapshot)
+    let mut graph = CodeGraph::new(&snapshot);
+
+    graph.table_aliases = collect_table_aliases(&[&snapshot]);
+
+    graph
+}
+
+fn list_code_tables(schema: &[SchemaTable]) -> Vec<SchemaTable> {
+    schema
+        .iter()
+        .filter(|table| {
+            matches!(
+                table.source,
+                SchemaTableSource::EfCore | SchemaTableSource::EntityAttribute
+            )
+        })
+        .cloned()
+        .collect()
 }
 
 fn convert_node(node: &ViewNode, view: &ViewData) -> Option<Symbol> {

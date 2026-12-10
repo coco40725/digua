@@ -44,15 +44,27 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use crate::compare::{ChangeKind, SymbolChange, compare_snapshots};
 use crate::graph::CodeGraph;
 use crate::schema::{EntrypointKind, Snapshot};
-use crate::trace::sql::{SqlOperation, TableAccess, parse_table_accesses};
+use crate::trace::sql::{SqlOperation, TableAccess, collect_table_aliases, parse_aliased_accesses};
 
 const MAX_REACHED_SYMBOLS: usize = 5000;
 const MAX_PATHS_PER_PAGE: usize = 5;
 
+/// base 和 head 各自的圖，表名照兩邊一起整理出的寫法。
+#[must_use]
+pub fn create_code_graphs(base: &Snapshot, head: &Snapshot) -> (CodeGraph, CodeGraph) {
+    let table_aliases = collect_table_aliases(&[base, head]);
+    let mut base_graph = CodeGraph::new(base);
+    let mut head_graph = CodeGraph::new(head);
+
+    base_graph.table_aliases = table_aliases.clone();
+    head_graph.table_aliases = table_aliases;
+
+    (base_graph, head_graph)
+}
+
 #[must_use]
 pub fn trace_impact(base: &Snapshot, head: &Snapshot) -> ImpactReport {
-    let base_graph = CodeGraph::new(base);
-    let head_graph = CodeGraph::new(head);
+    let (base_graph, head_graph) = create_code_graphs(base, head);
     let changes: Vec<ChangeTrace> = compare_snapshots(base, head)
         .iter()
         .map(|change| trace_change(change, &base_graph, &head_graph))
@@ -387,7 +399,7 @@ fn collect_change_tables(reached: &BTreeSet<String>, graph: &CodeGraph) -> Vec<T
         .iter()
         .filter_map(|id| graph.sql_by_symbol.get(id))
         .flatten()
-        .flat_map(|sql| parse_table_accesses(sql))
+        .flat_map(|sql| parse_aliased_accesses(sql, &graph.table_aliases))
         .map(convert_to_table_impact)
         .collect();
 
