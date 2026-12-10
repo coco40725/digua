@@ -1,14 +1,33 @@
 pub mod architecture;
+pub mod review;
 
+mod card_kind;
 mod column_access;
+mod coverage;
 mod impact_document;
+mod node_sql;
 mod report_extensions;
 mod report_inputs;
+mod view_card;
+mod view_data;
+mod view_edge;
+mod view_edge_kind;
+mod view_node;
+mod view_region;
 
+pub use card_kind::CardKind;
 pub use column_access::ColumnAccess;
+pub use coverage::Coverage;
 pub use impact_document::ImpactDocument;
+pub use node_sql::NodeSql;
 pub use report_extensions::ReportExtensions;
 pub use report_inputs::ReportInputs;
+pub use view_card::ViewCard;
+pub use view_data::{VIEW_DATA_VERSION, ViewData};
+pub use view_edge::ViewEdge;
+pub use view_edge_kind::ViewEdgeKind;
+pub use view_node::ViewNode;
+pub use view_region::ViewRegion;
 
 use std::collections::{BTreeMap, BTreeSet};
 
