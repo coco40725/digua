@@ -176,6 +176,8 @@ Give the target branch as `--base`; digua compares its merge-base with `--head`,
 |---|---|
 | `digua context --report <dir>` | What you are looking at on the page and what you selected |
 | `digua query symbol\|impact\|table\|route <name> --report <dir>` | A method, the impact of changing it, who reads or writes a table, the route of a page or API |
+| `digua query search <keyword> --report <dir>` | Starting points for a feature view: symbols, routes, tables and classes matching a keyword |
+| `digua view feature --report <dir> --seed <target> [--seed …] --name <name>` | Compute the subgraph of a feature from those starting points, down to tables and up to pages and APIs |
 | `digua note add --report <dir> --target <target> --text "…"` | Pin a note onto the page |
 
 The full guide is [`docs/agent-guide.md`](docs/agent-guide.md).

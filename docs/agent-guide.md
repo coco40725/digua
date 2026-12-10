@@ -136,6 +136,46 @@ digua note list --report <dir> [--format text]
 digua note remove --report <dir> n1
 ```
 
+## 6. 看一個功能的架構
+
+使用者說「我想看報表相關的架構」時，你負責挑起點，子圖由 digua 算，你不自己畫。
+
+先要有一份只看架構的報告：`--base` 和 `--head` 給同一個 branch，只跑一次 extractor、不做比對，跟起始頁的「只看架構」一樣。MR 的報告也能用，算的是 head 那一版。
+
+```bash
+digua analyze --repo <repo> --base HEAD --head HEAD \
+  --csharp-extractor <dll> --typescript-extractor <cjs> --out <報告資料夾>
+```
+
+用關鍵字找起點候選：
+
+```bash
+digua query search order --report <dir>
+```
+
+回傳四類：`symbols`、`entrypoints`（頁面和 API 的 route）、`tables`、`cards`（類別、介面、前端檔案、頁面）。每類最多 20 個，`total` 是總共對到幾個；候選的 `seed` 欄位可以原樣交給 `--seed`。名稱、route、id、檔案路徑含有關鍵字（不分大小寫）就算對到。
+
+挑好起點就算子圖，`--seed` 可以給好幾個，寫法跟筆記的 `--target` 一樣：
+
+```bash
+digua view feature --report <dir> --name orders \
+  --seed card:cs:Shop.Api.Orders.OrderAudit --seed table:shop.orders
+```
+
+```json
+{"name":"orders","node_count":34,"edge_count":37,"entrypoint_count":8,"resource_count":3,"path_count":14,"truncated":false,"cut_at":[],"omitted_paths":0,"unreached_seeds":[],"seeds":[{"target":"card:cs:Shop.Api.Orders.OrderAudit","nodes":["cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)"]},{"target":"table:shop.orders","nodes":["table:shop.orders"]}],"path":"<dir>/views/orders.json", ...}
+```
+
+（排版過，省略了 `base`、`head`、`created_at`。）
+
+- 從每個起點往下走到資料表和外部服務，往上走到會用到它的頁面、API、排程，走到入口就停。經過後端 API 時，只沿著前端打這支 API 的請求繼續走到頁面。
+- 子圖存成報告資料夾的 `views/<名稱>.json`，同名會蓋掉。`--name` 只能用英數字、`-`、`_`，預設是 `feature`。
+- 起點對到好幾個 symbol 時，跟 `query impact` 一樣以結束碼 2 結束，stdout 寫是哪個 `seed` 和候選清單，什麼都不存。挑一個 `id` 再跑一次。
+- `truncated` 是 `true` 時，有地方因為上限停下來了：每個方向最多 300 個節點，`cut_at` 是停下來的節點；路徑最多 300 條，`omitted_paths` 是沒列出的條數。跟使用者講子圖不完整，或換範圍小一點的起點。
+- `unreached_seeds` 是往上走不到任何入口的起點，可能沒人用、只有測試在用，也可能中間有追不到的呼叫。
+
+畫面會每 2 秒看一次有沒有新的子圖，畫面上怎麼顯示還在做。
+
 ## 寫筆記的原則
 
 - 只寫查得到的事實和你的推論，推論要講清楚是推論。digua 本身不下「安全」「可以 merge」這種結論，筆記也不要替使用者下。

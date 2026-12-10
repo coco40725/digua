@@ -116,7 +116,7 @@ core 的 `summary` 從 ViewData 組出文字，cli 的 `report.rs` 寫檔。語�
 
 ### AI 的入口
 
-core 的 `query` 加上 cli 的 `query_command`、`note_command`、`context_command`。查詢每次都重讀 `view-data.json`；筆記和畫面選取存在報告資料夾的 `notes.json`、`context.json`（9.56），讀寫由 cli 的 `report_folder` 負責。
+core 的 `query` 加上 cli 的 `query_command`、`note_command`、`context_command`、`view_command`。查詢每次都重讀 `view-data.json`；筆記和畫面選取存在報告資料夾的 `notes.json`、`context.json`（9.56），功能子圖存在 `views/<名稱>.json`，讀寫都由 cli 的 `report_folder` 負責。
 
 ## cli：串接的外殼
 
@@ -124,7 +124,7 @@ cli 依序做：`git` 抽版本、`runner` 啟動 extractor、交給 core、`rep
 
 1. `report_summary`
 2. `git`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_stage`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`user_dirs`、`extractor_paths`、`folder_listing`、`opened_report`
-3. `report`、`query_command`、`note_command`、`context_command`、`change_listing`、`repository_failure`、`saved_report`、`merge_request_link`、`analysis_status`
+3. `report`、`query_command`、`note_command`、`context_command`、`view_command`、`change_listing`、`repository_failure`、`saved_report`、`merge_request_link`、`analysis_status`
 4. `http_exchange`、`analyze_arguments`、`start_state`、`merge_request_lookup`
 5. `analysis_job`
 6. `start_session`

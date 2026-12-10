@@ -35,6 +35,7 @@ mod serve_command;
 mod start_session;
 mod start_state;
 mod user_dirs;
+mod view_command;
 
 use std::process::ExitCode;
 
@@ -45,6 +46,7 @@ use digua_core::ui_language::UiLanguage;
 use note_command::NoteCommand;
 use query_command::QueryCommand;
 use serve_command::ServeCommand;
+use view_command::ViewCommand;
 
 /// digua: trace a merge request's changes up to the pages and APIs they affect.
 #[derive(Parser)]
@@ -60,13 +62,16 @@ const LOCALE_VARIABLES: [&str; 3] = ["LC_ALL", "LC_MESSAGES", "LANG"];
 enum DiguaCommand {
     /// Compare two revisions and write view-data.json, report.html and summary.md.
     Analyze(AnalyzeArguments),
-    /// Answer a question from a report folder: symbol, impact, table or route.
+    /// Answer a question from a report folder: symbol, impact, table, route or search.
     Query(QueryCommand),
     /// Add, list or remove notes shown in the viewer.
     #[command(subcommand)]
     Note(NoteCommand),
     /// Show what the viewer is looking at right now.
     Context(ContextCommand),
+    /// Compute a view from a report folder, such as a feature subgraph from seeds, for the viewer.
+    #[command(subcommand)]
+    View(ViewCommand),
     /// Open the viewer locally, sharing notes and the current selection with the agent.
     Serve(ServeCommand),
 }
@@ -80,6 +85,7 @@ fn main() -> ExitCode {
         DiguaCommand::Query(query) => query.run(language),
         DiguaCommand::Note(note) => note.run(language),
         DiguaCommand::Context(context) => context.run(language),
+        DiguaCommand::View(view) => view.run(),
         DiguaCommand::Serve(serve) => serve.run(),
     };
 

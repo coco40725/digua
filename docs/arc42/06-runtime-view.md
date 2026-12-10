@@ -54,6 +54,40 @@ sequenceDiagram
 
 查詢用的圖跟 analyzer 追蹤用的是同一種 `CodeGraph`、同一套往上往下的函式，所以 agent 說「這條路徑會經過 X」，viewer 畫得出同一條（第 8 章）。
 
+## ViewData → 功能子圖：query search、view feature
+
+使用者在對話裡說「我想看報表相關的架構」。agent 先找起點，再請 digua 算子圖；AI 只決定起點，子圖裡的節點和邊都由 core 算。
+
+```mermaid
+sequenceDiagram
+    participant Agent as agent
+    participant cli as cli（digua）
+    participant Core as core（query、view/feature）
+    participant Folder as 報告資料夾
+    opt 還沒有只看架構的報告
+        Agent->>cli: analyze --base <branch> --head <branch> --out
+    end
+    Agent->>cli: query search report --report
+    cli->>Folder: 讀 view-data.json
+    cli->>Core: list_seed_candidates
+    Core-->>Agent: symbol、入口的 route、table:<表名>、card:<卡片>，每類最多 20 個加總數
+    Agent->>cli: view feature --seed … --seed … --name reporting --report
+    cli->>Folder: 讀 view-data.json
+    cli->>Core: 每個 --seed 照筆記目標的規則對到節點（resolve_note_target、list_target_nodes）
+    alt 有一個 --seed 對到好幾個 symbol
+        cli-->>Agent: 結束碼 2，附那個 seed 和候選，什麼都不寫
+    else 全部對到
+        cli->>Core: build_feature_view（整份 ViewData 加起點）
+        Core-->>cli: kind 是 feature 的 ViewData
+        cli->>Folder: 寫 views/reporting.json（先寫暫存檔再改名）
+        cli-->>Agent: 檔案路徑、起點對到的節點、節點與邊的數量、有沒有被截掉
+    end
+```
+
+`build_feature_view` 對每個起點各走兩次：往下沿著每種邊走，走到資料表、`DbSet`、外部服務；往上沿著反方向走，走到入口就停，經過後端入口時只沿著前端的 `requests` 邊繼續走到頁面，起點本身是入口時照樣往上（跟 `trace` 的往上追同一條規則，9.79）。走到的節點記下往上、往下離最近的起點幾跳，以及是哪幾個起點走到的；子圖的邊是兩端都在子圖裡的 head 的邊。另外交出入口到起點、起點到每張表和每個外部服務的最短路徑，viewer 拿現成的路徑就能標出來，不用自己找。每個方向最多收 300 個起點以外的節點，路徑最多 300 條；收滿時停下的節點寫進 `coverage.feature.cut_at`，往上走不到任何入口的起點寫進 `coverage.unreached`。
+
+功能子圖跟 MR 無關，讀的是報告資料夾裡那份 `view-data.json` 的 head。最適合的是只看架構的報告：`digua analyze` 的 `--base` 和 `--head` 給同一個 branch，就只跑一次 extractor、不做比對，跟起始頁的「只看架構」一樣（9.71）。
+
 ## ViewData → viewer：serve
 
 ```mermaid
@@ -67,12 +101,18 @@ sequenceDiagram
     loop 每 2 秒
         Browser->>serve: GET /api/notes
         serve->>Folder: 讀 notes.json（沒有就回 []）
+        Browser->>serve: GET /api/views
+        serve->>Folder: 讀 views/ 底下每一份，回名稱、產生時間、起點、數量、有沒有被截掉
+    end
+    opt 清單裡有新的名稱，或同名的產生時間變了
+        Browser->>serve: GET /api/views/<名稱>
+        serve->>Folder: 讀 views/<名稱>.json
     end
     Browser->>serve: POST /api/context（模式、頁面或 API、選取，停 500 ms 後才送）
     serve->>Folder: 寫 context.json，補上伺服器時間
 ```
 
-只聽 `127.0.0.1`，一次處理一個連線。Host 不是 `127.0.0.1` 或 `localhost` 的請求回 403；`/api/context` 只收 `application/json`（9.55）。
+只聽 `127.0.0.1`，一次處理一個連線。Host 不是 `127.0.0.1` 或 `localhost` 的請求回 403；`/api/context` 只收 `application/json`（9.55）。功能子圖的名稱只能是英數字、`-`、`_`，最長 64 字，其他名稱回 400，所以 `/api/views/<名稱>` 讀不到 `views/` 以外的檔案。畫面要知道 agent 剛算好一份子圖，跟筆記一樣靠每 2 秒輪詢清單，比對名稱和產生時間；單執行緒的伺服器沒辦法一直開著連線推播（11.42）。
 
 瀏覽器拿到 ViewData 之後，viewer 由 `view-data` 解碼、轉成畫面用的型別，`filter` 照現成欄位挑出要顯示的卡片和線，`layout` 交給 ELK 排版（在 Web Worker 裡跑），最後由 Vue 元件畫出來。這一路不會從邊再走出新的節點或線（第 5 章的 viewer 擋法）。直接打開 `report.html` 時沒有伺服器，資料改從頁面裡內嵌的那份 ViewData 解開（9.47），筆記和選取都沒有。
 

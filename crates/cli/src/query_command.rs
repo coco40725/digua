@@ -4,7 +4,7 @@ use clap::Args;
 use digua_core::graph::CodeGraph;
 use digua_core::query::{
     SymbolMatch, build_view_graph_index, describe_symbol, find_route, find_symbols,
-    list_table_users,
+    list_seed_candidates, list_table_users,
 };
 use digua_core::trace::trace_symbol_reach;
 use digua_core::ui_language::UiLanguage;
@@ -18,10 +18,11 @@ const AMBIGUOUS_EXIT_CODE: u8 = 2;
 /// `digua query`: answer one question from the view data in a report folder.
 #[derive(Args)]
 pub struct QueryCommand {
-    /// Question kind: symbol (docs, callers, callees), impact (entry points up, tables down), table (who reads or writes it), route (a page or API route).
-    #[arg(value_parser = ["symbol", "impact", "table", "route"])]
+    /// Question kind: symbol (docs, callers, callees), impact (entry points, tables), table (readers, writers),
+    /// route, or search (seeds for digua view feature).
+    #[arg(value_parser = ["symbol", "impact", "table", "route", "search"])]
     kind: String,
-    /// A symbol name or full id, a table name, or a route.
+    /// A symbol name or full id, a table name, a route, or a search keyword.
     needle: String,
     /// The output folder of `digua analyze`.
     #[arg(long)]
@@ -33,7 +34,15 @@ pub struct QueryCommand {
 
 impl QueryCommand {
     pub fn run(&self, language: UiLanguage) -> Result<(String, u8), String> {
-        let graph = build_view_graph_index(&load_view_data(&self.report)?);
+        let view_data = load_view_data(&self.report)?;
+
+        if self.kind == "search" {
+            let candidates = json!(list_seed_candidates(&view_data, &self.needle));
+
+            return Ok((render_answer(&candidates, &self.format, language), 0));
+        }
+
+        let graph = build_view_graph_index(&view_data);
         let (answer, exit_code) = self.answer(&graph)?;
 
         Ok((render_answer(&answer, &self.format, language), exit_code))

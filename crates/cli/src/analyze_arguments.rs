@@ -23,10 +23,10 @@ pub struct AnalyzeArguments {
     /// The git repo to analyze.
     #[arg(long)]
     pub repo: PathBuf,
-    /// Target branch or commit; digua actually compares against its merge base with head.
+    /// Target branch or commit, compared through its merge base with head; the same revision as --head gives an architecture-only report.
     #[arg(long)]
     pub base: String,
-    /// The head commit of the merge request.
+    /// The head commit of the merge request, or the branch to describe in an architecture-only report.
     #[arg(long)]
     pub head: String,
     /// The C# extractor, digua-extractor-csharp.dll, run with dotnet.

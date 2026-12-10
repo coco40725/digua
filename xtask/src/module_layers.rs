@@ -43,6 +43,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "query_command",
                 "note_command",
                 "context_command",
+                "view_command",
                 "change_listing",
                 "repository_failure",
                 "saved_report",
