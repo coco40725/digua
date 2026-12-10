@@ -45,6 +45,22 @@ public sealed class DbAccessTests(ExtractedSnapshot snapshot)
     }
 
     [Fact]
+    public void PrivateFieldNeverReassigned_IsFollowedToItsInitializer()
+    {
+        var sql = snapshot.FindDbAccess("OrderDbAccess.FindCustomersAsync").GetProperty("sql").GetString();
+
+        Assert.Equal("SELECT id, name FROM shop.customers WHERE id > 0", sql);
+    }
+
+    [Fact]
+    public void ReassignedField_IsRecordedAsDynamicSql()
+    {
+        var unresolved = snapshot.Root.GetProperty("unresolved").EnumerateArray();
+
+        Assert.Contains(unresolved, entry => entry.GetProperty("reason").GetString() == "dynamic-sql" && entry.GetProperty("from").GetString()!.Contains("FindRefundsAsync", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void BuiltSql_IsRecordedAsDynamicSql()
     {
         var unresolved = snapshot.Root.GetProperty("unresolved").EnumerateArray();

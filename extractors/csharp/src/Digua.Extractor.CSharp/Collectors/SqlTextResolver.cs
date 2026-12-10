@@ -65,7 +65,7 @@ public static class SqlTextResolver
         var initializer = symbol switch
         {
             ILocalSymbol local when !IsReassigned(local, usage, model) => FindInitializer(local),
-            IFieldSymbol { IsReadOnly: true } field => FindInitializer(field),
+            IFieldSymbol field when field.IsReadOnly || IsNeverReassigned(field, model.Compilation) => FindInitializer(field),
             _ => null,
         };
 
@@ -84,6 +84,26 @@ public static class SqlTextResolver
         var declarator = symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() as VariableDeclaratorSyntax;
 
         return declarator?.Initializer?.Value;
+    }
+
+    private static bool IsNeverReassigned(IFieldSymbol field, Compilation compilation)
+    {
+        if (field.DeclaredAccessibility != Accessibility.Private)
+        {
+            return false;
+        }
+
+        return field.ContainingType.DeclaringSyntaxReferences
+            .Select(reference => reference.GetSyntax())
+            .All(declaration => !AssignsField(declaration, field, compilation.GetSemanticModel(declaration.SyntaxTree)));
+    }
+
+    private static bool AssignsField(SyntaxNode declaration, IFieldSymbol field, SemanticModel model)
+    {
+        return declaration
+            .DescendantNodes()
+            .OfType<AssignmentExpressionSyntax>()
+            .Any(assignment => SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(assignment.Left).Symbol, field));
     }
 
     private static bool IsReassigned(ILocalSymbol local, ExpressionSyntax usage, SemanticModel model)

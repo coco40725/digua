@@ -8,6 +8,8 @@ public sealed class OrderDbAccess(IDbConnection orderConnection, RetryPolicy ret
 {
     private const string SelectOrders = "SELECT id, total FROM shop.orders";
     private const string ArchiveTable = "shop.order_archive";
+    private string selectCustomers = "SELECT id, name FROM shop.customers";
+    private string selectRefunds = "SELECT id FROM shop.refunds";
 
     public Task<int> UpdateTotalsAsync(int[] ids) =>
         orderConnection.ExecuteAsync(@"UPDATE shop.orders SET total = 0 WHERE id IN @Ids", new { Ids = ids });
@@ -31,6 +33,12 @@ public sealed class OrderDbAccess(IDbConnection orderConnection, RetryPolicy ret
 
         return orderConnection.ExecuteAsync(builder.ToString());
     }
+
+    public Task<IEnumerable<int>> FindCustomersAsync() => orderConnection.QueryAsync<int>($"{selectCustomers} WHERE id > 0");
+
+    public Task<IEnumerable<int>> FindRefundsAsync() => orderConnection.QueryAsync<int>(selectRefunds);
+
+    public void UseArchivedRefunds() => selectRefunds = "SELECT id FROM shop.refund_archive";
 
     public Task RetryAsync() => retryPolicy.ExecuteAsync(() => Task.CompletedTask);
 
