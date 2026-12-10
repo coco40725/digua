@@ -71,7 +71,8 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
     await expect(other).toHaveURL(/#\/architecture\/dependencies\?report=(?!zzzzzzz)[0-9a-z]{7}$/);
     await expect(other.getByRole('navigation', { name: '相依地圖的位置' }).locator('[aria-current]')).toHaveText('相依地圖');
     await expect(trail.locator('[aria-current]')).toHaveText('Orders');
-    expect(await other.evaluate(() => window.history.length)).toBe(1);
+    await other.goBack();
+    await expect(other).toHaveURL('about:blank');
     await other.close();
   });
 

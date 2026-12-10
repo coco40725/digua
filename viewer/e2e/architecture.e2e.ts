@@ -87,7 +87,7 @@ test.describe('系統架構', () => {
     await page.keyboard.press('Enter');
     await expect(trail.locator('[aria-current]')).toHaveText('Orders');
     await expect(map.locator('.dep-card.located')).toHaveAccessibleName('在局部圖打開 OrderRepository');
-    await expect(page).toHaveURL(/#\/architecture\/dependencies\/\d+\?card=\d+$/);
+    await expect(page).toHaveURL(/#\/architecture\/dependencies\/\d+\?card=\d+&report=[0-9a-z]{7}$/);
     await expect(page.getByRole('button', { name: '全部展開' })).toHaveCount(0);
   });
 
