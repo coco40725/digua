@@ -1,12 +1,15 @@
-//! 給 agent 和人查詢的問題：找 symbol、影響範圍、誰讀寫一張表、symbol 的上下游、頁面或 API 的路線。
+//! 給 agent 和人查詢的問題：找 symbol、影響範圍、誰讀寫一張表、symbol 的上下游、頁面或 API 的路線、相依地圖的一層。
 
 mod candidate_list;
+mod dependency_answer;
+mod dependency_lookup;
 mod focus;
 mod focus_builder;
 mod focus_lookup;
 mod focus_pick;
 mod focus_request;
 mod focus_role;
+mod level_unit_answer;
 mod note;
 mod note_target;
 mod resolved_target;
@@ -24,12 +27,15 @@ mod view_context;
 mod view_graph_index;
 
 pub use candidate_list::CandidateList;
+pub use dependency_answer::DependencyAnswer;
+pub use dependency_lookup::{DependencyLookup, find_dependency_level};
 pub use focus::{FOCUS_VERSION, Focus};
 pub use focus_builder::{build_focus, resolve_focus_target};
 pub use focus_lookup::FocusLookup;
 pub use focus_pick::FocusPick;
 pub use focus_request::FocusRequest;
 pub use focus_role::FocusRole;
+pub use level_unit_answer::LevelUnitAnswer;
 pub use note::Note;
 pub use note_target::NoteTarget;
 pub use resolved_target::ResolvedTarget;

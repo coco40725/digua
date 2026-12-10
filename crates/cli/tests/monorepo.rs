@@ -261,3 +261,45 @@ fn analyze_keeps_both_snapshots_for_later_questions() {
     assert_eq!(Some(base.revision.as_str()), impact["base"].as_str());
     assert_ne!(head.symbols.len(), 0);
 }
+
+#[test]
+#[ignore = "needs both extractors built; run with --ignored and DIGUA_E2E_CSHARP_EXTRACTOR, DIGUA_E2E_TYPESCRIPT_EXTRACTOR"]
+fn dependency_map_puts_the_backend_below_the_frontend_folders_calling_it() {
+    let workspace = tempfile::tempdir().unwrap();
+    let report_directory = analyze_changed_repository(workspace.path()).unwrap();
+    let view_data = read_report_file(&report_directory, "view-data.json").unwrap();
+    let root = &view_data["architecture"]["dependencies"]["levels"][0];
+    let edges: Vec<String> = root["edges"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|edge| {
+            format!("{} > {} ({})", edge["from"], edge["to"], edge["count"]).replace('"', "")
+        })
+        .collect();
+    let ranks: Vec<String> = root["units"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|unit| format!("{} {}", unit["id"], unit["rank"]).replace('"', ""))
+        .collect();
+
+    assert_eq!(
+        edges,
+        [
+            "frontend:api > backend:Shop.Api (1)",
+            "frontend:orders > backend:Shop.Api (1)",
+            "frontend:orders > frontend:api (1)",
+            "frontend:src > frontend:orders (2)",
+        ]
+    );
+    assert_eq!(
+        ranks,
+        [
+            "frontend:src 0",
+            "frontend:api 2",
+            "frontend:orders 1",
+            "backend:Shop.Api 3",
+        ]
+    );
+}

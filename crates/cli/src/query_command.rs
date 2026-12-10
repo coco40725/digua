@@ -3,11 +3,12 @@ use std::path::PathBuf;
 use clap::Args;
 use digua_core::graph::CodeGraph;
 use digua_core::query::{
-    SymbolMatch, build_view_graph_index, describe_symbol, find_route, find_symbols,
-    list_seed_candidates, list_table_users,
+    DependencyLookup, SymbolMatch, build_view_graph_index, describe_symbol, find_dependency_level,
+    find_route, find_symbols, list_seed_candidates, list_table_users,
 };
 use digua_core::trace::trace_symbol_reach;
 use digua_core::ui_language::UiLanguage;
+use digua_core::view::ViewData;
 use serde_json::{Value, json};
 
 use crate::plain_text::render_answer;
@@ -18,12 +19,13 @@ const AMBIGUOUS_EXIT_CODE: u8 = 2;
 /// `digua query`: answer one question from the view data in a report folder.
 #[derive(Args)]
 pub struct QueryCommand {
-    /// Question kind: symbol (docs, callers, callees), impact (entry points, tables), table (readers, writers),
-    /// route, or search (seeds for digua focus).
-    #[arg(value_parser = ["symbol", "impact", "table", "route", "search"])]
+    /// Question kind: symbol (docs, callers, callees), impact (entry points, tables), table,
+    /// route, search (seeds for digua focus), or deps (the dependency map).
+    #[arg(value_parser = ["symbol", "impact", "table", "route", "search", "deps"])]
     kind: String,
-    /// A symbol name or full id, a table name, a route, or a search keyword.
-    needle: String,
+    /// A symbol name or id, a table, a route, a search keyword, or for deps the unit to open;
+    /// deps without it answers the top level.
+    needle: Option<String>,
     /// The output folder of `digua analyze`.
     #[arg(long)]
     report: PathBuf,
@@ -35,26 +37,54 @@ pub struct QueryCommand {
 impl QueryCommand {
     pub fn run(&self, language: UiLanguage) -> Result<(String, u8), String> {
         let view_data = load_view_data(&self.report)?;
-
-        if self.kind == "search" {
-            let candidates = json!(list_seed_candidates(&view_data, &self.needle));
-
-            return Ok((render_answer(&candidates, &self.format, language), 0));
-        }
-
-        let graph = build_view_graph_index(&view_data);
-        let (answer, exit_code) = self.answer(&graph)?;
+        let (answer, exit_code) = self.answer(&view_data)?;
 
         Ok((render_answer(&answer, &self.format, language), exit_code))
     }
 
-    fn answer(&self, graph: &CodeGraph) -> Result<(Value, u8), String> {
-        match self.kind.as_str() {
-            "symbol" => answer_symbol(graph, &self.needle),
-            "impact" => answer_impact(graph, &self.needle),
-            "table" => answer_table(graph, &self.needle).map(|answer| (answer, 0)),
-            _ => answer_route(graph, &self.needle).map(|answer| (answer, 0)),
+    fn answer(&self, view_data: &ViewData) -> Result<(Value, u8), String> {
+        if self.kind == "deps" {
+            return answer_dependencies(view_data, self.needle.as_deref());
         }
+
+        let needle = self
+            .needle
+            .as_deref()
+            .ok_or_else(|| format!("digua query {} needs a name to look up", self.kind))?;
+
+        if self.kind == "search" {
+            return Ok((json!(list_seed_candidates(view_data, needle)), 0));
+        }
+
+        let graph = build_view_graph_index(view_data);
+
+        answer_graph(&self.kind, &graph, needle)
+    }
+}
+
+fn answer_graph(kind: &str, graph: &CodeGraph, needle: &str) -> Result<(Value, u8), String> {
+    match kind {
+        "symbol" => answer_symbol(graph, needle),
+        "impact" => answer_impact(graph, needle),
+        "table" => answer_table(graph, needle).map(|answer| (answer, 0)),
+        _ => answer_route(graph, needle).map(|answer| (answer, 0)),
+    }
+}
+
+fn answer_dependencies(view_data: &ViewData, unit: Option<&str>) -> Result<(Value, u8), String> {
+    match find_dependency_level(view_data, unit) {
+        DependencyLookup::Found(answer) => Ok((json!(answer), 0)),
+        DependencyLookup::Ambiguous(units) => {
+            Ok((json!({ "candidates": units }), AMBIGUOUS_EXIT_CODE))
+        }
+        DependencyLookup::Leaf(class) => Err(format!(
+            "{} is a class and has no level below it; ask digua query symbol about its members",
+            class.name
+        )),
+        DependencyLookup::Missing => Err(unit.map_or_else(
+            || "this report has no dependency map; analyze the repo again".to_owned(),
+            |name| format!("no project, package, folder or namespace is called {name}"),
+        )),
     }
 }
 
