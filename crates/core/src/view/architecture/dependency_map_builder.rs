@@ -43,18 +43,21 @@ pub fn build_dependency_map(
         .iter()
         .filter(|unit| unit.kind != DependencyUnitKind::Class)
         .map(|unit| Some(unit.id.as_str()));
-    let levels = std::iter::once(None)
+    let levels: Vec<DependencyLevel> = std::iter::once(None)
         .chain(group_scopes)
         .map(|scope| build_level(scope, &sources))
         .collect();
+    let mut tree = sources.tree;
+
+    count_nested_cycles(&mut tree, &levels);
 
     DependencyMap {
-        units: sources.tree.units.clone(),
+        units: tree.units,
         service_groups: externals.map_service_cards(),
         externals: externals.groups,
         levels,
-        skipped_test_classes: sources.tree.skipped_test_classes,
-        skipped_root_files: sources.tree.skipped_root_files,
+        skipped_test_classes: tree.skipped_test_classes,
+        skipped_root_files: tree.skipped_root_files,
     }
 }
 
@@ -70,6 +73,14 @@ pub fn list_unmatched_layers(map: &DependencyMap, layers: &DeclaredLayers) -> Ve
                 .cloned()
         })
         .collect()
+}
+
+fn count_nested_cycles(tree: &mut UnitTree, levels: &[DependencyLevel]) {
+    for level in levels {
+        if let (Some(scope_id), false) = (&level.scope, level.cycles.is_empty()) {
+            tree.add_nested_cycles(scope_id, level.cycles.len());
+        }
+    }
 }
 
 fn has_group(map: &DependencyMap, region: SystemRegion, name: &str) -> bool {

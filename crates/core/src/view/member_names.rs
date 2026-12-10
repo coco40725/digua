@@ -1,4 +1,4 @@
-use crate::view::strip_csharp_head;
+use crate::view::{find_extension_member, remove_extension_segments, strip_csharp_head};
 
 const CSHARP_PREFIX: &str = "cs:";
 const FRONTEND_PREFIX: &str = "ts:";
@@ -6,6 +6,10 @@ const FRONTEND_PREFIX: &str = "ts:";
 /// 節點在卡片那一列的名字：名稱的最後一段；名稱還是 C# id 時從 id 切出成員名。
 #[must_use]
 pub fn format_member_name(symbol_id: &str, name: &str) -> String {
+    if let Some(extension_member) = find_extension_member(name) {
+        return extension_member.to_owned();
+    }
+
     if !name.starts_with(CSHARP_PREFIX) {
         return name.rsplit('.').next().unwrap_or(name).to_owned();
     }
@@ -23,7 +27,8 @@ pub fn format_symbol_name(symbol_id: &str, name: &str) -> String {
     let Some(member_path) = find_member_path(symbol_id) else {
         return list_last_segment(symbol_id);
     };
-    let segments: Vec<&str> = member_path.rsplit('.').take(2).collect();
+    let readable_path = remove_extension_segments(member_path);
+    let segments: Vec<&str> = readable_path.rsplit('.').take(2).collect();
     let ordered: Vec<&str> = segments.into_iter().rev().collect();
 
     ordered.join(".")

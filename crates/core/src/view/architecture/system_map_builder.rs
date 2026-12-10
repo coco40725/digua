@@ -1,10 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::link::LinkedRequests;
-use crate::schema::{Snapshot, Symbol};
+use crate::schema::{Snapshot, Symbol, SymbolKind, TypeDeclaration};
 use crate::view::ViewEdge;
 use crate::view::architecture::{
-    MemberPlacement, ProjectLookup, SystemClass, SystemGraph, SystemMap, SystemModule,
+    ClassKind, MemberPlacement, ProjectLookup, SystemClass, SystemGraph, SystemMap, SystemModule,
     SystemProject, SystemUse, SystemUseKind,
 };
 
@@ -12,12 +12,21 @@ const CLASS_TARGET_PREFIX: &str = "class:";
 const TABLE_TARGET_PREFIX: &str = "table:";
 const EXTERNAL_TARGET_PREFIX: &str = "external:";
 const UNKNOWN_LINE: u32 = u32::MAX;
+const FILE_KEY_PREFIX: &str = "ts:";
+const HOOK_PREFIX: &str = "use";
+const FILE_KIND_PRIORITY: [ClassKind; 4] = [
+    ClassKind::Component,
+    ClassKind::Hook,
+    ClassKind::Operation,
+    ClassKind::Function,
+];
 
 struct ClassDraft {
     project_index: usize,
     module: String,
     name: String,
     path: String,
+    kind: Option<ClassKind>,
     members: BTreeSet<(u32, String)>,
     uses: BTreeSet<SystemUse>,
     member_signatures: BTreeMap<String, String>,
@@ -50,7 +59,11 @@ fn create_class_drafts(graph: &SystemGraph) -> BTreeMap<String, ClassDraft> {
         let symbol = graph.symbols_by_id.get(id.as_str()).copied();
         let draft = drafts
             .entry(placement.class_key.clone())
-            .or_insert_with(|| create_class_draft(placement));
+            .or_insert_with(|| {
+                let declaration = graph.declarations_by_class_key.get(&placement.class_key);
+
+                create_class_draft(placement, declaration.copied())
+            });
 
         add_member(draft, placement, symbol);
     }
@@ -58,12 +71,16 @@ fn create_class_drafts(graph: &SystemGraph) -> BTreeMap<String, ClassDraft> {
     drafts
 }
 
-fn create_class_draft(placement: &MemberPlacement) -> ClassDraft {
+fn create_class_draft(
+    placement: &MemberPlacement,
+    declaration: Option<&TypeDeclaration>,
+) -> ClassDraft {
     ClassDraft {
         project_index: placement.project_index,
         module: placement.module.clone(),
         name: placement.class_name.clone(),
-        path: String::new(),
+        path: declaration.map_or_else(String::new, |declaration| declaration.location.path.clone()),
+        kind: declaration.map(|declaration| ClassKind::from(declaration.kind)),
         members: BTreeSet::new(),
         uses: BTreeSet::new(),
         member_signatures: BTreeMap::new(),
@@ -84,6 +101,10 @@ fn add_member(draft: &mut ClassDraft, placement: &MemberPlacement, symbol: Optio
         draft.path.clone_from(&symbol.location.path);
     }
 
+    if placement.class_key.starts_with(FILE_KEY_PREFIX) {
+        draft.kind = select_file_kind(draft.kind, classify_file_symbol(symbol));
+    }
+
     if let Some(doc) = &symbol.doc {
         let member = &placement.member;
 
@@ -94,6 +115,34 @@ fn add_member(draft: &mut ClassDraft, placement: &MemberPlacement, symbol: Optio
             .member_summaries
             .extend(doc.summary.clone().map(|text| (member.clone(), text)));
     }
+}
+
+fn classify_file_symbol(symbol: &Symbol) -> Option<ClassKind> {
+    match symbol.kind {
+        SymbolKind::Component => Some(ClassKind::Component),
+        SymbolKind::Function | SymbolKind::Method if is_hook_name(&symbol.name) => {
+            Some(ClassKind::Hook)
+        }
+        SymbolKind::Function | SymbolKind::Method => Some(ClassKind::Function),
+        SymbolKind::Operation => Some(ClassKind::Operation),
+        SymbolKind::Constructor | SymbolKind::Accessor | SymbolKind::Resolver => None,
+    }
+}
+
+fn is_hook_name(name: &str) -> bool {
+    let local_name = name.rsplit('.').next().unwrap_or(name);
+
+    local_name
+        .strip_prefix(HOOK_PREFIX)
+        .and_then(|rest| rest.chars().next())
+        .is_some_and(|character| character.is_ascii_uppercase())
+}
+
+fn select_file_kind(current: Option<ClassKind>, candidate: Option<ClassKind>) -> Option<ClassKind> {
+    current
+        .into_iter()
+        .chain(candidate)
+        .min_by_key(|kind| FILE_KIND_PRIORITY.iter().position(|ranked| ranked == kind))
 }
 
 fn remove_untraced_member_docs(
@@ -226,6 +275,7 @@ fn convert_class(key: String, draft: ClassDraft) -> SystemClass {
         key,
         name: draft.name,
         path: draft.path,
+        kind: draft.kind,
         members,
         uses: draft.uses.into_iter().collect(),
         member_signatures: draft.member_signatures,

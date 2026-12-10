@@ -236,11 +236,11 @@ digua focus --clear
 
 ```bash
 digua query deps                          # 最上層
-digua query deps Shop.Api                 # 展開一個專案：namespace
-digua query deps backend:Shop.Api/Orders  # 再往下：類別
+digua query deps Shop.Api                 # 展開一個專案：第一層資料夾
+digua query deps backend:Shop.Api/Orders  # 再往下：子資料夾和直接放在裡面的類別
 ```
 
-最上層是後端的 C# 專案和前端 `src` 底下的第一層資料夾（有好幾個前端專案時是套件）；展開專案看到的是 namespace，展開資料夾看到的是子資料夾，再往下是類別。類別沒有下一層，要看它的成員用 `query symbol`。測試資料夾、測試檔、測試專案，以及前端專案根目錄和 `src` 根目錄的檔案不算單元，只在 `skipped_test_classes`、`skipped_root_files` 記數量。
+最上層是後端的 C# 專案和前端 `src` 底下的第一層資料夾（有好幾個前端專案時是套件）。往下每一層照硬碟上真的資料夾走，多深都可以：一層列出底下的子資料夾，以及直接放在這個資料夾裡的類別（前端是檔案）。後端照型別宣告所在的檔案分資料夾，不看 namespace；只有找不到檔案位置的型別（例如 source generator 產生的）才退回照 namespace 分，這種單元的 `kind` 是 `namespace`。一個資料夾裡沒有檔案、只有一個子資料夾時，兩層併成一步，`name` 寫成 `Schema/Fields`，`id` 還是完整路徑；專案或 `src` 底下的第一層資料夾不併。C# 14 的 extension 區塊算在包住它的 static class 裡，成員寫成 `extension(接收型別).成員`。類別沒有下一層，要看它的成員用 `query symbol`。測試資料夾、測試檔、測試專案，以及前端專案根目錄和 `src` 根目錄的檔案不算單元，只在 `skipped_test_classes`、`skipped_root_files` 記數量。
 
 虛構商店最上層的回答（排版過，只列幾項）：
 
@@ -268,6 +268,7 @@ digua query deps backend:Shop.Api/Orders  # 再往下：類別
 - `rank` 是在自己那一區（前端或後端）由上往下排第幾列，被用到的在下面；前端和後端各自從 0 排起。`isolated` 是 `true` 的單元在這一層沒有線連到同一層的其他單元，可能只連到這一層外面的單元、資料庫或外部服務。外部群組（`database`、`http`、`service:<產品>`、`other`）一律在最下面。
 - `edges` 是這一層所有的線，畫面上也全部畫出來。跳層的線（有 `Api → Service → Core` 時的 `Api → Core`）一樣在這裡，它是程式碼裡真的有的依賴。
 - `cycles` 是互相依賴的單元，裡面的線 `in_cycle` 是 `true`。
+- 非類別的單元多兩個欄位：`kinds` 是底下各種類別卡的張數（C# 照型別宣告分 `class`、`record`、`struct`、`interface`、`enum`、`delegate`；前端檔案有元件算 `component`，沒有元件但有 `use` 開頭的函式算 `hook`，再來是 `operation`、`function`），認不出種類的不算。`nested_cycles` 是展開它之後，它那一層和底下每一層合計有幾個循環；沒有循環時不寫。想知道循環藏在哪，從最上層沿著有 `nested_cycles` 的單元往下查就好，不用每一層都展開。
 - `upward` 是 `true` 的線，兩端都在這一層，起點在 core 排的順序裡排在終點後面，也就是「往回用」。畫面的相依矩陣照這個順序排，這種線落在對角線左下方。順序先照 `rank`，同一個循環的單元排在一起，循環裡拿掉 `cycle_breaks` 的線之後照用到的方向排，所以 `upward` 的線剛好就是 `cycle_breaks` 列的那幾條；不在循環裡的線不會是 `upward`。
 - `cycle_breaks` 跟 `cycles` 同樣順序，每個循環一筆，告訴你拿掉哪幾條線就沒有環。`references` 是這些線的引用數合計；`exact` 是 `true` 時保證是引用數最少的一組（成員不超過 12 個），`false` 時是貪婪排法找的一組，不超過循環裡全部引用的一半，可能還有更省的。`edges` 是要拿掉的線，引用數少的排前面，每條的 `sites` 列出這些引用寫在哪：`path`、`line`、`kind`，以及兩端的 symbol id `from`、`to`（可以拿去 `query symbol`）。實作和覆寫的 `from` 是實作的那一方，`line` 是接上實作的那一行，不一定在兩端的檔案裡。`sites` 最多 10 筆，`count` 比筆數多就是沒列完。
 

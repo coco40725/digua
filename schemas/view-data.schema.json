@@ -783,6 +783,9 @@
         "path": {
           "type": "string"
         },
+        "kind": {
+          "$ref": "#/$defs/class_kind"
+        },
         "members": {
           "type": "array",
           "items": {
@@ -1248,6 +1251,22 @@
           "description": "落在宣告的第幾層，從 0 算，上層在前；底下的單元跟著它的專案或資料夾。",
           "type": "integer",
           "minimum": 0
+        },
+        "kinds": {
+          "description": "非類別的單元底下各種類別卡的張數；認不出種類的卡不算。",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/class_kind"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "nested_cycles": {
+          "description": "展開這個單元之後，它自己那一層和底下每一層合計有幾個循環。",
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -1529,6 +1548,21 @@
           "type": "string"
         }
       }
+    },
+    "class_kind": {
+      "description": "類別卡裝的是什麼：C# 照型別宣告；前端檔案有元件算 component，否則有 use 開頭的函式算 hook。",
+      "enum": [
+        "class",
+        "record",
+        "struct",
+        "interface",
+        "enum",
+        "delegate",
+        "component",
+        "hook",
+        "function",
+        "operation"
+      ]
     }
   }
 }

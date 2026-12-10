@@ -967,6 +967,8 @@ WebSocket 上的訊息：
 
 ## 9.81 相依地圖以專案和第一層資料夾為單元，線上的數字是 ViewData 邊的條數
 
+> 「單元分三層」後來改成照真的資料夾一路往下分，見 9.105；最上層照舊。
+
 **決定**　系統架構的第一層改成分層的相依地圖（`architecture.dependencies`），全部在 core 算好：
 
 - 單元分三層。後端：C# 專案（assembly 名稱）→ 專案名稱後面的第一段 namespace（`Ims.Service.Orders.Queries` 歸 `Orders`，直接在 `Ims.Service` 底下的類別不分組）→ 類別。前端只有一個專案時：`src` 底下第一層資料夾 → 第二層資料夾 → 檔案；`src` 根目錄的檔案歸在 `src`，專案根目錄的檔案歸在專案名稱。前端有好幾個專案時：套件（專案資料夾名稱）→ `src` 底下第一層資料夾 → 檔案。類別沒有下一層，點下去是原本的局部圖。
@@ -988,7 +990,7 @@ WebSocket 上的訊息：
 - 設定檔沒 commit 的修改不會生效；起始頁看兩個 commit 決定要不要重新分析，只改了工作目錄裡的設定檔，會直接開舊的報告。
 - fixture 裡 EF Core、Dapper 的空殼型別寫在專案裡，會變成專案底下的 namespace。
 
-**落點**　`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `build_dependency_map`、`list_unmatched_layers`、`is_violation`；`unit_tree.rs` 的 `UnitTree`、`list_group_steps`；`class_reference.rs` 的 `ClassReference::list`；`scoped_edges.rs` 的 `ScopedEdges`、`locate_chain_end`；`level_ranks.rs` 的 `LevelRanks`；`external_group_index.rs` 的 `ExternalGroupIndex`、`MAX_NAMED_GROUPS`、`create_service_group`；`architecture_config.rs`、`declared_layers.rs`；`crates/core/src/view/view_builder.rs` 的 `describe_architecture_config`；`crates/cli/src/architecture_config.rs` 的 `load_architecture_config`；`crates/core/src/query/dependency_lookup.rs` 的 `find_dependency_level`；`schemas/architecture-config.schema.json`；`viewer/src/filter/dependency-level.ts` 的 `selectDependencyLevel`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`
+**落點**　`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `build_dependency_map`、`list_unmatched_layers`、`is_violation`；`unit_tree.rs` 的 `UnitTree`、`list_folder_steps`；`class_reference.rs` 的 `ClassReference::list`；`scoped_edges.rs` 的 `ScopedEdges`、`locate_chain_end`；`level_ranks.rs` 的 `LevelRanks`；`external_group_index.rs` 的 `ExternalGroupIndex`、`MAX_NAMED_GROUPS`、`create_service_group`；`architecture_config.rs`、`declared_layers.rs`；`crates/core/src/view/view_builder.rs` 的 `describe_architecture_config`；`crates/cli/src/architecture_config.rs` 的 `load_architecture_config`；`crates/core/src/query/dependency_lookup.rs` 的 `find_dependency_level`；`schemas/architecture-config.schema.json`；`viewer/src/filter/dependency-level.ts` 的 `selectDependencyLevel`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`
 
 ## 9.82 畫面收到 agent 的聚焦就直接切到局部圖
 
@@ -1121,7 +1123,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - `is_test_location` 多認 `e2e` 資料夾，入口清單和審查單元裡 `e2e` 底下的頁面也一起標成測試。
 - 用到 `rank` 的舊報告：前端和後端的 rank 不再接著排，比較兩份報告的 rank 會對不上。
 
-**落點**　`dependency_map_builder.rs` 的 `is_mapped`、`is_cross_region`、`mark_edges`、`mark_isolated`；`unit_tree.rs` 的 `filter_mapped_classes`、`list_folder_steps`、`split_source_folders`；`test_location.rs` 的 `TEST_DIRECTORIES`、`is_test_project_name`；`ranked_unit.rs` 的 `isolated`，`dependency_map.rs` 的 `skipped_test_classes`、`skipped_root_files`；`schemas/view-data.schema.json`；`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyNodes`、`placeColumnLines`、`placeCycleFrame`，`viewer/src/components/DependencyCanvas.vue`、`DependencyFrameNode.vue`、`DependencyEdge.vue`、`DependencyUnitNode.vue`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`
+**落點**　`dependency_map_builder.rs` 的 `is_mapped`、`is_cross_region`、`mark_edges`、`mark_isolated`；`unit_tree.rs` 的 `place_class`、`list_folder_steps`、`split_source_folders`；`test_location.rs` 的 `TEST_DIRECTORIES`、`is_test_project_name`；`ranked_unit.rs` 的 `isolated`，`dependency_map.rs` 的 `skipped_test_classes`、`skipped_root_files`；`schemas/view-data.schema.json`；`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyNodes`、`placeColumnLines`、`placeCycleFrame`，`viewer/src/components/DependencyCanvas.vue`、`DependencyFrameNode.vue`、`DependencyEdge.vue`、`DependencyUnitNode.vue`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`
 
 ## 9.88 相依地圖的線走卡片之間的空隙，一律從終點卡的頂邊進去
 
@@ -1552,6 +1554,8 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 
 ## 9.103 展開之後外面的單元收成兩條和卡上的標籤，單元多的一層預設畫成矩陣，順序由 core 排
 
+> 單元改照真的資料夾分之後（9.105），超過 15 個單元的層從 45% 降到 25%，但檔案平鋪的大層還在，矩陣和門檻都留著。下面 `guideRoller` 的 94 個檔案現在分在 6 個資料夾卡裡。
+
 **決定**　最上層照舊（9.87–9.90）。點進任何一層之後改成這樣：
 
 - **外面不畫成線**：一端在這一層外面的線（外面的單元、資料庫、外部服務，跨區的也一樣）不畫成線，外面的東西也不畫成卡。上面一條「用到這一層的」、下面一條「這一層用到的」列出它們，每一項後面的數字是連到這一層的幾個單元，停在上面看引用數合計。每張卡下面多兩排小標籤，向上箭頭是外面用到它的、向下箭頭是它用到的外面單元，停在標籤上看那條線的引用數。停在長條的一項上，它連到的卡和那些卡上的同名標籤變亮；停在卡上，長條裡跟它有關的項目變亮；Tab 移過去也一樣。只有兩端都在這一層的線照舊畫。
@@ -1601,3 +1605,47 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 - 不跟著滑鼠寫全名之後，列頭被縮短的名字（拿掉共同前綴、折兩行）要停一下等 `title` 才看得到全名。
 
 **落點**　`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `mark_isolated`、`is_level_link`；`ranked_unit.rs` 的 `isolated`；`crates/core/src/query/level_unit_answer.rs`；`schemas/view-data.schema.json`；`docs/agent-guide.md`；`crates/core/tests/dependency_map.rs` 的 `unit_linked_only_to_units_outside_its_level_is_isolated`、`unit_linked_only_to_a_database_on_the_top_level_is_isolated`；`viewer/src/layout/dependency-canvas.ts` 的 `placeColumnLines`、`placeRankedLines`、`placeShelf`、`addShelf`，`dependency-edges.ts` 的 `FRAME_KINDS`，`cycle-matrix.ts` 的 `MATRIX_CAPTION`；`viewer/src/components/DependencyCanvas.vue`、`DependencyFrameNode.vue`、`DependencyUnitNode.vue`、`DependencyCycleMatrix.vue`、`DependencyMatrixView.vue`；`viewer/src/test/graphRules.test.ts`；測試 `viewer/src/layout/dependency-canvas.test.ts`、`viewer/e2e/architecture.e2e.ts`
+
+## 9.105 相依地圖照真的資料夾一路往下分，循環藏在哪一層由 core 標在卡上；extension 區塊算在包住它的 static class
+
+> 取代 9.81「單元分三層」那一條（第一層照舊）；9.103 的「單元多的一層畫成矩陣」留著，門檻不變。
+
+**決定**
+
+- **照真的資料夾分，多深都可以**：最上層照舊（C# 專案、前端 `src` 底下第一層資料夾或套件）。往下每一層列出這個資料夾直接底下的子資料夾，以及直接放在這個資料夾裡的類別（前端是檔案），一直到最深的檔案為止。前端照檔案路徑；後端照型別宣告所在檔案、相對專案資料夾的路徑，不看 namespace。找不到檔案位置的型別（source generator 產生的、舊快照裡沒有成員的）才退回照 namespace 一段一段分，那種單元的 `kind` 是 `namespace`。同一個 id 只要有一個型別是照資料夾分進來的，就算 `folder`。
+- **只有一個子資料夾的一串併成一步**：一個資料夾裡沒有直接放的類別、只有一個子資料夾時，跟子資料夾併成一張卡，名稱寫 `Schema/Fields`，id 照樣是完整路徑（`backend:Ims.Core/Forms/Schema/Fields`），所以網址裡的數字（9.94）和 `report` 記號照舊從 id 編。專案或套件底下、前端 `src` 底下的第一層資料夾不併，宣告的分層（9.81）照名字對，併了就對不到。
+- **C# extractor 交出每個型別宣告的位置**：快照多一個 `type_declarations`，每個具名型別一筆（class、record、struct、interface、enum、delegate，巢狀型別也算）：`id` 是 `cs:組件名:T:型別`、`kind`、`name`、`location`。partial 型別取路徑排最前面的那一份。core 用它決定卡片的 `path`，沒有成員的 record、介面也有位置；IMS 後端 1,536 個型別裡只有 HotChocolate 產生的 1 個 class 找不到位置；top-level 的 `Program` 沒有型別宣告，照 `Main` 的位置分。
+- **extension 區塊不露出編譯器的名字**：C# 14 的 `extension(FieldDefinition) { … }` 在 Roslyn 裡是沒有名字的型別，documentation id 寫成 `<G>$B2AB…`。extractor 把成員的 symbol 名稱寫成 `AbnormalJudge.extension(FieldDefinition).AsksRule`，接收型別照原始碼的寫法；core 把 `<G>$…` 這一段拿掉，成員算在包住它的 static class 卡上，成員名是 `extension(FieldDefinition).AsksRule`。相依地圖、搜尋、局部圖（`CardIdentity`、`format_member_name`）、`digua query` 都用這個名字；symbol id 不改，跨版本照樣對得起來。extension 區塊本身不另外寫一筆型別宣告。
+- **卡上寫裝了什麼**：非類別的單元多一個 `kinds`，數底下各種類別卡的張數。C# 照型別宣告；前端檔案有元件算 `component`，沒有元件但有 `use` 加大寫字母開頭的函式算 `hook`，再來是 GraphQL 文件 `operation`、其他函式 `function`；認不出的不算。畫面在展開的一層裡，資料夾卡的檔案數下面寫一行「10 component · 8 hook · 1 function」，名稱後面加 `/`。最上層的卡不變。
+- **循環藏在哪由 core 標**：非類別的單元多一個 `nested_cycles`：展開它之後，它那一層和底下每一層合計有幾個循環。core 建好每一層之後，把每一層的循環數加到那一層的單元和它所有的祖先上。展開的一層裡，有這個數字的卡上排多一個問題粉的「內部有循環 N」。同一層兄弟之間的循環照 9.90、9.97 畫成循環框和矩陣，跟最上層一樣。`graphRules.test.ts` 多一條：畫面不能把各層的 `cycles` 加起來，只能讀 `nested_cycles`。
+- **矩陣留著**：照資料夾分之後大部分的層都變小了，但檔案平鋪在同一個資料夾的大層還在，所以 `MATRIX_UNIT_THRESHOLD`（15）和「圖／矩陣」切換照舊。
+
+**為什麼**　使用者點進 `eform/guideRoller` 看到 94 個檔案攤成一層，問「這一層裡有沒有循環、循環在哪」。檔案其實分在 6 個資料夾裡（`sections` 37、`model` 21、`pages` 19、`paper` 9、`formService` 6、`hooks` 2），資料夾之間只有 11 條線、沒有循環；舊的三層把這個結構丟掉了，只好用矩陣硬看 94×94。後端也一樣：`Ims.Core/Forms` 是一個 namespace，硬碟上卻分成 `FormInstanceAggregate`、`Schema`、`Flow`、`Actions` 這些資料夾，照資料夾分之後這一層是 12 張卡，`FormInstanceAggregate`、`Flow`、`Schema` 三個資料夾互相用到：`FormInstanceAggregate → Schema` 113 筆引用，反方向 `Schema → FormInstanceAggregate` 只有 9 筆、`Flow → FormInstanceAggregate` 9 筆，是 9.97 建議拿掉的那兩格。資料夾是寫程式的人自己畫的邊界，照它分，一層的大小自然跟人腦裡的範圍差不多。
+
+照檔案位置而不是 namespace，是因為 C# 專案常常一個 namespace 底下分好幾個資料夾，namespace 只剩一層，看不出結構。舊快照裡卡片的 `path` 取第一個成員的位置，146 個 `Forms` 型別裡 37 個沒有成員（只有屬性的 record、介面、extension 區塊），找不到位置，所以要 extractor 交出型別宣告。單一子資料夾併成一步，是因為 `a` 裡只有 `b` 時，點進 `a` 只看到一張 `b` 卡，多點一下什麼也沒學到。
+
+循環數交給 core，是因為從上一層要知道「底下有沒有循環」就得把整棵樹每一層都算過；畫面自己做等於在畫面走圖，`digua query deps` 也會跟畫面對不上。agent 也一樣，從最上層沿著有 `nested_cycles` 的單元往下查就找得到循環，不用每層都展開。
+
+IMS 報告展開的層數從 87 層變成 366 層；超過 15 個單元的從 39 層（45%，最大 550）變成 91 層（25%，最大 221 的 `components/common`）。分布：
+
+| 單元數 | 之前 | 之後 |
+|---|---|---|
+| 1–6 | 34 | 210 |
+| 7–15 | 14 | 65 |
+| 16–30 | 8 | 50 |
+| 31–60 | 9 | 26 |
+| 61 以上 | 22 | 15 |
+
+大層還在（`insight/productionRecord/sections` 145 個檔案、`eform/productionRecord/paper` 120 個），所以矩陣留著。
+
+**代價**
+
+- 層數變多，深的資料夾要多點幾下才到檔案；單一子資料夾的併法只省掉「只有一個資料夾」的那幾層。
+- 第一層資料夾不併：`src/solo/inner/` 這種會多一層只有一張卡的。
+- 後端照檔案位置之後，namespace 跟資料夾對不上的專案，卡片名字跟 `using` 寫的不一樣。退回照 namespace 分的型別跟照資料夾分的型別可能落在同名的不同單元。
+- `type_declarations` 讓 C# 快照變大（IMS 約 1,500 筆）；舊快照沒有這個欄位時照成員位置，沒有成員的型別退回 namespace。
+- 種類是看宣告和名字猜的：前端一個檔案同時有元件和 hook 只算 `component`；`use` 開頭但不是 hook 的函式也算 `hook`。舊快照的 C# 型別沒有種類，那一行就不寫。
+- extension 區塊的成員併進 static class 卡之後，同一張卡上分不出哪幾個成員屬於哪個 extension 區塊，只能看成員名前面的 `extension(…)`。舊 extractor 的快照裡 symbol 名稱是 `.AsksRule`，成員名退回只寫 `AsksRule`。
+- 「內部有循環」只出現在展開的一層；最上層的卡不變，要點進去才看到。
+
+**落點**　`crates/core/src/view/architecture/unit_tree.rs` 的 `UnitTree`（`place_class`、`list_folder_steps`、`list_backend_folders`、`find_file_folders`、`split_inner_namespace`、`add_nested_cycles`、`count_class`），`folder_index.rs` 的 `FolderIndex`（`is_pass_through`），`dependency_unit.rs` 的 `kinds`、`nested_cycles`，`dependency_map_builder.rs` 的 `count_nested_cycles`，`class_kind.rs` 的 `ClassKind`，`system_class.rs` 的 `kind`，`system_graph.rs` 的 `declarations_by_class_key`、`map_declarations`，`system_map_builder.rs` 的 `create_class_draft`、`classify_file_symbol`、`select_file_kind`，`member_placement.rs` 的 `locate_csharp_member`；`crates/core/src/view/extension_block.rs` 的 `strip_extension_block`、`remove_extension_segments`、`find_extension_member`，`card_identity.rs` 的 `resolve_csharp_card`，`member_names.rs`；`crates/core/src/schema/type_declaration.rs`、`type_declaration_kind.rs`，`snapshot.rs` 的 `type_declarations`，`merge.rs`；`crates/core/src/query/dependency_lookup.rs`；`schemas/snapshot.schema.json`、`schemas/view-data.schema.json`；`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/TypeDeclarations.cs`（`CollectDeclaration`、`DescribeOwner`），`CompilationWalker.cs`，`Snapshot/TypeDeclarationEntry.cs`、`TypeDeclarationKind.cs`、`SnapshotBuilder.cs` 的 `AddTypeDeclaration`；`fixtures/csharp/call-graph/Shop/Pricing/Extensions/PriceRuleExtensions.cs`；`viewer/src/filter/unit-facts.ts`（`describeKindSummary`、`formatUnitName`、`hasUnitFacts`），`viewer/src/layout/bounded-canvas.ts` 的 `UNIT_FACTS_LINE`，`viewer/src/components/DependencyUnitNode.vue`、`DependencyCanvas.vue`、`dependency-node.css`；`viewer/src/test/graphRules.test.ts`；`docs/agent-guide.md`；測試 `crates/core/tests/dependency_folders.rs`、`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/TypeDeclarationTests.cs`、`viewer/src/filter/unit-facts.test.ts`、`viewer/e2e/architecture.e2e.ts`

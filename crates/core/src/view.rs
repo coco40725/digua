@@ -6,6 +6,7 @@ mod card_identity;
 mod card_kind;
 mod column_access;
 mod coverage;
+mod extension_block;
 mod graph_builder;
 mod member_names;
 mod node_sql;
@@ -27,6 +28,9 @@ pub use card_identity::{CardIdentity, strip_csharp_head};
 pub use card_kind::CardKind;
 pub use column_access::ColumnAccess;
 pub use coverage::Coverage;
+pub use extension_block::{
+    find_extension_member, remove_extension_segments, strip_extension_block,
+};
 pub use graph_builder::{ChangeReach, build_view_graph, classify_region};
 pub use member_names::{format_member_name, format_symbol_name};
 pub use node_sql::NodeSql;

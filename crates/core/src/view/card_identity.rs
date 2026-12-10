@@ -1,5 +1,5 @@
 use crate::trace::NodeLayer;
-use crate::view::CardKind;
+use crate::view::{CardKind, strip_extension_block};
 
 const TABLE_PREFIX: &str = "table:";
 const EXTERNAL_PREFIX: &str = "external:";
@@ -56,7 +56,7 @@ fn resolve_file_card(symbol_id: &str) -> CardIdentity {
 }
 
 fn resolve_csharp_card(symbol_id: &str) -> Option<CardIdentity> {
-    let type_name = find_csharp_type(symbol_id)?;
+    let type_name = strip_extension_block(find_csharp_type(symbol_id)?);
     let title = type_name.rsplit('.').next().unwrap_or(type_name);
     let kind = if is_interface_name(title) {
         CardKind::Interface

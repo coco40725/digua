@@ -11,7 +11,7 @@ use crate::view::architecture::{
 pub enum DependencyLookup {
     Found(Box<DependencyAnswer>),
     Ambiguous(Vec<DependencyUnit>),
-    Leaf(DependencyUnit),
+    Leaf(Box<DependencyUnit>),
     Missing,
 }
 
@@ -53,7 +53,7 @@ fn find_scope(map: &DependencyMap, needle: &str) -> Result<DependencyUnit, Depen
     match matches.as_slice() {
         [] => Err(DependencyLookup::Missing),
         [unit] if unit.kind == DependencyUnitKind::Class => {
-            Err(DependencyLookup::Leaf((*unit).clone()))
+            Err(DependencyLookup::Leaf(Box::new((*unit).clone())))
         }
         [unit] => Ok((*unit).clone()),
         _ => Err(DependencyLookup::Ambiguous(

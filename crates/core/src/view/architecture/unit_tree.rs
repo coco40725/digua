@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 
 use crate::view::architecture::test_location::is_test_project_name;
 use crate::view::architecture::{
-    DeclaredLayers, DependencyUnit, DependencyUnitKind, SystemClass, SystemMap, SystemProject,
-    SystemRegion, is_test_location,
+    ClassKind, DeclaredLayers, DependencyUnit, DependencyUnitKind, FolderIndex, SystemClass,
+    SystemMap, SystemProject, SystemRegion, is_test_location,
 };
 
 const SOURCE_ROOT: &str = "src";
@@ -19,14 +19,26 @@ pub struct UnitTree {
     indexes_by_id: BTreeMap<String, usize>,
 }
 
-struct ClassPlace {
-    is_test_project: bool,
-    is_root: bool,
-}
-
+#[derive(Clone)]
 struct GroupStep {
     name: String,
     kind: DependencyUnitKind,
+}
+
+struct PlacedClass {
+    region: SystemRegion,
+    root: Option<GroupStep>,
+    folders: Vec<String>,
+    folder_kind: DependencyUnitKind,
+    key: String,
+    name: String,
+    kind: Option<ClassKind>,
+}
+
+struct ProjectPlace {
+    is_multi_frontend: bool,
+    is_test_project: bool,
+    directory: String,
 }
 
 impl UnitTree {
@@ -43,9 +55,16 @@ impl UnitTree {
             skipped_root_files: 0,
             indexes_by_id: BTreeMap::new(),
         };
+        let mut placed_classes: Vec<PlacedClass> = Vec::new();
 
         for project in &map.projects {
-            tree.add_project(project, frontend_count > 1);
+            placed_classes.extend(tree.place_project(project, frontend_count > 1));
+        }
+
+        let folders = collect_folders(&placed_classes);
+
+        for placed in &placed_classes {
+            tree.add_placed_class(placed, &folders);
         }
 
         tree.mark_layers(layers);
@@ -59,61 +78,103 @@ impl UnitTree {
         self.units.get(*index)
     }
 
-    fn add_project(&mut self, project: &SystemProject, is_multi_frontend: bool) {
-        let is_test_project =
-            project.region == SystemRegion::Backend && is_test_project_name(&project.name);
+    pub fn add_nested_cycles(&mut self, scope_id: &str, cycle_count: usize) {
+        let unit_indexes: Vec<usize> = self
+            .chains
+            .get(scope_id)
+            .into_iter()
+            .flatten()
+            .filter_map(|unit_id| self.indexes_by_id.get(unit_id).copied())
+            .collect();
 
-        for module in &project.modules {
-            let steps = list_group_steps(project, &module.name, is_multi_frontend);
-            let place = ClassPlace {
-                is_test_project,
-                is_root: steps.is_empty(),
-            };
-            let mapped_classes = self.filter_mapped_classes(&module.classes, &place);
-
-            self.add_module(project.region, steps, &mapped_classes);
+        for unit_index in unit_indexes {
+            *self.units[unit_index].nested_cycles.get_or_insert(0) += cycle_count;
         }
     }
 
-    fn filter_mapped_classes<'map>(
+    fn place_project(
         &mut self,
-        classes: &'map [SystemClass],
-        place: &ClassPlace,
-    ) -> Vec<&'map SystemClass> {
-        let (test_classes, code_classes): (Vec<&SystemClass>, Vec<&SystemClass>) = classes
+        project: &SystemProject,
+        is_multi_frontend: bool,
+    ) -> Vec<PlacedClass> {
+        let place = ProjectPlace {
+            is_multi_frontend,
+            is_test_project: project.region == SystemRegion::Backend
+                && is_test_project_name(&project.name),
+            directory: project
+                .path
+                .rsplit_once('/')
+                .map_or_else(String::new, |(directory, _)| directory.to_owned()),
+        };
+        let module_classes: Vec<(&str, &SystemClass)> = project
+            .modules
             .iter()
-            .partition(|class| place.is_test_project || is_test_location(&class.path));
+            .flat_map(|module| {
+                module
+                    .classes
+                    .iter()
+                    .map(|class| (module.name.as_str(), class))
+            })
+            .collect();
 
-        self.skipped_test_classes += test_classes.len();
-
-        if place.is_root {
-            self.skipped_root_files += code_classes.len();
-
-            return Vec::new();
-        }
-
-        code_classes
+        module_classes
+            .into_iter()
+            .filter_map(|module_class| self.place_class(project, module_class, &place))
+            .collect()
     }
 
-    fn add_module(
+    fn place_class(
         &mut self,
-        region: SystemRegion,
-        steps: Vec<GroupStep>,
-        mapped_classes: &[&SystemClass],
-    ) {
-        if mapped_classes.is_empty() {
-            return;
+        project: &SystemProject,
+        (module, class): (&str, &SystemClass),
+        place: &ProjectPlace,
+    ) -> Option<PlacedClass> {
+        if place.is_test_project || is_test_location(&class.path) {
+            self.skipped_test_classes += 1;
+
+            return None;
         }
 
-        let parent_id = self.add_groups(region, steps);
+        let (root, (folders, folder_kind)) = match project.region {
+            SystemRegion::Backend => (
+                Some(create_step(&project.name, DependencyUnitKind::Project)),
+                list_backend_folders(&project.name, (module, class), &place.directory),
+            ),
+            SystemRegion::Frontend => (
+                place
+                    .is_multi_frontend
+                    .then(|| create_step(&project.name, DependencyUnitKind::Package)),
+                (split_source_folders(module), DependencyUnitKind::Folder),
+            ),
+        };
 
-        self.add_classes(region, &parent_id, mapped_classes);
+        if root.is_none() && folders.is_empty() {
+            self.skipped_root_files += 1;
+
+            return None;
+        }
+
+        Some(PlacedClass {
+            region: project.region,
+            root,
+            folders,
+            folder_kind,
+            key: class.key.clone(),
+            name: class.name.clone(),
+            kind: class.kind,
+        })
     }
 
-    fn add_classes(&mut self, region: SystemRegion, parent_id: &str, classes: &[&SystemClass]) {
-        for class in classes {
-            self.add_class(region, parent_id, class);
-        }
+    fn add_placed_class(&mut self, placed: &PlacedClass, folders: &FolderIndex) {
+        let steps: Vec<GroupStep> = placed
+            .root
+            .iter()
+            .cloned()
+            .chain(list_folder_steps(placed, folders))
+            .collect();
+        let parent_id = self.add_groups(placed.region, steps);
+
+        self.add_class(&parent_id, placed);
     }
 
     fn add_groups(&mut self, region: SystemRegion, steps: Vec<GroupStep>) -> String {
@@ -138,8 +199,12 @@ impl UnitTree {
         (id, step): (String, GroupStep),
         parent: Option<String>,
     ) {
-        if !self.chains.contains_key(&id) {
-            self.push_unit(region, (id, step), parent);
+        match self.indexes_by_id.get(&id).copied() {
+            Some(index) if step.kind == DependencyUnitKind::Folder => {
+                self.units[index].kind = DependencyUnitKind::Folder;
+            }
+            Some(_) => {}
+            None => self.push_unit(region, (id, step), parent),
         }
     }
 
@@ -166,19 +231,18 @@ impl UnitTree {
             parent,
             class_count: 0,
             layer: None,
+            kinds: BTreeMap::new(),
+            nested_cycles: None,
         });
     }
 
-    fn add_class(&mut self, region: SystemRegion, parent_id: &str, class: &SystemClass) {
-        let step = GroupStep {
-            name: class.name.clone(),
-            kind: DependencyUnitKind::Class,
-        };
+    fn add_class(&mut self, parent_id: &str, placed: &PlacedClass) {
+        let step = create_step(&placed.name, DependencyUnitKind::Class);
         let ancestors = self.chains.get(parent_id).cloned().unwrap_or_default();
 
         self.push_unit(
-            region,
-            (class.key.clone(), step),
+            placed.region,
+            (placed.key.clone(), step),
             Some(parent_id.to_owned()),
         );
 
@@ -188,7 +252,7 @@ impl UnitTree {
             .collect();
 
         for ancestor_index in ancestor_indexes {
-            self.units[ancestor_index].class_count += 1;
+            count_class(&mut self.units[ancestor_index], placed.kind);
         }
     }
 
@@ -210,6 +274,64 @@ impl UnitTree {
     }
 }
 
+fn count_class(ancestor: &mut DependencyUnit, kind: Option<ClassKind>) {
+    ancestor.class_count += 1;
+
+    if let Some(kind) = kind {
+        *ancestor.kinds.entry(kind).or_default() += 1;
+    }
+}
+
+fn list_folder_steps(placed: &PlacedClass, folders: &FolderIndex) -> Vec<GroupStep> {
+    let folder_ids = list_folder_ids(placed);
+    let mut steps: Vec<GroupStep> = Vec::new();
+    let mut pending: Vec<&str> = Vec::new();
+
+    for (position, (segment, folder_id)) in placed.folders.iter().zip(&folder_ids).enumerate() {
+        pending.push(segment);
+
+        if position == 0 || !folders.is_pass_through(folder_id) {
+            let name = pending.join("/");
+
+            steps.push(create_step(&name, placed.folder_kind));
+            pending.clear();
+        }
+    }
+
+    steps
+}
+
+fn collect_folders(placed_classes: &[PlacedClass]) -> FolderIndex {
+    let mut folders = FolderIndex::default();
+
+    for placed in placed_classes {
+        folders.add_class(&list_folder_ids(placed));
+    }
+
+    folders
+}
+
+fn list_folder_ids(placed: &PlacedClass) -> Vec<String> {
+    let region = describe_region(placed.region);
+    let mut parent_id = placed
+        .root
+        .as_ref()
+        .map(|root| format!("{region}:{}", root.name));
+    let mut folder_ids = Vec::new();
+
+    for segment in &placed.folders {
+        let folder_id = match &parent_id {
+            Some(parent_id) => format!("{parent_id}/{segment}"),
+            None => format!("{region}:{segment}"),
+        };
+
+        folder_ids.push(folder_id.clone());
+        parent_id = Some(folder_id);
+    }
+
+    folder_ids
+}
+
 fn describe_region(region: SystemRegion) -> &'static str {
     match region {
         SystemRegion::Backend => "backend",
@@ -217,74 +339,66 @@ fn describe_region(region: SystemRegion) -> &'static str {
     }
 }
 
-fn list_group_steps(
-    project: &SystemProject,
-    module: &str,
-    is_multi_frontend: bool,
-) -> Vec<GroupStep> {
-    match project.region {
-        SystemRegion::Backend => list_backend_steps(&project.name, module),
-        SystemRegion::Frontend if is_multi_frontend => list_package_steps(&project.name, module),
-        SystemRegion::Frontend => list_folder_steps(module),
+fn list_backend_folders(
+    project_name: &str,
+    (namespace, class): (&str, &SystemClass),
+    project_directory: &str,
+) -> (Vec<String>, DependencyUnitKind) {
+    match find_file_folders(project_directory, &class.path) {
+        Some(folders) => (folders, DependencyUnitKind::Folder),
+        None => (
+            split_inner_namespace(project_name, namespace),
+            DependencyUnitKind::Namespace,
+        ),
     }
 }
 
-fn list_backend_steps(project_name: &str, namespace: &str) -> Vec<GroupStep> {
-    let project_step = GroupStep {
-        name: project_name.to_owned(),
-        kind: DependencyUnitKind::Project,
+fn find_file_folders(project_directory: &str, class_path: &str) -> Option<Vec<String>> {
+    let relative_path = if project_directory.is_empty() {
+        class_path
+    } else {
+        class_path
+            .strip_prefix(project_directory)?
+            .strip_prefix('/')?
     };
+    let folder = relative_path
+        .rsplit_once('/')
+        .map_or("", |(folder, _)| folder);
+
+    Some(split_path_segments(folder))
+}
+
+fn split_inner_namespace(project_name: &str, namespace: &str) -> Vec<String> {
+    let is_project_root = namespace == project_name || namespace == GLOBAL_NAMESPACE;
     let inner_namespace = namespace
         .strip_prefix(project_name)
         .and_then(|rest| rest.strip_prefix('.'))
         .unwrap_or(namespace);
-    let is_project_root = namespace == project_name || namespace == GLOBAL_NAMESPACE;
-    let namespace_step = inner_namespace
-        .split('.')
-        .next()
-        .filter(|_| !is_project_root)
-        .map(|segment| GroupStep {
-            name: segment.to_owned(),
-            kind: DependencyUnitKind::Namespace,
-        });
 
-    std::iter::once(project_step)
-        .chain(namespace_step)
-        .collect()
+    if is_project_root {
+        return Vec::new();
+    }
+
+    inner_namespace.split('.').map(str::to_owned).collect()
 }
 
-fn list_folder_steps(folder: &str) -> Vec<GroupStep> {
-    split_source_folders(folder)
-        .iter()
-        .take(2)
-        .map(|name| create_folder_step(name))
-        .collect()
-}
-
-fn list_package_steps(project_name: &str, folder: &str) -> Vec<GroupStep> {
-    let package_step = GroupStep {
-        name: project_name.to_owned(),
-        kind: DependencyUnitKind::Package,
-    };
-    let segments = split_source_folders(folder);
-    let folder_step = segments.first().map(|name| create_folder_step(name));
-
-    std::iter::once(package_step).chain(folder_step).collect()
-}
-
-fn create_folder_step(name: &str) -> GroupStep {
+fn create_step(name: &str, kind: DependencyUnitKind) -> GroupStep {
     GroupStep {
         name: name.to_owned(),
-        kind: DependencyUnitKind::Folder,
+        kind,
     }
 }
 
-fn split_source_folders(folder: &str) -> Vec<String> {
-    let segments: Vec<String> = folder
+fn split_path_segments(folder: &str) -> Vec<String> {
+    folder
         .split('/')
         .filter(|segment| !segment.is_empty() && *segment != PROJECT_ROOT_FOLDER)
         .map(str::to_owned)
-        .collect();
+        .collect()
+}
+
+fn split_source_folders(folder: &str) -> Vec<String> {
+    let segments = split_path_segments(folder);
 
     match segments.split_first() {
         Some((first, rest)) if first == SOURCE_ROOT => rest.to_vec(),

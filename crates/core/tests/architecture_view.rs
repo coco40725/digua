@@ -12,6 +12,7 @@ fn build_class(key: &str, path: &str, uses: Vec<SystemUse>) -> SystemClass {
         key: key.to_owned(),
         name: key.rsplit(['.', '/']).next().unwrap_or(key).to_owned(),
         path: path.to_owned(),
+        kind: None,
         members: Vec::new(),
         uses,
         member_signatures: BTreeMap::new(),

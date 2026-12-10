@@ -1,6 +1,6 @@
 ---
 source: crates/core/tests/extensions.rs
-expression: extensions.system_map
+expression: compose_system_map(&snapshot)
 ---
 {
   "projects": [
@@ -16,6 +16,7 @@ expression: extensions.system_map
               "key": "ts:web/src/api/orderApi.ts",
               "name": "orderApi.ts",
               "path": "web/src/api/orderApi.ts",
+              "kind": "function",
               "members": [
                 "saveOrder"
               ],
@@ -43,6 +44,7 @@ expression: extensions.system_map
               "key": "ts:web/src/orders/OrderForm.tsx",
               "name": "OrderForm.tsx",
               "path": "web/src/orders/OrderForm.tsx",
+              "kind": "component",
               "members": [
                 "OrderForm"
               ],

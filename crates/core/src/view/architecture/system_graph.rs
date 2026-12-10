@@ -1,10 +1,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::link::LinkedRequests;
-use crate::schema::{Edge, EdgeKind, EntrypointKind, Snapshot, Symbol};
+use crate::schema::{Edge, EdgeKind, EntrypointKind, Snapshot, Symbol, TypeDeclaration};
 use crate::view::architecture::{
     MemberPlacement, ProjectLookup, SystemEntrypoint, SystemMemberRef,
 };
+use crate::view::strip_csharp_head;
+
+const CSHARP_PREFIX: &str = "cs:";
 
 /// 系統地圖讀的圖：head 的 symbol、邊（含接上的前端請求），以及每個 id 在地圖上的位置。
 pub struct SystemGraph<'snapshot> {
@@ -12,6 +15,7 @@ pub struct SystemGraph<'snapshot> {
     pub symbols_by_id: BTreeMap<&'snapshot str, &'snapshot Symbol>,
     pub edges: Vec<&'snapshot Edge>,
     pub placements: BTreeMap<String, MemberPlacement>,
+    pub declarations_by_class_key: BTreeMap<String, &'snapshot TypeDeclaration>,
 }
 
 impl<'snapshot> SystemGraph<'snapshot> {
@@ -49,6 +53,7 @@ impl<'snapshot> SystemGraph<'snapshot> {
             symbols_by_id,
             edges,
             placements,
+            declarations_by_class_key: map_declarations(&head.type_declarations),
         }
     }
 
@@ -120,6 +125,17 @@ fn to_member_ref(placement: &MemberPlacement) -> SystemMemberRef {
         class: placement.class_key.clone(),
         member: placement.member.clone(),
     }
+}
+
+fn map_declarations(declarations: &[TypeDeclaration]) -> BTreeMap<String, &TypeDeclaration> {
+    declarations
+        .iter()
+        .filter_map(|declaration| {
+            let type_path = strip_csharp_head(&declaration.id)?;
+
+            Some((format!("{CSHARP_PREFIX}{type_path}"), declaration))
+        })
+        .collect()
 }
 
 fn is_page_route(symbol: Option<&Symbol>) -> bool {

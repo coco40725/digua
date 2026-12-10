@@ -1,5 +1,6 @@
 use crate::schema::Symbol;
 use crate::view::architecture::ProjectLookup;
+use crate::view::strip_extension_block;
 
 const CSHARP_PREFIX: &str = "cs:";
 const TYPESCRIPT_PREFIX: &str = "ts:";
@@ -52,7 +53,8 @@ fn locate_csharp_member(
         .iter()
         .find_map(|prefix| documentation_id.strip_prefix(prefix))?;
     let signature = member_path.split('(').next().unwrap_or(member_path);
-    let (type_path, member_segment) = signature.rsplit_once('.')?;
+    let (member_owner, member_segment) = signature.rsplit_once('.')?;
+    let type_path = strip_extension_block(member_owner);
     let (module, type_segment) = type_path
         .rsplit_once('.')
         .unwrap_or((GLOBAL_NAMESPACE, type_path));
@@ -100,6 +102,7 @@ fn strip_class_prefix(symbol_name: &str, class_name: &str) -> String {
     symbol_name
         .strip_prefix(&class_prefix)
         .unwrap_or(symbol_name)
+        .trim_start_matches('.')
         .to_owned()
 }
 
