@@ -12,6 +12,8 @@ export type CardKind = 'page' | 'class' | 'interface' | 'file' | 'table' | 'exte
 export type ViewRegion = 'frontend' | 'backend' | 'database' | 'external';
 export type TouchedPathKind = 'api' | 'screen' | 'entry';
 export type ReviewUnitKind = 'page' | 'api';
+export type ViewKind = 'review' | 'feature';
+export type FeatureDirection = 'up' | 'down';
 
 export interface Entrypoint {
   kind: string;
@@ -70,6 +72,44 @@ export interface Coverage {
   request_target_count: number;
   unmatched_request_targets: string[];
   unreached: string[];
+  feature?: FeatureCoverage;
+}
+
+export interface FeatureCoverage {
+  node_limit: number;
+  cut_at: string[];
+  path_limit: number;
+  omitted_paths: number;
+}
+
+export interface FeatureSeed {
+  target: string;
+  nodes: string[];
+}
+
+export interface FeatureMember {
+  node: string;
+  up?: number;
+  down?: number;
+  seeds: string[];
+}
+
+export interface FeaturePathData {
+  direction: FeatureDirection;
+  seed: string;
+  end: string;
+  nodes: string[];
+  edges: string[];
+}
+
+export interface FeatureView {
+  name: string;
+  created_at: string;
+  seeds: FeatureSeed[];
+  members: FeatureMember[];
+  entrypoints: string[];
+  resources: string[];
+  paths: FeaturePathData[];
 }
 
 export interface EntrypointPath {
@@ -141,6 +181,7 @@ export interface ReviewView {
 
 export interface ViewData {
   version: number;
+  kind?: ViewKind;
   base: string;
   head: string;
   coverage: Coverage;
@@ -151,6 +192,7 @@ export interface ViewData {
   tables: TableImpact[];
   review: ReviewView;
   architecture?: ArchitectureView;
+  feature?: FeatureView;
   docs?: Record<string, SymbolDoc>;
   schema?: SchemaTable[];
   database_kinds?: DatabaseKind[];

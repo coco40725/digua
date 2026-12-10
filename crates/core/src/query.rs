@@ -1,8 +1,11 @@
 //! 給 agent 和人查詢的問題：找 symbol、影響範圍、誰讀寫一張表、symbol 的上下游、頁面或 API 的路線。
 
+mod candidate_list;
 mod note;
 mod note_target;
 mod route_answer;
+mod seed_candidate;
+mod seed_candidates;
 mod symbol_description;
 mod symbol_match;
 mod table_user;
@@ -11,9 +14,12 @@ mod utc_timestamp;
 mod view_context;
 mod view_graph_index;
 
+pub use candidate_list::CandidateList;
 pub use note::Note;
 pub use note_target::NoteTarget;
 pub use route_answer::RouteAnswer;
+pub use seed_candidate::SeedCandidate;
+pub use seed_candidates::{SeedCandidates, list_seed_candidates};
 pub use symbol_description::SymbolDescription;
 pub use symbol_match::SymbolMatch;
 pub use table_user::TableUser;
@@ -24,15 +30,17 @@ pub use view_graph_index::build_view_graph_index;
 
 use std::collections::BTreeSet;
 
+use crate::compare::ChangeKind;
 use crate::graph::CodeGraph;
 use crate::schema::EntrypointKind;
 use crate::trace::sql::{SqlOperation, parse_table_accesses};
 use crate::trace::{
-    PageRoute, list_symbol_tables, trace_entry_tree, trace_page_routes, trace_symbol_reach,
+    PageRoute, TABLE_ID_PREFIX, list_symbol_tables, trace_entry_tree, trace_page_routes,
+    trace_symbol_reach,
 };
+use crate::view::{ViewData, ViewNode};
 
 const MAX_MATCHES: usize = 20;
-const TABLE_PREFIX: &str = "table:";
 const CARD_PREFIX: &str = "card:";
 
 type NameRule = fn(&str, &str) -> bool;
@@ -208,7 +216,7 @@ fn find_api_answer(graph: &CodeGraph, route: &str) -> Option<RouteAnswer> {
 
 #[must_use]
 pub fn resolve_note_target(graph: &CodeGraph, target: &str) -> TargetLookup {
-    if let Some(table) = target.strip_prefix(TABLE_PREFIX) {
+    if let Some(table) = target.strip_prefix(TABLE_ID_PREFIX) {
         return TargetLookup::Found(NoteTarget::Table(resolve_table_name(graph, table)));
     }
 
@@ -227,4 +235,25 @@ pub fn resolve_note_target(graph: &CodeGraph, target: &str) -> TargetLookup {
         1 => TargetLookup::Found(NoteTarget::Symbol(matches.remove(0).id)),
         _ => TargetLookup::Ambiguous(matches),
     }
+}
+
+/// 一個已經對到的目標落在 `ViewData` 的哪些節點：symbol 是它自己，資料表是表的節點，
+/// 卡片是卡上的每個成員，route 是有這個 route 的每個入口；刪掉的節點不算。
+#[must_use]
+pub fn list_target_nodes(view: &ViewData, target: &NoteTarget) -> Vec<String> {
+    let is_target = |node: &ViewNode| match target {
+        NoteTarget::Symbol(id) => node.id == *id,
+        NoteTarget::Table(table) => node.id == format!("{TABLE_ID_PREFIX}{table}"),
+        NoteTarget::Card(card) => node.card == *card,
+        NoteTarget::Route(route) => node
+            .entrypoint
+            .as_ref()
+            .is_some_and(|entrypoint| entrypoint.route == *route),
+    };
+
+    view.nodes
+        .iter()
+        .filter(|node| node.change != Some(ChangeKind::Removed) && is_target(node))
+        .map(|node| node.id.clone())
+        .collect()
 }

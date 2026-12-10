@@ -911,3 +911,13 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 **代價**　中文使用者看到的 `--help` 是英文。改指令或參數時，說明要用英文寫。同一個 MR 換語言再分析一次，起始頁會沿用快取的報告，`summary.md` 留在第一次的語言（11.40）。
 
 **落點**　`crates/core/src/ui_language.rs` 的 `UiLanguage::parse_locale_variables`；`crates/cli/src/main.rs` 的 `read_terminal_language`、`LOCALE_VARIABLES`；`crates/core/src/summary.rs` 的 `render_summary`、`crates/core/src/summary/summary_text.rs` 的 `SummaryText`；`crates/cli/src/plain_text.rs` 的 `render_answer`；`crates/cli/src/analyze_arguments.rs` 的 `run_analyze`、`report.rs` 的 `write_report`；`--help` 的英文說明在 `main.rs` 的 `CommandLine`、`DiguaCommand`，`analyze_arguments.rs`、`query_command.rs`、`note_command.rs`、`context_command.rs`、`serve_command.rs` 的參數型別
+
+## 9.79 功能子圖沿著 ViewData 的邊走，不重用 `trace` 的往上追
+
+**決定**　`build_feature_view` 不建 `CodeGraph`，也不呼叫 `trace` 的 `walk_callers`、`walk_callees`，而是直接沿著 `ViewData` 裡 head 這邊的邊走（`FeatureGraph`）：往下每種邊都走；往上走到入口就停，只有經過後端入口時，沿著前端的 `requests` 邊繼續走到頁面；起點本身是入口時照樣往上走。這條停下來的規則跟 `trace` 的 `collect_unvisited_callers` 是同一條，用測試對齊：`view_feature.rs` 的 `entrypoints_above_a_symbol_seed_match_what_digua_query_impact_answers` 確認 symbol 起點往上走到的入口，跟 `digua query impact` 回答的一樣。每個起點各走一次，各自記距離和最短路徑；兩個方向各有一個共用的節點上限（`FEATURE_NODE_LIMIT`），路徑另有上限（`FEATURE_PATH_LIMIT`）。
+
+**為什麼**　`CodeGraph` 只有程式之間的邊，資料表、`DbSet`、外部服務是 `ViewData` 組出來的節點（第 8 章「圖上的線」），用 `CodeGraph` 走就到不了表，也沒辦法拿表當起點往上走。功能子圖每個節點要帶距離、每條路徑要帶邊的 id，`trace` 的往下追只交出一組節點，滿 5000 個時還會不出聲地停下來。沿著 `ViewData` 的邊走，子圖裡的每條邊本來就是畫面畫得出來的那條，不用再對一次 id。
+
+**代價**　「往上走到入口就停」的規則有兩份，一份在 `trace`，一份在 `FeatureGraph::list_steps`，靠上面那支測試守著，改其中一份要記得另一份。每個起點各走一次，一張卡片當起點時會走好幾次，起點多時比一次走完慢。路徑超過上限時先留往上的，往下的先被截掉，截掉幾條寫在 `omitted_paths`。
+
+**落點**　`crates/core/src/view/feature/feature_builder.rs` 的 `build_feature_view`、`FEATURE_NODE_LIMIT`、`FEATURE_PATH_LIMIT`；`feature_graph.rs` 的 `FeatureGraph::list_steps`；`seed_reach.rs` 的 `SeedReach::walk`；`walk_budget.rs` 的 `WalkBudget`；`crates/core/src/trace.rs` 的 `collect_unvisited_callers`；`crates/core/tests/view_feature.rs`

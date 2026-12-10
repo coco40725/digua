@@ -5,14 +5,17 @@ use serde::{Deserialize, Serialize};
 use crate::schema::{ExternalCall, SchemaTable, SymbolDoc};
 use crate::trace::{ChangeTrace, TableImpact};
 use crate::view::architecture::ArchitectureView;
+use crate::view::feature::FeatureView;
 use crate::view::review::ReviewView;
-use crate::view::{ColumnAccess, Coverage, ViewCard, ViewEdge, ViewNode};
+use crate::view::{ColumnAccess, Coverage, ViewCard, ViewEdge, ViewKind, ViewNode};
 
-/// analyzer 交給畫面、`summary.md` 和 agent 查詢的唯一一份資料：節點、邊、卡片、改動、審查單元、系統架構與補充說明；
+/// analyzer 交給畫面、`summary.md` 和 agent 的資料：節點、邊、卡片、改動、審查單元、系統架構或功能子圖與補充說明；
 /// 畫面上的每個節點和每條線都在這裡。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ViewData {
     pub version: u32,
+    #[serde(default)]
+    pub kind: ViewKind,
     pub base: String,
     pub head: String,
     pub coverage: Coverage,
@@ -24,6 +27,8 @@ pub struct ViewData {
     pub review: ReviewView,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub architecture: Option<ArchitectureView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feature: Option<FeatureView>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub docs: BTreeMap<String, SymbolDoc>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

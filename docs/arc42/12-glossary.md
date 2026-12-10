@@ -19,6 +19,8 @@
 | 對外請求（`outbound_requests`） | 前端 symbol 送給後端的請求：GraphQL 寫操作種類和根欄位，HTTP 寫 method 和 path | path 裡算不出來的段寫成 `*`；這是請求本身，接到後端入口之後才變成 `requests` 邊 |
 | 頁面（`page`） | 前端 react-router 宣告的一條 route，巢狀 route 的路徑接起來，例如 `/orders/:id/edit` | 頁面是另外產生的 symbol，用 `renders` 邊連到它畫出的元件和外層 layout |
 | 會寫入的表 | 改動往下走得到、而且有 `INSERT`／`UPDATE`／`DELETE` 的表 | 只有 `SELECT` 的歸在「只讀取的表」，總覽表只寫數量 |
-| 追不到入口（`unreached`） | 往上追不到任何入口的改動 | 可能是沒在用的程式、只有測試會呼叫，也可能中間有斷點 |
+| 功能子圖（feature view） | 從 agent 挑的起點往下走到資料表和外部服務、往上走到入口算出的子圖，`kind` 是 `feature` 的 ViewData，存在報告資料夾的 `views/<名稱>.json` | AI 只挑起點，節點和邊都由 core 算；跟 MR 無關，最適合用只看架構的報告（base 和 head 同一個） |
+| 起點（seed） | 功能子圖從哪裡開始走：symbol、`table:<表名>`、`card:<卡片 key>`、頁面或 API 的 route，對法跟筆記目標一樣。一張卡片會對到卡上每個成員 | 起點本身往上、往下的距離都是 0 |
+| 追不到入口（`unreached`） | 往上追不到任何入口的改動；功能子圖裡是往上走不到入口的起點 | 可能是沒在用的程式、只有測試會呼叫，也可能中間有斷點 |
 | fixture | 測試用的小型專案，一個專案涵蓋幾種要驗證的寫法 | 全部自己寫，不放任何公司的程式碼 |
 | 模組分層 | 同一個 crate 裡模組由低到高的層級，登記在 `xtask/src/module_layers.rs` | 只能往下 import，同層也不行 |

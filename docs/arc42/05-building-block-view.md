@@ -70,20 +70,22 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 | 2 | `link` | 前端請求接到後端入口 | `link_requests` |
 | 3 | `graph` | 一個版本可以拿來追蹤的圖：symbol、邊（含接上的請求）、入口、SQL、呼叫索引 | `CodeGraph`、`CallerIndex`、`CalleeIndex` |
 | 4 | `trace` | 往上追入口、往下收表；整個 codebase 的頁面路線和後端呼叫樹；SQL 解析 | `trace_impact`（產出 `ImpactReport`）、`trace/route_trace.rs`、`trace/sql.rs` |
-| 5 | `view` | `ViewData` 的型別和產生器：`review` 是 MR 審核，`architecture` 是整個 codebase | `ViewData`、`build_view_data`、`build_view_graph`、`build_review_units`、`build_architecture_view` |
+| 5 | `view` | `ViewData` 的型別和產生器：`review` 是 MR 審核，`architecture` 是整個 codebase，`feature` 從 agent 挑的起點算出一個功能的子圖 | `ViewData`、`build_view_data`、`build_view_graph`、`build_review_units`、`build_architecture_view`、`build_feature_view` |
 | 6 | `summary` | render 的文字版：ViewData 寫成 `summary.md` | `render_summary` |
-| 6 | `query` | AI 那一側：從 ViewData 重建一張 `CodeGraph` 再回答查詢、找筆記掛點 | `build_view_graph_index`、`find_symbols`、`resolve_note_target` |
+| 6 | `query` | AI 那一側：從 ViewData 重建一張 `CodeGraph` 再回答查詢、找筆記掛點；用關鍵字列出起點候選，把筆記或起點的目標換成 ViewData 的節點 | `build_view_graph_index`、`find_symbols`、`resolve_note_target`、`list_seed_candidates`、`list_target_nodes` |
 
 `summary` 和 `query` 放在 `view` 上面，參數只收 `ViewData`，不收快照或 `ImpactReport`。`ImpactReport` 是 `trace` 交給 `view` 的中間結果，不寫進報告。
 
-尚未實作：`view/feature`（看懂一個功能的架構，第 1 章目標一）、`view/novelty`（第一次出現的東西，第 1 章目標二，一條規則一個 `NoveltyRule`）。兩個都會是 `view` 底下的產生器，結果放進 ViewData。
+`view/feature` 的輸入不是快照，是 `analyze` 寫好的那份 `ViewData`：`build_feature_view` 收整份 `ViewData` 和已經對到節點的起點（`FeatureRequest`），交出另一份 `kind` 是 `feature` 的 `ViewData`，只含子圖的節點、邊、卡片和補充資料，另外帶 `feature`（起點、每個節點的方向與距離、入口、資料表與外部服務、路徑）。起點字串怎麼對到節點由 `query` 負責（`resolve_note_target` 加 `list_target_nodes`），所以 `view` 不用往上 import。怎麼走、走到哪停見第 6 章，為什麼不直接用 `trace` 的往上追見 9.79。
+
+尚未實作：`view/novelty`（第一次出現的東西，第 1 章目標二，一條規則一個 `NoveltyRule`），會是 `view` 底下的產生器，結果放進 ViewData。
 
 **怎麼擋**
 
 - 不碰 IO：根目錄 `clippy.toml` 的 `disallowed-types`、`disallowed-methods` 禁掉檔案、子 process、網路、環境變數、標準輸入輸出；`crates/cli/src/main.rs` 和 `xtask` 在檔頭關掉這兩條，所以只有 core 受限。
 - 模組方向：`cargo xtask lint` 的 `import_direction`，分層表在 `xtask/src/module_layers.rs` 的 `MODULE_LAYERS`（9.11），同層之間也不能互相 import。
 - ViewData 跟 schema 對得上：`crates/core/tests/view_schema.rs`（第 8 章）。
-- 規則 3 在 core 這邊的測試：`view_review.rs` 的 `every_id_a_review_path_draws_exists_in_the_view_data`（審查路徑畫的每個 id 都在 ViewData 裡）；`view_query.rs` 的 `every_symbol_a_query_answers_with_is_a_view_data_node`、`queries_on_view_data_answer_like_queries_on_the_head_snapshot`（查詢回答的都是 ViewData 的節點，答案跟直接查 head 快照一樣）；`architecture_projection.rs` 的 `map_uses_are_exactly_the_head_edges_projected_onto_class_members` 和 `system_map_edges.rs`（系統地圖的 `uses` 只是 ViewData 邊的投影，9.44）。
+- 規則 3 在 core 這邊的測試：`view_review.rs` 的 `every_id_a_review_path_draws_exists_in_the_view_data`（審查路徑畫的每個 id 都在 ViewData 裡）；`view_feature.rs` 的 `every_id_a_feature_view_draws_exists_in_it_and_in_the_source_view_data`（功能子圖提到的每個節點和邊都在它自己的 ViewData 裡，也都是原本那份 ViewData 的節點和邊，沒有多生出來的）；`view_query.rs` 的 `every_symbol_a_query_answers_with_is_a_view_data_node`、`queries_on_view_data_answer_like_queries_on_the_head_snapshot`（查詢回答的都是 ViewData 的節點，答案跟直接查 head 快照一樣）；`architecture_projection.rs` 的 `map_uses_are_exactly_the_head_edges_projected_onto_class_members` 和 `system_map_edges.rs`（系統地圖的 `uses` 只是 ViewData 邊的投影，9.44）。
 
 ## ③ render
 

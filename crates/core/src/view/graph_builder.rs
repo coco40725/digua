@@ -12,7 +12,7 @@ use crate::view::{
     format_member_name, list_unplaced_db_set_edges,
 };
 
-const EXTERNAL_PREFIX: &str = "external:";
+pub(crate) const EXTERNAL_ID_PREFIX: &str = "external:";
 const FRONTEND_PREFIX: &str = "ts:";
 const ROUTE_PREFIX: &str = "route:";
 
@@ -67,7 +67,7 @@ fn collect_edges(
     let external_edges = external_calls.iter().map(|call| {
         ViewEdge::new(
             &call.from,
-            &format!("{EXTERNAL_PREFIX}{}", call.service),
+            &format!("{EXTERNAL_ID_PREFIX}{}", call.service),
             ViewEdgeKind::External,
         )
     });
@@ -160,7 +160,7 @@ fn find_graph_node(id: &str, (base, head): (&CodeGraph, &CodeGraph)) -> GraphNod
         return create_plain_node(id, table, NodeLayer::Table);
     }
 
-    if let Some(service) = id.strip_prefix(EXTERNAL_PREFIX) {
+    if let Some(service) = id.strip_prefix(EXTERNAL_ID_PREFIX) {
         return create_plain_node(id, service, NodeLayer::External);
     }
 
@@ -300,7 +300,7 @@ fn map_service_regions(external_calls: &[ExternalCall]) -> BTreeMap<String, View
                 ViewRegion::External
             };
 
-            (format!("{EXTERNAL_PREFIX}{}", call.service), region)
+            (format!("{EXTERNAL_ID_PREFIX}{}", call.service), region)
         })
         .collect()
 }

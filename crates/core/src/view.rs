@@ -1,4 +1,5 @@
 pub mod architecture;
+pub mod feature;
 pub mod review;
 
 mod card_identity;
@@ -18,6 +19,7 @@ mod view_data;
 mod view_edge;
 mod view_edge_kind;
 mod view_graph;
+mod view_kind;
 mod view_node;
 mod view_region;
 
@@ -25,6 +27,7 @@ pub use card_identity::{CardIdentity, strip_csharp_head};
 pub use card_kind::CardKind;
 pub use column_access::ColumnAccess;
 pub use coverage::Coverage;
+pub(crate) use graph_builder::EXTERNAL_ID_PREFIX;
 pub use graph_builder::{ChangeReach, build_view_graph, classify_region};
 pub use member_names::{format_member_name, format_symbol_name};
 pub use node_sql::NodeSql;
@@ -38,6 +41,7 @@ pub use view_data::{VIEW_DATA_VERSION, ViewData};
 pub use view_edge::ViewEdge;
 pub use view_edge_kind::ViewEdgeKind;
 pub use view_graph::ViewGraph;
+pub use view_kind::ViewKind;
 pub use view_node::ViewNode;
 pub use view_region::ViewRegion;
 

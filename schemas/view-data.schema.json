@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/coco40725/digua/schemas/view-data.schema.json",
   "title": "digua view data",
-  "description": "analyzer 交給畫面、summary.md 和 digua query 的資料；畫面上的每個節點和每條線都在 nodes、edges 裡。",
+  "description": "analyzer 交給畫面、summary.md 和 digua query 的資料；畫面上的每個節點和每條線都在 nodes、edges 裡。kind 是 feature 時，這份是從起點算出的功能子圖，nodes、edges 只含子圖的部分。",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,6 +20,12 @@
   "properties": {
     "version": {
       "const": 1
+    },
+    "kind": {
+      "enum": [
+        "review",
+        "feature"
+      ]
     },
     "base": {
       "type": "string"
@@ -65,6 +71,9 @@
     },
     "architecture": {
       "$ref": "#/$defs/architecture"
+    },
+    "feature": {
+      "$ref": "#/$defs/feature"
     },
     "docs": {
       "type": "object",
@@ -149,6 +158,9 @@
           "items": {
             "type": "string"
           }
+        },
+        "feature": {
+          "$ref": "#/$defs/feature_coverage"
         }
       }
     },
@@ -1259,6 +1271,173 @@
         },
         "sql": {
           "type": "string"
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "created_at",
+        "seeds",
+        "members",
+        "entrypoints",
+        "resources",
+        "paths"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "seeds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/feature_seed"
+          }
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/feature_member"
+          }
+        },
+        "entrypoints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/feature_path"
+          }
+        }
+      }
+    },
+    "feature_seed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "nodes"
+      ],
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "feature_member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node",
+        "seeds"
+      ],
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "up": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "down": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seeds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "feature_direction": {
+      "enum": [
+        "up",
+        "down"
+      ]
+    },
+    "feature_path": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "direction",
+        "seed",
+        "end",
+        "nodes",
+        "edges"
+      ],
+      "properties": {
+        "direction": {
+          "$ref": "#/$defs/feature_direction"
+        },
+        "seed": {
+          "type": "string"
+        },
+        "end": {
+          "type": "string"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "feature_coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node_limit",
+        "cut_at",
+        "path_limit",
+        "omitted_paths"
+      ],
+      "properties": {
+        "node_limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cut_at": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "path_limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "omitted_paths": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

@@ -2,6 +2,7 @@ mod support;
 
 use digua_core::schema::{EdgeKind, EntrypointKind};
 use digua_core::trace::trace_impact;
+use digua_core::view::feature::{FeatureRequest, FeatureSeed, build_feature_view};
 use digua_core::view::{ReportExtensions, build_view_data};
 use serde_json::{Map, Value};
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
@@ -202,4 +203,38 @@ fn field_outside_the_schema_is_reported() {
     demo["nodes"][0]["walked_by_viewer"] = Value::Bool(true);
 
     assert!(validate_view_data(&demo).is_some_and(|problem| problem.contains("walked_by_viewer")));
+}
+
+#[test]
+fn feature_view_data_matches_the_schema() {
+    let page = "ts:web/src/App.tsx:route:/orders";
+    let service = "cs:Api:M:Shop.OrderService.Load";
+    let mut head = build_snapshot(
+        vec![
+            build_typed_entrypoint(page, "/orders", EntrypointKind::Page),
+            build_symbol(service, "same"),
+        ],
+        vec![build_edge(page, service, EdgeKind::Requests)],
+    );
+
+    head.db_access = vec![build_db_access(service, "UPDATE orders SET total = 1")];
+
+    let report = trace_impact(&head, &head);
+    let source = build_view_data(&report, (&head, &head), ReportExtensions::default());
+    let request = FeatureRequest {
+        name: "orders".to_owned(),
+        created_at: "2026-12-10T10:00:00Z".to_owned(),
+        seeds: vec![FeatureSeed {
+            target: "OrderService.Load".to_owned(),
+            nodes: vec![service.to_owned()],
+        }],
+    };
+    let feature = serde_json::to_value(build_feature_view(&source, request)).unwrap();
+
+    assert_eq!(feature["kind"], "feature");
+    assert_eq!(
+        feature["feature"]["paths"].as_array().map(Vec::len),
+        Some(2)
+    );
+    assert_eq!(validate_view_data(&feature), None);
 }

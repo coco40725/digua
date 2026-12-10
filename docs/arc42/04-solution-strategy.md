@@ -12,7 +12,7 @@ flowchart TB
     end
     subgraph L2["② analyzer：crates/core，不分語言、不碰 IO"]
         mergeStep[merge] --> linkStep[link] --> codeGraph[CodeGraph] --> compareStep[compare] --> traceStep[trace]
-        traceStep --> views["view builders：review、architecture<br/>feature、novelty 尚未實作"]
+        traceStep --> views["view builders：review、architecture、feature<br/>novelty 尚未實作"]
     end
     subgraph L3["③ render 和 AI"]
         viewer[viewer：畫圖]
