@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n';
 import { MarkerType, VueFlow, useVueFlow, type Edge, type Node, type ViewportTransform } from '@vue-flow/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { provideCanvasContext } from '../composables/useCanvasContext';
@@ -15,12 +14,11 @@ import type { Region } from '../view-data/regions';
 import CardNode from './CardNode.vue';
 import RegionNode from './RegionNode.vue';
 import RoutedEdge from './RoutedEdge.vue';
-import UiIcon from './UiIcon.vue';
+import CanvasZoom from './CanvasZoom.vue';
 
 const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; viewKey?: string; startAtChange?: boolean; traceStarts?: [string, TraceDirection][] }>();
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string]; region: [region: Region]; toggle: [cardId: string]; structure: [cardId: string]; cardDepth: [key: string, open: boolean]; hover: [cardId: string | undefined]; zoom: [zoom: number | undefined]; pane: [] }>();
-const { t } = useI18n();
-const { fitView, getViewport, setCenter, setViewport, zoomIn, zoomOut, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, viewport, dimensions } = useVueFlow(props.flowId);
+const { fitView, getViewport, setCenter, setViewport, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, dimensions } = useVueFlow(props.flowId);
 const DEFAULT_ZOOM = 1;
 const FIT_MIN_ZOOM = 0.85;
 const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
@@ -147,16 +145,6 @@ function saveZoom(zoom: number): void {
   emit('zoom', Math.round(zoom * 100) / 100);
 }
 
-async function applyZoomStep(step: typeof zoomIn): Promise<void> {
-  await step({ duration: 150 });
-  saveZoom(getViewport().zoom);
-}
-
-async function applyDefaultZoom(): Promise<void> {
-  saveZoom(DEFAULT_ZOOM);
-  await setViewport({ ...getViewport(), zoom: DEFAULT_ZOOM });
-}
-
 async function placeWholeCanvas(): Promise<void> {
   emit('zoom', undefined);
   await placeCanvasInView(undefined);
@@ -254,12 +242,7 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
       </template>
     </VueFlow>
     <slot />
-    <div class="zoom" role="group" :aria-label="t('canvas.zoom.group')">
-      <button :aria-label="t('canvas.zoom.zoomIn')" :title="t('canvas.zoom.zoomIn')" @click="void applyZoomStep(zoomIn)">＋</button>
-      <button :aria-label="t('canvas.zoom.zoomOut')" :title="t('canvas.zoom.zoomOut')" @click="void applyZoomStep(zoomOut)">－</button>
-      <button class="percent" :title="t('canvas.zoom.resetTitle')" :aria-label="t('canvas.zoom.reset')" @click="void applyDefaultZoom()">{{ Math.round(viewport.zoom * 100) }}%</button>
-      <button :aria-label="t('canvas.zoom.fit')" :title="t('canvas.zoom.fit')" @click="void placeWholeCanvas()"><UiIcon name="fit" /></button>
-    </div>
+    <CanvasZoom :flow-id="flowId" :default-zoom="DEFAULT_ZOOM" @zoom="saveZoom" @fit="void placeWholeCanvas()" />
   </div>
 </template>
 
@@ -272,36 +255,6 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
   flex: 1;
   min-width: 0;
   min-height: 0;
-}
-
-.zoom {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  background: var(--surface);
-}
-
-.zoom button {
-  width: 48px;
-  height: 30px;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.zoom .percent {
-  font-size: var(--text-xs);
-}
-
-.zoom button:last-child {
-  border-bottom: 0;
 }
 
 :deep(.vue-flow__edge-path) {
