@@ -146,26 +146,6 @@ expression: extensions.system_map
       ]
     }
   ],
-  "links": [
-    {
-      "from": "Shop.Api",
-      "to": "database",
-      "kind": "writes",
-      "count": 1
-    },
-    {
-      "from": "Shop.Api",
-      "to": "external:payments.example.com",
-      "kind": "calls",
-      "count": 1
-    },
-    {
-      "from": "web",
-      "to": "Shop.Api",
-      "kind": "requests",
-      "count": 1
-    }
-  ],
   "entrypoints": [
     {
       "id": "http:PUT /orders/{id}",

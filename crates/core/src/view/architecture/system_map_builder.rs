@@ -4,14 +4,13 @@ use crate::link::LinkedRequests;
 use crate::schema::{Snapshot, Symbol};
 use crate::view::ViewEdge;
 use crate::view::architecture::{
-    MemberPlacement, ProjectLookup, SystemClass, SystemGraph, SystemLink, SystemMap, SystemModule,
+    MemberPlacement, ProjectLookup, SystemClass, SystemGraph, SystemMap, SystemModule,
     SystemProject, SystemUse, SystemUseKind,
 };
 
 const CLASS_TARGET_PREFIX: &str = "class:";
 const TABLE_TARGET_PREFIX: &str = "table:";
 const EXTERNAL_TARGET_PREFIX: &str = "external:";
-const DATABASE_NAME: &str = "database";
 const UNKNOWN_LINE: u32 = u32::MAX;
 
 struct ClassDraft {
@@ -39,7 +38,6 @@ pub fn build_system_map(
     add_edge_uses(&mut drafts, view_edges, &graph);
 
     SystemMap {
-        links: count_links(&drafts, &graph.projects),
         entrypoints: graph.collect_entrypoints(),
         projects: build_projects(drafts, &graph.projects),
     }
@@ -174,63 +172,6 @@ fn push_use(
     if let Some(draft) = drafts.get_mut(&placement.class_key) {
         draft.uses.insert(system_use);
     }
-}
-
-fn count_links(
-    drafts: &BTreeMap<String, ClassDraft>,
-    projects: &[ProjectLookup],
-) -> Vec<SystemLink> {
-    let mut counts: BTreeMap<(String, String, SystemUseKind), usize> = BTreeMap::new();
-
-    for draft in drafts.values() {
-        count_class_links(&mut counts, draft, drafts, projects);
-    }
-
-    counts
-        .into_iter()
-        .map(|((from, to, kind), count)| SystemLink {
-            from,
-            to,
-            kind,
-            count,
-        })
-        .collect()
-}
-
-fn count_class_links(
-    counts: &mut BTreeMap<(String, String, SystemUseKind), usize>,
-    draft: &ClassDraft,
-    drafts: &BTreeMap<String, ClassDraft>,
-    projects: &[ProjectLookup],
-) {
-    let from = &projects[draft.project_index].name;
-    let link_targets = draft.uses.iter().filter_map(|system_use| {
-        let to = resolve_link_target(&system_use.target, drafts, projects)?;
-
-        (to != *from).then_some((to, system_use.kind))
-    });
-
-    for (to, kind) in link_targets {
-        *counts.entry((from.clone(), to, kind)).or_default() += 1;
-    }
-}
-
-fn resolve_link_target(
-    target: &str,
-    drafts: &BTreeMap<String, ClassDraft>,
-    projects: &[ProjectLookup],
-) -> Option<String> {
-    if let Some(class_key) = target.strip_prefix(CLASS_TARGET_PREFIX) {
-        return drafts
-            .get(class_key)
-            .map(|draft| projects[draft.project_index].name.clone());
-    }
-
-    if target.starts_with(TABLE_TARGET_PREFIX) {
-        return Some(DATABASE_NAME.to_owned());
-    }
-
-    Some(target.to_owned())
 }
 
 fn build_projects(

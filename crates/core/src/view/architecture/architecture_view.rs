@@ -7,8 +7,8 @@ use crate::view::architecture::{
 };
 use crate::view::review::ReviewChangeKind;
 
-/// 系統架構畫面的資料：系統地圖、類別的繼承關係、入口清單和它們的路線、地圖上的專案與資料夾分組、
-/// 只被前端呼叫的外部服務、依資料庫種類分組的資料表、每張卡這次改到的成員、分層的相依地圖。
+/// 系統架構畫面的資料：專案與類別（`map`）、類別的繼承關係、入口清單和它們的路線、專案與模組分組、
+/// 依資料庫種類分組的資料表、每張卡這次改到的成員、分層的相依地圖。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArchitectureView {
     pub map: SystemMap,
@@ -18,8 +18,6 @@ pub struct ArchitectureView {
     pub catalog: Vec<CatalogEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<MapProject>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub frontend_services: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub databases: Vec<DatabaseGroup>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

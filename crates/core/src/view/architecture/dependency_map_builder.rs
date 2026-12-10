@@ -37,6 +37,7 @@ pub fn build_dependency_map(
 
     DependencyMap {
         units: tree.units.clone(),
+        service_groups: externals.map_service_cards(),
         externals: externals.groups,
         levels,
         skipped_test_classes: tree.skipped_test_classes,

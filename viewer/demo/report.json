@@ -6846,62 +6846,6 @@
           ]
         }
       ],
-      "links": [
-        {
-          "from": "Shop.Api",
-          "to": "database",
-          "kind": "reads",
-          "count": 2
-        },
-        {
-          "from": "Shop.Api",
-          "to": "database",
-          "kind": "writes",
-          "count": 4
-        },
-        {
-          "from": "Shop.Api",
-          "to": "external:GCS shop-audit-archive",
-          "kind": "calls",
-          "count": 1
-        },
-        {
-          "from": "Shop.Api",
-          "to": "external:Redis",
-          "kind": "calls",
-          "count": 1
-        },
-        {
-          "from": "Shop.Api",
-          "to": "external:notification-service",
-          "kind": "calls",
-          "count": 1
-        },
-        {
-          "from": "Shop.Api",
-          "to": "external:payments.example.com",
-          "kind": "calls",
-          "count": 1
-        },
-        {
-          "from": "frontend",
-          "to": "Shop.Api",
-          "kind": "requests",
-          "count": 6
-        },
-        {
-          "from": "frontend",
-          "to": "external:Sentry",
-          "kind": "calls",
-          "count": 1
-        },
-        {
-          "from": "frontend",
-          "to": "external:Stripe.js",
-          "kind": "calls",
-          "count": 1
-        }
-      ],
       "entrypoints": [
         {
           "id": "graphql:Mutation.updateOrder",
@@ -9874,17 +9818,7 @@
               "ts:frontend/src/App.tsx"
             ]
           }
-        ],
-        "root": {
-          "key": "project:src",
-          "label": "src",
-          "path": "",
-          "classes": [
-            "ts:frontend/src/App.tsx"
-          ],
-          "folders": [],
-          "file_count": 1
-        }
+        ]
       },
       {
         "name": "api",
@@ -9897,17 +9831,7 @@
               "ts:frontend/src/api/orderApi.ts"
             ]
           }
-        ],
-        "root": {
-          "key": "project:api",
-          "label": "api",
-          "path": "",
-          "classes": [
-            "ts:frontend/src/api/orderApi.ts"
-          ],
-          "folders": [],
-          "file_count": 1
-        }
+        ]
       },
       {
         "name": "checkout",
@@ -9920,17 +9844,7 @@
               "ts:frontend/src/checkout/CheckoutPage.tsx"
             ]
           }
-        ],
-        "root": {
-          "key": "project:checkout",
-          "label": "checkout",
-          "path": "",
-          "classes": [
-            "ts:frontend/src/checkout/CheckoutPage.tsx"
-          ],
-          "folders": [],
-          "file_count": 1
-        }
+        ]
       },
       {
         "name": "customers",
@@ -9943,17 +9857,7 @@
               "ts:frontend/src/customers/CustomerPage.tsx"
             ]
           }
-        ],
-        "root": {
-          "key": "project:customers",
-          "label": "customers",
-          "path": "",
-          "classes": [
-            "ts:frontend/src/customers/CustomerPage.tsx"
-          ],
-          "folders": [],
-          "file_count": 1
-        }
+        ]
       },
       {
         "name": "orders",
@@ -9973,24 +9877,7 @@
               "ts:frontend/src/orders/useUpdateOrder.ts"
             ]
           }
-        ],
-        "root": {
-          "key": "project:orders",
-          "label": "orders",
-          "path": "",
-          "classes": [
-            "ts:frontend/src/orders/EditOrderPage.tsx",
-            "ts:frontend/src/orders/OrderForm.tsx",
-            "ts:frontend/src/orders/OrderList.tsx",
-            "ts:frontend/src/orders/OrdersPage.tsx",
-            "ts:frontend/src/orders/queries.ts",
-            "ts:frontend/src/orders/useOrder.ts",
-            "ts:frontend/src/orders/useOrders.ts",
-            "ts:frontend/src/orders/useUpdateOrder.ts"
-          ],
-          "folders": [],
-          "file_count": 8
-        }
+        ]
       },
       {
         "name": "test",
@@ -10003,17 +9890,7 @@
               "ts:frontend/src/test/TestRoutes.tsx"
             ]
           }
-        ],
-        "root": {
-          "key": "project:test",
-          "label": "test",
-          "path": "",
-          "classes": [
-            "ts:frontend/src/test/TestRoutes.tsx"
-          ],
-          "folders": [],
-          "file_count": 1
-        }
+        ]
       },
       {
         "name": "Shop.Api",
@@ -10099,150 +9976,8 @@
               "cs:StackExchange.Redis.RedisKey"
             ]
           }
-        ],
-        "root": {
-          "key": "project:Shop.Api",
-          "label": "Shop.Api",
-          "path": "",
-          "classes": [],
-          "folders": [
-            {
-              "key": "module:Shop.Api/Dapper",
-              "label": "Dapper",
-              "path": "Dapper",
-              "classes": [
-                "cs:Dapper.SqlMapper"
-              ],
-              "folders": [],
-              "file_count": 1
-            },
-            {
-              "key": "module:Shop.Api/Google.Cloud.Storage.V1",
-              "label": "Google.Cloud.Storage.V1",
-              "path": "Google.Cloud.Storage.V1",
-              "classes": [
-                "cs:Google.Cloud.Storage.V1.StorageClient"
-              ],
-              "folders": [],
-              "file_count": 1
-            },
-            {
-              "key": "module:Shop.Api/Microsoft.EntityFrameworkCore",
-              "label": "Microsoft.EntityFrameworkCore",
-              "path": "Microsoft.EntityFrameworkCore",
-              "classes": [
-                "cs:Microsoft.EntityFrameworkCore.DbContext",
-                "cs:Microsoft.EntityFrameworkCore.DbSet`1",
-                "cs:Microsoft.EntityFrameworkCore.IEntityTypeConfiguration`1",
-                "cs:Microsoft.EntityFrameworkCore.ModelBuilder"
-              ],
-              "folders": [
-                {
-                  "key": "module:Shop.Api/Microsoft.EntityFrameworkCore.Metadata.Builders",
-                  "label": "Metadata.Builders",
-                  "path": "Microsoft.EntityFrameworkCore.Metadata.Builders",
-                  "classes": [
-                    "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder`1",
-                    "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder`1",
-                    "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder`1",
-                    "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder`2",
-                    "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceNavigationBuilder`2",
-                    "cs:Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder`1"
-                  ],
-                  "folders": [],
-                  "file_count": 6
-                }
-              ],
-              "file_count": 10
-            },
-            {
-              "key": "module:Shop.Api/Shop.Api",
-              "label": "Shop.Api",
-              "path": "Shop.Api",
-              "classes": [],
-              "folders": [
-                {
-                  "key": "module:Shop.Api/Shop.Api.Checkout",
-                  "label": "Checkout",
-                  "path": "Shop.Api.Checkout",
-                  "classes": [
-                    "cs:Shop.Api.Checkout.CheckoutController",
-                    "cs:Shop.Api.Checkout.CheckoutService",
-                    "cs:Shop.Api.Checkout.PaymentConfiguration",
-                    "cs:Shop.Api.Checkout.PaymentRepository"
-                  ],
-                  "folders": [],
-                  "file_count": 4
-                },
-                {
-                  "key": "module:Shop.Api/Shop.Api.Customers",
-                  "label": "Customers",
-                  "path": "Shop.Api.Customers",
-                  "classes": [
-                    "cs:Shop.Api.Customers.CustomerService"
-                  ],
-                  "folders": [],
-                  "file_count": 1
-                },
-                {
-                  "key": "module:Shop.Api/Shop.Api.Data",
-                  "label": "Data",
-                  "path": "Shop.Api.Data",
-                  "classes": [
-                    "cs:Shop.Api.Data.ShopDbContext"
-                  ],
-                  "folders": [],
-                  "file_count": 1
-                },
-                {
-                  "key": "module:Shop.Api/Shop.Api.GraphQL",
-                  "label": "GraphQL",
-                  "path": "Shop.Api.GraphQL",
-                  "classes": [
-                    "cs:Shop.Api.GraphQL.FieldBuilder",
-                    "cs:Shop.Api.GraphQL.ObjectGraphType"
-                  ],
-                  "folders": [],
-                  "file_count": 2
-                },
-                {
-                  "key": "module:Shop.Api/Shop.Api.Orders",
-                  "label": "Orders",
-                  "path": "Shop.Api.Orders",
-                  "classes": [
-                    "cs:Shop.Api.Orders.IOrderRepository",
-                    "cs:Shop.Api.Orders.OrderAudit",
-                    "cs:Shop.Api.Orders.OrderController",
-                    "cs:Shop.Api.Orders.OrderRepository",
-                    "cs:Shop.Api.Orders.OrderService",
-                    "cs:Shop.Api.Orders.ShopMutation",
-                    "cs:Shop.Api.Orders.ShopQuery"
-                  ],
-                  "folders": [],
-                  "file_count": 7
-                }
-              ],
-              "file_count": 15
-            },
-            {
-              "key": "module:Shop.Api/StackExchange.Redis",
-              "label": "StackExchange.Redis",
-              "path": "StackExchange.Redis",
-              "classes": [
-                "cs:StackExchange.Redis.IDatabase",
-                "cs:StackExchange.Redis.RedisKey"
-              ],
-              "folders": [],
-              "file_count": 2
-            }
-          ],
-          "file_count": 29
-        }
+        ]
       }
-    ],
-    "frontend_services": [
-      "external:Stripe.js",
-      "external:Sentry"
     ],
     "databases": [
       {
@@ -11999,6 +11734,14 @@
           ]
         }
       ],
+      "service_groups": {
+        "external:GCS shop-audit-archive": "service:GCS",
+        "external:Redis": "service:Redis",
+        "external:Sentry": "http",
+        "external:Stripe.js": "http",
+        "external:notification-service": "http",
+        "external:payments.example.com": "http"
+      },
       "skipped_test_classes": 1,
       "skipped_root_files": 1
     }
