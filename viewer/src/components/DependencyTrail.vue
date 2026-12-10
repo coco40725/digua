@@ -3,9 +3,9 @@ import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import type { DependencyLayout } from '../filter/dependency-level';
+import BreakableText from './BreakableText.vue';
 import UiIcon from './UiIcon.vue';
 
-const props = defineProps<{ docked: boolean }>();
 const state = useReviewContext();
 const { t } = useI18n();
 const config = state.report.coverage.architecture_config;
@@ -49,7 +49,7 @@ function selectLayout(layout: DependencyLayout): void {
 </script>
 
 <template>
-  <nav class="dep-trail" :class="{ docked: props.docked }" :aria-label="t('canvas.dependency.trail')">
+  <nav class="dep-trail" :aria-label="t('canvas.dependency.trail')">
     <div class="trail-row">
       <ol>
         <li>
@@ -58,8 +58,8 @@ function selectLayout(layout: DependencyLayout): void {
         </li>
         <li v-for="(unit, index) in trail" :key="unit.id">
           <UiIcon name="chevron-right" :size="12" class="separator" />
-          <button v-if="index < trail.length - 1" type="button" @click="state.openDependencyScope(unit.id)">{{ unit.name }}</button>
-          <span v-else aria-current="location">{{ unit.name }}</span>
+          <button v-if="index < trail.length - 1" type="button" @click="state.openDependencyScope(unit.id)"><BreakableText :text="unit.name" /></button>
+          <span v-else aria-current="location"><BreakableText :text="unit.name" /></span>
         </li>
       </ol>
       <div v-if="!isRoot" class="segmented" role="group" :aria-label="t('canvas.dependency.layout.label')">
@@ -84,11 +84,13 @@ function selectLayout(layout: DependencyLayout): void {
 
 <style scoped>
 .dep-trail {
-  position: absolute;
-  top: var(--space-4);
-  left: var(--space-4);
+  position: relative;
   z-index: 5;
+  flex: none;
+  align-self: flex-start;
+  box-sizing: border-box;
   max-width: min(720px, calc(100% - 2 * var(--space-4)));
+  margin: var(--space-4) var(--space-4) var(--space-3);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
@@ -96,24 +98,16 @@ function selectLayout(layout: DependencyLayout): void {
   box-shadow: 0 8px 24px var(--shadow);
 }
 
-.dep-trail.docked {
-  position: relative;
-  top: auto;
-  left: auto;
-  flex: none;
-  align-self: flex-start;
-  margin: var(--space-4) var(--space-4) var(--space-3);
-}
-
 .trail-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
 
 ol {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
@@ -132,13 +126,11 @@ li {
 
 ol button,
 ol span[aria-current] {
-  max-width: 220px;
-  overflow: hidden;
   padding: 2px 6px;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: left;
+  overflow-wrap: break-word;
 }
 
 ol button {
@@ -206,9 +198,7 @@ ol span[aria-current] {
 
 .facts .config {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .facts .problem {

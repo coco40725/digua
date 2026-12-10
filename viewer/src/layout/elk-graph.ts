@@ -1,5 +1,5 @@
 import { measureRowCenter, type CardModel, type EdgeModel } from '../view-data/card-model';
-import { readCardWidth } from './card-width';
+import { measureTextWidth, readCardWidth } from './card-width';
 import type { LayoutGroup } from '../view-data/layout-groups';
 import { TABLE_LAYOUT_EDGE_ID } from './table-edges';
 
@@ -56,6 +56,25 @@ const GROUP_PADDING: Record<number, string> = {
 };
 
 const TOP_GROUP_SIZE: Record<string, string> = { 'elk.nodeSize.constraints': 'MINIMUM_SIZE', 'elk.nodeSize.minimum': '(260, 110)' };
+const HEADING = { margins: 16 + 12, icon: 15, gap: 8, weight: 1.06, captionSize: 13, button: 28 };
+const HEADING_SIZE: Record<number, number> = { 1: 16, 2: 14 };
+
+export function measureGroupHeadingWidth(group: Pick<LayoutGroup, 'label' | 'level' | 'caption' | 'anchorId' | 'depthKey' | 'toggleKey'>): number {
+  const size = group.anchorId === undefined ? (HEADING_SIZE[Math.min(group.level, 2)] ?? 14) : 14;
+  const label = measureTextWidth(group.label, size, 'ui') * HEADING.weight;
+  const caption = group.caption === undefined ? 0 : HEADING.gap + measureTextWidth(group.caption, HEADING.captionSize, 'ui');
+  const buttons = [group.depthKey !== undefined && group.anchorId !== undefined, group.toggleKey !== undefined].filter(Boolean).length * (HEADING.gap + HEADING.button);
+
+  return Math.ceil(HEADING.margins + HEADING.icon + HEADING.gap + label + caption + buttons);
+}
+
+function describeGroupSize(group: LayoutGroup): Record<string, string> {
+  if (group.level === 0) {
+    return TOP_GROUP_SIZE;
+  }
+
+  return { 'elk.nodeSize.constraints': 'MINIMUM_SIZE', 'elk.nodeSize.minimum': `(${measureGroupHeadingWidth(group)}, 110)` };
+}
 
 export function formatPortId(cardId: string, rowId: string): string {
   return `${cardId}|in:${rowId}`;
@@ -88,9 +107,7 @@ function buildGroupNode(group: LayoutGroup, cardsById: ReadonlyMap<string, CardM
     return card ? [buildCardNode(card)] : [];
   });
 
-  const sizeOptions = group.level === 0 ? TOP_GROUP_SIZE : {};
-
-  return { id: group.id, layoutOptions: { 'elk.padding': GROUP_PADDING[Math.min(group.level, 2)] ?? '', ...sizeOptions }, children };
+  return { id: group.id, layoutOptions: { 'elk.padding': GROUP_PADDING[Math.min(group.level, 2)] ?? '', ...describeGroupSize(group) }, children };
 }
 
 function findEdgeTarget(edge: EdgeModel, portIds: ReadonlySet<string>): string {

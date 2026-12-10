@@ -44,6 +44,28 @@ function describeFolder(project: SystemProject, moduleName: string, cls: SystemC
   return project.region === 'frontend' ? (extractFolder(cls.path) ?? project.name) : moduleName;
 }
 
+function findInnerFolder(folder: string, name: string): string | undefined {
+  if (folder === name || folder.endsWith(`/${name}`)) {
+    return '';
+  }
+
+  const marker = [`${name}/`, `${name}.`].find((prefix) => folder.startsWith(prefix));
+
+  if (marker !== undefined) {
+    return folder.slice(marker.length);
+  }
+
+  const index = folder.indexOf(`/${name}/`);
+
+  return index < 0 ? undefined : folder.slice(index + name.length + 2);
+}
+
+export function describeFrameLabel(project: Pick<SystemProject, 'name'>, folder: string): string {
+  const inner = findInnerFolder(folder, project.name) ?? folder;
+
+  return inner === '' ? project.name : `${project.name} › ${inner}`;
+}
+
 function mapFocusIndex(report: ViewData): FocusIndex {
   const known = indexCache.get(report);
 
@@ -124,6 +146,12 @@ function classifyClassKind(placed: PlacedClass): 'file' | 'interface' | 'class' 
 
 const TAGS_BY_KIND = { file: translate('canvas.tag.file'), interface: translate('canvas.tag.interface'), class: translate('canvas.tag.class') };
 
+function describeCardLocation(placed: PlacedClass): string | undefined {
+  const folder = extractFolder(placed.cls.path);
+
+  return folder === placed.folder ? undefined : folder;
+}
+
 function buildClassCard(placed: PlacedClass, involved: ReadonlySet<string>, request: FocusRequest): CardModel {
   const id = `${CLASS_PREFIX}${placed.cls.key}`;
   const expanded = request.expandedCards.has(id);
@@ -133,7 +161,7 @@ function buildClassCard(placed: PlacedClass, involved: ReadonlySet<string>, requ
 
   return {
     id, kind, title: placed.cls.name, tag: TAGS_BY_KIND[kind], detail: placed.cls.path.split('/').at(-1) ?? placed.cls.path,
-    location: extractFolder(placed.cls.path), lineage: mapClassLineage(request.report).get(placed.cls.key), region: placed.project.region, members: memberRows, footer: [], changed: false, dimmed: false, dashed: false,
+    location: describeCardLocation(placed), lineage: mapClassLineage(request.report).get(placed.cls.key), region: placed.project.region, members: memberRows, footer: [], changed: false, dimmed: false, dashed: false,
     expandable: moreLabel !== undefined, expanded, moreLabel, x: 0, y: 0, height: measureCardHeight(memberRows.length + (moreLabel ? 1 : 0)),
   };
 }
@@ -188,7 +216,7 @@ function buildGroups(cards: readonly CardModel[], placedById: ReadonlyMap<string
         return [];
       }
 
-      const frame: LayoutGroup = { id: key, region, label: `${placed.project.name} › ${placed.folder}`, hint: placed.project.path, level: 1, children: [card.id] };
+      const frame: LayoutGroup = { id: key, region, label: describeFrameLabel(placed.project, placed.folder), hint: placed.project.path, level: 1, children: [card.id] };
 
       framesByKey.set(key, frame);
 

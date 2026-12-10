@@ -21,10 +21,10 @@ describe('資料表的線不進排版，卡片上改列碰到的表', () => {
     expect(marked.edges.filter((candidate) => candidate.onDemand).map((candidate) => candidate.id)).toEqual(['repo>t1', 'repo>t2', 'repo>t3', 'repo>t4']);
   });
 
-  it('碰到資料表的卡片多一行表名，超過三張只列前三張，卡片高度跟著加', () => {
+  it('碰到資料表的卡片列出每一張表，一行三張，多的往下一行寫，卡片高度跟著加', () => {
     const repo = markTableEdges(cards, edges).cards.find((candidate) => candidate.id === 'repo');
 
-    expect(repo?.footer).toEqual(['碰到 4 張表：audit、customers、items 等']);
+    expect(repo?.footer).toEqual(['碰到 4 張表：audit、customers、items、', 'orders']);
     expect(repo?.height).toBeGreaterThan(120);
     expect(markTableEdges(cards, edges).cards.find((candidate) => candidate.id === 'service')?.footer).toEqual([]);
   });

@@ -10,6 +10,7 @@ import { createPlaceRouter } from './composables/usePlaceHistory';
 import { decodeReportText, parseViewData } from './view-data/parse-view-data';
 import { selectServedView, parseServeSession, type ServeSession } from './start/start-page';
 import './styles/theme.css';
+import { provideCanvasTextMeasurer } from './text-measurer';
 
 const PLACEHOLDER = '__DIGUA_DATA__';
 
@@ -59,6 +60,7 @@ async function readReportText(): Promise<string> {
 }
 
 document.documentElement.lang = currentLocale;
+provideCanvasTextMeasurer();
 writeLocaleCookie(currentLocale);
 
 const role = location.hash === DRAWER_HASH ? 'drawer' : 'main';

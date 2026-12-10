@@ -148,7 +148,7 @@ function describeRowClasses(row: CardRow) {
           {{ structureLabel }}<UiIcon v-if="card.structure !== 'open'" name="arrow-right" :size="12" />
         </button>
       </div>
-      <div class="subline" :class="{ code: isRouteText(subline) }" :title="subline"><KindIcon v-if="card.detailKind && subline" class="subline-kind" :name="card.detailKind" />{{ subline }}<span v-if="card.lineage" class="lineage code"> · {{ card.lineage }}</span></div>
+      <div class="subline" :class="{ code: isRouteText(subline) }" :title="subline"><KindIcon v-if="card.detailKind && subline" class="subline-kind" :name="card.detailKind" />{{ subline }}<span v-if="card.lineage" class="lineage code"><template v-if="subline"> · </template>{{ card.lineage }}</span></div>
     </header>
     <ul v-if="card.members.length > 0" class="members">
       <li

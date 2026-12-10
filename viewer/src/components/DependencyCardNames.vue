@@ -6,7 +6,7 @@ import { OUTSIDE_NAMES, describeBoundaryName, type CardOutside, type OutsideLine
 import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ outside: CardOutside; expanded: boolean; litKey?: string; describeId: string }>();
-const emit = defineEmits<{ toggle: []; press: [] }>();
+const emit = defineEmits<{ toggle: []; press: []; detail: [text: string] }>();
 const { t } = useI18n();
 const ICONS: Record<BoundaryDirection, 'arrow-up' | 'arrow-down'> = { users: 'arrow-up', used: 'arrow-down' };
 const shownRows = computed(() => (props.expanded ? props.outside.fullRows : props.outside.shortRows));
@@ -45,6 +45,10 @@ function emitToggle(): void {
   emit('toggle');
 }
 
+function emitDetail(name: OutsideName): void {
+  emit('detail', describeNameTitle(name));
+}
+
 function emitPress(): void {
   emit('press');
 }
@@ -56,7 +60,7 @@ function emitPress(): void {
       <UiIcon :name="ICONS[row.direction]" :size="12" class="name-icon" />
       <div class="name-lines">
         <span v-for="(line, index) in listLines(row)" :key="index" class="name-line">
-          <span v-for="name in line.names" :key="name.key" class="name" :class="describeNameClasses(name)" :title="describeNameTitle(name)">{{ name.text }}</span>
+          <button v-for="name in line.names" :key="name.key" type="button" class="name" :class="describeNameClasses(name)" :title="describeNameTitle(name)" @click.stop="emitDetail(name)">{{ name.text }}</button>
           <button v-if="isMoreLine(row, index)" type="button" class="more" aria-expanded="false" :aria-label="moreLabel" @click.stop="emitToggle">{{ describeMore(row) }}</button>
         </span>
       </div>
@@ -127,7 +131,11 @@ function emitPress(): void {
 .name {
   margin: 0 -3px;
   padding: 0 3px;
+  border: 0;
   border-radius: 3px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
   color: var(--text);
   transition: background-color 0.15s ease, color 0.15s ease;
 }

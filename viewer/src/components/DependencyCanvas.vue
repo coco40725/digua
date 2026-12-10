@@ -19,6 +19,7 @@ import CanvasZoom from './CanvasZoom.vue';
 import DependencyBoundaryStrip from './DependencyBoundaryStrip.vue';
 import DependencyCycleMatrix from './DependencyCycleMatrix.vue';
 import DependencyEdge from './DependencyEdge.vue';
+import DependencyEdgeDetail from './DependencyEdgeDetail.vue';
 import DependencyExternalNode from './DependencyExternalNode.vue';
 import DependencyFrameNode from './DependencyFrameNode.vue';
 import DependencyMatrixView from './DependencyMatrixView.vue';
@@ -52,6 +53,7 @@ const placedNodes = computed(() => {
 const hoveredId = ref<string>();
 const hoveredPair = ref<CycleMatrixCell>();
 const hoveredItem = ref<BoundaryItem>();
+const edgeDetail = ref<string>();
 const pinnedItem = ref<BoundaryItem>();
 const activeItem = computed(() => hoveredItem.value ?? pinnedItem.value);
 const expandedIds = ref<ReadonlySet<string>>(new Set());
@@ -218,6 +220,7 @@ watch(() => [state.dependencyScope.value, isMatrix.value], () => {
   hoveredItem.value = undefined;
   pinnedItem.value = undefined;
   expandedIds.value = new Set();
+  edgeDetail.value = undefined;
 });
 
 function markHovered(nodeId: string): void {
@@ -244,6 +247,14 @@ function removePairHover(): void {
   hoveredPair.value = undefined;
 }
 
+function showEdgeDetail(text: string): void {
+  edgeDetail.value = text;
+}
+
+function hideEdgeDetail(): void {
+  edgeDetail.value = undefined;
+}
+
 function removeHover(): void {
   hoveredId.value = undefined;
 }
@@ -259,6 +270,7 @@ function fitLevelView(): void {
 
 <template>
   <div class="dependency-canvas" :class="{ matrix: isMatrix }">
+    <DependencyTrail />
     <VueFlow
       v-if="!isMatrix"
       :id="FLOW_ID"
@@ -271,6 +283,7 @@ function fitLevelView(): void {
       :nodes-focusable="false"
       :zoom-on-double-click="false"
       @node-mouse-enter="markHoveredNode"
+      @node-click="markHoveredNode"
       @node-mouse-leave="removeHover"
     >
       <template #node-unit="{ data }">
@@ -286,15 +299,16 @@ function fitLevelView(): void {
           :lit-name="litName"
           @press="openDependencyUnit(data.unit)"
           @toggle="toggleExpanded(data.id)"
-          @focus="markHovered(data.id)"
-          @blur="removeHover"
+          @detail="showEdgeDetail"
+          @focusin="markHovered(data.id)"
+          @focusout="removeHover"
         />
       </template>
       <template #node-frame="{ data }">
         <DependencyFrameNode :node="data" :label="describeFrameLabel(data)" :hint="describeFrameHint(data)" />
       </template>
       <template #node-matrix="{ data }">
-        <DependencyCycleMatrix :node="data" :active-id="hoveredId" :pair="hoveredPair" :titles="cellTitles" @pair="markHoveredPair" @leave="removePairHover" />
+        <DependencyCycleMatrix :node="data" :active-id="hoveredId" :pair="hoveredPair" :titles="cellTitles" @pair="markHoveredPair" @leave="removePairHover" @detail="showEdgeDetail" />
       </template>
       <template #node-strip="{ data }">
         <DependencyBoundaryStrip :node="data" :lit-keys="litItemKeys" :pinned-key="pinnedKey" :prefix="describeStripPrefix(data)" @pin="togglePinnedItem" @hover="markHoveredItem" @press="openBoundaryItem" />
@@ -309,10 +323,11 @@ function fitLevelView(): void {
           :style="edgeProps.style"
           :path="edgeProps.data.path"
           :title="edgeProps.data.title"
+          @pick="showEdgeDetail"
         />
       </template>
     </VueFlow>
-    <DependencyTrail :docked="isMatrix" />
+    <DependencyEdgeDetail v-if="edgeDetail !== undefined && !isMatrix" :text="edgeDetail" @close="hideEdgeDetail" />
     <DependencyMatrixView
       v-if="isMatrix && level"
       :level="level"
@@ -332,15 +347,18 @@ function fitLevelView(): void {
   position: relative;
   isolation: isolate;
   contain: paint;
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   background: var(--bg);
 }
 
-.dependency-canvas.matrix {
-  display: flex;
-  flex-direction: column;
+.dependency-canvas > :deep(.vue-flow) {
+  flex: 1;
+  height: auto;
+  min-height: 0;
 }
 
 :deep(.vue-flow),

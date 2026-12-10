@@ -2,12 +2,17 @@
 import { BaseEdge } from '@vue-flow/core';
 import type { CSSProperties } from 'vue';
 
-defineProps<{ id: string; markerEnd?: string; style?: CSSProperties; path: string; title: string }>();
+const props = defineProps<{ id: string; markerEnd?: string; style?: CSSProperties; path: string; title: string }>();
+const emit = defineEmits<{ pick: [text: string] }>();
+
+function emitPick(): void {
+  emit('pick', props.title);
+}
 </script>
 
 <template>
   <BaseEdge :id="id" :path="path" :marker-end="markerEnd" :style="style" :interaction-width="0" />
-  <path class="dep-hit" :d="path">
+  <path class="dep-hit" :d="path" role="button" tabindex="0" :aria-label="title" @click.stop="emitPick" @keydown.enter="emitPick">
     <title>{{ title }}</title>
   </path>
 </template>
@@ -18,6 +23,11 @@ defineProps<{ id: string; markerEnd?: string; style?: CSSProperties; path: strin
   stroke: transparent;
   stroke-width: 14px;
   pointer-events: stroke;
-  cursor: default;
+  cursor: pointer;
+}
+
+.dep-hit:focus-visible {
+  outline: none;
+  stroke: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 </style>

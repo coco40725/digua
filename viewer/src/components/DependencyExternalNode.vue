@@ -2,13 +2,13 @@
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
+import { describeExternalSubline } from '../layout/unit-card-text';
 
 const props = defineProps<{ node: PlacedDependencyNode; lit: boolean; located: boolean }>();
 const emit = defineEmits<{ press: [] }>();
 const { t } = useI18n();
 const group = computed(() => props.node.external);
 const isDatabase = computed(() => group.value?.kind === 'database');
-const PREVIEW_COUNT = 2;
 const GROUP_TITLES = { database: t('canvas.dependency.external.database'), http: t('canvas.dependency.external.http'), other: t('canvas.dependency.external.other') };
 
 const title = computed(() => {
@@ -22,8 +22,7 @@ const title = computed(() => {
 });
 const tag = computed(() => (group.value?.kind === 'service' ? group.value.service_kind ?? 'external' : group.value?.kind ?? 'external'));
 const members = computed(() => group.value?.members ?? []);
-const countText = computed(() => (isDatabase.value ? t('canvas.dependency.external.tables', { count: members.value.length }, members.value.length) : t('canvas.dependency.external.services', { count: members.value.length }, members.value.length)));
-const preview = computed(() => members.value.slice(0, PREVIEW_COUNT).join(t('canvas.listSeparator')));
+const subline = computed(() => (group.value === undefined ? '' : describeExternalSubline(group.value)));
 
 const elementName = computed(() => (isDatabase.value ? 'button' : 'div'));
 const buttonType = computed(() => (isDatabase.value ? 'button' : undefined));
@@ -55,7 +54,7 @@ function emitGroupPress(): void {
     <span class="title-row">
       <span class="title">{{ title }}</span>
     </span>
-    <span class="subline">{{ countText }}<span v-if="preview" class="members"> · {{ preview }}</span></span>
+    <span class="subline">{{ subline }}</span>
   </component>
 </template>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFocusStructure } from './focus-canvas';
+import { buildFocusStructure, describeFrameLabel } from './focus-canvas';
 import type { LayoutGroup } from '../view-data/layout-groups';
 import type { SystemProject } from '../view-data/architecture';
 import type { SystemClass } from '../view-data/raw/architecture';
@@ -58,7 +58,7 @@ describe('系統架構的局部圖：只畫選取的東西和直接相連的類�
   });
 
   it('每張類別卡外面有框，標出它在哪個專案的哪個資料夾', () => {
-    expect(listFrames(focus(['Shop.Core.Orders.OrderService#Load']).groups).sort()).toEqual(['Shop.Api › Shop.Api.Orders', 'Shop.Core › Shop.Core.Orders']);
+    expect(listFrames(focus(['Shop.Core.Orders.OrderService#Load']).groups).sort()).toEqual(['Shop.Api › Orders', 'Shop.Core › Orders']);
   });
 });
 
@@ -94,5 +94,22 @@ describe('agent 的焦點：局部圖照列出來的卡和成員放，不只直�
     const structure = focus([controllerGet]);
 
     expect(structure.cards.map((card) => card.id).sort()).toEqual(['class:Shop.Api.Orders.OrderController', 'class:Shop.Core.Orders.OrderService']);
+  });
+});
+
+describe('局部圖的框名：專案名寫一次，後面只寫專案底下的位置', () => {
+  it('前端的資料夾從專案名那一段之後開始寫，後端的 namespace 拿掉專案名', () => {
+    const frontend = { name: 'eform/productionRecord' };
+
+    expect(describeFrameLabel(frontend, 'frontend/src/eform/productionRecord/pages/recordPage')).toBe('eform/productionRecord › pages/recordPage');
+    expect(describeFrameLabel(frontend, 'frontend/src/eform/productionRecord')).toBe('eform/productionRecord');
+    expect(describeFrameLabel({ name: 'Shop.Core' }, 'Shop.Core.Orders')).toBe('Shop.Core › Orders');
+    expect(describeFrameLabel({ name: 'Shop.Core' }, 'Legacy.Orders')).toBe('Shop.Core › Legacy.Orders');
+  });
+
+  it('卡片所在的資料夾跟框名一樣時，卡上不再寫一次', () => {
+    const structure = focus(['Shop.Core.Orders.OrderService#Load']);
+
+    expect(structure.cards.every((card) => card.location === undefined || !listFrames(structure.groups).some((label) => label.endsWith(card.location ?? '')))).toBe(true);
   });
 });

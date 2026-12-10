@@ -29,10 +29,9 @@ ul {
 }
 
 .name {
-  overflow: hidden;
   min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
 }
 
 .name.project {

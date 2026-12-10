@@ -2,11 +2,11 @@
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
-import { MATRIX_CAPTION, MATRIX_CELL, MATRIX_INDEX_WIDTH, MATRIX_PADDING, type CycleMatrixCell } from '../layout/cycle-matrix';
+import { MATRIX_CELL, MATRIX_INDEX_WIDTH, MATRIX_PADDING, type CycleMatrixCell } from '../layout/cycle-matrix';
 import MatrixRowName from './MatrixRowName.vue';
 
 const props = defineProps<{ node: PlacedDependencyNode; activeId?: string; pair?: CycleMatrixCell; titles: ReadonlyMap<string, string> }>();
-const emit = defineEmits<{ pair: [cell: CycleMatrixCell]; leave: [] }>();
+const emit = defineEmits<{ pair: [cell: CycleMatrixCell]; leave: []; detail: [text: string] }>();
 const { t } = useI18n();
 const matrix = computed(() => props.node.matrix);
 const cycleName = computed(() => t('canvas.dependency.matrix.name', { number: (props.node.cycle ?? 0) + 1 }));
@@ -16,7 +16,7 @@ const boxStyle = computed(() => ({
   '--matrix-cell': `${MATRIX_CELL}px`,
   '--matrix-name': `${props.node.matrix?.nameWidth ?? 0}px`,
   '--matrix-index': `${MATRIX_INDEX_WIDTH}px`,
-  '--matrix-caption': `${MATRIX_CAPTION}px`,
+  '--matrix-caption': `${props.node.matrix?.captionHeight ?? 0}px`,
   '--matrix-padding': `${MATRIX_PADDING}px`,
 }));
 
@@ -53,6 +53,14 @@ function emitPair(cell: CycleMatrixCell): void {
   }
 }
 
+function emitDetail(cell: CycleMatrixCell): void {
+  const title = describeCellTitle(cell);
+
+  emitPair(cell);
+
+  if (title !== undefined) emit('detail', title);
+}
+
 function emitLeave(): void {
   emit('leave');
 }
@@ -86,6 +94,8 @@ function emitLeave(): void {
             :title="describeCellTitle(cell)"
             :tabindex="describeCellFocus(cell)"
             @mouseenter="emitPair(cell)"
+            @click="emitDetail(cell)"
+            @keydown.enter="emitDetail(cell)"
             @focus="emitPair(cell)"
             @blur="emitLeave"
           >{{ cell.edge?.count }}<span v-if="cell.cut" class="sr-only">{{ t('canvas.dependency.cycleBreak.mark') }}</span></td>
@@ -113,7 +123,6 @@ table {
 
 caption {
   height: var(--matrix-caption);
-  overflow: hidden;
   color: var(--muted);
   font-size: var(--text-xs);
   font-weight: 500;
@@ -122,10 +131,8 @@ caption {
 }
 
 .caption-text {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 caption .prefix {
@@ -187,7 +194,7 @@ td.self {
 
 td.filled {
   background: color-mix(in srgb, var(--problem) 22%, var(--card));
-  cursor: default;
+  cursor: pointer;
 }
 
 td.filled.crossed {

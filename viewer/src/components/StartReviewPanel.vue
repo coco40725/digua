@@ -62,7 +62,7 @@ function describeBranches(request: MergeRequest): string {
           <li v-for="request in listing.mergeRequests" :key="request.number" class="request-row">
             <span class="request-number code">{{ formatMergeRequestNumber(listing, request.number) }}</span>
             <span class="request-title">{{ request.title }}</span>
-            <span class="request-branches code" :title="`${request.base} → ${request.head}`">{{ describeBranches(request) }}</span>
+            <span class="request-branches code">{{ describeBranches(request) }}</span>
             <button type="button" class="action" :disabled="locked" @click="analyzeMergeRequest(listing, request)">{{ t('start.reviewPanel.analyze') }}</button>
           </li>
         </ul>

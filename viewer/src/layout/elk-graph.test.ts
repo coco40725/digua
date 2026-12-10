@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardModel, EdgeModel } from '../view-data/card-model';
-import { buildElkGraph, formatPortId } from './elk-graph';
+import { buildElkGraph, formatPortId, measureGroupHeadingWidth } from './elk-graph';
 
 function buildCard(id: string, kind: CardModel['kind'], rowIds: readonly string[]): CardModel {
   const members = rowIds.map((rowId) => ({ id: rowId, label: rowId })) as unknown as CardModel['members'];
@@ -31,5 +31,22 @@ describe('buildElkGraph', () => {
     const graph = buildElkGraph([], cards, [buildEdge('missing', 'in')]);
 
     expect(graph.edges).toEqual([]);
+  });
+});
+
+describe('measureGroupHeadingWidth', () => {
+  it('框至少要寬到標題整行放得下，名字越長框越寬，不把標題截掉', () => {
+    const short = measureGroupHeadingWidth({ label: 'i18n', level: 1 });
+    const long = measureGroupHeadingWidth({ label: 'eform/productionRecord › formService/features/resumePosition', level: 1 });
+
+    expect(long).toBeGreaterThan(short);
+    expect(long).toBeGreaterThan(420);
+  });
+
+  it('框名寫進 ELK 的最小寬度', () => {
+    const graph = buildElkGraph([{ id: 'group:frontend', region: 'frontend', label: '前端', level: 0, children: [{ id: 'frame', region: 'frontend', label: 'eform/productionRecord › pages/recordPage', level: 1, children: ['service'] }] }], [{ ...buildCard('service', 'class', []), width: 232 }], []);
+    const frame = graph.children?.[0]?.children?.[0];
+
+    expect(frame?.layoutOptions?.['elk.nodeSize.minimum']).toBe(`(${measureGroupHeadingWidth({ label: 'eform/productionRecord › pages/recordPage', level: 1 })}, 110)`);
   });
 });

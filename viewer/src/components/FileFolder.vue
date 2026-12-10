@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BreakableText from './BreakableText.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useFileFocus } from '../composables/useFileFocus';
@@ -34,7 +35,7 @@ function toggleFolder(): void {
   <li role="treeitem" :aria-expanded="open">
     <button class="row folder" :style="formatIndent(depth)" @click="toggleFolder">
       <span class="fold" aria-hidden="true"><UiIcon :name="foldIcon" :size="12" /></span>
-      <span class="name" :class="{ project: depth === 0 }" :title="folder.name">{{ folder.name }}</span>
+      <BreakableText class="name" :class="{ project: depth === 0 }" :text="folder.name" />
       <span v-if="folder.changedCount > 0" class="count" :title="t('shell.fileTree.changedFiles', { count: folder.changedCount }, folder.changedCount)">{{ folder.changedCount }}</span>
     </button>
     <ul v-if="open" role="group">
@@ -49,7 +50,7 @@ function toggleFolder(): void {
           @click="focus.selectFile(file.path)"
         >
           <span class="dot" aria-hidden="true" />
-          <span class="name">{{ file.name }}</span>
+          <BreakableText class="name" :text="file.name" />
           <span v-if="file.tone" class="tone">{{ TONE_LABELS[file.tone] }}</span>
         </button>
       </li>

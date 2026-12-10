@@ -29,8 +29,22 @@ function toggleLegend(): void {
           </li>
         </ul>
       </div>
-      <p v-if="view === 'dependencies'" class="hint">{{ t('canvas.dependency.legend.hint') }}</p>
-      <p v-else-if="view === 'dependency-matrix'" class="hint">{{ t('canvas.dependency.legend.gridHint') }}</p>
+      <template v-if="view === 'dependencies'">
+        <p class="hint">{{ t('canvas.dependency.legend.hint') }}</p>
+        <ul class="notes">
+          <li>{{ t('canvas.dependency.legend.nestedCycles') }}</li>
+          <li>{{ t('canvas.dependency.legend.cycleLinks') }}</li>
+          <li>{{ t('canvas.dependency.legend.layer') }}</li>
+          <li>{{ t('canvas.dependency.legend.shelf') }}</li>
+          <li>{{ t('canvas.dependency.legend.skipped') }}</li>
+          <li>{{ t('canvas.dependency.legend.edges') }}</li>
+          <li>{{ t('canvas.dependency.matrix.hint') }}</li>
+        </ul>
+      </template>
+      <template v-else-if="view === 'dependency-matrix'">
+        <p class="hint">{{ t('canvas.dependency.legend.gridHint') }}</p>
+        <p class="hint">{{ t('canvas.dependency.grid.hint') }}</p>
+      </template>
       <p v-else-if="view === 'architecture'" class="hint">{{ t('canvas.legend.hintArchitecture') }}</p>
       <p v-else class="hint">{{ t('canvas.legend.hintReview') }}</p>
     </section>

@@ -25,12 +25,10 @@ const frameSize = computed(() => ({ width: `${props.node.width}px`, height: `${p
   display: inline-block;
   max-width: calc(100% - 32px);
   margin: 12px 16px 0;
-  overflow: hidden;
   color: inherit;
   font-size: var(--text-base);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   pointer-events: auto;
 }
 

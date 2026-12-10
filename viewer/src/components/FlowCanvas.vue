@@ -247,6 +247,7 @@ function fitWholeCanvas(): void {
   <div class="flow-canvas">
     <VueFlow :id="flowId" :nodes="nodes" :edges="edges" :min-zoom="0.2" :max-zoom="2" :elevate-edges-on-select="false" :elements-selectable="false" :edges-focusable="false" :zoom-on-double-click="false" @pane-click="emitPane"
       @node-mouse-enter="emitNodeHover"
+      @node-click="emitNodeHover"
       @node-mouse-leave="emitHoverEnd"
     >
       <template #node-card="{ id }">

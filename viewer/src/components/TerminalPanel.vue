@@ -6,6 +6,7 @@ import type { TerminalDockSide } from '../composables/useLayoutPrefs';
 import { useTerminalDockContext } from '../composables/useTerminalDock';
 import { useTerminalScreen } from '../composables/useTerminalScreen';
 import { describeTerminalStatus, needsReloadHint, readExitFailure } from '../terminal/terminal-status';
+import DetailToggle from './DetailToggle.vue';
 import IconButton from './IconButton.vue';
 import type { UiIconName } from './UiIcon.vue';
 
@@ -17,6 +18,8 @@ const status = computed(() => describeTerminalStatus(state.value));
 const launch = computed(() => (state.value.status === 'connected' || state.value.status === 'exited' ? state.value : undefined));
 const reloadHint = computed(() => needsReloadHint(state.value));
 const failure = computed(() => readExitFailure(state.value));
+const statusText = computed(() => t(`terminal.status.${status.value.phrase}`, status.value.values));
+const lastError = computed(() => dock.session.lastError.value ?? undefined);
 const sides: { side: TerminalDockSide; icon: UiIconName; label: string }[] = [
   { side: 'right', icon: 'dock-right', label: t('terminal.panel.dockRight') },
   { side: 'bottom', icon: 'dock-bottom', label: t('terminal.panel.dockBottom') },
@@ -44,9 +47,10 @@ function selectDockSide(side: TerminalDockSide): void {
   <section class="terminal-panel" :aria-label="t('terminal.panel.label')">
     <header>
       <h2>{{ t('terminal.panel.title') }}</h2>
-      <span v-if="launch" class="command code" :title="commandTitle">{{ launch.command }}</span>
-      <span class="status" :class="status.tone" role="status" :title="dock.session.lastError.value ?? undefined">
-        <span class="dot" aria-hidden="true" />{{ t(`terminal.status.${status.phrase}`, status.values) }}
+      <span v-if="launch" class="command code">{{ launch.command }}</span>
+      <span v-if="commandTitle" class="directory code">{{ commandTitle }}</span>
+      <span class="status" :class="status.tone" role="status">
+        <span class="dot" aria-hidden="true" /><DetailToggle :text="statusText" :detail="lastError" />
       </span>
       <div class="actions">
         <IconButton v-if="state.status === 'exited'" class="tool" icon="restart" :size="16" :label="t('terminal.panel.restart')" :title="t('terminal.panel.restart')" @click="dock.session.restart" />
@@ -92,10 +96,12 @@ function selectDockSide(side: TerminalDockSide): void {
 header {
   display: flex;
   flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  height: 40px;
-  padding: 0 var(--space-2) 0 var(--space-3);
+  gap: 2px var(--space-2);
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 4px var(--space-2) 4px var(--space-3);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
@@ -107,14 +113,13 @@ h2 {
   font-weight: 600;
 }
 
-.command {
+.command,
+.directory {
   min-width: 0;
-  overflow: hidden;
   color: var(--faint);
   font-family: var(--font-code);
   font-size: var(--text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .status {

@@ -169,7 +169,7 @@ watch(() => props.level, () => {
             <MatrixRowName :name="header.name" />
           </button>
         </div>
-        <div class="body" @mousemove="markPointerCell" @mouseleave="removeHover">
+        <div class="body" @mousemove="markPointerCell" @click="markPointerCell" @mouseleave="removeHover">
           <div v-if="hover.row !== undefined" class="band row-band" :style="{ top: measureTop(hover.row) }"></div>
           <div v-if="hover.column !== undefined" class="band column-band" :style="{ left: measureLeft(hover.column) }"></div>
           <div v-if="located !== undefined" class="band row-band located" :style="{ top: measureTop(located) }"></div>

@@ -37,7 +37,7 @@ export default {
   matrix: {
     name: 'Cycle {number}',
     caption: 'Row uses column',
-    hint: 'Each row uses the columns with a number in them; the number is the reference count. Hover a cell for the kinds of references.',
+    hint: 'Cycle grid: each row uses the columns with a number in them; the number is the reference count. Click or hover a cell for the kinds of references.',
   },
   layout: {
     label: 'How to draw this level',
@@ -100,6 +100,8 @@ export default {
     tables: '{count} table | {count} tables',
     services: '{count} service | {count} services',
     openSchema: 'Open the table structure',
+    listed: '{label}: {names}',
+    moreTables: 'and {count} more; click to see them all | and {count} more; click to see them all',
   },
   config: {
     missing: 'No .digua/architecture.yml, so layers are not checked',
@@ -108,6 +110,12 @@ export default {
     unmatched: '{path}: {count} layer matches nothing: {names} | {path}: {count} layers match nothing: {names}',
   },
   legend: {
+    nestedCycles: '“N nested cycles”: open the card and its level plus the levels below it hold N cycles.',
+    cycleLinks: 'Cards in a cycle read “used by N · uses M”: inside the cycle, N units use it and it uses M.',
+    layer: '“Layer N”: the layer declared in .digua/architecture.yml, counted from the top.',
+    shelf: 'The dashed box of unlinked units: they only connect to units, databases or services outside this level, or have no lines at all, so they sit to the side instead of in the ranked layout.',
+    skipped: '“Not drawn”: test folders, test files, test projects, and files at the frontend project root or src root are not units and get no lines.',
+    edges: 'Click a line to see its reference count and kinds in the bottom-right corner; cells in a cycle grid work the same way.',
     cellPlain: 'Uses',
     cellOutside: 'Uses or is used from outside this level',
     cellCycle: 'Reference inside a cycle',

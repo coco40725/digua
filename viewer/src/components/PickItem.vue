@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { describeTraceStart, findTraceStartParts, TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../filter/edge-trace';
 import type { PickEntry } from '../filter/pick-order';
+import BreakableText from './BreakableText.vue';
 import IconButton from './IconButton.vue';
 import PickNeighbors from './PickNeighbors.vue';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
@@ -49,13 +50,13 @@ function removePick(): void {
 </script>
 
 <template>
-  <li class="pick" :class="{ open, nested: entry.nested, hovered: isHovered }" @mouseenter="startHover" @mouseleave="stopHover">
+  <li class="pick" :class="{ open, nested: entry.nested, hovered: isHovered }" @mouseenter="startHover" @mouseleave="stopHover" @focusin="startHover" @focusout="stopHover">
     <div class="pick-head">
       <UiIcon v-if="entry.nested" class="nest-mark" name="level-down" :size="12" />
       <span class="pick-number" aria-hidden="true">{{ entry.number }}</span>
-      <button type="button" class="pick-name" :title="t('details.pick.locateTitle', { name })" :aria-label="t('details.pick.locateLabel', { number: entry.number, name })" @click="emitLocate" @focus="startHover" @blur="stopHover">
-        <span class="main">{{ parts.name }}</span>
-        <span v-if="parts.owner && !entry.nested" class="owner">{{ parts.owner }}</span>
+      <button type="button" class="pick-name" :title="t('details.pick.locateTitle', { name })" :aria-label="t('details.pick.locateLabel', { number: entry.number, name })" @click="emitLocate">
+        <BreakableText class="main" :text="parts.name" />
+        <BreakableText v-if="parts.owner && !entry.nested" class="owner" :text="parts.owner" />
       </button>
       <span v-if="direction !== 'both'" class="direction" :class="direction">{{ TRACE_LABELS[direction] }}</span>
       <button type="button" class="fold" :aria-expanded="open" :aria-label="foldLabel" :title="foldTitle" @click="emitToggle">
@@ -76,6 +77,7 @@ function removePick(): void {
           {{ TRACE_LABELS[option] }}
         </button>
       </div>
+      <p class="direction-hint">{{ TRACE_HINTS[direction] }}</p>
       <PickNeighbors :target-id="entry.targetId" />
     </template>
   </li>
@@ -129,6 +131,7 @@ function removePick(): void {
 .pick-name {
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 6px;
   min-width: 0;
@@ -140,22 +143,26 @@ function removePick(): void {
 }
 
 .main {
-  overflow: hidden;
+  min-width: 0;
   color: var(--ink);
   font-family: var(--font-code);
   font-size: 13px;
   font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .owner {
-  overflow: hidden;
+  min-width: 0;
   color: var(--muted);
   font-family: var(--font-code);
   font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.direction-hint {
+  margin: 6px 2px 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
 .direction {

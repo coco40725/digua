@@ -78,9 +78,12 @@ function selectFocusLayout(layout: FocusLayout): void {
 .canvas-header {
   display: flex;
   flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
-  height: var(--bar-height);
-  padding: 0 var(--space-5);
+  gap: var(--space-2) 0;
+  box-sizing: border-box;
+  min-height: var(--bar-height);
+  padding: var(--space-2) var(--space-5);
   overflow: visible;
   position: relative;
   z-index: 5;
@@ -160,9 +163,9 @@ function selectFocusLayout(layout: FocusLayout): void {
   flex: 0 1 auto;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
   font-size: var(--text-md);
   font-weight: 500;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 </style>

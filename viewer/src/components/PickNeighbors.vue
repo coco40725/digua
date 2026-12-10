@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import type { CardNeighbors, NeighborCard } from '../view-data/card-neighbors';
 import { locateTraceStart } from '../filter/edge-trace';
+import BreakableText from './BreakableText.vue';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 
 type NeighborSide = keyof CardNeighbors;
@@ -90,7 +91,7 @@ function describeEyeIcon(neighbor: NeighborCard): UiIconName {
           >
             <UiIcon :name="describeEyeIcon(neighbor)" :size="14" />
           </button>
-          <span class="name" :title="neighbor.title">{{ neighbor.title }}</span>
+          <BreakableText class="name" :text="neighbor.title" />
           <span v-if="neighbor.relation" class="relation" :title="t('details.neighbors.relationTitle', { relation: neighbor.relation })">{{ neighbor.relation }}</span>
         </li>
       </ul>
@@ -185,13 +186,11 @@ li {
 }
 
 .name {
-  overflow: hidden;
   min-width: 0;
   color: var(--text);
   font-family: var(--font-code);
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 li.off .name {

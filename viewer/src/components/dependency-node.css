@@ -125,13 +125,11 @@ button.dep-card:hover,
 
 .title {
   min-width: 0;
-  overflow: hidden;
   color: var(--ink);
   font-size: var(--card-title);
   font-weight: 600;
   line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .selected .title {
@@ -149,11 +147,9 @@ button.dep-card:hover .go,
 }
 
 .subline {
-  overflow: hidden;
   color: var(--faint);
   font-size: var(--card-note);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 
@@ -162,13 +158,10 @@ button.dep-card:hover .go,
 }
 
 .kinds {
-  overflow: hidden;
   color: var(--muted);
   font-family: var(--font-code);
   font-size: 11px;
   line-height: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .nested-cycles {

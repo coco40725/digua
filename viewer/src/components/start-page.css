@@ -136,11 +136,9 @@
   }
 
   .rail-project-path {
-    overflow: hidden;
     color: var(--muted);
     font-size: var(--text-xs);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .rail-empty {
@@ -488,7 +486,7 @@
 
   .request-row {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto auto;
+    grid-template-columns: 56px minmax(0, 2fr) minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
     padding: 10px var(--space-4);
@@ -519,11 +517,9 @@
   }
 
   .request-branches {
-    max-width: 260px;
-    overflow: hidden;
+    min-width: 0;
     color: var(--muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .branch-fields {
@@ -1191,9 +1187,8 @@
   }
 
   .folder-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .repository .folder-name {

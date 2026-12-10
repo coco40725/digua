@@ -3,6 +3,7 @@ import type { CycleLinks, DependencyCard, DependencyLevelView } from '../filter/
 import type { CycleBreak, DependencyEdge, DependencyUnit, ExternalGroup } from '../view-data/architecture';
 import { REGION_ORDER, type Region } from '../view-data/regions';
 import { MATRIX_GAP, buildCycleMatrix, measureMatrixSize, type CycleMatrix } from './cycle-matrix';
+import { measureExternalExtraHeight, measureUnitsExtraHeight } from './unit-card-text';
 
 type DependencyNodeKind = 'unit' | 'outside' | 'external' | 'region' | 'cycle' | 'shelf' | 'matrix' | 'strip';
 export type DependencyTone = 'violation' | 'external' | 'plain';
@@ -74,7 +75,7 @@ function createOutsideNode(unit: DependencyUnit): CardNode {
 }
 
 function createExternalNode(group: ExternalGroup): CardNode {
-  return { id: group.id, kind: 'external', external: group, region: group.kind === 'database' ? 'database' : 'external', expandable: false, width: DEPENDENCY_CARD_WIDTH, height: DEPENDENCY_CARD_HEIGHT };
+  return { id: group.id, kind: 'external', external: group, region: group.kind === 'database' ? 'database' : 'external', expandable: false, width: DEPENDENCY_CARD_WIDTH, height: DEPENDENCY_CARD_HEIGHT + measureExternalExtraHeight(group) };
 }
 
 function findOtherEnd(edge: DependencyEdge, nodeId: string): string | undefined {
@@ -339,7 +340,8 @@ export function placeDependencyNodes(level: DependencyLevelView): PlacedDependen
   const users = sortByName(level.outside.filter((unit) => userIds.has(unit.id)).map(createOutsideNode));
   const used = sortByName(level.outside.filter((unit) => !userIds.has(unit.id)).map(createOutsideNode));
   const regions = REGION_ORDER.filter((region) => level.cards.some((card) => card.unit.region === region));
-  const columns = regions.map((region) => placeColumnLines(region, level.cards.filter((card) => card.unit.region === region), level));
+  const cardHeight = DEPENDENCY_CARD_HEIGHT + measureUnitsExtraHeight(level.cards, false);
+  const columns = regions.map((region) => placeColumnLines(region, level.cards.filter((card) => card.unit.region === region), level, cardHeight));
   const columnTop = measureRowHeight(users.length);
   const columnNodes = placeColumns(columns, columnTop);
   const columnsRight = Math.max(DEPENDENCY_CARD_WIDTH, ...columnNodes.map((node) => node.x + node.width));

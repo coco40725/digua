@@ -161,10 +161,8 @@ hr {
 }
 
 .group-label {
-  overflow: hidden;
   min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .group-count {

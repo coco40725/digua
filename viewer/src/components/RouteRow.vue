@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CatalogRoute } from '../view-data/route-ends';
+import BreakableText from './BreakableText.vue';
 
 defineProps<{ route: CatalogRoute; code: boolean; drawn: boolean }>();
 const emit = defineEmits<{ toggle: [] }>();
@@ -14,7 +15,7 @@ function emitToggle(): void {
     <label>
       <input type="checkbox" :checked="drawn" @change="emitToggle">
       <span class="route-text">
-        <span class="route-label" :class="{ code }">{{ route.label }}</span>
+        <BreakableText class="route-label" :class="{ code }" :text="route.label" />
         <span v-if="route.summary" class="route-summary">{{ route.summary }}</span>
       </span>
     </label>
@@ -49,11 +50,9 @@ function emitToggle(): void {
 }
 
 .route-label {
-  overflow: hidden;
   color: var(--ink);
   font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .route-label.code {

@@ -137,7 +137,6 @@ export default {
   },
   tableEdges: {
     summary: 'Touches {count} table: {names} | Touches {count} tables: {names}',
-    summaryMore: 'Touches {count} table: {names}, … | Touches {count} tables: {names}, …',
   },
   card: {
     pickNumber: 'Number {number} in the selection list on the left',

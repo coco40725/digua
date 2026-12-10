@@ -1,6 +1,6 @@
 import type { BoundaryDirection, BoundaryItem, BoundaryLink, DependencyBoundary } from '../filter/dependency-boundary';
 import { translate, translatePlural } from '../i18n/translate';
-import { measureTextWidth } from './card-width';
+import { measureRenderedWidth } from './card-width';
 import { findCommonPrefix, shortenMatrixName } from './matrix-names';
 
 export interface OutsideName {
@@ -73,7 +73,7 @@ export function wrapLines(widths: readonly number[], rowWidth: number, gap: numb
   return lines;
 }
 
-const measureNameWidth = (text: string) => Math.ceil(measureTextWidth(text, OUTSIDE_NAMES.font, 'ui'));
+const measureNameWidth = (text: string) => Math.ceil(measureRenderedWidth(text, OUTSIDE_NAMES.font, 'ui'));
 const describeMore = (hidden: number) => translatePlural('canvas.dependency.boundary.more', hidden);
 const measureSpan = (widths: readonly number[], line: readonly number[]) => (line.length === 1 ? Math.max(1, Math.ceil((widths[line[0] ?? 0] ?? 0) / LINE_WIDTH)) : 1);
 const countSpans = (widths: readonly number[]) => wrapLines(widths, LINE_WIDTH, OUTSIDE_NAMES.gap).reduce((sum, line) => sum + measureSpan(widths, line), 0);

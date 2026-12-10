@@ -138,7 +138,6 @@ export default {
   },
   tableEdges: {
     summary: '碰到 {count} 張表：{names} | 碰到 {count} 張表：{names}',
-    summaryMore: '碰到 {count} 張表：{names} 等 | 碰到 {count} 張表：{names} 等',
   },
   card: {
     pickNumber: '左邊選取清單的第 {number} 個',

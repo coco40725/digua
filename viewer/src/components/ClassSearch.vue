@@ -92,7 +92,8 @@ function openActiveHit(): void {
         role="option"
         :aria-selected="index === activeIndex"
         :class="{ active: index === activeIndex }"
-        @mousedown.prevent="openHit(hit)"
+        @mousedown.prevent
+        @click="openHit(hit)"
         @mouseenter="selectHit(index)"
       >
         <span class="hit-name">{{ hit.name }}</span>

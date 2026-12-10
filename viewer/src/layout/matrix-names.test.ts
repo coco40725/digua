@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findCommonPrefix, placeMatrixNames, shortenMatrixName } from './matrix-names';
+import { countWrappedLines } from './card-width';
 
 const FIT = { font: 12, padding: 40, minWidth: 100, maxWidth: 220 };
 
@@ -28,7 +29,16 @@ describe('矩陣列名', () => {
     const long = placeMatrixNames([{ id: 'a', name: 'GuideRollerReplacementsSectionWithAVeryLongName.tsx' }], FIT);
 
     expect([short.width, short.lines]).toEqual([100, 1]);
-    expect([long.width, long.lines]).toEqual([220, 2]);
+    expect([long.width, long.lines]).toEqual([236, 2]);
+  });
+
+  it('兩行放不下的名字，列名欄放寬到兩行放得下，不把字切掉', () => {
+    const name = 'FormInstanceAggregateRevisionHistorySnapshotProjectionReaderWriter.ts';
+    const names = placeMatrixNames([{ id: 'a', name }], FIT);
+
+    expect(names.width).toBeGreaterThan(FIT.maxWidth);
+    expect(names.lines).toBe(2);
+    expect(countWrappedLines(name, names.width - FIT.padding, FIT.font, 'ui')).toBeLessThanOrEqual(2);
   });
 
   it('只拿前面幾個名字算前綴，後面的名字照原樣', () => {

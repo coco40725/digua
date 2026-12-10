@@ -5,6 +5,7 @@ import { useReviewContext } from '../composables/useReviewState';
 import { readAgentView } from '../composables/useServeBridge';
 import { resolveCard } from '../view-data/card-keys';
 import { findCard, findNode } from '../view-data/lookups';
+import DetailToggle from './DetailToggle.vue';
 import FreshnessStatus from './FreshnessStatus.vue';
 
 const ARCHITECTURE_CLASS_PREFIX = 'class:';
@@ -107,8 +108,8 @@ const noteLabel = computed(() => {
         {{ connectionLabel }}
       </span>
       <FreshnessStatus />
-      <span v-if="state.agentFocusProblem.value" class="agent-focus problem" :title="t('shell.statusBar.agentFocusUnreadableTitle', { detail: state.agentFocusProblem.value })">{{ t('shell.statusBar.agentFocusUnreadable') }}</span>
-      <span v-else-if="state.agentFocusMissesAll.value" class="agent-focus problem" :title="t('shell.statusBar.agentFocusMissesAllTitle')">{{ t('shell.statusBar.agentFocusMissesAll', { name: agentFocusName }) }}</span>
+      <DetailToggle v-if="state.agentFocusProblem.value" class="agent-focus problem" up :text="t('shell.statusBar.agentFocusUnreadable')" :detail="t('shell.statusBar.agentFocusUnreadableTitle', { detail: state.agentFocusProblem.value })" />
+      <DetailToggle v-else-if="state.agentFocusMissesAll.value" class="agent-focus problem" up :text="t('shell.statusBar.agentFocusMissesAll', { name: agentFocusName })" :detail="t('shell.statusBar.agentFocusMissesAllTitle')" />
       <span v-else-if="isAgentFocusShown" class="agent-focus">{{ t('shell.statusBar.agentFocus', { name: agentFocusName }) }}</span>
       <button v-else-if="agentFocusName" type="button" class="agent-focus" :title="t('shell.statusBar.agentFocusReturnTitle')" @click="state.applyLatestAgentFocus">
         <span class="text">{{ t('shell.statusBar.agentFocusReturn', { name: agentFocusName }) }}</span>
@@ -129,9 +130,11 @@ const noteLabel = computed(() => {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: var(--space-4);
-  height: 30px;
-  padding: 0 var(--space-2);
+  flex-wrap: wrap;
+  gap: 2px var(--space-4);
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 2px var(--space-2);
   border-top: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -143,8 +146,9 @@ button {
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  height: 24px;
+  min-height: 24px;
   padding: 0 var(--space-2);
+  text-align: left;
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
@@ -179,10 +183,9 @@ button:disabled {
 
 .picked,
 .text {
-  overflow: hidden;
+  min-width: 0;
   color: var(--ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .link {
@@ -208,12 +211,10 @@ button:disabled {
 }
 
 .agent-focus {
-  overflow: hidden;
   flex: 0 1 auto;
   min-width: 0;
   color: var(--ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 span.agent-focus {

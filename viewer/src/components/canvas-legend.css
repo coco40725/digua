@@ -23,7 +23,10 @@
 .panel {
   display: flex;
   flex-wrap: wrap;
-  max-width: 420px;
+  box-sizing: border-box;
+  max-width: min(420px, calc(100vw - 2 * var(--space-4)));
+  max-height: min(70vh, 640px);
+  overflow: auto;
   gap: var(--space-3) var(--space-5);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border-strong);
@@ -71,6 +74,18 @@ span.sample {
   border-radius: var(--radius-sm);
   background: var(--card);
   font-size: 12px;
+}
+
+.notes {
+  flex-basis: 100%;
+  gap: var(--space-1);
+}
+
+.notes li {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  white-space: normal;
 }
 
 .hint {

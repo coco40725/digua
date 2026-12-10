@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useFreshness } from '../composables/useFreshness';
 import { describeFreshness, describeRerunTitle } from '../start/freshness';
 import { listStageSteps } from '../start/start-page';
+import DetailToggle from './DetailToggle.vue';
 
 const { t } = useI18n();
 const { freshness, rerun, rerunError, startRerun } = useFreshness(() => window.location.reload());
@@ -26,8 +27,8 @@ function analyzeAgain(): void {
   <span v-if="freshness" class="freshness" data-testid="freshness">
     <span v-if="isRunning" class="text running" role="status">{{ t('freshness.rerunning', { stage: stageLabel }) }}</span>
     <template v-else>
-      <span v-if="hint" class="text" :class="hintClasses" :title="hint.title">{{ hint.text }}</span>
-      <span v-if="rerunError" class="text problem" :title="rerunError">{{ t('freshness.rerunFailed') }}</span>
+      <DetailToggle v-if="hint" class="text" :class="hintClasses" :text="hint.text" :detail="hint.title" />
+      <DetailToggle v-if="rerunError" class="text problem" :text="t('freshness.rerunFailed')" :detail="rerunError" />
       <button v-if="freshness.rerun" type="button" class="rerun" :title="rerunTitle" @click="analyzeAgain">{{ t('freshness.rerun') }}</button>
     </template>
   </span>
@@ -43,10 +44,9 @@ function analyzeAgain(): void {
 }
 
 .text {
-  overflow: hidden;
+  min-width: 0;
   color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .text.notice,

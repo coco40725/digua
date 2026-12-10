@@ -35,6 +35,8 @@ function describeItemLabel(item: BoundaryItem): string {
 
 const describeOpenLabel = (item: BoundaryItem) => t('canvas.dependency.boundary.open', { name: describeBoundaryName(item) });
 const isPinned = (item: BoundaryItem) => props.pinnedKey === formatOutsideKey(item);
+const pinnedItem = computed(() => strip.value?.entries.find(isPinned));
+const pinnedText = computed(() => (pinnedItem.value === undefined ? '' : describeItemLabel(pinnedItem.value)));
 
 function describeItemClasses(item: BoundaryItem): Record<string, boolean> {
   return { [describeBoundaryTone(item)]: true, lit: props.litKeys.has(formatOutsideKey(item)), pinned: isPinned(item) };
@@ -61,18 +63,19 @@ function emitPress(item: BoundaryItem): void {
   <section v-if="strip" class="dep-strip" :class="strip.direction" :style="stripStyle" :aria-label="label">
     <p class="label">
       <span>{{ label }}</span>
-      <span class="note">{{ note }}</span>
-      <span v-if="prefixNote" class="note">{{ prefixNote }}</span>
+      <span v-if="pinnedText" class="note pinned-note" role="status">{{ pinnedText }}</span>
+      <template v-else>
+        <span class="note">{{ note }}</span>
+        <span v-if="prefixNote" class="note">{{ prefixNote }}</span>
+      </template>
     </p>
     <ul>
-      <li v-for="item in strip.entries" :key="item.id" class="item" :class="describeItemClasses(item)" @mouseenter="emitHover(item)" @mouseleave="emitLeave">
+      <li v-for="item in strip.entries" :key="item.id" class="item" :class="describeItemClasses(item)" @mouseenter="emitHover(item)" @mouseleave="emitLeave" @focusin="emitHover(item)" @focusout="emitLeave">
         <button
           type="button"
           class="pick"
           :aria-pressed="isPinned(item)"
           :aria-label="describeItemLabel(item)"
-          @focus="emitHover(item)"
-          @blur="emitLeave"
           @click="emitPin(item)"
         >
           <span class="name">{{ describeBoundaryName(item) }}</span>
@@ -110,6 +113,10 @@ function emitPress(item: BoundaryItem): void {
 .note {
   color: var(--faint);
   font-weight: 400;
+}
+
+.pinned-note {
+  color: var(--ink);
 }
 
 ul {

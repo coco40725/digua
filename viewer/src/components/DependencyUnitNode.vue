@@ -1,44 +1,26 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
-import { describeKindSummary, formatUnitName } from '../filter/unit-facts';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
 import type { CardOutside } from '../layout/outside-names';
+import { describeUnitCard } from '../layout/unit-card-text';
+import BreakableText from './BreakableText.vue';
 import DependencyCardNames from './DependencyCardNames.vue';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 
 const props = defineProps<{ node: PlacedDependencyNode; parentName?: string; selected: boolean; lit: boolean; located: boolean; outside?: CardOutside; expanded?: boolean; litName?: string; detailed?: boolean }>();
-const emit = defineEmits<{ press: []; toggle: [] }>();
+const emit = defineEmits<{ press: []; toggle: []; detail: [text: string] }>();
 const { t } = useI18n();
 const unit = computed(() => props.node.unit);
 const isClass = computed(() => unit.value?.kind === 'class');
 const tag = computed(() => (isClass.value && unit.value?.region === 'frontend' ? 'file' : unit.value?.kind));
 const isOutside = computed(() => props.node.kind === 'outside');
 const showsFacts = computed(() => props.detailed === true && !isClass.value && unit.value !== undefined);
-const displayName = computed(() => (showsFacts.value && unit.value !== undefined ? formatUnitName(unit.value) : (unit.value?.name ?? '')));
-const kindSummary = computed(() => (showsFacts.value && unit.value !== undefined ? describeKindSummary(unit.value) : ''));
+const cardText = computed(() => (unit.value === undefined ? undefined : describeUnitCard({ unit: unit.value, cycleLinks: props.node.cycleLinks, outside: isOutside.value, parentName: props.parentName }, props.detailed === true)));
+const displayName = computed(() => cardText.value?.title ?? '');
+const kindSummary = computed(() => cardText.value?.kinds ?? '');
+const subline = computed(() => cardText.value?.subline ?? '');
 const nestedCycles = computed(() => (showsFacts.value ? (unit.value?.nested_cycles ?? 0) : 0));
-
-const subline = computed(() => {
-  const count = unit.value?.class_count ?? 0;
-
-  if (isOutside.value) {
-    return props.parentName === undefined ? t('canvas.dependency.outsideRoot') : t('canvas.dependency.outside', { parent: props.parentName });
-  }
-
-  if (isClass.value) {
-    return t('canvas.dependency.focusHint');
-  }
-
-  const size = unit.value?.region === 'frontend' ? t('canvas.folder.files', { count }, count) : t('canvas.folder.classes', { count }, count);
-  const links = props.node.cycleLinks;
-
-  if (links !== undefined) {
-    return `${t('canvas.dependency.cycleLinks', { ...links })} · ${size}`;
-  }
-
-  return size;
-});
 
 const sublineTitle = computed(() => {
   const links = props.node.cycleLinks;
@@ -59,6 +41,10 @@ const goIcon = computed((): UiIconName => (isClass.value ? 'arrow-right' : 'chev
 
 function emitPress(): void {
   emit('press');
+}
+
+function emitDetail(text: string): void {
+  emit('detail', text);
 }
 
 function emitToggle(): void {
@@ -84,13 +70,13 @@ function emitToggle(): void {
         <span v-if="unit.layer !== undefined" class="tag" :title="t('canvas.dependency.layerTitle', { number: unit.layer + 1 })">{{ t('canvas.dependency.layer', { number: unit.layer + 1 }) }}</span>
       </span>
       <span class="title-row">
-        <span class="title">{{ displayName }}</span>
+        <BreakableText class="title" :text="displayName" />
         <UiIcon v-if="node.expandable || isClass" :name="goIcon" :size="14" class="go" />
       </span>
       <span class="subline" :title="sublineTitle">{{ subline }}</span>
-      <span v-if="kindSummary" class="kinds" :title="kindSummary">{{ kindSummary }}</span>
+      <span v-if="kindSummary" class="kinds">{{ kindSummary }}</span>
     </button>
-    <DependencyCardNames v-if="outside && hasNames" :outside="outside" :expanded="expanded === true" :lit-key="litName" :describe-id="namesId" @toggle="emitToggle" @press="emitPress" />
+    <DependencyCardNames v-if="outside && hasNames" :outside="outside" :expanded="expanded === true" :lit-key="litName" :describe-id="namesId" @toggle="emitToggle" @press="emitPress" @detail="emitDetail" />
   </div>
 </template>
 

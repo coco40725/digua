@@ -11,12 +11,8 @@ defineProps<{ name: MatrixName }>();
 
 <style scoped>
 .matrix-name {
-  display: -webkit-box;
-  overflow: hidden;
-  overflow-wrap: normal;
-  word-break: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 .suffix {

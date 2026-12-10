@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import indexHtml from '../../index.html?raw';
-import { sourceFiles, splitVueBlocks, type SourceFile } from './sourceFiles';
+import { readScript, sourceFiles, splitVueBlocks, type SourceFile } from './sourceFiles';
 
 const THEME_CSS = 'src/styles/theme.css';
 const THEME_TOKENS = 'src/layout/theme-tokens.ts';
@@ -65,7 +65,80 @@ export function listButtonSvgViewBoxes(template: string): string[] {
   return buttons.flatMap((button) => [...button.matchAll(/<svg\b[^>]*viewBox="([^"]*)"/g)].map((match) => match[1] ?? '')).filter((viewBox) => viewBox !== '0 0 16 16');
 }
 
+const HOVER_EVENT = /^(?:@|v-on:)(?:mouseenter|mouseover|mousemove|pointerenter|pointerover|pointermove|node-mouse-enter|node-mouse-move)\b/;
+const TAP_OR_FOCUS_EVENT = /^(?:@|v-on:)(?:click|node-click|focus|focusin)\b/;
+const CLIPPED_TEXT = /overflow(?:-x)?:\s*(?:hidden|clip)/;
+const NO_WRAP = /white-space:\s*nowrap/;
+const VISUALLY_HIDDEN = /\bclip(?:-path)?:/;
+
+export function listCssBlocks(style: string): { selector: string; body: string }[] {
+  return [...style.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map((match) => ({ selector: (match[1] ?? '').trim().replace(/\s+/g, ' '), body: match[2] ?? '' }));
+}
+
+export function listTruncatedText(style: string): string[] {
+  const ellipsis = [...style.matchAll(/text-overflow:\s*ellipsis|(?:-webkit-)?line-clamp:\s*[^;]+/g)].map((match) => match[0]);
+  const clipped = listCssBlocks(style)
+    .filter((block) => CLIPPED_TEXT.test(block.body) && NO_WRAP.test(block.body) && !VISUALLY_HIDDEN.test(block.body))
+    .map((block) => `${block.selector} { overflow: hidden; white-space: nowrap }`);
+
+  return [...ellipsis, ...clipped];
+}
+
+export function listEllipsisStrings(script: string): string[] {
+  const texts = [...script.matchAll(/(['"`])((?:(?!\1)[^\n\\]|\\.)*)\1/g)].map((match) => (match[2] ?? '').replace(/\$\{[^}]*\}/g, '{x}'));
+
+  return texts.filter((text) => text.includes('…') || /\.\.\.(?![\w$[({])/.test(text));
+}
+
+export function listListEllipsisTranslations(source: string): string[] {
+  return [...source.matchAll(/'([^'\n]*)'/g)].map((match) => match[1] ?? '').filter((text) => /(?:[,，、]|\s)…|…[^\s|]|\.\.\./.test(text));
+}
+
+export function listOpeningTags(template: string): string[] {
+  return [...template.matchAll(/<[A-Za-z][\w.-]*(?:\s+(?:[^>"']|"[^"]*"|'[^']*')*)?\/?>/g)].map((match) => match[0]);
+}
+
+export function listHoverOnlyTags(template: string): string[] {
+  return listOpeningTags(template).filter((tag) => {
+    const attributes = [...tag.matchAll(/\s([@:\w.-]+)(?==|\s|\/?>)/g)].map((match) => match[1] ?? '');
+
+    return attributes.some((name) => HOVER_EVENT.test(name)) && !attributes.some((name) => TAP_OR_FOCUS_EVENT.test(name));
+  }).map((tag) => tag.replace(/\s+/g, ' ').slice(0, 120));
+}
+
+export function listHoverOnlyReveals(style: string): string[] {
+  return listCssBlocks(style)
+    .filter((block) => /:hover/.test(block.selector) && /(?:^|[\s;])(?:opacity|visibility|display)\s*:/.test(block.body))
+    .filter((block) => block.selector.split(',').every((selector) => selector.includes(':hover')))
+    .map((block) => block.selector);
+}
+
 describe('判準本身', () => {
+  it('文字被截掉：ellipsis、line-clamp，或同一條規則裡 overflow: hidden 加 nowrap；只給螢幕閱讀器的隱藏字不算', () => {
+    expect(listTruncatedText('.a { text-overflow: ellipsis; } .b { -webkit-line-clamp: 2; }')).toEqual(['text-overflow: ellipsis', '-webkit-line-clamp: 2']);
+    expect(listTruncatedText('.c { overflow: hidden; white-space: nowrap; }')).toEqual(['.c { overflow: hidden; white-space: nowrap }']);
+    expect(listTruncatedText('.sr-only { overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }')).toEqual([]);
+    expect(listTruncatedText('.d { overflow: hidden; } .e { white-space: nowrap; }')).toEqual([]);
+  });
+
+  it('程式裡的字串不拿「…」或「...」接在被切掉的字後面', () => {
+    expect(listEllipsisStrings("const a = `${name.slice(0, 8)}…`; const b = 'ok'; const c = [...list]; const d = `${[...keys][0]}`; const e = 'wait...';")).toEqual(['{x}…', 'wait...']);
+  });
+
+  it('翻譯字串的「…」只能接在字後面當「進行中」或輸入提示，不能接在名單、逗號、空白後面', () => {
+    expect(listListEllipsisTranslations("a: '讀取中…', b: 'Find a file…', c: 'Reading {name}… | Reading {name}…', d: 'Touches {names}, …', e: '{names} …', f: 'x...', g: 'a…b'")).toEqual(['Touches {names}, …', '{names} …', 'x...', 'a…b']);
+  });
+
+  it('滑鼠移進來才有反應的元素，同一個元素也要有 click 或 focus', () => {
+    expect(listHoverOnlyTags('<li @mouseenter="a" @mouseleave="b"><td @mouseenter="c" @focus="c"></td><VueFlow\n  @node-mouse-enter="d"\n  @node-click="d"\n/></li>')).toEqual(['<li @mouseenter="a" @mouseleave="b">']);
+    expect(listHoverOnlyTags('<div @mousemove="m" @focusin="m"><span @pointerenter="p">')).toEqual(['<span @pointerenter="p">']);
+  });
+
+  it(':hover 才顯示的東西，同一條規則要有不靠滑鼠的選擇器', () => {
+    expect(listHoverOnlyReveals('.card:hover .x, .card.selected .x { opacity: 1; } .row:hover .y { display: block; } .z:hover { color: red; }')).toEqual(['.row:hover .y']);
+  });
+
+
   it('模糊的陰影要用 --shadow；只有外環可以用別的顏色', () => {
     expect(splitShadowLayers('0 0 0 2px var(--accent), 0 6px 18px var(--shadow)')).toEqual(['0 0 0 2px var(--accent)', '0 6px 18px var(--shadow)']);
     expect(isBlurredWithoutShadowToken('0 0 0 2px var(--accent)')).toBe(false);
@@ -151,6 +224,32 @@ describe('DESIGN.md：寫成機器擋得住的規則', () => {
 
     expect(tints.map((tint) => tint.region)).toEqual(['frontend', 'backend', 'database', 'external']);
     expect(tints.filter((tint) => tint.percent > 4)).toEqual([]);
+  });
+
+  it('文字不截斷：不用 ellipsis、line-clamp，也不用 overflow: hidden 加 nowrap 把字切掉', () => {
+    const found = files.flatMap((file) => listTruncatedText(readStyle(file)).map((text) => `${file.path}: ${text}`));
+
+    expect(found).toEqual([]);
+  });
+
+  it('程式不自己把字串切短再補「…」；翻譯字串的「…」不表示還有沒列出的', () => {
+    const fromCode = files.filter((file) => !isTranslation(file)).flatMap((file) => listEllipsisStrings(readScript(file)).map((text) => `${file.path}: ${text}`));
+    const fromTemplates = files.flatMap((file) => listEllipsisStrings(readTemplate(file)).map((text) => `${file.path}: ${text}`));
+    const fromTranslations = files.filter(isTranslation).flatMap((file) => listListEllipsisTranslations(file.text).map((text) => `${file.path}: ${text}`));
+
+    expect([...fromCode, ...fromTemplates, ...fromTranslations]).toEqual([]);
+  });
+
+  it('滑鼠停上去才有的反應，點一下或鍵盤移過去也要有：同一個元素要有 click 或 focus', () => {
+    const found = files.flatMap((file) => listHoverOnlyTags(readTemplate(file)).map((tag) => `${file.path}: ${tag}`));
+
+    expect(found).toEqual([]);
+  });
+
+  it(':hover 才顯示的東西，選取或鍵盤 focus 時也要顯示', () => {
+    const found = files.flatMap((file) => listHoverOnlyReveals(readStyle(file)).map((selector) => `${file.path}: ${selector}`));
+
+    expect(found).toEqual([]);
   });
 
   it('系統要求減少動態時，全域把 transition 和 animation 歸零', () => {

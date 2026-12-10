@@ -5,6 +5,7 @@ import { REGION_ORDER } from '../view-data/regions';
 import { BOUNDARY_STRIP, measureStripHeight } from './boundary-layout';
 import { DEPENDENCY_CARD_HEIGHT, DEPENDENCY_CARD_WIDTH, placeColumnLines, placeColumns, type PlacedDependencyNode } from './dependency-canvas';
 import { placeOutsideNames, type OutsideNames } from './outside-names';
+import { measureUnitsExtraHeight } from './unit-card-text';
 
 export interface BoundedLevel {
   level: DependencyLevelView;
@@ -21,7 +22,7 @@ export function splitBoundedLevel(level: DependencyLevelView): BoundedLevel {
 
   const boundary = splitDependencyBoundary(level);
 
-  return { boundary, names: placeOutsideNames(boundary, hasUnitFacts(level.cards.map((card) => card.unit)) ? UNIT_FACTS_LINE : 0), level: { ...level, edges: level.edges.filter((edge) => isInsideEdge(edge, insideIds)), outside: [], externals: [] } };
+  return { boundary, names: placeOutsideNames(boundary, (hasUnitFacts(level.cards.map((card) => card.unit)) ? UNIT_FACTS_LINE : 0) + measureUnitsExtraHeight(level.cards, true)), level: { ...level, edges: level.edges.filter((edge) => isInsideEdge(edge, insideIds)), outside: [], externals: [] } };
 }
 
 function placeStrip(direction: BoundaryDirection, boundaryItems: BoundaryItem[], box: { top: number; width: number; height: number }): PlacedDependencyNode[] {

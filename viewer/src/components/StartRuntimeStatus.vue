@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ExtractorPaths, RuntimePaths } from '../start/start-page';
+import DetailToggle from './DetailToggle.vue';
 
 const props = defineProps<{ extractors: ExtractorPaths | undefined; runtimes: RuntimePaths | undefined }>();
 const { t } = useI18n();
@@ -28,11 +29,11 @@ const hasExtractor = computed(() => runtimeRows.value.some((row) => row.extracto
   <section v-if="extractors" class="runtime-status" :class="{ 'all-ready': isAllReady }" aria-labelledby="runtime-heading">
     <h2 id="runtime-heading">{{ t('start.runtimeStatus.title') }}</h2>
     <ul>
-      <li v-for="row in runtimeRows" :key="row.language" :title="describeRow(row)">
+      <li v-for="row in runtimeRows" :key="row.language">
         <svg v-if="isReady(row)" class="status-icon ready" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>
         <svg v-else class="status-icon missing" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
         <span class="runtime-language">{{ row.language }}</span>
-        <span class="runtime-name">{{ describeRuntime(row) }}</span>
+        <DetailToggle class="runtime-name" :text="describeRuntime(row)" :detail="describeRow(row)" />
       </li>
     </ul>
     <p v-for="row in missingRuntimes" :key="row.runtimeName" class="error">

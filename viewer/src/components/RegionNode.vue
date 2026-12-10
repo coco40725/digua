@@ -180,10 +180,7 @@ const regionClasses = computed(() => {
 }
 
 .group-heading .heading {
-  min-width: 0;
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

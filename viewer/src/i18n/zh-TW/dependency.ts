@@ -39,7 +39,7 @@ export default {
   matrix: {
     name: '循環 {number}',
     caption: '列用到欄',
-    hint: '每一列的單元用到有數字的那幾欄；數字是引用數，停在格子上看是哪幾種引用。',
+    hint: '循環矩陣：每一列的單元用到有數字的那幾欄；數字是引用數，點格子或停在格子上看是哪幾種引用。',
   },
   layout: {
     label: '這一層怎麼畫',
@@ -102,6 +102,8 @@ export default {
     tables: '{count} 張表 | {count} 張表',
     services: '{count} 個服務 | {count} 個服務',
     openSchema: '看資料表結構',
+    listed: '{label}：{names}',
+    moreTables: '還有 {count} 張，點開看全部 | 還有 {count} 張，點開看全部',
   },
   config: {
     missing: '沒有 .digua/architecture.yml，不檢查分層',
@@ -110,6 +112,12 @@ export default {
     unmatched: '{path} 有 {count} 層對不到任何單元：{names} | {path} 有 {count} 層對不到任何單元：{names}',
   },
   legend: {
+    nestedCycles: '「內部有循環 N」：打開這張卡之後，它那一層和底下各層合計有 N 個循環。',
+    cycleLinks: '循環裡的卡寫「被 N 個用到 · 用到 M 個」：在這個循環裡，有 N 個單元用到它，它用到 M 個。',
+    layer: '「第 N 層」：.digua/architecture.yml 宣告的分層，從上面數。',
+    shelf: '虛線框「跟這一層其他單元沒有直接相連」：這些單元只連到這一層外面的單元、資料庫或外部服務，或是完全沒有線，所以放在旁邊，不排進上下層。',
+    skipped: '「沒畫」：測試資料夾、測試檔、測試專案，以及前端專案根目錄和 src 根目錄的檔案不算單元，也不畫線。',
+    edges: '點一條線，右下角會寫出它的引用數和各種引用；循環矩陣的格子也一樣。',
     cellPlain: '用到',
     cellOutside: '用到這一層外面，或被外面用到',
     cellCycle: '循環裡的引用',

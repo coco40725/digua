@@ -26,10 +26,12 @@ function groupTableTitles(edges: readonly EdgeModel[], titleById: ReadonlyMap<st
   return new Map([...titlesBySource].map(([source, titles]) => [source, [...titles].sort()]));
 }
 
-function describeTableSummary(titles: readonly string[]): string {
-  const names = titles.slice(0, TABLE_SUMMARY_LIMIT).join(translate('canvas.listSeparator'));
+function describeTableSummary(titles: readonly string[]): string[] {
+  const separator = translate('canvas.listSeparator');
+  const chunks = Array.from({ length: Math.ceil(titles.length / TABLE_SUMMARY_LIMIT) }, (_, index) => titles.slice(index * TABLE_SUMMARY_LIMIT, (index + 1) * TABLE_SUMMARY_LIMIT).join(separator));
+  const [first = '', ...rest] = chunks;
 
-  return translatePlural(titles.length > TABLE_SUMMARY_LIMIT ? 'canvas.tableEdges.summaryMore' : 'canvas.tableEdges.summary', titles.length, { names });
+  return [translatePlural('canvas.tableEdges.summary', titles.length, { names: rest.length > 0 ? `${first}${separator}` : first }), ...rest.map((chunk, index) => (index < rest.length - 1 ? `${chunk}${separator}` : chunk))];
 }
 
 function addTableSummary(card: CardModel, titles: readonly string[] | undefined): CardModel {
@@ -37,9 +39,10 @@ function addTableSummary(card: CardModel, titles: readonly string[] | undefined)
     return card;
   }
 
-  const addedHeight = FOOTER_LINE + (card.footer.length === 0 ? CARD_PADDING * 2 : 0);
+  const lines = describeTableSummary(titles);
+  const addedHeight = FOOTER_LINE * lines.length + (card.footer.length === 0 ? CARD_PADDING * 2 : 0);
 
-  return { ...card, footer: [...card.footer, describeTableSummary(titles)], height: card.height + addedHeight };
+  return { ...card, footer: [...card.footer, ...lines], height: card.height + addedHeight };
 }
 
 export function markTableEdges(cards: readonly CardModel[], edges: readonly EdgeModel[]): TableMarking {

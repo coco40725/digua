@@ -1,7 +1,7 @@
 import { translate } from '../i18n/translate';
 import { KIND_WORDS } from '../view-data/card-icons';
 import { CARD_WIDTH, type CardModel, type CardRow } from '../view-data/card-model';
-import { isRouteText } from './code-text';
+import { isRouteText, splitAtWordBreaks } from './code-text';
 
 export type TextFont = 'ui' | 'code';
 
@@ -53,6 +53,41 @@ function measureCharacter(character: string, font: TextFont): number {
 
 export function measureTextWidth(text: string, fontSize: number, font: TextFont): number {
   return [...text].reduce((width, character) => width + measureCharacter(character, font), 0) * fontSize * SAFETY;
+}
+
+type TextMeasurer = (text: string, fontSize: number, font: TextFont) => number | undefined;
+
+let measureInBrowser: TextMeasurer = () => undefined;
+
+export function provideTextMeasurer(measurer: TextMeasurer): void {
+  measureInBrowser = measurer;
+}
+
+export function measureRenderedWidth(text: string, fontSize: number, font: TextFont): number {
+  return measureInBrowser(text, fontSize, font) ?? measureTextWidth(text, fontSize, font);
+}
+
+function splitWrapTokens(text: string): string[] {
+  return text.split(/(?<=\s)/).flatMap((word) => splitAtWordBreaks(word));
+}
+
+export function countWrappedLines(text: string, width: number, fontSize: number, font: TextFont): number {
+  let lines = 1;
+  let used = 0;
+
+  for (const token of splitWrapTokens(text)) {
+    const tokenWidth = measureTextWidth(token.trimEnd(), fontSize, font);
+
+    if (used > 0 && used + tokenWidth > width) {
+      lines += 1;
+      used = 0;
+    }
+
+    lines += Math.max(0, Math.ceil(tokenWidth / width) - 1);
+    used = tokenWidth > width ? tokenWidth % width : used + measureTextWidth(token, fontSize, font);
+  }
+
+  return lines;
 }
 
 function measureRowWidth(row: CardRow): number {

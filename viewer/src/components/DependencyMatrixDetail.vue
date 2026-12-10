@@ -76,7 +76,7 @@ function emitClose(): void {
 
 header {
   display: flex;
-  align-outsideItems: flex-start;
+  align-items: flex-start;
   gap: var(--space-2);
 }
 
