@@ -74,7 +74,7 @@
 
 **代價**　需要 .NET SDK 8.0.100 以上（`-getItem` 需要 MSBuild 17.8）；`net462` 這類無法在 Linux build 的專案分析不到。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs`、`Roslyn/CompilationFactory.cs`；做法參考 githubnext/projections 的 `packages/extractors/dotnet-support/`（MIT）
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Reader/BuildReplay.cs`、`Reader/CompilationFactory.cs`；做法參考 githubnext/projections 的 `packages/extractors/dotnet-support/`（MIT）
 
 ## 9.8 命名照 Rust 慣例，不照 C# 的 Get／Find 規則
 
@@ -124,7 +124,7 @@
 
 **代價**　判斷靠名字（`GraphType` 結尾、`Resolve` 開頭的方法），不認得 GraphQL.NET 以外的寫法；同一個建構子裡欄位名重複時，id 會加 `#2`、`#3`，欄位順序一換就會被當成刪除加新增。`Name` 用變數或常數指定時讀不到，會退回 class 名的規則，前端的 GraphQL 請求就對不上。建構子本身的 body hash 不含 resolver lambda，改 resolver 不會讓建構子被算成改動。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ResolverLambdas.cs`、`GraphTypeNames.cs`、`CompilationWalker.cs` 的 `WalkResolver`、`BodyHasher.cs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ResolverLambdas.cs`、`GraphTypeNames.cs`、`CompilationWalker.cs` 的 `WalkResolver`、`BodyHasher.cs`
 
 ## 9.13 把方法當參數傳也算一條邊
 
@@ -134,7 +134,7 @@
 
 **代價**　方法被當參數傳，不代表一定會被呼叫；報告會多出少數實際上走不到的路徑。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ReferenceCollector.cs` 的 `IsMethodGroup`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ReferenceCollector.cs` 的 `IsMethodGroup`
 
 ## 9.14 用 `git archive` 抽檔，build 只取 csc 參數、不編譯
 
@@ -144,7 +144,7 @@
 
 **代價**　repo 內的 source generator 專案要真的編譯，這段沒有 fixture 測試；跳過編譯也就看不到 build 時期才發生的錯誤，被分析的版本要是根本編譯不過，報告不會知道。暫存目錄放的是完整的檔案樹，大 repo 會吃磁碟。
 
-**落點**　`crates/cli/src/git.rs` 的 `export_tree`、`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs` 的 `CreateBuildArguments`、`Build/AnalyzerProjects.cs`、`Roslyn/CompilationOrder.cs`、`Roslyn/CompilationFactory.cs` 的 `CreateReference`
+**落點**　`crates/cli/src/git.rs` 的 `export_tree`、`extractors/csharp/src/Digua.Extractor.CSharp/Reader/BuildReplay.cs` 的 `CreateBuildArguments`、`Reader/AnalyzerProjects.cs`、`Reader/CompilationOrder.cs`、`Reader/CompilationFactory.cs` 的 `CreateReference`
 
 ## 9.15 SQL 的操作看語句開頭，表名交給 sqlparser 的走訪
 
@@ -204,7 +204,7 @@
 
 **代價**　停在 6.x，之後 TypeScript 加的新語法這版不認得；要等原生版提供 API，或改走它的 language server。bundle 約 9.6 MB。
 
-**落點**　`extractors/typescript/package.json`、`extractors/typescript/src/program-factory.ts`
+**落點**　`extractors/typescript/package.json`、`extractors/typescript/src/reader/program-factory.ts`
 
 ## 9.21 一個 TypeScript extractor，框架各寫一層轉接
 
@@ -214,7 +214,7 @@
 
 **代價**　React 的規則目前直接寫在幾個檔裡，還沒抽成轉接層的介面；加 Vue 之前要先抽出來。
 
-**落點**　`extractors/typescript/src/declared-symbol.ts`、`route-collector.ts`、`reference-collector.ts`
+**落點**　`extractors/typescript/src/collectors/declared-symbol.ts`、`route-collector.ts`、`reference-collector.ts`
 
 ## 9.22 TypeScript extractor 不需要被分析 repo 的 `node_modules`
 
@@ -224,7 +224,7 @@
 
 **代價**　靠名字認：axios 換名字 import、自己包一層 HTTP client、自己包的 route 元件都認不到（11.16、11.17）。呼叫第三方套件的地方不會出現在圖上，只有幾個已知的 SDK 會記成外部呼叫（9.36）。內嵌宣告只補工具型別，`Array`、`Promise` 這些全域型別還是沒有，經過它們拿到的值（例如 `Promise<Api>` 等到的結果）型別一樣是 `any`。
 
-**落點**　`extractors/typescript/src/program-factory.ts` 的 `ANALYSIS_OPTIONS`、`createAnalysisProgram`、`utility-types.ts` 的 `UTILITY_TYPES_TEXT`、`project-discovery.ts`、`http-requests.ts`、`graphql-tags.ts`、`route-collector.ts`
+**落點**　`extractors/typescript/src/reader/program-factory.ts` 的 `ANALYSIS_OPTIONS`、`createAnalysisProgram`、`utility-types.ts` 的 `UTILITY_TYPES_TEXT`、`project-discovery.ts`、`extractors/typescript/src/collectors/http-requests.ts`、`graphql-tags.ts`、`route-collector.ts`
 
 ## 9.23 TypeScript 只有模組最上層的宣告是 symbol
 
@@ -234,7 +234,7 @@
 
 **代價**　大元件裡改了任何一個 handler，整個元件都算改動，往上追到的頁面是整個元件出現的頁面。
 
-**落點**　`extractors/typescript/src/declared-symbol.ts` 的 `listDeclaredSymbols`
+**落點**　`extractors/typescript/src/collectors/declared-symbol.ts` 的 `listDeclaredSymbols`
 
 ## 9.24 HotChocolate 的 resolver：annotation 寫法是 public 方法，code-first 寫法是 lambda
 
@@ -244,7 +244,7 @@
 
 **代價**　判斷靠 attribute 和方法的名字，不引用 HotChocolate 的組件。`Resolve(方法名)` 直接傳方法、`AddQueryType(d => ...)` 在註冊時直接寫欄位，這兩種認不到（11.20）。根型別在別的專案註冊時，只有那個專案的 Compilation 知道它是根型別。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HotChocolateResolvers.cs`、`HotChocolateRoots.cs`、`ResolverLambdas.cs`、`CompilationWalker.cs` 的 `WalkMember`、`FindResolverTypeName`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/HotChocolateResolvers.cs`、`HotChocolateRoots.cs`、`ResolverLambdas.cs`、`CompilationWalker.cs` 的 `WalkMember`、`FindResolverTypeName`
 
 ## 9.25 前端的網址、route 設定、包裝函式，用靜態推算追值
 
@@ -259,7 +259,7 @@
 
 **代價**　不執行程式，所以 `reduce`、迴圈、`map`／`filter` 算出來的陣列再 `join` 組出來的值，以及從 API 拿到的資料，都算不出來（11.16）。候選值超過 32 個會截掉。從多個候選值展開出來的請求會標 `speculative`，接得上後端就照接，接不上就當成不存在的組合，不算進「對不上」；代價是這種請求要是真的打到不存在的端點，報告也不會說。包裝函式的判斷有一部分靠參數名字，名字取得不像網址、前面又有固定前綴的包裝函式（`fetch('/api/' + id)`）會被當成一般函式，自己送出 `/api/*` 的請求。分析時間比只看字面值多（兩個前端各約 30 到 50 秒，機器忙的時候會更久）。
 
-**落點**　`extractors/typescript/src/static-values.ts`、`route-collector.ts` 的 `expandMapBindings`、`route-mounts.ts` 的 `resolveRouteMounts`、`request-forwarders.ts` 的 `isForwardingUrl`、`graphql-requests.ts` 的 `emitGraphqlRequests`
+**落點**　`extractors/typescript/src/collectors/static-values.ts`、`jsx-route-rule.ts` 的 `expandMapBindings`、`route-mounts.ts` 的 `resolveRouteMounts`、`request-forwarders.ts` 的 `isForwardingUrl`、`graphql-requests.ts` 的 `emitGraphqlRequests`
 
 ## 9.26 ASP.NET Minimal API 的端點是入口
 
@@ -269,7 +269,7 @@
 
 **代價**　路由不是常數時寫成 `*`；`MapMethods`、`MapFallback`、從擴充方法回傳的 group 認不到。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/MinimalApiRoutes.cs`、`CompilationWalker.cs` 的 `WalkEndpointHandler`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/MinimalApiRoutes.cs`、`CompilationWalker.cs` 的 `WalkEndpointHandler`
 
 ## 9.27 呼叫 DataLoader 的 `LoadAsync` 接到批次方法
 
@@ -279,7 +279,7 @@
 
 **代價**　靠方法名和命名規則，自己改過 DataLoader 名字的認不到。`delegate` 邊不保證那次請求真的會觸發批次。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/DataLoaderBatches.cs`、`ReferenceCollector.cs` 的 `CollectInvocation`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DataLoaderBatches.cs`、`ReferenceCollector.cs` 的 `CollectInvocation`
 
 ## 9.28 巢狀 GraphQL 欄位照欄位型別接到 resolver，查不到型別才看欄位名
 
@@ -289,7 +289,7 @@
 
 **代價**　型別表只認 HotChocolate；GraphQL.NET、自己寫的 descriptor 改了型別、介面或 union 型別（`... on X`）都查不到，那一段退回看欄位名，同名的 resolver 會一起接上（11.15）。
 
-**落點**　`extractors/typescript/src/graphql-requests.ts` 的 `collectFieldPaths`、`extractors/csharp/src/Digua.Extractor.CSharp/Graph/GraphqlFieldTypes.cs`、`GraphqlTypeNamer.cs`、`crates/core/src/link/nested_fields.rs` 的 `match_nested_fields`、`find_parent_type`、`crates/core/src/link.rs` 的 `is_graphql_transport`
+**落點**　`extractors/typescript/src/collectors/graphql-requests.ts` 的 `collectFieldPaths`、`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/GraphqlFieldTypes.cs`、`GraphqlTypeNamer.cs`、`crates/core/src/link/nested_fields.rs` 的 `match_nested_fields`、`find_parent_type`、`crates/core/src/link.rs` 的 `is_graphql_transport`
 
 ## 9.29 HTML 報告是一個自帶資料的檔案，用 Cytoscape.js 畫
 
@@ -309,7 +309,7 @@
 
 **代價**　先查出來、改了屬性、再 `SaveChanges` 的寫入要追蹤實體狀態，靜態分析看不出來，只會被算成讀取（11.21）。命名慣例（例如 snake_case）、`HasDefaultSchema` 這類全域設定不會套用。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/view/architecture/system_map_builder.rs` 的 `map_edge_use`、`member_placement.rs` 的 `MEMBER_PREFIXES`、`crates/core/src/trace/impact_graph.rs` 的 `build_table_edges`、`create_db_set_node`、`traced_graph.rs` 的 `find_db_set`、`crates/core/src/view/review/table_merge.rs` 的 `list_edge_tables`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/view/architecture/system_map_builder.rs` 的 `map_edge_use`、`member_placement.rs` 的 `MEMBER_PREFIXES`、`crates/core/src/trace/impact_graph.rs` 的 `build_table_edges`、`create_db_set_node`、`traced_graph.rs` 的 `find_db_set`、`crates/core/src/view/review/table_merge.rs` 的 `list_edge_tables`
 
 ## 9.31 沒寫路由範本的 Controller action 用慣例路由
 
@@ -319,7 +319,7 @@
 
 **代價**　只取第一個 `MapControllerRoute`；有好幾條慣例路由、或用 area 的專案，路徑可能不對。關掉 `SuppressAsyncSuffixInActionNames` 的專案，action 名字會多算掉 `Async`。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ConventionalRoutes.cs`、`EntrypointDetector.cs` 的 `ResolveHttpRoute`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ConventionalRoutes.cs`、`ControllerActionRule.cs` 的 `ResolveHttpRoute`
 
 ## 9.32 影響圖預設只畫摘要，其他的點了才展開
 
@@ -410,7 +410,7 @@
 
 **代價**　SDK 只認表上這幾個，同一個 symbol 裡呼叫好幾個 SDK 函式會各記一筆。JSDoc 不算進 `body_hash`，只改註解不會被當成改動。
 
-**落點**　`extractors/typescript/src/url-text.ts` 的 `findExternalUrl`、`http-requests.ts` 的 `emitHttpRequest`、`sdk-calls.ts` 的 `KNOWN_SDKS`、`collectSdkCalls`、`symbol-docs.ts` 的 `describeSymbolDoc`、`graph-buffer.ts` 的 `addExternalCall`
+**落點**　`extractors/typescript/src/collectors/url-text.ts` 的 `findExternalUrl`、`http-requests.ts` 的 `emitHttpRequest`、`sdk-calls.ts` 的 `KNOWN_SDKS`、`collectSdkCalls`、`symbol-docs.ts` 的 `describeSymbolDoc`、`extractors/typescript/src/snapshot/snapshot-builder.ts` 的 `addExternalCall`
 
 ## 9.37 C# 的外部呼叫看呼叫對象的型別
 
@@ -429,7 +429,7 @@
 
 **代價**　網址或 `BaseAddress` 從設定檔讀時拿不到主機，只能用名字猜（11.24）。SDK 只認表上這幾個型別。外部呼叫只記錄下來，不會變成圖上的邊。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/ExternalCallCollector.cs` 的 `CollectInvocation`、`HttpClientCalls.cs` 的 `FindTarget`、`HttpBaseAddresses.cs`、`GrpcClientCalls.cs`、`ExternalSdkCalls.cs` 的 `KnownSdks`、`SearchIndexNames.cs` 的 `ReadQualifiers`、`SearchDefaultIndexes.cs`、`ArgumentText.cs` 的 `RenderText`、`GraphBuffer.cs` 的 `AddExternalCall`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ExternalCallCollector.cs` 的 `CollectInvocation`、`HttpClientCalls.cs` 的 `FindTarget`、`HttpBaseAddresses.cs`、`GrpcClientCalls.cs`、`ExternalSdkCalls.cs` 的 `KnownSdks`、`SearchIndexNames.cs` 的 `ReadQualifiers`、`SearchDefaultIndexes.cs`、`ArgumentText.cs` 的 `RenderText`、`extractors/csharp/src/Digua.Extractor.CSharp/Snapshot/SnapshotBuilder.cs` 的 `AddExternalCall`
 
 ## 9.38 C# 的 symbol 說明：簽章用短型別名，文字取 XML doc
 
@@ -448,7 +448,7 @@ class 的說明這次不做。viewer 用 `cs:<Namespace>.<Type>` 拿 class 的�
 
 **代價**　`<inheritdoc/>` 不展開，只寫 inheritdoc 的方法沒有 `summary`。XML doc 不算進 `body_hash`（只看 token），只改註解不會被當成改動。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/SymbolDocs.cs` 的 `CreateMemberDoc`、`CreateLambdaDoc`、`XmlDocComment.cs` 的 `Parse`、`CompilationWalker.cs` 的 `WalkMember`、`Roslyn/CompilationFactory.cs` 的 `ReadParseOptions`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SymbolDocs.cs` 的 `CreateMemberDoc`、`CreateLambdaDoc`、`XmlDocComment.cs` 的 `Parse`、`CompilationWalker.cs` 的 `WalkMember`、`Reader/CompilationFactory.cs` 的 `ReadParseOptions`
 
 ## 9.39 EF Core 的設定轉成資料表結構
 
@@ -467,7 +467,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　只認得上面這些寫法，其他的會少欄位、索引或外鍵（11.25）。欄位型別是對照表給的近似值，不是資料庫實際的型別。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreSchema.cs` 的 `CollectTables`、`EfCoreFluentCalls.cs` 的 `ReadCall`、`EfCoreConventions.cs` 的 `AddRelationships`、`EfCoreSchemaTables.cs` 的 `CreateTable`、`EfCoreColumnTypes.cs`、`EfCoreModel.cs` 的 `ReadQualifiedName`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/EfCoreSchema.cs` 的 `CollectTables`、`EfCoreFluentCalls.cs` 的 `ReadCall`、`EfCoreConventions.cs` 的 `AddRelationships`、`EfCoreSchemaTables.cs` 的 `CreateTable`、`EfCoreColumnTypes.cs`、`EfCoreModel.cs` 的 `ReadQualifiedName`
 
 ## 9.40 資料表結構依優先序合併三種來源：schema dump、SQL migration、EF Core
 
@@ -515,7 +515,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　見 11.29。
 
-**落點**　`extractors/typescript/src/http-requests.ts` 的 `emitHttpRequest`、`crates/core/src/link.rs` 的 `is_same_http_call`、`is_external_request`、`link_requests`，`crates/core/src/link/linked_requests.rs` 的 `matched_requests`，`crates/core/src/view.rs` 的 `collect_external_calls`
+**落點**　`extractors/typescript/src/collectors/http-requests.ts` 的 `emitHttpRequest`、`crates/core/src/link.rs` 的 `is_same_http_call`、`is_external_request`、`link_requests`，`crates/core/src/link/linked_requests.rs` 的 `matched_requests`，`crates/core/src/view.rs` 的 `collect_external_calls`
 
 ## 9.43 diff 片段：整個 repo 跑一次全文 diff，再依 symbol 的行數切
 
@@ -609,7 +609,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　模組路徑要寫成字面字串，``import(`./pages/${name}.tsx`)`` 這種組出來的路徑接不到。`.then` 的 callback 裡讀了好幾個 export，每個都算畫出來。包裝函式自己裡面寫的 `import()` 不算，只看傳進去的參數。
 
-**落點**　`extractors/typescript/src/lazy-routes.ts` 的 `collectLazyComponents`、`listPickedExports`，`extractors/typescript/src/route-collector.ts` 的 `parseJsxRoute`、`parseRouteObject`、`emitRouteSymbol`，`extractors/typescript/src/symbol-resolver.ts` 的 `resolveModuleExport`
+**落點**　`extractors/typescript/src/collectors/lazy-routes.ts` 的 `collectLazyComponents`、`listPickedExports`，`extractors/typescript/src/collectors/jsx-route-rule.ts` 的 `parseJsxRoute`，`route-object-rule.ts` 的 `parseRouteObject`，`route-collector.ts` 的 `emitRouteSymbol`，`extractors/typescript/src/collectors/symbol-resolver.ts` 的 `resolveModuleExport`
 
 ## 9.49 前端經過 interface 的呼叫照 C# 的作法接到實作；模組載入時就呼叫的 const 也是 symbol
 
@@ -627,7 +627,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 - 「模組載入時就呼叫」的 const 變成 symbol 之後，改到它們也會算一個改動；驗證的 repo 多了 412 個這種 symbol，同一個 MR 的改動從 308 個變成 314 個。這些 const 的種類標成 `function`，報告上看起來像函式。
 - 拿這種 const 當接收者呼叫方法（`client.get(...)`）時，也會多一條 `calls` 邊接到它。
 
-**落點**　`extractors/typescript/src/interface-members.ts` 的 `collectImplementations`、`findCalledInterfaceMember`、`findInterfaceMemberId`，`extractors/typescript/src/reference-collector.ts` 的 `walkCall`，`extractors/typescript/src/extraction-run.ts` 的 `linkInterfaceCalls`，`extractors/typescript/src/declared-symbol.ts` 的 `isInitializedValue`
+**落點**　`extractors/typescript/src/collectors/interface-members.ts` 的 `collectImplementations`、`findCalledInterfaceMember`、`findInterfaceMemberId`，`extractors/typescript/src/collectors/reference-collector.ts` 的 `walkCall`，`extractors/typescript/src/collectors/source-walker.ts` 的 `linkInterfaceCalls`，`extractors/typescript/src/collectors/declared-symbol.ts` 的 `isInitializedValue`
 
 ## 9.50 top-level statements 算一個 `Main` 入口
 
@@ -637,7 +637,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　symbol id 用 Roslyn 的 doc comment id，寫成 `M:Program.{Main}$(System.String[])`；說明裡的簽章是 Roslyn 印的 `<top-level-statements-entry-point>`。DI 註冊的方法只追得到 `Main`，看不出註冊的服務被哪些 API 用到（9.4）。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/CompilationWalker.cs` 的 `WalkTopLevelStatements`、`FindOwnerMethod`、`LocateStatements`，`EntrypointDetector.cs` 的 `FindEntrypoint`，`BodyHasher.cs` 的 `ComputeHash`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/CompilationWalker.cs` 的 `WalkTopLevelStatements`、`FindOwnerMethod`、`LocateStatements`，`MainMethodRule.cs` 的 `FindEntrypoint`，`BodyHasher.cs` 的 `ComputeHash`
 
 ## 9.51 MR 頁以「頁面打的 API」為路徑，路線先對整個 codebase 算好
 
@@ -666,7 +666,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　provider 只認 EF Core；手寫 SQL 只認連線變數宣告成具體型別的，宣告成 `IDbConnection`、`DbConnection` 的認不出來，那張表會落在「種類不明」（驗證的 repo 原本有 1 張 `information_schema.USER_PRIVILEGES`，系統檢視表不算表之後就沒有了，見 9.15）。同一個表名出現在兩種資料庫時，後讀到的蓋掉先讀到的。方法名和型別名都是靠名字認（跟 EF Core 其他型別一樣），自己寫一個同名的 `DbContextOptionsBuilder` 也會被當成 EF Core。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/DatabaseProviders.cs`、`ConnectionKinds.cs`、`DbAccessCollector.cs` 的 `FindReceiverKind`、`crates/core/src/view.rs` 的 `collect_database_kinds`、`collect_table_databases`、`viewer/src/layout/system-cards.ts` 的 `buildDatabaseCards`、`viewer/src/view-data/table-databases.ts` 的 `findDatabaseCardId`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DatabaseProviders.cs`、`ConnectionKinds.cs`、`DbAccessCollector.cs` 的 `FindReceiverKind`、`crates/core/src/view.rs` 的 `collect_database_kinds`、`collect_table_databases`、`viewer/src/layout/system-cards.ts` 的 `buildDatabaseCards`、`viewer/src/view-data/table-databases.ts` 的 `findDatabaseCardId`
 
 ## 9.53 MR 頁維持照路徑走向排版，不改成系統架構的資料夾畫法
 
@@ -728,7 +728,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　見 11.39。
 
-**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`graph-buffer.ts` 的 `mergeTouchLines`；`crates/core/src/compare/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`crates/core/src/view/graph_builder.rs` 的 `create_view_edge`（`off_change`）、`viewer/src/view-data/review-links.ts` 的 `collectLinks`、`filter/edge-trace.ts` 的 `collectTracedEdges`、`crates/core/src/view/review/path_cards.rs` 的 `list_anchors`、`walk_linked`，`layout/review-canvas.ts` 的 `buildLinkEdges`（`foldedSource`、`foldedTarget`）
+**落點**　`extractors/typescript/src/collectors/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`extractors/typescript/src/snapshot/snapshot-builder.ts` 的 `mergeTouchLines`；`crates/core/src/compare/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`crates/core/src/view/graph_builder.rs` 的 `create_view_edge`（`off_change`）、`viewer/src/view-data/review-links.ts` 的 `collectLinks`、`filter/edge-trace.ts` 的 `collectTracedEdges`、`crates/core/src/view/review/path_cards.rs` 的 `list_anchors`、`walk_linked`，`layout/review-canvas.ts` 的 `buildLinkEdges`（`foldedSource`、`foldedTarget`）
 
 ## 9.59 點卡片只選取，長出卡片改成按鈕
 

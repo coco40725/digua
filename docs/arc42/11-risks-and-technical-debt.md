@@ -20,13 +20,13 @@ PoC 還沒有掃 DI 註冊（9.4）。往上追時，實作會經過介面方法
 
 判斷測試專案只看 `.csproj` 有沒有 `Microsoft.NET.Test.Sdk` 或 `IsTestProject`。分析器的測試案例這種自己不跑測試的專案（例如放在 `*.UnitTest/TestCases/` 底下），會被當成一般專案分析，裡面的 symbol 混進圖裡。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/ProjectDiscovery.cs` 的 `IsTestProject`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Reader/ProjectDiscovery.cs` 的 `IsTestProject`
 
 ### 11.4 用 `switch` 分派的排程只有一個入口
 
 排程程式用 `Main` 加 `switch (jobName)` 分派工作時，整支程式只有 `Main` 一個入口，報告看不出是哪個工作受影響。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EntrypointDetector.cs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/MainMethodRule.cs`
 
 ### 11.5 API、排程、Main 入口只列一條最短路徑
 
@@ -50,61 +50,61 @@ GraphQL 型別和用 DI 註冊的 repository，都是框架在建立物件，程
 
 SQL 由 `StringBuilder`、`sql +=`、或在 if 裡分支賦值組出來時，還原不出字串，只記成 `dynamic-sql` 斷點，那段 SQL 碰到的表不會出現在報告裡。PoC 驗證的 repo 有 1 個檔用 `StringBuilder`、3 處 `sql +=`。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/SqlTextResolver.cs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SqlTextResolver.cs`
 
 ### 11.15 查不到欄位型別的巢狀 GraphQL 欄位只用欄位名對
 
 巢狀欄位照 `graphql_fields` 的型別一層層接（9.28），但型別表只認 HotChocolate，而且介面、union、descriptor 自己改型別的欄位查不到。路徑中間有一層查不到時，那一段退回看最後一段的欄位名，接到所有非根型別上同名的 resolver：`Order.status` 和 `Invoice.status` 都有 resolver 時，前端查 `order { status }` 也會接到 `Invoice.status`，報告會多列頁面和整串後端呼叫。GraphQL.NET 的後端完全沒有型別表，全部走這個退路。
 
-**落點**　`crates/core/src/link/nested_fields.rs` 的 `match_nested_field`、`extractors/csharp/src/Digua.Extractor.CSharp/Graph/GraphqlFieldTypes.cs`
+**落點**　`crates/core/src/link/nested_fields.rs` 的 `match_nested_field`、`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/GraphqlFieldTypes.cs`
 
 ### 11.16 執行時才算得出的網址和 GraphQL 欄位追不到
 
 推算不執行程式（9.25）：`reduce`、迴圈、`map`／`filter` 算出來的陣列再 `join` 組出來的網址或查詢，以及從 API 回來的資料（例如下載使用者上傳的圖片），都記成 `dynamic` 斷點，那個請求接不上後端。驗證時一個前端剩 3 處，都屬於這一類。
 
-**落點**　`extractors/typescript/src/static-values.ts` 的 `renderValueTexts`
+**落點**　`extractors/typescript/src/collectors/static-values.ts` 的 `renderValueTexts`
 
 ### 11.17 靠名字認的第三方呼叫，換個名字就認不到
 
 `import http from 'axios'`、自訂名字的 gql tag、自己包的 route 元件（例如 `<PrivateRoute path>`）都不會被當成請求或頁面，圖上少一段，報告看不出來（9.22）。沒有 tag 的 GraphQL 字串，純字串要整份解析得過才認得；有 `${...}` 的 template 只看開頭是不是 `query`／`mutation`／`subscription` 加名字或括號、大括號有沒有成對，所以剛好長這樣的一般文字會被當成 GraphQL 文件，解析不過時記成一個 `dynamic` 斷點。引數值算不出來時補 `null` 才解析得過的文件，選取的欄位照樣列，但引數值不會出現在報告裡。
 
-**落點**　`extractors/typescript/src/http-requests.ts`、`graphql-tags.ts` 的 `isUntaggedOperation`、`route-collector.ts` 的 `ROUTE_TAG_NAME`
+**落點**　`extractors/typescript/src/collectors/http-requests.ts`、`graphql-tags.ts` 的 `isUntaggedOperation`、`jsx-route-rule.ts` 的 `ROUTE_TAG_NAME`
 
 ### 11.18 掛載點只看圖上的邊
 
 頁面元件裡的 `<Routes>` 要接上哪個父 route，看的是 route 往下走得到哪些元件（9.25）。元件要是執行時才決定（例如依 API 回來的設定挑要畫的頁面），走不到它，它的 route 就少了父 route 的前綴。
 
-**落點**　`extractors/typescript/src/route-mounts.ts` 的 `listNearestParents`
+**落點**　`extractors/typescript/src/collectors/route-mounts.ts` 的 `listNearestParents`
 
 ### 11.19 只寫在打包工具設定裡的 import alias 解析不到
 
 Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `paths` 時，`@/components/X` 這種 import 解析不到，那條邊就不見；因為不是相對路徑，也不會記成斷點。
 
-**落點**　`extractors/typescript/src/program-factory.ts`、`symbol-resolver.ts` 的 `resolveAlias`
+**落點**　`extractors/typescript/src/reader/program-factory.ts`、`extractors/typescript/src/collectors/symbol-resolver.ts` 的 `resolveAlias`
 
 ### 11.20 HotChocolate 有兩種 code-first 寫法認不到
 
 `descriptor.Field("x").Resolve(SomeMethod)` 直接傳方法（不是 lambda），以及 `AddQueryType(d => d.Field("x").Resolve(...))` 在註冊時直接寫欄位，這兩種不會變成入口（9.24）。改了這種 resolver 呼叫的程式，往上追不到那個欄位，前端也接不上。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HotChocolateResolvers.cs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/HotChocolateResolvers.cs`
 
 ### 11.21 EF Core 追蹤到的修改看不出是寫入
 
 先用 `DbSet` 查出實體、改了屬性、最後 `SaveChanges`，這種寫入只會被當成讀取那張表（9.30）。報告的「會寫入的表」會漏掉它。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreAccessCollector.cs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/EfCoreAccessCollector.cs`
 
 ### 11.22 前端的外部呼叫只認得寫死主機的網址和表上的 SDK
 
 主機寫在環境變數（`import.meta.env.VITE_API`）或設定檔裡的網址，推算不出主機，還是當成一般請求或 `dynamic` 斷點，不會出現在外部服務。SDK 只認 Sentry、Stripe.js、Firebase Storage、GCS 這四個；Google Analytics、地圖、其他雲端儲存這類 SDK，或用 `<script>` 標籤載入、掛在 `window` 上的 SDK，都不會出現（9.36）。
 
-**落點**　`extractors/typescript/src/url-text.ts` 的 `findExternalUrl`、`sdk-calls.ts` 的 `KNOWN_SDKS`
+**落點**　`extractors/typescript/src/collectors/url-text.ts` 的 `findExternalUrl`、`sdk-calls.ts` 的 `KNOWN_SDKS`
 
 ### 11.23 沒有 `node_modules` 時，前端函式的型別說明不完整
 
 `doc` 的型別取自 checker，但 Program 不讀第三方型別（9.22）：回傳 Apollo、axios 結果的 hook 和函式，回傳型別是 `any` 或乾脆不寫；參數型別如果引用第三方型別，會退回原始碼的寫法。
 
-**落點**　`extractors/typescript/src/symbol-docs.ts` 的 `readReturnType`、`describeParameter`
+**落點**　`extractors/typescript/src/collectors/symbol-docs.ts` 的 `readReturnType`、`describeParameter`
 
 ### 11.24 後端的外部服務名稱從設定檔讀時只能用猜的
 
@@ -122,13 +122,13 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 另外，`Elasticsearch.Net` 的低階 client（`IElasticLowLevelClient`）、`Elastic.Clients.Elasticsearch.Serverless` 和 `OpenSearch.Net` 都不在表上。專案自己把 client 包成另一層（例如驗證的 repo 的 `ReportIndexTransport`），外部呼叫只記在真正碰到 client 的那個方法，呼叫包裝層的地方要靠呼叫圖才看得到。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HttpClientCalls.cs` 的 `FindTarget`、`HttpBaseAddresses.cs`、`ExternalSdkCalls.cs` 的 `KnownSdks`、`SearchIndexNames.cs` 的 `ReadQualifiers`、`StringValueEvaluator.cs`、`OptionsSections.cs`、`ConfigurationValues.cs`、`CallerIndex.cs`、`SearchDefaultIndexes.cs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/HttpClientCalls.cs` 的 `FindTarget`、`HttpBaseAddresses.cs`、`ExternalSdkCalls.cs` 的 `KnownSdks`、`SearchIndexNames.cs` 的 `ReadQualifiers`、`StringValueEvaluator.cs`、`OptionsSections.cs`、`ConfigurationValues.cs`、`CallerIndex.cs`、`SearchDefaultIndexes.cs`
 
 ### 11.25 EF Core 的資料表結構只認得常見寫法
 
 `[Index]` attribute、`HasMaxLength`、`HasAlternateKey`、一對一的 `HasForeignKey<T>()`、owned type、繼承對應（TPH、TPT）、shadow property、全域命名慣例（snake_case）、`HasDefaultSchema` 都不會套用（9.39）。結構會少欄位、索引或外鍵，畫面上看起來就像沒有。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreFluentCalls.cs` 的 `ReadCall`、`EfCoreConventions.cs`、`EfCoreSchemaTables.cs`、`EfCoreColumnTypes.cs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/EfCoreFluentCalls.cs` 的 `ReadCall`、`EfCoreConventions.cs`、`EfCoreSchemaTables.cs`、`EfCoreColumnTypes.cs`
 
 ### 11.31 前端有幾種 interface 實作和模組層級的呼叫還接不上
 
@@ -140,7 +140,7 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 碰到時，實作那一端會變成「追不到入口」，或從 interface 方法完全找不到實作。驗證的 repo 修完 9.48、9.49 之後，剩下的 24 個「追不到入口」裡，22 個是 mock（11.33），2 個只有測試輔助程式在呼叫，還沒看到這條造成的漏追。
 
-**落點**　`extractors/typescript/src/interface-members.ts` 的 `collectImplementations`，`extractors/typescript/src/declared-symbol.ts` 的 `isInitializedValue`
+**落點**　`extractors/typescript/src/collectors/interface-members.ts` 的 `collectImplementations`，`extractors/typescript/src/collectors/declared-symbol.ts` 的 `isInitializedValue`
 
 ### 11.33 mock 與開發用的假後端改動算成「追不到入口」
 
@@ -158,19 +158,19 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 驗證時一個拔掉舊相容層的 MR，最需要 reviewer 看的三支 migration 和錯誤碼改名，報告裡都沒有。
 
-**落點**　`crates/core/src/compare.rs`（只比 `symbols`），`crates/cli/src/schema_files.rs` 的 `load_migrations`，`extractors/csharp/src/Digua.Extractor.CSharp/Graph/HotChocolateResolvers.cs`
+**落點**　`crates/core/src/compare.rs`（只比 `symbols`），`crates/cli/src/schema_files.rs` 的 `load_migrations`，`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/HotChocolateResolvers.cs`
 
 ### 11.37 後端呼叫樹有上限，動態 GraphQL 的改動會落到畫面路徑
 
 後端呼叫樹最多 400 個節點（9.51），驗證的 repo 171 棵裡有 17 棵被截斷；改動剛好在截掉的那段時，找不到它屬於哪支 API，也不會出現在入口路徑。用 `reduce`、別名函式這種動態寫法組出來的 GraphQL 文件，extractor 讀不出它打哪個欄位，沒有 `requests` 邊，打它的那串前端改動全部算成畫面路徑；驗證時一個報表頁的畫面路徑收了 100 個改動，大多是這個原因。
 
-**落點**　`crates/core/src/trace/route_trace.rs` 的 `MAX_TREE_SYMBOLS`、`touch_trace.rs` 的 `find_screen_path`、`extractors/typescript/src/static-values.ts`
+**落點**　`crates/core/src/trace/route_trace.rs` 的 `MAX_TREE_SYMBOLS`、`touch_trace.rs` 的 `find_screen_path`、`extractors/typescript/src/collectors/static-values.ts`
 
 ### 11.38 初始值是 `陣列.map(箭頭函式)` 的常數會被當成函式
 
 前端的引用照「初始值是不是函式」分（第 8 章「圖上的線」），判斷沿用建立 symbol 時的 `isFunctionValue`：呼叫的引數裡有箭頭函式就算函式值，所以 `memo(() => ...)` 認得是元件。代價是 `const LABELS = ITEMS.map((item) => item.label)` 這種用箭頭函式算出來的常數也被當成函式，元件讀它時畫成呼叫線，不是引用線。只影響線的樣式，追蹤範圍不受影響，看圖的人分不出來。
 
-**落點**　`extractors/typescript/src/declared-symbol.ts` 的 `isValueSymbol`、`isFunctionValue`
+**落點**　`extractors/typescript/src/collectors/declared-symbol.ts` 的 `isValueSymbol`、`isFunctionValue`
 
 ## 會被發現的
 
@@ -184,7 +184,7 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 `net462` 這類只能在 Windows build 的專案，報告會標成略過，附上 build 的錯誤（9.7）。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Reader/BuildReplay.cs`
 
 ### 11.11 `ra_ap_syntax` 不保證相容
 
@@ -196,7 +196,7 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 已經不編譯了（9.14），但每個專案仍然各起一個 `dotnet build`，還原套件、評估專案的時間省不掉。專案多的 repo，主要時間會花在這裡。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Build/BuildReplay.cs` 的 `RunBuild`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Reader/BuildReplay.cs` 的 `RunBuild`
 
 ### 11.13 `digua` 等 extractor 沒有時間上限
 
@@ -226,7 +226,7 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告，但 class 不是 symbol，C# extractor 只輸出 method、建構子、resolver 的 `doc`（9.38），class 卡片上沒有說明。`<inheritdoc/>` 也不展開。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/SymbolDocs.cs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SymbolDocs.cs`
 
 ### 11.27 碰到的欄位有幾種情況算不出來
 
@@ -310,7 +310,7 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 `touch_lines` 靠行號判斷：同一行寫了兩個呼叫，改其中一個也會算碰到另一個；呼叫的參數裡有很長的 callback，改 callback 裡任何一行都算碰到那個呼叫。呼叫結果存成變數後只多追一層：`const shown = { retry: summary.retry }` 讓 `shown` 被用到的行也算碰到 `summary` 的來源，再往下傳就不追。值經由物件屬性、函式參數、state 傳出去的不追。C# extractor 還沒記 `touch_lines`，後端的改動照舊把所有下游都當成碰到；新增的 symbol 整個都是改動，也照舊全部算。
 
-**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listResultUseLines`、`crates/core/src/compare/change_reach.rs` 的 `find_reached_targets`
+**落點**　`extractors/typescript/src/collectors/touch-lines.ts` 的 `listResultUseLines`、`crates/core/src/compare/change_reach.rs` 的 `find_reached_targets`
 
 ### 11.40 換語言重新分析同一個改動，`summary.md` 不會換語言
 
