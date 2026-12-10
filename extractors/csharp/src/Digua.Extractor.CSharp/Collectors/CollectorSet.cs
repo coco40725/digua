@@ -10,20 +10,21 @@ public static class CollectorSet
         var efCoreModel = EfCoreModel.Collect(repository.Compilations);
         var httpBaseAddresses = HttpBaseAddresses.Collect(repository.Compilations);
         var searchDefaultIndexes = SearchDefaultIndexes.Collect(repository.Compilations);
-        var stringValues = CreateStringValues(repository);
+        var callers = new CallerIndex(repository.Compilations, repository.RepositoryRoot);
+        var stringValues = CreateStringValues(repository, callers);
+        var sqlText = new SqlTextResolver(callers, new FieldWrites(callers, repository.Compilations, repository.RepositoryRoot));
 
         return
         [
-            new SourceCollector(efCoreModel, httpBaseAddresses, searchDefaultIndexes, stringValues),
+            new SourceCollector(efCoreModel, httpBaseAddresses, searchDefaultIndexes, stringValues, sqlText),
             new SchemaTableCollector(efCoreModel),
             new GraphqlFieldCollector(),
             new DatabaseKindCollector(),
         ];
     }
 
-    private static StringValueEvaluator CreateStringValues(CompiledRepository repository)
+    private static StringValueEvaluator CreateStringValues(CompiledRepository repository, CallerIndex callers)
     {
-        var callers = new CallerIndex(repository.Compilations, repository.RepositoryRoot);
         var optionsSections = OptionsSections.Collect(repository.Compilations);
         var configuration = ConfigurationValues.Load(repository.RepositoryRoot);
 

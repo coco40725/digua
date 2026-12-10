@@ -1,4 +1,4 @@
-export type SchemaSourceKind = 'dump' | 'migration' | 'ef-core' | 'sql-only';
+export type SchemaSourceKind = 'dump' | 'migration' | 'ef-core' | 'entity-attribute' | 'sql-only';
 
 export interface SchemaColumn {
   name: string;

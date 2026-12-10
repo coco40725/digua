@@ -68,6 +68,7 @@ export default {
   },
   table: {
     sourceDump: 'Schema dump from CI',
+    sourceEntityAttribute: '[Table] attribute on a class',
     sourceSqlOnly: 'SQL sent by the code',
     sqlOnly: 'This table appears only in SQL the code sends; there is no schema for it. The columns below are the names that SQL touches, not the full column list.',
     missing: 'No schema for this table: the repo has no migrations or EF Core model, and CI provided no schema dump.',

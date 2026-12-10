@@ -12,7 +12,7 @@ export interface ColumnUse {
   operations: Set<string>;
 }
 
-const SOURCE_LABELS: Record<SchemaSourceKind, string> = { dump: 'schema dump', migration: 'migration', 'ef-core': 'EF Core', 'sql-only': 'SQL only' };
+const SOURCE_LABELS: Record<SchemaSourceKind, string> = { dump: 'schema dump', migration: 'migration', 'ef-core': 'EF Core', 'entity-attribute': '[Table]', 'sql-only': 'SQL only' };
 
 export function collectColumnUses(report: ViewData): Map<string, ColumnUse> {
   const uses = new Map<string, ColumnUse>();

@@ -17,7 +17,7 @@ const { t } = useI18n();
 const schema = computed(() => findSchemaTable(state.report.schema, props.table));
 const use = computed(() => collectColumnUses(state.report).get(props.table));
 const accesses = computed(() => (state.report.column_access ?? []).filter((access) => access.table === props.table));
-const sourceLabels = { dump: t('details.table.sourceDump'), migration: 'SQL migration', 'ef-core': 'EF Core model', 'sql-only': t('details.table.sourceSqlOnly') };
+const sourceLabels = { dump: t('details.table.sourceDump'), migration: 'SQL migration', 'ef-core': 'EF Core model', 'entity-attribute': t('details.table.sourceEntityAttribute'), 'sql-only': t('details.table.sourceSqlOnly') };
 const isSingle = computed(() => state.schemaOpen.value && state.schemaFocus.value === props.table);
 const tags = computed<DetailTag[]>(() => [...(use.value?.operations ?? [])].map((operation) => ({ label: operation, tone: isWriteOperation(operation) ? 'write' : 'plain' })));
 const hasSourceFile = computed(() => (schema.value?.source_path ?? '') !== '');

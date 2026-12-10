@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Digua.Extractor.CSharp.Snapshot;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -11,6 +12,7 @@ public static class DbAccessCollector
     private const string DapperType = "Dapper.SqlMapper";
     private const int DetailLength = 120;
     private static readonly HashSet<string> CommandTextParameterNames = ["cmdText", "commandText", "sql"];
+    private static readonly Regex TableKeyword = new(@"\b(FROM|JOIN|INTO|UPDATE)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public static void CollectInvocation(string ownerId, InvocationExpressionSyntax invocation, IMethodSymbol method, SourceContext context)
     {
@@ -55,6 +57,11 @@ public static class DbAccessCollector
         AddAccess(ownerId, assignment.Right, null, FindReceiverKind(assignment.Left, context), context);
     }
 
+    private static bool IsUsable(string sql)
+    {
+        return !sql.Contains(SqlTextResolver.Hole, StringComparison.Ordinal) || TableKeyword.IsMatch(sql.Replace(SqlTextResolver.Hole, " ", StringComparison.Ordinal));
+    }
+
     private static bool IsCommandType(ITypeSymbol? type)
     {
         for (var current = type; current is not null; current = current.BaseType)
@@ -68,7 +75,7 @@ public static class DbAccessCollector
         return false;
     }
 
-    private static string? FindReceiverKind(ExpressionSyntax memberExpression, SourceContext context)
+    public static string? FindReceiverKind(ExpressionSyntax memberExpression, SourceContext context)
     {
         var receiver = (memberExpression as MemberAccessExpressionSyntax)?.Expression;
 
@@ -78,23 +85,25 @@ public static class DbAccessCollector
     private static void AddAccess(string ownerId, ExpressionSyntax sqlExpression, string? connectionHint, string? databaseKind, SourceContext context)
     {
         var evidence = new EvidenceEntry(context.RelativePath, context.LocateLine(sqlExpression));
-        var sql = SqlTextResolver.ResolveText(sqlExpression, context.Model);
+        var sql = context.SqlText.ResolveText(sqlExpression, context.Model);
+        IReadOnlyList<string?> resolved = sql is null ? context.SqlText.ResolveThroughCallers(sqlExpression, context.Model) ?? [null] : [sql];
+        var candidates = resolved.Select(candidate => candidate is not null && IsUsable(candidate) ? candidate : null).ToList();
+        var database = databaseKind ?? ConnectionKinds.FindEnclosingKind(sqlExpression, context.Model);
 
-        if (sql is not null)
+        foreach (var candidate in candidates.OfType<string>().Distinct(StringComparer.Ordinal))
         {
-            var database = databaseKind ?? ConnectionKinds.FindEnclosingKind(sqlExpression, context.Model);
-
-            context.Builder.AddDbAccess(new DbAccessEntry(ownerId, sql, connectionHint, evidence, Database: database));
-
-            return;
+            context.Builder.AddDbAccess(new DbAccessEntry(ownerId, candidate, connectionHint, evidence, Database: database));
         }
 
-        var detail = sqlExpression.ToString();
+        if (candidates.Any(candidate => candidate is null))
+        {
+            var detail = sqlExpression.ToString();
 
-        context.Builder.AddUnresolved(new UnresolvedEntry(ownerId, UnresolvedReason.DynamicSql, detail.Length > DetailLength ? detail[..DetailLength] : detail, evidence));
+            context.Builder.AddUnresolved(new UnresolvedEntry(ownerId, UnresolvedReason.DynamicSql, detail.Length > DetailLength ? detail[..DetailLength] : detail, evidence));
+        }
     }
 
-    private static string? ReadConnectionHint(InvocationExpressionSyntax invocation)
+    public static string? ReadConnectionHint(InvocationExpressionSyntax invocation)
     {
         if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
         {

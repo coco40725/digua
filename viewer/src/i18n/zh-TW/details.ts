@@ -70,6 +70,7 @@ export default {
   },
   table: {
     sourceDump: 'CI 給的 schema dump',
+    sourceEntityAttribute: '類別上的 [Table]',
     sourceSqlOnly: '程式送出的 SQL',
     sqlOnly: '只在程式送出的 SQL 裡看到這張表，沒有它的結構。下面的欄位是 SQL 碰到的名字，不是完整的欄位清單。',
     missing: '沒有這張表的結構：repo 裡找不到 migration、EF Core model，CI 也沒給 schema dump。',

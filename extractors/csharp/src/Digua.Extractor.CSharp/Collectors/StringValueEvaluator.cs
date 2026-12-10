@@ -27,27 +27,6 @@ public sealed class StringValueEvaluator(CallerIndex callers, OptionsSections op
         };
     }
 
-    private static IEnumerable<ExpressionSyntax> ListReturnedExpressions(SyntaxNode declaration)
-    {
-        var expressionBody = declaration switch
-        {
-            MethodDeclarationSyntax method => method.ExpressionBody,
-            PropertyDeclarationSyntax property => property.ExpressionBody,
-            AccessorDeclarationSyntax accessor => accessor.ExpressionBody,
-            _ => null,
-        };
-
-        if (expressionBody is not null)
-        {
-            return [expressionBody.Expression];
-        }
-
-        return declaration.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
-            .OfType<ReturnStatementSyntax>()
-            .Select(statement => statement.Expression)
-            .OfType<ExpressionSyntax>();
-    }
-
     private static bool IsNameFactory(IInvocationOperation invocation)
     {
         return invocation is { Arguments.Length: 1, TargetMethod.IsStatic: true } && NameFactoryTypes.Contains(invocation.TargetMethod.ContainingType.Name);
@@ -219,7 +198,7 @@ public sealed class StringValueEvaluator(CallerIndex callers, OptionsSections op
         var getter = (declaration as PropertyDeclarationSyntax)?.AccessorList?.Accessors.FirstOrDefault(accessor => accessor.Keyword.ValueText == "get");
         var body = getter ?? declaration;
 
-        return body is null ? null : Union(ListReturnedExpressions(body).Select(expression => EvaluateSyntax(expression, frame)).ToList());
+        return body is null ? null : Union(ReturnedExpressions.ListReturned(body).Select(expression => EvaluateSyntax(expression, frame)).ToList());
     }
 
     private StringCandidates? EvaluateImplementations(ISymbol member, EvaluationFrame frame)

@@ -578,11 +578,12 @@
           "type": "string"
         },
         "source": {
-          "description": "sql-only 是只在程式送出的 SQL 裡看到、沒有結構的表：欄位只有 SQL 碰到的名字，型別是空字串",
+          "description": "entity-attribute 是不屬於 EF Core 的類別上寫了 [Table]（例如 Dapper.Contrib 的 DbModel），欄位取自類別的屬性；sql-only 是只在程式送出的 SQL 裡看到、沒有結構的表：欄位只有 SQL 碰到的名字，型別是空字串",
           "enum": [
             "dump",
             "migration",
             "ef-core",
+            "entity-attribute",
             "sql-only"
           ]
         },

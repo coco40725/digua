@@ -53,6 +53,12 @@ public sealed class ExtractedSnapshot
             .ToList();
     }
 
+    public bool HasDynamicSql(string fromFragment)
+    {
+        return Root.GetProperty("unresolved").EnumerateArray()
+            .Any(entry => entry.GetProperty("reason").GetString() == "dynamic-sql" && entry.GetProperty("from").GetString()!.Contains(fromFragment, StringComparison.Ordinal));
+    }
+
     public IReadOnlyList<string> ListDbSets(string fromFragment)
     {
         return Root.GetProperty("db_access").EnumerateArray()
