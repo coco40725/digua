@@ -39,9 +39,15 @@ public sealed class DbAccessTests(ExtractedSnapshot snapshot)
     [Fact]
     public void InterpolationHole_IsAPlaceholderWhenNotConstant()
     {
-        var sql = snapshot.FindDbAccess("OrderDbAccess.FindByKindAsync").GetProperty("sql").GetString();
+        var sql = snapshot.FindDbAccess("OrderDbAccess.FindInTableAsync").GetProperty("sql").GetString();
 
         Assert.Equal("SELECT id FROM __digua_hole__", sql);
+    }
+
+    [Fact]
+    public void ConditionalInsideAHelper_GivesEachBranch()
+    {
+        Assert.Equal(["SELECT id FROM shop.order_archive", "SELECT id FROM shop.orders"], snapshot.ListSql("OrderDbAccess.FindByKindAsync"));
     }
 
     [Fact]
@@ -61,11 +67,10 @@ public sealed class DbAccessTests(ExtractedSnapshot snapshot)
     }
 
     [Fact]
-    public void BuiltSql_IsRecordedAsDynamicSql()
+    public void BuilderWithoutAppends_IsItsConstructorText()
     {
-        var unresolved = snapshot.Root.GetProperty("unresolved").EnumerateArray();
-
-        Assert.Contains(unresolved, entry => entry.GetProperty("reason").GetString() == "dynamic-sql" && entry.GetProperty("from").GetString()!.Contains("RunBuiltQueryAsync", StringComparison.Ordinal));
+        Assert.Equal(["SELECT 1"], snapshot.ListSql("OrderDbAccess.RunBuiltQueryAsync"));
+        Assert.False(snapshot.HasDynamicSql("OrderDbAccess.RunBuiltQueryAsync"));
     }
 
     [Fact]

@@ -31,10 +31,19 @@ public sealed class SqlCompositionTests(ExtractedSnapshot snapshot)
     }
 
     [Fact]
+    public void ConditionalWhoseConditionIsUnknown_GivesBothBranches()
+    {
+        var sql = snapshot.ListSql("AdQueries.FindFilteredAsync");
+
+        Assert.Equal(["SELECT id FROM ads.creative WHERE deleted = 0", "SELECT id FROM ads.creative_archive WHERE deleted = 0"], sql);
+        Assert.False(snapshot.HasDynamicSql("AdQueries.FindFilteredAsync"));
+    }
+
+    [Fact]
     public void SqlWhoseTablePartIsUnknown_IsRecordedAsDynamicSql()
     {
-        Assert.Empty(snapshot.ListSql("AdQueries.FindFilteredAsync"));
-        Assert.True(snapshot.HasDynamicSql("AdQueries.FindFilteredAsync"));
+        Assert.Empty(snapshot.ListSql("ComposedQueries.FindByUnknownSelectAsync"));
+        Assert.True(snapshot.HasDynamicSql("ComposedQueries.FindByUnknownSelectAsync"));
     }
 
     [Fact]
@@ -42,7 +51,7 @@ public sealed class SqlCompositionTests(ExtractedSnapshot snapshot)
     {
         var sql = snapshot.ListSql("AdQueries.FindCreativeAsync");
 
-        Assert.Equal(["SELECT __digua_hole__ FROM ads.creative c JOIN ads.layout l ON l.code = c.layout_code WHERE c.id = @Id"], sql);
+        Assert.Equal(["SELECT c.id, c.name FROM ads.creative c JOIN ads.layout l ON l.code = c.layout_code WHERE c.id = @Id"], sql);
     }
 
     [Fact]
@@ -57,7 +66,7 @@ public sealed class SqlCompositionTests(ExtractedSnapshot snapshot)
     {
         var sql = snapshot.ListSql("AdQueries.FindByCodesAsync");
 
-        Assert.Equal(["SELECT __digua_hole__ FROM ads.creative c JOIN ads.layout l ON l.code = c.layout_code WHERE l.code = @Code__digua_hole__"], sql);
+        Assert.Equal(["SELECT c.id, c.name FROM ads.creative c JOIN ads.layout l ON l.code = c.layout_code WHERE l.code = @Code__digua_hole__"], sql);
     }
 
     [Fact]
@@ -79,10 +88,10 @@ public sealed class SqlCompositionTests(ExtractedSnapshot snapshot)
     }
 
     [Fact]
-    public void LocalReplacedByAnotherValue_IsRecordedAsDynamicSql()
+    public void LocalReplacedInABranch_GetsBothValues()
     {
-        Assert.Empty(snapshot.ListSql("AdQueries.FindPixelsOrArchiveAsync"));
-        Assert.True(snapshot.HasDynamicSql("AdQueries.FindPixelsOrArchiveAsync"));
+        Assert.Equal(["SELECT id FROM ads.pixel", "SELECT id FROM ads.pixel_archive"], snapshot.ListSql("AdQueries.FindPixelsOrArchiveAsync"));
+        Assert.False(snapshot.HasDynamicSql("AdQueries.FindPixelsOrArchiveAsync"));
     }
 
     [Fact]

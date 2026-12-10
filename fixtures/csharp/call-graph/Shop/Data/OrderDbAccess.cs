@@ -27,6 +27,8 @@ public sealed class OrderDbAccess(IDbConnection orderConnection, RetryPolicy ret
 
     public Task<IEnumerable<int>> FindByKindAsync(string kind) => orderConnection.QueryAsync<int>($"SELECT id FROM {ResolveTable(kind)}");
 
+    public Task<IEnumerable<int>> FindInTableAsync(string table) => orderConnection.QueryAsync<int>($"SELECT id FROM {table}");
+
     public Task<int> RunBuiltQueryAsync()
     {
         var builder = new StringBuilder("SELECT 1");

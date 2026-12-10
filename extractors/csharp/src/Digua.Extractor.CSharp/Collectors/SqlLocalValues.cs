@@ -4,10 +4,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Digua.Extractor.CSharp.Collectors;
 
-/// <summary>區域變數的 SQL：宣告時的初始值或 tuple 解構拿到的那一格，後面只用 += 接上去的照順序接；被 = 重新賦值過的還原不出來。</summary>
+/// <summary>區域變數的 SQL：宣告時的初始值或 tuple 解構拿到的那一格，再照順序套上賦值：+= 接在後面，和宣告同一層的 = 直接換掉，分支裡的 = 多一個可能值。</summary>
 public sealed class SqlLocalValues(SqlTextResolver resolver)
 {
-    public string? ResolveLocal(ILocalSymbol local, SemanticModel model, SqlFrame frame)
+    public SqlValues? ResolveLocal(ILocalSymbol local, SemanticModel model, SqlFrame frame)
     {
         var declaration = local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax();
         var member = FindMember(declaration);
@@ -17,24 +17,30 @@ public sealed class SqlLocalValues(SqlTextResolver resolver)
             return null;
         }
 
-        var assignments = ListAssignments(member, local, model);
+        var values = declaration is VariableDeclaratorSyntax { Initializer: null } ? SqlValues.Empty : ResolveInitialValue(declaration, model, frame);
 
-        if (assignments.Any(assignment => !assignment.IsKind(SyntaxKind.AddAssignmentExpression)))
+        foreach (var assignment in ListAssignments(member, local, model))
         {
-            return null;
+            values = Apply(values, assignment, declaration, model, frame);
         }
 
-        var initialValue = ResolveInitialValue(declaration, model, frame);
-        var appendedParts = assignments.Select(assignment => resolver.ResolveText(assignment.Right, model, frame) ?? " " + SqlTextResolver.Hole);
-
-        return initialValue is null ? null : initialValue + string.Concat(appendedParts);
+        return values is { Texts.Count: > 0 } ? values : null;
     }
 
-    public bool IsReassigned(ILocalSymbol local, SemanticModel model)
+    public static ExpressionSyntax? FindInitializer(ILocalSymbol local)
+    {
+        return (local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() as VariableDeclaratorSyntax)?.Initializer?.Value;
+    }
+
+    /// <summary>區域變數在宣告它的方法裡每一個被用到的地方；找不到宣告時是 null。</summary>
+    public static IReadOnlyList<IdentifierNameSyntax>? ListReferences(ILocalSymbol local, SemanticModel model)
     {
         var member = FindMember(local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax());
 
-        return member is null || ListAssignments(member, local, model).Count > 0;
+        return member?.DescendantNodes()
+            .OfType<IdentifierNameSyntax>()
+            .Where(name => name.Identifier.ValueText == local.Name && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(name).Symbol, local))
+            .ToList();
     }
 
     private static SyntaxNode? FindMember(SyntaxNode? declaration)
@@ -52,6 +58,13 @@ public sealed class SqlLocalValues(SqlTextResolver resolver)
             .ToList();
     }
 
+    private static bool IsUnconditional(AssignmentExpressionSyntax assignment, SyntaxNode declaration)
+    {
+        var declaringBlock = declaration.FirstAncestorOrSelf<StatementSyntax>()?.Parent;
+
+        return declaringBlock is not null && assignment.Parent is ExpressionStatementSyntax statement && statement.Parent == declaringBlock;
+    }
+
     private static (int Position, AssignmentExpressionSyntax Assignment)? FindDeconstruction(SingleVariableDesignationSyntax designation)
     {
         return designation.Parent switch
@@ -64,7 +77,19 @@ public sealed class SqlLocalValues(SqlTextResolver resolver)
         };
     }
 
-    private string? ResolveInitialValue(SyntaxNode declaration, SemanticModel model, SqlFrame frame)
+    private SqlValues? Apply(SqlValues? values, AssignmentExpressionSyntax assignment, SyntaxNode declaration, SemanticModel model, SqlFrame frame)
+    {
+        if (assignment.IsKind(SyntaxKind.AddAssignmentExpression))
+        {
+            return values?.Concat(resolver.ResolveText(assignment.Right, model, frame) ?? SqlValues.Of(" " + SqlTextResolver.Hole));
+        }
+
+        var assigned = assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) ? resolver.ResolveText(assignment.Right, model, frame) : null;
+
+        return IsUnconditional(assignment, declaration) ? assigned : SqlValues.Union([values, assigned]);
+    }
+
+    private SqlValues? ResolveInitialValue(SyntaxNode declaration, SemanticModel model, SqlFrame frame)
     {
         if (declaration is VariableDeclaratorSyntax { Initializer.Value: { } initializer })
         {

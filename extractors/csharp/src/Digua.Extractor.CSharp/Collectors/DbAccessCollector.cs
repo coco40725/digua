@@ -85,17 +85,17 @@ public static class DbAccessCollector
     private static void AddAccess(string ownerId, ExpressionSyntax sqlExpression, string? connectionHint, string? databaseKind, SourceContext context)
     {
         var evidence = new EvidenceEntry(context.RelativePath, context.LocateLine(sqlExpression));
-        var sql = context.SqlText.ResolveText(sqlExpression, context.Model);
-        IReadOnlyList<string?> resolved = sql is null ? context.SqlText.ResolveThroughCallers(sqlExpression, context.Model) ?? [null] : [sql];
-        var candidates = resolved.Select(candidate => candidate is not null && IsUsable(candidate) ? candidate : null).ToList();
+        var values = context.SqlText.ResolveText(sqlExpression, context.Model);
+        var texts = values?.Texts.Where(text => !string.IsNullOrWhiteSpace(text)).ToList() ?? [];
+        var usable = texts.Where(IsUsable).ToList();
         var database = databaseKind ?? ConnectionKinds.FindEnclosingKind(sqlExpression, context.Model);
 
-        foreach (var candidate in candidates.OfType<string>().Distinct(StringComparer.Ordinal))
+        foreach (var sql in usable)
         {
-            context.Builder.AddDbAccess(new DbAccessEntry(ownerId, candidate, connectionHint, evidence, Database: database));
+            context.Builder.AddDbAccess(new DbAccessEntry(ownerId, sql, connectionHint, evidence, Database: database));
         }
 
-        if (candidates.Any(candidate => candidate is null))
+        if (values is null || values.IsPartial || usable.Count == 0 || usable.Count < texts.Count)
         {
             var detail = sqlExpression.ToString();
 

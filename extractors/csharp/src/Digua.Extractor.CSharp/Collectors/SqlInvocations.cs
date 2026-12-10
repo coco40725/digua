@@ -4,10 +4,12 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Digua.Extractor.CSharp.Collectors;
 
-/// <summary>方法呼叫回傳的 SQL：repo 裡只有一個 return 的方法、string.Join、回傳值以接收者開頭的字串擴充方法。</summary>
+/// <summary>方法呼叫回傳的 SQL：repo 裡只有一個 return 的方法、string.Join、StringBuilder 的 ToString、回傳值以接收者開頭的字串擴充方法。</summary>
 public sealed class SqlInvocations(SqlTextResolver resolver)
 {
-    public string? ResolveInvocation(InvocationExpressionSyntax invocation, SemanticModel model, SqlFrame frame)
+    private SqlStringBuilders? builders;
+
+    public SqlValues? ResolveInvocation(InvocationExpressionSyntax invocation, SemanticModel model, SqlFrame frame)
     {
         if (model.GetOperation(invocation) is not IInvocationOperation operation)
         {
@@ -19,10 +21,17 @@ public sealed class SqlInvocations(SqlTextResolver resolver)
             return new SqlJoinParts(resolver).ResolveJoin(operation, model, frame);
         }
 
+        if (operation is { TargetMethod.Name: nameof(ToString), Instance: ILocalReferenceOperation { Local: var local } } && SqlStringBuilders.IsBuilder(local.Type))
+        {
+            builders ??= new SqlStringBuilders(resolver);
+
+            return builders.ResolveBuilder(local, model, frame);
+        }
+
         return FollowReturn(operation, frame, resolver.ResolveText) ?? ResolveReceiverPrefix(operation, model, frame);
     }
 
-    public string? ResolveTupleElement(ExpressionSyntax expression, int position, SemanticModel model, SqlFrame frame)
+    public SqlValues? ResolveTupleElement(ExpressionSyntax expression, int position, SemanticModel model, SqlFrame frame)
     {
         if (frame.IsExhausted)
         {
@@ -80,7 +89,7 @@ public sealed class SqlInvocations(SqlTextResolver resolver)
         return left;
     }
 
-    private string? FollowReturn(IInvocationOperation operation, SqlFrame frame, Func<ExpressionSyntax, SemanticModel, SqlFrame, string?> resolveReturned)
+    private SqlValues? FollowReturn(IInvocationOperation operation, SqlFrame frame, Func<ExpressionSyntax, SemanticModel, SqlFrame, SqlValues?> resolveReturned)
     {
         var method = operation.TargetMethod.ReducedFrom ?? operation.TargetMethod.OriginalDefinition;
         var declaration = IsFollowable(method) ? method.DeclaringSyntaxReferences[0].GetSyntax() : null;
@@ -92,12 +101,12 @@ public sealed class SqlInvocations(SqlTextResolver resolver)
             return null;
         }
 
-        var calleeFrame = frame with { Bindings = resolver.BindArguments(operation, frame) };
+        var calleeFrame = resolver.Parameters.BindArguments(operation, frame);
 
         return resolveReturned(returned[0], calleeModel, calleeFrame);
     }
 
-    private string? ResolveReceiverPrefix(IInvocationOperation operation, SemanticModel model, SqlFrame frame)
+    private SqlValues? ResolveReceiverPrefix(IInvocationOperation operation, SemanticModel model, SqlFrame frame)
     {
         var method = operation.TargetMethod.ReducedFrom ?? operation.TargetMethod.OriginalDefinition;
         var isStringExtension = method is { IsExtensionMethod: true, ReturnType.SpecialType: SpecialType.System_String, Parameters: [{ Type.SpecialType: SpecialType.System_String }, ..] };
@@ -124,6 +133,6 @@ public sealed class SqlInvocations(SqlTextResolver resolver)
 
         var receiverText = returnedExpressions.Count == 0 ? null : resolver.ResolveText(receiverExpression, model, frame);
 
-        return receiverText is null || !hasAnyTail ? receiverText : $"{receiverText} {SqlTextResolver.Hole}";
+        return receiverText is null || !hasAnyTail ? receiverText : receiverText.Map(text => $"{text} {SqlTextResolver.Hole}");
     }
 }
