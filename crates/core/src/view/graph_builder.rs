@@ -59,9 +59,8 @@ fn collect_edges(
         .sql_by_symbol
         .iter()
         .flat_map(|(id, statements)| build_table_edges(id, statements, head));
-    let graph_edges = code_edges
+    let head_edges = code_edges
         .chain(table_edges)
-        .chain(list_report_edges(report))
         .map(|edge| create_view_edge(&edge, change_reach));
     let external_edges = external_calls.iter().map(|call| {
         ViewEdge::new(
@@ -70,11 +69,19 @@ fn collect_edges(
             ViewEdgeKind::External,
         )
     });
-
-    graph_edges
+    let mut edges_by_id: BTreeMap<String, ViewEdge> = head_edges
         .chain(external_edges)
         .map(|edge| (edge.id.clone(), edge))
-        .collect()
+        .collect();
+
+    for edge in list_report_edges(report) {
+        let mut view_edge = create_view_edge(&edge, change_reach);
+
+        view_edge.from_base = true;
+        edges_by_id.entry(view_edge.id.clone()).or_insert(view_edge);
+    }
+
+    edges_by_id
 }
 
 fn list_report_edges(report: &ImpactReport) -> Vec<GraphEdge> {

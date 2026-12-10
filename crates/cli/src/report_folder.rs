@@ -1,24 +1,44 @@
 use std::path::Path;
 
 use digua_core::query::{Note, ViewContext};
-use digua_core::schema::Snapshot;
+use digua_core::view::{VIEW_DATA_VERSION, ViewData};
 
-const HEAD_SNAPSHOT_FILE: &str = "head-snapshot.json";
+use crate::report_summary::VIEW_DATA_FILE;
+
 const NOTES_FILE: &str = "notes.json";
 const CONTEXT_FILE: &str = "context.json";
 
-pub fn load_head_snapshot(report_directory: &Path) -> Result<Snapshot, String> {
-    let snapshot_path = report_directory.join(HEAD_SNAPSHOT_FILE);
-    let snapshot_text = std::fs::read_to_string(&snapshot_path).map_err(|error| {
+pub fn load_view_data(report_directory: &Path) -> Result<ViewData, String> {
+    let view_data_path = report_directory.join(VIEW_DATA_FILE);
+    let view_data_text = std::fs::read_to_string(&view_data_path).map_err(|error| {
         format!(
             "{} could not be read ({error}); run digua analyze with --out {} first",
-            snapshot_path.display(),
+            view_data_path.display(),
             report_directory.display()
         )
     })?;
+    let view_data: ViewData = serde_json::from_str(&view_data_text).map_err(|error| {
+        format!(
+            "{} is not view data from this digua ({error}); run digua analyze again",
+            view_data_path.display()
+        )
+    })?;
 
-    serde_json::from_str(&snapshot_text)
-        .map_err(|error| format!("{} is not a snapshot: {error}", snapshot_path.display()))
+    ensure_view_data_version(&view_data, &view_data_path)?;
+
+    Ok(view_data)
+}
+
+fn ensure_view_data_version(view_data: &ViewData, view_data_path: &Path) -> Result<(), String> {
+    if view_data.version == VIEW_DATA_VERSION {
+        return Ok(());
+    }
+
+    Err(format!(
+        "{} has view data version {}, this digua reads version {VIEW_DATA_VERSION}; run digua analyze again",
+        view_data_path.display(),
+        view_data.version
+    ))
 }
 
 pub fn load_notes(report_directory: &Path) -> Result<Vec<Note>, String> {

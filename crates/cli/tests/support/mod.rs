@@ -3,6 +3,9 @@
 use std::path::Path;
 use std::process::{Command, Output};
 
+use digua_core::schema::Snapshot;
+use digua_core::trace::trace_impact;
+use digua_core::view::{ReportExtensions, build_view_data};
 use serde_json::{Value, json};
 
 pub const UPDATE_API: &str = "cs:Api:M:Shop.OrderController.Update";
@@ -49,9 +52,13 @@ fn build_shop_snapshot() -> Value {
 }
 
 pub fn write_report(report_directory: &Path) -> Result<(), String> {
-    let snapshot_text = build_shop_snapshot().to_string();
+    let snapshot: Snapshot =
+        serde_json::from_value(build_shop_snapshot()).map_err(|error| error.to_string())?;
+    let report = trace_impact(&snapshot, &snapshot);
+    let view_data = build_view_data(&report, (&snapshot, &snapshot), ReportExtensions::default());
+    let view_data_text = serde_json::to_string(&view_data).map_err(|error| error.to_string())?;
 
-    std::fs::write(report_directory.join("head-snapshot.json"), snapshot_text)
+    std::fs::write(report_directory.join("view-data.json"), view_data_text)
         .map_err(|error| error.to_string())
 }
 

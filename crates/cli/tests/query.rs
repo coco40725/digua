@@ -57,7 +57,7 @@ fn missing_report_says_which_file_is_missing() {
     let message = String::from_utf8_lossy(&output.stderr);
 
     assert_eq!(output.status.code(), Some(1));
-    assert!(message.contains("head-snapshot.json"), "{message}");
+    assert!(message.contains("view-data.json"), "{message}");
 }
 
 #[test]

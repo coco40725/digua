@@ -275,6 +275,9 @@
         },
         "off_change": {
           "type": "boolean"
+        },
+        "from_base": {
+          "type": "boolean"
         }
       }
     },

@@ -9,6 +9,7 @@ mod table_user;
 mod target_lookup;
 mod utc_timestamp;
 mod view_context;
+mod view_graph_index;
 
 pub use note::Note;
 pub use note_target::NoteTarget;
@@ -19,6 +20,7 @@ pub use table_user::TableUser;
 pub use target_lookup::TargetLookup;
 pub use utc_timestamp::format_utc_timestamp;
 pub use view_context::ViewContext;
+pub use view_graph_index::build_view_graph_index;
 
 use std::collections::BTreeSet;
 

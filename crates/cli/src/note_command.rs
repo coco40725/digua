@@ -1,14 +1,13 @@
 use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
-use digua_core::graph::CodeGraph;
-use digua_core::query::{Note, TargetLookup, resolve_note_target};
+use digua_core::query::{Note, TargetLookup, build_view_graph_index, resolve_note_target};
 use digua_core::ui_language::UiLanguage;
 use serde_json::json;
 
 use crate::clock::read_utc_now;
 use crate::plain_text::render_answer;
-use crate::report_folder::{load_head_snapshot, load_notes, save_notes};
+use crate::report_folder::{load_notes, load_view_data, save_notes};
 
 const AMBIGUOUS_EXIT_CODE: u8 = 2;
 const NOTE_ID_PREFIX: &str = "n";
@@ -70,7 +69,7 @@ impl NoteCommand {
 }
 
 fn add_note(report: &Path, target: &str, text: &str, author: &str) -> Result<(String, u8), String> {
-    let graph = CodeGraph::new(&load_head_snapshot(report)?);
+    let graph = build_view_graph_index(&load_view_data(report)?);
     let note_target = match resolve_note_target(&graph, target) {
         TargetLookup::Found(note_target) => note_target,
         TargetLookup::Ambiguous(candidates) => {

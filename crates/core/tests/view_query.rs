@@ -1,0 +1,108 @@
+mod support;
+
+use std::collections::BTreeSet;
+
+use digua_core::graph::CodeGraph;
+use digua_core::query::{
+    build_view_graph_index, describe_symbol, find_route, find_symbols, list_table_users,
+};
+use serde_json::{Value, json};
+
+use digua_core::schema::{EdgeKind, EntrypointKind, Snapshot};
+use digua_core::trace::{trace_impact, trace_symbol_reach};
+use digua_core::view::{ReportExtensions, ViewData, build_view_data};
+use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
+
+const PAGE_ROUTE: &str = "ts:web/src/App.tsx:route:/orders";
+const ORDERS_PAGE: &str = "ts:web/src/OrdersPage.tsx:OrdersPage";
+const ORDER_TABLE: &str = "ts:web/src/OrderTable.tsx:OrderTable";
+const ORDERS_QUERY: &str = "ts:web/src/api.ts:ORDERS_QUERY";
+const RESOLVER: &str = "cs:Api:M:Shop.OrderResolver.Orders";
+const SERVICE: &str = "cs:Api:M:Shop.OrderService.Load(System.Int32)";
+const REPOSITORY: &str = "cs:Api:M:Shop.OrderRepository.Load";
+
+fn build_shop(service_hash: &str) -> Snapshot {
+    let symbols = vec![
+        build_typed_entrypoint(PAGE_ROUTE, "/orders", EntrypointKind::Page),
+        build_symbol(ORDERS_PAGE, "page"),
+        build_symbol(ORDER_TABLE, "table"),
+        build_symbol(ORDERS_QUERY, "query"),
+        build_typed_entrypoint(RESOLVER, "Query.orders", EntrypointKind::Graphql),
+        build_symbol(SERVICE, service_hash),
+        build_symbol(REPOSITORY, "repository"),
+    ];
+    let edges = vec![
+        build_edge(PAGE_ROUTE, ORDERS_PAGE, EdgeKind::Renders),
+        build_edge(ORDERS_PAGE, ORDER_TABLE, EdgeKind::Renders),
+        build_edge(ORDER_TABLE, ORDERS_QUERY, EdgeKind::Calls),
+        build_edge(ORDERS_QUERY, RESOLVER, EdgeKind::Requests),
+        build_edge(RESOLVER, SERVICE, EdgeKind::Calls),
+        build_edge(SERVICE, REPOSITORY, EdgeKind::Calls),
+    ];
+    let mut snapshot = build_snapshot(symbols, edges);
+
+    snapshot.db_access = vec![build_db_access(REPOSITORY, "SELECT id FROM orders")];
+
+    snapshot
+}
+
+fn build_shop_view() -> ViewData {
+    let base = build_shop("before");
+    let head = build_shop("after");
+    let report = trace_impact(&base, &head);
+
+    build_view_data(&report, (&base, &head), ReportExtensions::default())
+}
+
+fn answer_every_question(graph: &CodeGraph) -> Value {
+    let matches = find_symbols(graph, "Load");
+    let reach = trace_symbol_reach(SERVICE, graph);
+
+    json!({
+        "matches": matches,
+        "symbol": describe_symbol(graph, SERVICE),
+        "impact": { "entrypoints": reach.entrypoints, "tables": reach.tables },
+        "table": list_table_users(graph, "orders"),
+        "page": find_route(graph, "/orders"),
+        "api": find_route(graph, "Query.orders"),
+    })
+}
+
+fn collect_symbol_ids(answer: &Value, symbol_ids: &mut BTreeSet<String>) {
+    match answer {
+        Value::String(text) if text.starts_with("cs:") || text.starts_with("ts:") => {
+            symbol_ids.insert(text.clone());
+        }
+        Value::Array(items) => items
+            .iter()
+            .for_each(|item| collect_symbol_ids(item, symbol_ids)),
+        Value::Object(fields) => fields
+            .values()
+            .for_each(|field| collect_symbol_ids(field, symbol_ids)),
+        _ => {}
+    }
+}
+
+#[test]
+fn every_symbol_a_query_answers_with_is_a_view_data_node() {
+    let view = build_shop_view();
+    let answer = answer_every_question(&build_view_graph_index(&view));
+    let node_ids: BTreeSet<String> = view.nodes.iter().map(|node| node.id.clone()).collect();
+    let mut answered_ids = BTreeSet::new();
+
+    collect_symbol_ids(&answer, &mut answered_ids);
+
+    assert!(answered_ids.contains(REPOSITORY));
+    assert!(answered_ids.is_subset(&node_ids), "{answered_ids:?}");
+}
+
+#[test]
+fn queries_on_view_data_answer_like_queries_on_the_head_snapshot() {
+    let head = build_shop("after");
+    let view = build_shop_view();
+
+    assert_eq!(
+        answer_every_question(&build_view_graph_index(&view)),
+        answer_every_question(&CodeGraph::new(&head))
+    );
+}

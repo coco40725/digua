@@ -2,17 +2,20 @@ use std::path::PathBuf;
 
 use clap::Args;
 use digua_core::graph::CodeGraph;
-use digua_core::query::{SymbolMatch, describe_symbol, find_route, find_symbols, list_table_users};
+use digua_core::query::{
+    SymbolMatch, build_view_graph_index, describe_symbol, find_route, find_symbols,
+    list_table_users,
+};
 use digua_core::trace::trace_symbol_reach;
 use digua_core::ui_language::UiLanguage;
 use serde_json::{Value, json};
 
 use crate::plain_text::render_answer;
-use crate::report_folder::load_head_snapshot;
+use crate::report_folder::load_view_data;
 
 const AMBIGUOUS_EXIT_CODE: u8 = 2;
 
-/// `digua query`: answer one question from the head snapshot in a report folder.
+/// `digua query`: answer one question from the view data in a report folder.
 #[derive(Args)]
 pub struct QueryCommand {
     /// Question kind: symbol (docs, callers, callees), impact (entry points up, tables down), table (who reads or writes it), route (a page or API route).
@@ -30,7 +33,7 @@ pub struct QueryCommand {
 
 impl QueryCommand {
     pub fn run(&self, language: UiLanguage) -> Result<(String, u8), String> {
-        let graph = CodeGraph::new(&load_head_snapshot(&self.report)?);
+        let graph = build_view_graph_index(&load_view_data(&self.report)?);
         let (answer, exit_code) = self.answer(&graph)?;
 
         Ok((render_answer(&answer, &self.format, language), exit_code))
