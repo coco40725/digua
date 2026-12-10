@@ -20,6 +20,7 @@ export interface FocusSources {
   expandedCards: Ref<Set<string>>;
   catalogPaths: ComputedRef<ImpactPath[]>;
   architecturePathKeys: Ref<Set<string>>;
+  shown?: Ref<ReadonlySet<string> | undefined>;
 }
 
 export function useFocusCanvas(sources: FocusSources) {
@@ -34,7 +35,7 @@ export function useFocusCanvas(sources: FocusSources) {
     }
 
     return sources.mode.value === 'architecture' && sources.traceStarts.value.size > 0
-      ? buildFocusStructure({ report: sources.report, starts: sources.traceStarts.value, expandedCards: sources.expandedCards.value })
+      ? buildFocusStructure({ report: sources.report, starts: sources.traceStarts.value, expandedCards: sources.expandedCards.value, shown: sources.shown?.value })
       : undefined;
   });
   const structure = computed(() => fullStructure.value && (isRouteView.value ? fullStructure.value : removeFocusCards(fullStructure.value, hiddenFocusCards.value, new Set(sources.traceStarts.value.keys()))));

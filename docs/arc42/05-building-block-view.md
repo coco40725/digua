@@ -10,7 +10,7 @@ flowchart LR
         req[extractor-request]
         snap[snapshot]
         vd[view-data]
-        nc[notes、context]
+        nc[notes、context、focus]
     end
     cli[crates/cli：串接的外殼]
     ext["① extractors/csharp、extractors/typescript"]
@@ -30,7 +30,7 @@ flowchart LR
 | `crates/core`（`digua-core`） | ② 加上 ③ 的文字輸出和 AI 查詢 | 快照與 `ViewData` 的型別、合併、接線、比對、追蹤、組 `ViewData`、`summary.md`、給 agent 的查詢；全部是純函式 | 任何 IO：檔案、子 process、網路、環境變數 |
 | `viewer` | ③ | HTML 報告的前端程式（Vue 3、Vue Flow），打包成 `crates/cli/assets/report-template.html`；`demo/report.json` 是本機看畫面用的示範 ViewData | 任何語意：節點、線、路徑、上下層都從 ViewData 來 |
 | `crates/cli`（`digua-cli`，執行檔 `digua`） | 外殼 | 指令解析、git、啟動 extractor、讀寫報告資料夾（ViewData、筆記、畫面選取）、本機 HTTP 伺服器（`digua serve`）和起始頁 | 比對與追蹤的規則 |
-| `schemas/` | 層之間 | `extractor-request`、`snapshot`、`view-data`、`notes`、`context` 五份 JSON Schema | — |
+| `schemas/` | 層之間 | `extractor-request`、`snapshot`、`view-data`、`notes`、`context`、`focus` 六份 JSON Schema | — |
 | `xtask` | — | `cargo xtask lint`：clippy 管不到的寫法規則，含模組 import 方向 | 會發布的東西 |
 | `fixtures/csharp`、`fixtures/typescript` | — | extractor 測試用的小型專案 | 任何公司的程式碼 |
 | `fixtures/monorepo` | — | 前後端放在同一個 repo 的端對端測試，`crates/cli/tests/monorepo.rs` 用 | 任何公司的程式碼 |
@@ -70,13 +70,13 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 | 2 | `link` | 前端請求接到後端入口 | `link_requests` |
 | 3 | `graph` | 一個版本可以拿來追蹤的圖：symbol、邊（含接上的請求）、入口、SQL、呼叫索引 | `CodeGraph`、`CallerIndex`、`CalleeIndex` |
 | 4 | `trace` | 往上追入口、往下收表；整個 codebase 的頁面路線和後端呼叫樹；SQL 解析 | `trace_impact`（產出 `ImpactReport`）、`trace/route_trace.rs`、`trace/sql.rs` |
-| 5 | `view` | `ViewData` 的型別和產生器：`review` 是 MR 審核，`architecture` 是整個 codebase，`feature` 從 agent 挑的起點算出一個功能的子圖 | `ViewData`、`build_view_data`、`build_view_graph`、`build_review_units`、`build_architecture_view`、`build_feature_view` |
+| 5 | `view` | `ViewData` 的型別和產生器：`review` 是 MR 審核，`architecture` 是整個 codebase；`feature` 從起點沿著 ViewData 的邊往上往下走，交出走到的節點 | `ViewData`、`build_view_data`、`build_view_graph`、`build_review_units`、`build_architecture_view`、`walk_feature_subgraph` |
 | 6 | `summary` | render 的文字版：ViewData 寫成 `summary.md` | `render_summary` |
-| 6 | `query` | AI 那一側：從 ViewData 重建一張 `CodeGraph` 再回答查詢、找筆記掛點；用關鍵字列出起點候選，把筆記或起點的目標換成 ViewData 的節點 | `build_view_graph_index`、`find_symbols`、`resolve_note_target`、`list_seed_candidates`、`list_target_nodes` |
+| 6 | `query` | AI 那一側：從 ViewData 重建一張 `CodeGraph` 再回答查詢、找筆記掛點；用關鍵字列出起點候選，把筆記或焦點的目標換成 ViewData 的節點，組出焦點（`Focus`，寫成 `focus.json`） | `build_view_graph_index`、`find_symbols`、`resolve_note_target`、`list_seed_candidates`、`list_target_nodes`、`resolve_focus_target`、`build_focus` |
 
 `summary` 和 `query` 放在 `view` 上面，參數只收 `ViewData`，不收快照或 `ImpactReport`。`ImpactReport` 是 `trace` 交給 `view` 的中間結果，不寫進報告。
 
-`view/feature` 的輸入不是快照，是 `analyze` 寫好的那份 `ViewData`：`build_feature_view` 收整份 `ViewData` 和已經對到節點的起點（`FeatureRequest`），交出另一份 `kind` 是 `feature` 的 `ViewData`，只含子圖的節點、邊、卡片和補充資料，另外帶 `feature`（起點、每個節點的方向與距離、入口、資料表與外部服務、路徑）。起點字串怎麼對到節點由 `query` 負責（`resolve_feature_seed`，裡面是 `resolve_note_target` 加 `list_target_nodes`），所以 `view` 不用往上 import；重新分析後用存著的起點重算一份子圖的 `refresh_feature_view` 也在 `query`。怎麼走、走到哪停見第 6 章，為什麼不直接用 `trace` 的往上追見 9.79。
+`view/feature` 的輸入不是快照，是 `analyze` 寫好的那份 `ViewData`：`walk_feature_subgraph` 收整份 `ViewData` 和起點的節點 id，交出走到的節點、走到的入口、往上走不到入口的起點、收滿上限時停在哪裡（`FeatureSubgraph`），不另外組一份 `ViewData`。目標字串怎麼對到節點、焦點裡要顯示哪些卡、展開哪些成員、選取什麼，都在 `query` 的 `build_focus`：它把 `--seed` 對到的節點交給 `walk_feature_subgraph`，再把結果換成 `Focus` 裡的卡片 key 和節點 id。這樣 `view` 不用往上 import `query`，焦點的格式也不會混進 `ViewData`。`Focus` 只放 id 不放邊，跟 `context.json` 的 `ViewContext` 一樣算 agent 和畫面之間的狀態（9.79）。怎麼走、走到哪停見第 6 章。
 
 尚未實作：`view/novelty`（第一次出現的東西，第 1 章目標二，一條規則一個 `NoveltyRule`），會是 `view` 底下的產生器，結果放進 ViewData。
 
@@ -85,7 +85,7 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 - 不碰 IO：根目錄 `clippy.toml` 的 `disallowed-types`、`disallowed-methods` 禁掉檔案、子 process、網路、環境變數、標準輸入輸出；`crates/cli/src/main.rs` 和 `xtask` 在檔頭關掉這兩條，所以只有 core 受限。
 - 模組方向：`cargo xtask lint` 的 `import_direction`，分層表在 `xtask/src/module_layers.rs` 的 `MODULE_LAYERS`（9.11），同層之間也不能互相 import。
 - ViewData 跟 schema 對得上：`crates/core/tests/view_schema.rs`（第 8 章）。
-- 規則 3 在 core 這邊的測試：`view_review.rs` 的 `every_id_a_review_path_draws_exists_in_the_view_data`（審查路徑畫的每個 id 都在 ViewData 裡）；`view_feature.rs` 的 `every_id_a_feature_view_draws_exists_in_it_and_in_the_source_view_data`（功能子圖提到的每個節點和邊都在它自己的 ViewData 裡，也都是原本那份 ViewData 的節點和邊，沒有多生出來的）；`view_query.rs` 的 `every_symbol_a_query_answers_with_is_a_view_data_node`、`queries_on_view_data_answer_like_queries_on_the_head_snapshot`（查詢回答的都是 ViewData 的節點，答案跟直接查 head 快照一樣）；`architecture_projection.rs` 的 `map_uses_are_exactly_the_head_edges_projected_onto_class_members` 和 `system_map_edges.rs`（系統地圖的 `uses` 只是 ViewData 邊的投影，9.44）。
+- 規則 3 在 core 這邊的測試：`view_review.rs` 的 `every_id_a_review_path_draws_exists_in_the_view_data`（審查路徑畫的每個 id 都在 ViewData 裡）；`focus.rs` 的 `every_id_a_focus_references_exists_in_the_view_data`、`every_id_the_demo_focus_references_exists_in_the_demo_view_data`（焦點提到的每張卡、每個節點都在 ViewData 裡，每個成員的卡也在焦點的卡裡）；`view_query.rs` 的 `every_symbol_a_query_answers_with_is_a_view_data_node`、`queries_on_view_data_answer_like_queries_on_the_head_snapshot`（查詢回答的都是 ViewData 的節點，答案跟直接查 head 快照一樣）；`architecture_projection.rs` 的 `map_uses_are_exactly_the_head_edges_projected_onto_class_members` 和 `system_map_edges.rs`（系統地圖的 `uses` 只是 ViewData 邊的投影，9.44）。
 
 ## ③ render
 
@@ -96,12 +96,12 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 | 資料夾 | 做什麼 |
 |---|---|
 | `i18n` | 翻譯，最下層（9.77） |
-| `view-data` | 讀 ViewData：解碼（`parse-view-data.ts` 的 `decodeReportText`）、查表、轉成畫面用的型別。完整的 ViewData 型別放在 `view-data/raw/`。功能子圖在 `feature-view.ts`：`parseFeatureView` 檢查版本和 `kind`，另有起點、每個節點的方向與距離、路徑上的邊的查表，以及清單裡哪幾份是新的 |
-| `filter` | 照 ViewData 現成的欄位挑要顯示的：深度、收合、只看改動、搜尋、筆記對到哪張卡 |
-| `layout` | 卡片大小、ELK 排版、繞線、線的樣式 |
+| `view-data` | 讀 ViewData：解碼（`parse-view-data.ts` 的 `decodeReportText`）、查表、轉成畫面用的型別。完整的 ViewData 型別放在 `view-data/raw/`。`focus.json` 的型別和解碼在 `agent-focus.ts`（`parseAgentFocus`，`null` 當成沒有焦點） |
+| `filter` | 照 ViewData 現成的欄位挑要顯示的：深度、收合、只看改動、搜尋、筆記對到哪張卡；`agent-focus-plan.ts` 的 `buildAgentFocusPlan` 把焦點的卡片 key 和節點 id 換成局部圖的起點、要整張展開的卡、要放的卡和列（`AgentFocusPlan`），只查表 |
+| `layout` | 卡片大小、ELK 排版、繞線、線的樣式；`focus-canvas.ts` 的 `buildFocusStructure` 組系統架構的局部圖，有給 `shown` 時只放那些卡和列，線是它們之間的 `uses` |
 | `start` | 起始頁的資料，只用 `i18n` |
 | `terminal` | 終端機面板跟 `digua serve` 之間的連線：訊息格式（`terminal-protocol.ts`）、連線狀態機（`terminal-state.ts`：`unavailable`、`idle`、`connecting`、`connected`、`reconnecting`、`exited`，斷線照 0.5、1、2、4、8 秒退避，最多 10 秒）、包住 WebSocket 的 `TerminalConnection`；不 import 我們自己的其他資料夾 |
-| `composables`、`components` | Vue 的狀態和元件。`useFeatureViews` 每 2 秒向 `digua serve` 要一次功能子圖的清單，交出清單、新出現或重新產生的名稱、讀一份子圖的函式；還沒有元件用它 |
+| `composables`、`components` | Vue 的狀態和元件。`useAgentFocus` 每 2 秒向 `digua serve` 要一次 `/api/focus`，內容變了才重新解碼，交出焦點和 `buildAgentFocusPlan` 換好的局部圖輸入；`useFocusCanvas` 多收一個可有可無的 `shown`。還沒有元件把兩者接起來 |
 
 `i18n`、`view-data`、`filter`、`layout`、`start`、`terminal` 是純邏輯，不碰 Vue。`composables/useTerminalSession.ts` 把 `TerminalConnection` 包成 Vue 的狀態交給元件，終端機面板的畫面本身還沒做。
 
@@ -117,15 +117,15 @@ core 的 `summary` 從 ViewData 組出文字，cli 的 `report.rs` 寫檔。語�
 
 ### AI 的入口
 
-core 的 `query` 加上 cli 的 `query_command`、`note_command`、`context_command`、`view_command`。查詢每次都重讀 `view-data.json`；筆記和畫面選取存在報告資料夾的 `notes.json`、`context.json`（9.56），功能子圖存在 `views/<名稱>.json`，讀寫都由 cli 的 `report_folder` 負責。
+core 的 `query` 加上 cli 的 `query_command`、`note_command`、`context_command`、`focus_command`。查詢每次都重讀 `view-data.json`；筆記、畫面選取、焦點存在報告資料夾的 `notes.json`、`context.json`（9.56）、`focus.json`，讀寫都由 cli 的 `report_folder` 負責。
 
 ## cli：串接的外殼
 
 cli 依序做：`git` 抽版本、`runner` 啟動 extractor、交給 core、`report` 寫報告資料夾；`serve_command` 加上起始頁的那些模組（`start_session`、`analysis_job` 等）把 ViewData 和筆記交給 viewer。終端機面板也全部在 cli：它開 PTY、跑子 process、管 socket，跟比對和追蹤的規則無關，core 不需要知道它（9.80）。模組由低到高（`xtask/src/module_layers.rs`）：
 
 1. `report_summary`、`web_socket_headers`、`terminal_exit`
-2. `git`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_stage`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`user_dirs`、`extractor_paths`、`folder_listing`、`opened_report`、`terminal_token`、`terminal_command`、`scrollback`、`terminal_event`、`terminal_input`
-3. `terminal_attachment`、`report`、`query_command`、`note_command`、`context_command`、`view_command`、`change_listing`、`repository_failure`、`saved_report`、`merge_request_link`、`analysis_status`
+2. `git`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_stage`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`user_dirs`、`extractor_paths`、`folder_listing`、`opened_report`
+3. `terminal_attachment`、`report`、`query_command`、`note_command`、`context_command`、`focus_command`、`change_listing`、`repository_failure`、`saved_report`、`merge_request_link`、`analysis_status`
 4. `http_exchange`、`analyze_arguments`、`start_state`、`merge_request_lookup`、`terminal_session`
 5. `analysis_job`、`terminal_upgrade`、`terminal_connection`
 6. `start_session`、`terminal_endpoint`

@@ -1,17 +1,20 @@
 mod support;
 
+use digua_core::query::{FocusRequest, build_focus};
 use digua_core::schema::{EdgeKind, EntrypointKind};
 use digua_core::trace::trace_impact;
-use digua_core::view::feature::{FeatureRequest, FeatureSeed, build_feature_view};
 use digua_core::view::{ReportExtensions, build_view_data};
 use serde_json::{Map, Value};
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
 
 const VIEW_DATA_SCHEMA: &str = "view-data.schema.json";
 const SNAPSHOT_SCHEMA: &str = "snapshot.schema.json";
+const FOCUS_SCHEMA: &str = "focus.schema.json";
 const VIEW_DATA_SCHEMA_TEXT: &str = include_str!("../../../schemas/view-data.schema.json");
 const SNAPSHOT_SCHEMA_TEXT: &str = include_str!("../../../schemas/snapshot.schema.json");
+const FOCUS_SCHEMA_TEXT: &str = include_str!("../../../schemas/focus.schema.json");
 const DEMO_VIEW_DATA_TEXT: &str = include_str!("../../../viewer/demo/report.json");
+const DEMO_FOCUS_TEXT: &str = include_str!("../../../viewer/demo/focus.json");
 const LOCAL_REFERENCE: &str = "\"$ref\": \"#/";
 
 fn parse_json(text: &str) -> Value {
@@ -152,6 +155,7 @@ fn load_schemas() -> Map<String, Value> {
     [
         (SNAPSHOT_SCHEMA, SNAPSHOT_SCHEMA_TEXT),
         (VIEW_DATA_SCHEMA, VIEW_DATA_SCHEMA_TEXT),
+        (FOCUS_SCHEMA, FOCUS_SCHEMA_TEXT),
     ]
     .into_iter()
     .map(|(file_name, text)| (file_name.to_owned(), load_schema(file_name, text)))
@@ -159,9 +163,13 @@ fn load_schemas() -> Map<String, Value> {
 }
 
 fn validate_view_data(view_data: &Value) -> Option<String> {
+    validate_against(VIEW_DATA_SCHEMA, view_data)
+}
+
+fn validate_against(schema_name: &str, document: &Value) -> Option<String> {
     let schemas = load_schemas();
 
-    find_problem(view_data, &schemas[VIEW_DATA_SCHEMA], &schemas, "$")
+    find_problem(document, &schemas[schema_name], &schemas, "$")
 }
 
 #[test]
@@ -206,7 +214,7 @@ fn field_outside_the_schema_is_reported() {
 }
 
 #[test]
-fn feature_view_data_matches_the_schema() {
+fn focus_built_from_seeds_shows_and_selections_matches_the_schema() {
     let page = "ts:web/src/App.tsx:route:/orders";
     let service = "cs:Api:M:Shop.OrderService.Load";
     let mut head = build_snapshot(
@@ -220,21 +228,37 @@ fn feature_view_data_matches_the_schema() {
     head.db_access = vec![build_db_access(service, "UPDATE orders SET total = 1")];
 
     let report = trace_impact(&head, &head);
-    let source = build_view_data(&report, (&head, &head), ReportExtensions::default());
-    let request = FeatureRequest {
-        name: "orders".to_owned(),
-        created_at: "2026-12-10T10:00:00Z".to_owned(),
-        seeds: vec![FeatureSeed {
-            target: "OrderService.Load".to_owned(),
-            nodes: vec![service.to_owned()],
-        }],
+    let view_data = build_view_data(&report, (&head, &head), ReportExtensions::default());
+    let request = FocusRequest {
+        seeds: vec!["OrderService.Load".to_owned(), "Gone.Method".to_owned()],
+        show: vec!["card:table:orders".to_owned()],
+        expand: Vec::new(),
+        select: vec!["table:orders".to_owned()],
     };
-    let feature = serde_json::to_value(build_feature_view(&source, request)).unwrap();
+    let focus = build_focus(&view_data, "orders", request, "2026-12-10T10:00:00Z");
+    let focus_json = serde_json::to_value(&focus).unwrap();
 
-    assert_eq!(feature["kind"], "feature");
-    assert_eq!(
-        feature["feature"]["paths"].as_array().map(Vec::len),
-        Some(2)
+    assert_eq!(focus_json["unresolved"].as_array().map(Vec::len), Some(1));
+    assert_eq!(validate_against(FOCUS_SCHEMA, &focus_json), None);
+}
+
+#[test]
+fn focus_field_outside_the_schema_is_reported() {
+    let focus = serde_json::json!({
+        "version": 1, "name": "orders", "created_at": "", "head": "", "request": {},
+        "cards": [], "members": [], "selected": [], "unresolved": [], "unreached": [],
+        "truncated": false, "node_limit": 300, "cut_at": [], "edges": []
+    });
+
+    assert!(
+        validate_against(FOCUS_SCHEMA, &focus).is_some_and(|problem| problem.contains("edges"))
     );
-    assert_eq!(validate_view_data(&feature), None);
+}
+
+#[test]
+fn demo_focus_matches_the_schema() {
+    assert_eq!(
+        validate_against(FOCUS_SCHEMA, &parse_json(DEMO_FOCUS_TEXT)),
+        None
+    );
 }

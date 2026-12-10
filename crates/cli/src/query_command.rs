@@ -19,7 +19,7 @@ const AMBIGUOUS_EXIT_CODE: u8 = 2;
 #[derive(Args)]
 pub struct QueryCommand {
     /// Question kind: symbol (docs, callers, callees), impact (entry points, tables), table (readers, writers),
-    /// route, or search (seeds for digua view feature).
+    /// route, or search (seeds for digua focus).
     #[arg(value_parser = ["symbol", "impact", "table", "route", "search"])]
     kind: String,
     /// A symbol name or full id, a table name, a route, or a search keyword.

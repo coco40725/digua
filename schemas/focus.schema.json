@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/coco40725/digua/schemas/focus.schema.json",
+  "title": "digua focus",
+  "description": "agent 寫給畫面的焦點，存成報告資料夾的 focus.json：只放 view-data.json 裡卡片的 key 和節點 id，不放邊。畫面拿這些 id 從 ViewData 挑出要顯示的卡、要展開的成員和要選取的東西，卡片之間的線照樣從 ViewData 來。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "name",
+    "created_at",
+    "head",
+    "request",
+    "cards",
+    "members",
+    "selected",
+    "unresolved",
+    "unreached",
+    "truncated",
+    "node_limit",
+    "cut_at"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "head": {
+      "description": "算這份焦點時 view-data.json 的 head。",
+      "type": "string"
+    },
+    "request": {
+      "description": "agent 給 digua focus 的目標字串，原樣保留；重新分析後用它們重算。",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seeds": {
+          "$ref": "#/$defs/targets"
+        },
+        "show": {
+          "$ref": "#/$defs/targets"
+        },
+        "expand": {
+          "$ref": "#/$defs/targets"
+        },
+        "select": {
+          "$ref": "#/$defs/targets"
+        }
+      }
+    },
+    "cards": {
+      "description": "要顯示的卡：ViewData cards 的 key。",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "members": {
+      "description": "要展開的成員：ViewData nodes 的 id，每一個的卡都在 cards 裡。",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "selected": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pick"
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unresolved_target"
+      }
+    },
+    "unreached": {
+      "description": "往上走不到任何入口的起點節點。",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "node_limit": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cut_at": {
+      "description": "某個方向收滿 node_limit 時停下的節點。",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pick": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card"
+      ],
+      "properties": {
+        "card": {
+          "type": "string"
+        },
+        "member": {
+          "type": "string"
+        }
+      }
+    },
+    "unresolved_target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "role",
+        "reason"
+      ],
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "seed",
+            "show",
+            "expand",
+            "select"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "missing",
+            "ambiguous"
+          ]
+        }
+      }
+    }
+  }
+}

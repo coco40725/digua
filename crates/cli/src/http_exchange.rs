@@ -1,23 +1,18 @@
 use std::path::Path;
 
 use digua_core::query::ViewContext;
-use digua_core::view::ViewData;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::http_request::HttpRequest;
 use crate::http_response::HttpResponse;
 use crate::report::render_serve_page;
-use crate::report_folder::{
-    ensure_view_name, list_view_names, load_report_text, load_view_text, save_context,
-};
+use crate::report_folder::{FOCUS_FILE, load_report_text, save_context};
 use crate::report_summary::VIEW_DATA_FILE;
-use crate::view_command::describe_feature_view;
 
 pub const HTML: &str = "text/html; charset=utf-8";
 pub const JSON: &str = "application/json";
 pub const TEXT: &str = "text/plain; charset=utf-8";
 pub const LOCAL_HOSTS: [&str; 2] = ["127.0.0.1", "localhost"];
-const VIEW_PATH_PREFIX: &str = "/api/views/";
 
 pub fn route_request(
     request: &HttpRequest,
@@ -37,10 +32,7 @@ pub fn route_request(
         ("GET", "/api/report") => serve_report_file(report_directory, VIEW_DATA_FILE, None),
         ("GET", "/api/notes") => serve_report_file(report_directory, "notes.json", Some("[]")),
         ("POST", "/api/context") => save_posted_context(request, report_directory, now),
-        ("GET", "/api/views") => list_views(report_directory),
-        ("GET", path) if path.starts_with(VIEW_PATH_PREFIX) => {
-            serve_view(report_directory, &path[VIEW_PATH_PREFIX.len()..])
-        }
+        ("GET", "/api/focus") => serve_report_file(report_directory, FOCUS_FILE, Some("null")),
         _ => Ok(HttpResponse::new(404, TEXT, "not found")),
     };
 
@@ -72,42 +64,6 @@ fn serve_report_file(
         (Some(text), _) => HttpResponse::new(200, JSON, text),
         (None, Some(empty)) => HttpResponse::new(200, JSON, empty),
         (None, None) => HttpResponse::new(404, TEXT, format!("{file_name} is not in the report")),
-    })
-}
-
-fn list_views(report_directory: &Path) -> Result<HttpResponse, String> {
-    let view_summaries: Vec<Value> = list_view_names(report_directory)?
-        .iter()
-        .map(|name| describe_saved_view(report_directory, name))
-        .collect();
-
-    Ok(HttpResponse::new(
-        200,
-        JSON,
-        json!(view_summaries).to_string(),
-    ))
-}
-
-fn describe_saved_view(report_directory: &Path, name: &str) -> Value {
-    let view = load_view_text(report_directory, name).and_then(|view_text| {
-        serde_json::from_str::<ViewData>(&view_text.unwrap_or_default())
-            .map_err(|error| error.to_string())
-    });
-
-    match view {
-        Ok(feature_view) => describe_feature_view(&feature_view),
-        Err(message) => json!({ "name": name, "error": message }),
-    }
-}
-
-fn serve_view(report_directory: &Path, name: &str) -> Result<HttpResponse, String> {
-    if let Err(message) = ensure_view_name(name) {
-        return Ok(HttpResponse::new(400, TEXT, message));
-    }
-
-    Ok(match load_view_text(report_directory, name)? {
-        Some(text) => HttpResponse::new(200, JSON, text),
-        None => HttpResponse::new(404, TEXT, format!("no view is named {name}")),
     })
 }
 

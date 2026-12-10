@@ -1,12 +1,11 @@
 mod support;
 
 use digua_core::query::{
-    NoteTarget, SeedCandidate, TargetLookup, build_view_graph_index, list_seed_candidates,
-    list_target_nodes, refresh_feature_view, resolve_note_target,
+    FocusLookup, NoteTarget, SeedCandidate, build_view_graph_index, list_seed_candidates,
+    list_target_nodes, resolve_focus_target,
 };
 use digua_core::schema::{EdgeKind, EntrypointKind, Snapshot};
 use digua_core::trace::trace_impact;
-use digua_core::view::feature::{FeatureSeed, FeatureView};
 use digua_core::view::{ReportExtensions, ViewData, build_view_data};
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
 
@@ -68,7 +67,7 @@ fn keyword_finds_symbols_routes_tables_and_cards() {
 }
 
 #[test]
-fn every_candidate_seed_resolves_to_nodes_the_way_feature_seeds_do() {
+fn every_candidate_seed_resolves_to_nodes_the_way_focus_targets_do() {
     let view = build_view(&build_reporting_snapshot());
     let graph = build_view_graph_index(&view);
     let found = list_seed_candidates(&view, "report");
@@ -81,12 +80,10 @@ fn every_candidate_seed_resolves_to_nodes_the_way_feature_seeds_do() {
         .chain(&found.cards.candidates);
 
     for candidate in all_candidates {
-        let TargetLookup::Found(target) = resolve_note_target(&graph, &candidate.seed) else {
-            panic!("{} does not resolve", candidate.seed);
-        };
+        let lookup = resolve_focus_target(&view, &graph, &candidate.seed);
 
         assert!(
-            !list_target_nodes(&view, &target).is_empty(),
+            matches!(lookup, FocusLookup::Found(found) if !found.nodes.is_empty()),
             "{}",
             candidate.seed
         );
@@ -120,38 +117,4 @@ fn card_target_covers_every_member_and_route_target_its_entrypoints() {
     );
     assert_eq!(list_target_nodes(&view, &route), [RESOLVER]);
     assert_eq!(list_target_nodes(&view, &table), ["table:orders"]);
-}
-
-fn build_saved_feature(targets: &[&str]) -> FeatureView {
-    FeatureView {
-        name: "reporting".to_owned(),
-        created_at: "2026-12-10T00:00:00Z".to_owned(),
-        seeds: targets
-            .iter()
-            .map(|target| FeatureSeed {
-                target: (*target).to_owned(),
-                nodes: Vec::new(),
-            })
-            .collect(),
-        members: Vec::new(),
-        entrypoints: Vec::new(),
-        resources: Vec::new(),
-        paths: Vec::new(),
-    }
-}
-
-#[test]
-fn refreshed_view_keeps_seeds_that_no_longer_resolve_and_reports_them() {
-    let view = build_view(&build_reporting_snapshot());
-    let saved = build_saved_feature(&["ReportService.Load", "Gone.Method", "Service"]);
-    let refreshed = refresh_feature_view(&view, &saved, "2026-12-11T00:00:00Z");
-    let feature = refreshed.feature.unwrap();
-
-    assert_eq!(
-        refreshed.coverage.feature.unwrap().unresolved_seeds,
-        ["Gone.Method", "Service"]
-    );
-    assert_eq!(feature.seeds.len(), 3);
-    assert_eq!(feature.seeds[0].nodes, [SERVICE_LOAD]);
-    assert_eq!(feature.created_at, "2026-12-11T00:00:00Z");
 }

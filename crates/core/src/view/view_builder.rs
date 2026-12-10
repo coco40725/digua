@@ -9,7 +9,7 @@ use crate::view::review::{
     ReviewChange, ReviewView, UnitSources, build_review_units, merge_review_changes,
 };
 use crate::view::{
-    Coverage, ReportExtensions, VIEW_DATA_VERSION, ViewData, ViewGraph, ViewKind, build_view_graph,
+    Coverage, ReportExtensions, VIEW_DATA_VERSION, ViewData, ViewGraph, build_view_graph,
 };
 
 /// 從影響報告、兩份快照和補充資料組出 `ViewData`：圖、審查單元、系統架構與補充說明。
@@ -37,7 +37,6 @@ pub fn build_view_data(
 
     ViewData {
         version: VIEW_DATA_VERSION,
-        kind: ViewKind::Review,
         base: report.base.clone(),
         head: report.head.clone(),
         coverage: build_coverage(report),
@@ -48,7 +47,6 @@ pub fn build_view_data(
         tables: report.tables.clone(),
         review,
         architecture,
-        feature: None,
         docs: extensions.docs,
         schema: extensions.schema,
         database_kinds: extensions.database_kinds,
@@ -121,6 +119,5 @@ fn build_coverage(report: &ImpactReport) -> Coverage {
         request_target_count: report.request_target_count,
         unmatched_request_targets: report.unmatched_request_targets.clone(),
         unreached: report.unreached.clone(),
-        feature: None,
     }
 }

@@ -176,8 +176,9 @@ git -C ~/work/shop fetch origin
 |---|---|
 | `digua context --report <dir>` | 你現在在畫面上看哪裡、選了什麼 |
 | `digua query symbol\|impact\|table\|route <名稱> --report <dir>` | 查一個方法、改它的影響、誰讀寫某張表、某個頁面或 API 的路線 |
-| `digua query search <關鍵字> --report <dir>` | 用關鍵字找功能子圖的起點：symbol、route、資料表、類別 |
-| `digua view feature --report <dir> --seed <目標> [--seed …] --name <名稱>` | 從起點算出一個功能的子圖：往下到資料表，往上到頁面和 API |
+| `digua query search <關鍵字> --report <dir>` | 用關鍵字找焦點的起點：symbol、route、資料表、類別 |
+| `digua focus --report <dir> --seed <目標> [--show card:<key>] [--expand …] [--select …] [--name <名稱>]` | 讓架構圖聚焦：digua 從起點往下找到資料表、往上找到頁面和 API，也可以直接列出要看的卡、成員和選取 |
+| `digua focus --report <dir> --clear` | 回到完整的架構圖 |
 | `digua note add --report <dir> --target <目標> --text "…"` | 把筆記釘到畫面上 |
 
 完整說明在 [`docs/agent-guide.md`](docs/agent-guide.md)。

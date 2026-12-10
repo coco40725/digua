@@ -1,90 +1,13 @@
 use std::path::{Path, PathBuf};
 
-use digua_core::query::{Note, ViewContext};
+use digua_core::query::{Focus, Note, ViewContext};
 use digua_core::view::{VIEW_DATA_VERSION, ViewData};
 
 use crate::report_summary::VIEW_DATA_FILE;
 
 const NOTES_FILE: &str = "notes.json";
 const CONTEXT_FILE: &str = "context.json";
-const VIEWS_DIRECTORY: &str = "views";
-const VIEW_EXTENSION: &str = "json";
-const MAX_VIEW_NAME_LENGTH: usize = 64;
-
-pub fn ensure_view_name(name: &str) -> Result<(), String> {
-    let is_allowed =
-        |character: char| character.is_ascii_alphanumeric() || "-_".contains(character);
-
-    if name.is_empty() || name.len() > MAX_VIEW_NAME_LENGTH || !name.chars().all(is_allowed) {
-        return Err(format!(
-            "view name {name:?} must be 1 to {MAX_VIEW_NAME_LENGTH} letters, digits, - or _"
-        ));
-    }
-
-    Ok(())
-}
-
-pub fn save_view(report_directory: &Path, name: &str, view: &ViewData) -> Result<PathBuf, String> {
-    ensure_view_name(name)?;
-
-    let views_directory = report_directory.join(VIEWS_DIRECTORY);
-    let view_path = views_directory.join(name).with_extension(VIEW_EXTENSION);
-    let view_text = serde_json::to_string(view)
-        .map_err(|error| format!("the view could not be serialized: {error}"))?;
-
-    std::fs::create_dir_all(&views_directory).map_err(|error| {
-        format!(
-            "{} could not be created: {error}",
-            views_directory.display()
-        )
-    })?;
-    write_atomically(&view_path, &view_text)?;
-
-    Ok(view_path)
-}
-
-pub fn list_view_names(report_directory: &Path) -> Result<Vec<String>, String> {
-    let views_directory = report_directory.join(VIEWS_DIRECTORY);
-
-    if !views_directory.exists() {
-        return Ok(Vec::new());
-    }
-
-    let entries = std::fs::read_dir(&views_directory)
-        .map_err(|error| format!("{} could not be listed: {error}", views_directory.display()))?;
-    let mut view_names: Vec<String> = entries
-        .filter_map(|entry| find_view_name(&entry.ok()?.path()))
-        .collect();
-
-    view_names.sort();
-
-    Ok(view_names)
-}
-
-fn find_view_name(view_path: &Path) -> Option<String> {
-    let is_view = view_path
-        .extension()
-        .is_some_and(|extension| extension == VIEW_EXTENSION);
-    let name = view_path.file_stem()?.to_str()?;
-
-    (is_view && ensure_view_name(name).is_ok()).then(|| name.to_owned())
-}
-
-pub fn load_view_text(report_directory: &Path, name: &str) -> Result<Option<String>, String> {
-    ensure_view_name(name)?;
-
-    let file_name = format!("{name}.{VIEW_EXTENSION}");
-
-    load_report_text(&report_directory.join(VIEWS_DIRECTORY), &file_name)
-}
-
-pub fn load_view(report_directory: &Path, name: &str) -> Result<ViewData, String> {
-    let view_text = load_view_text(report_directory, name)?
-        .ok_or_else(|| format!("no view is named {name}"))?;
-
-    serde_json::from_str(&view_text)
-        .map_err(|error| format!("view {name} is not view data: {error}"))
-}
+pub const FOCUS_FILE: &str = "focus.json";
 
 pub fn load_view_data(report_directory: &Path) -> Result<ViewData, String> {
     let view_data_path = report_directory.join(VIEW_DATA_FILE);
@@ -160,6 +83,38 @@ pub fn save_context(report_directory: &Path, context: &ViewContext) -> Result<()
         .map_err(|error| format!("view context could not be serialized: {error}"))?;
 
     write_atomically(&report_directory.join(CONTEXT_FILE), &context_text)
+}
+
+pub fn find_focus(report_directory: &Path) -> Result<Option<Focus>, String> {
+    let focus_path = report_directory.join(FOCUS_FILE);
+    let Some(focus_text) = load_report_text(report_directory, FOCUS_FILE)? else {
+        return Ok(None);
+    };
+    let focus = serde_json::from_str(&focus_text)
+        .map_err(|error| format!("{} is not a focus: {error}", focus_path.display()))?;
+
+    Ok(Some(focus))
+}
+
+pub fn save_focus(report_directory: &Path, focus: &Focus) -> Result<PathBuf, String> {
+    let focus_path = report_directory.join(FOCUS_FILE);
+    let focus_text = serde_json::to_string_pretty(focus)
+        .map_err(|error| format!("focus could not be serialized: {error}"))?;
+
+    write_atomically(&focus_path, &focus_text)?;
+
+    Ok(focus_path)
+}
+
+pub fn remove_focus(report_directory: &Path) -> Result<PathBuf, String> {
+    let focus_path = report_directory.join(FOCUS_FILE);
+
+    if focus_path.exists() {
+        std::fs::remove_file(&focus_path)
+            .map_err(|error| format!("{} could not be removed: {error}", focus_path.display()))?;
+    }
+
+    Ok(focus_path)
 }
 
 pub fn load_report_text(

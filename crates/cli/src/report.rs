@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use digua_core::query::refresh_feature_view;
+use digua_core::query::build_focus;
 use digua_core::schema::Snapshot;
 use digua_core::summary::render_summary;
 use digua_core::ui_language::UiLanguage;
@@ -12,7 +12,7 @@ use flate2::Compression;
 use flate2::write::GzEncoder;
 
 use crate::clock::read_utc_now;
-use crate::report_folder::{list_view_names, load_view, save_view};
+use crate::report_folder::{find_focus, save_focus};
 use crate::report_summary::VIEW_DATA_FILE;
 
 const REPORT_TEMPLATE: &str = include_str!("../assets/report-template.html");
@@ -45,36 +45,24 @@ pub fn write_report(
         .map_err(|error| format!("summary.md could not be written: {error}"))?;
     write_json(&output_directory.join("base-snapshot.json"), base_snapshot)?;
     write_json(&output_directory.join("head-snapshot.json"), head_snapshot)?;
-    refresh_feature_views(view_data, output_directory)?;
+    refresh_focus(view_data, output_directory);
 
     Ok(summary_path)
 }
 
-fn refresh_feature_views(view_data: &ViewData, output_directory: &Path) -> Result<(), String> {
-    let created_at = read_utc_now();
-
-    for name in list_view_names(output_directory)? {
-        if let Err(message) = refresh_saved_view(view_data, output_directory, &name, &created_at) {
-            eprintln!("digua: feature view {name} could not be recomputed: {message}");
-        }
+fn refresh_focus(view_data: &ViewData, output_directory: &Path) {
+    if let Err(message) = refresh_saved_focus(view_data, output_directory) {
+        eprintln!("digua: focus.json could not be recomputed: {message}");
     }
-
-    Ok(())
 }
 
-fn refresh_saved_view(
-    view_data: &ViewData,
-    output_directory: &Path,
-    name: &str,
-    created_at: &str,
-) -> Result<(), String> {
-    let saved_view = load_view(output_directory, name)?;
-    let saved_feature = saved_view
-        .feature
-        .ok_or_else(|| format!("view {name} is not a feature view"))?;
-    let refreshed = refresh_feature_view(view_data, &saved_feature, created_at);
+fn refresh_saved_focus(view_data: &ViewData, output_directory: &Path) -> Result<(), String> {
+    let Some(saved) = find_focus(output_directory)? else {
+        return Ok(());
+    };
+    let recomputed = build_focus(view_data, &saved.name, saved.request, &read_utc_now());
 
-    save_view(output_directory, name, &refreshed).map(|_| ())
+    save_focus(output_directory, &recomputed).map(|_| ())
 }
 
 fn write_json(path: &Path, snapshot: &Snapshot) -> Result<(), String> {
@@ -136,15 +124,15 @@ mod tests {
     use base64::engine::general_purpose::STANDARD;
     use flate2::read::GzDecoder;
 
+    use digua_core::query::{FocusRequest, UnresolvedReason, build_focus};
     use digua_core::schema::Snapshot;
     use digua_core::trace::trace_impact;
     use digua_core::ui_language::UiLanguage;
-    use digua_core::view::feature::{FeatureRequest, FeatureSeed, build_feature_view};
     use digua_core::view::{ReportExtensions, ViewData, build_view_data};
     use serde_json::{Value, json};
 
     use super::{DATA_ELEMENT_END, GZIP_DATA_ELEMENT_START, render_html, write_report};
-    use crate::report_folder::{load_view, save_view};
+    use crate::report_folder::{find_focus, save_focus};
 
     const API: &str = "cs:Api:M:Shop.OrderController.Update";
     const ORDER_LOAD: &str = "cs:Api:M:Shop.OrderService.Load";
@@ -202,7 +190,7 @@ mod tests {
     }
 
     #[test]
-    fn writing_a_report_for_a_new_head_recomputes_saved_feature_views_from_their_seeds() {
+    fn writing_a_report_for_a_new_head_recomputes_the_saved_focus_from_its_targets() {
         let report = tempfile::tempdir().unwrap();
         let first = build_snapshot(
             "head-1",
@@ -214,26 +202,17 @@ mod tests {
             &[(API, ORDER_LOAD)],
         );
         let first_view = write_snapshot_report(report.path(), &first);
-        let seeds = vec![
-            FeatureSeed {
-                target: "OrderService.Load".to_owned(),
-                nodes: vec![ORDER_LOAD.to_owned()],
-            },
-            FeatureSeed {
-                target: "InvoiceService.Load".to_owned(),
-                nodes: vec![INVOICE_LOAD.to_owned()],
-            },
-        ];
-        let request = FeatureRequest {
-            name: "orders".to_owned(),
-            created_at: "2026-12-10T00:00:00Z".to_owned(),
-            seeds,
+        let request = FocusRequest {
+            seeds: vec![
+                "OrderService.Load".to_owned(),
+                "InvoiceService.Load".to_owned(),
+            ],
+            ..FocusRequest::default()
         };
 
-        save_view(
+        save_focus(
             report.path(),
-            "orders",
-            &build_feature_view(&first_view, request),
+            &build_focus(&first_view, "orders", request, "2026-12-10T00:00:00Z"),
         )
         .unwrap();
 
@@ -249,15 +228,25 @@ mod tests {
 
         write_snapshot_report(report.path(), &second);
 
-        let refreshed = load_view(report.path(), "orders").unwrap();
-        let feature = refreshed.feature.unwrap();
-        let coverage = refreshed.coverage.feature.unwrap();
+        let recomputed = find_focus(report.path()).unwrap().unwrap();
 
-        assert_eq!(refreshed.head, "head-2");
-        assert!(refreshed.nodes.iter().any(|node| node.id == NOTIFIER));
-        assert_eq!(coverage.unresolved_seeds, ["InvoiceService.Load"]);
-        assert_eq!(feature.seeds[1].target, "InvoiceService.Load");
-        assert_ne!(feature.created_at, "2026-12-10T00:00:00Z");
+        assert_eq!(recomputed.head, "head-2");
+        assert!(recomputed.members.iter().any(|member| member == NOTIFIER));
+        assert_eq!(recomputed.unresolved.len(), 1);
+        assert_eq!(recomputed.unresolved[0].target, "InvoiceService.Load");
+        assert_eq!(recomputed.unresolved[0].reason, UnresolvedReason::Missing);
+        assert_eq!(recomputed.request.seeds.len(), 2);
+        assert_ne!(recomputed.created_at, "2026-12-10T00:00:00Z");
+    }
+
+    #[test]
+    fn writing_a_report_without_a_saved_focus_leaves_none() {
+        let report = tempfile::tempdir().unwrap();
+        let snapshot = build_snapshot("head-1", &[build_symbol(ORDER_LOAD, None)], &[]);
+
+        write_snapshot_report(report.path(), &snapshot);
+
+        assert_eq!(find_focus(report.path()).unwrap(), None);
     }
 
     fn decode_embedded_data(report_html: &str) -> String {

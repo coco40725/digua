@@ -292,9 +292,9 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 ### 11.42 `digua serve` 的一般請求單執行緒、只聽本機、用輪詢
 
-一般請求一次只處理一個（終端機的 WebSocket 各自一條執行緒，不算在內，見 9.55），一個慢的請求（例如很大的 `view-data.json`）會讓其他請求排隊。只聽 `127.0.0.1`，不能從別台機器看。筆記和功能子圖的清單都靠畫面每 2 秒輪詢，最慢 2 秒才出現；列清單時每份子圖都要整份讀進來，子圖越多越慢；伺服器停掉時畫面只顯示「連不上」，不會自己重連到新的 port。`digua serve` 改完 viewer 要重新編譯才會帶到新的畫面，因為範本是編進執行檔的。
+一般請求一次只處理一個（終端機的 WebSocket 各自一條執行緒，不算在內，見 9.55），一個慢的請求（例如很大的 `view-data.json`）會讓其他請求排隊。只聽 `127.0.0.1`，不能從別台機器看。筆記和 agent 的焦點都靠畫面每 2 秒輪詢，最慢 2 秒才出現；伺服器停掉時畫面只顯示「連不上」，不會自己重連到新的 port。`digua serve` 改完 viewer 要重新編譯才會帶到新的畫面，因為範本是編進執行檔的。
 
-**落點**　`crates/cli/src/serve_command.rs`、`viewer/src/composables/useServeBridge.ts`、`viewer/src/composables/useFeatureViews.ts`；`crates/cli/src/http_exchange.rs` 的 `list_views`
+**落點**　`crates/cli/src/serve_command.rs`、`viewer/src/composables/useServeBridge.ts`、`viewer/src/composables/useAgentFocus.ts`；`crates/cli/src/http_exchange.rs` 的 `route_request`
 
 ### 11.43 MR 畫布往上靠之後，線不再避開卡片
 

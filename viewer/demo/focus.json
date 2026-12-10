@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "name": "order-audit",
+  "created_at": "2026-12-10T06:01:12Z",
+  "head": "3bd668d1c4fef19478b19451f873127dcffdb740",
+  "request": {
+    "seeds": [
+      "card:cs:Shop.Api.Orders.OrderAudit",
+      "table:shop.orders"
+    ],
+    "show": [
+      "card:external:Sentry"
+    ]
+  },
+  "cards": [
+    "cs:Dapper.SqlMapper",
+    "cs:Google.Cloud.Storage.V1.StorageClient",
+    "cs:Shop.Api.Checkout.CheckoutController",
+    "cs:Shop.Api.Checkout.CheckoutService",
+    "cs:Shop.Api.Orders.IOrderRepository",
+    "cs:Shop.Api.Orders.OrderAudit",
+    "cs:Shop.Api.Orders.OrderController",
+    "cs:Shop.Api.Orders.OrderRepository",
+    "cs:Shop.Api.Orders.OrderService",
+    "cs:Shop.Api.Orders.ShopMutation",
+    "cs:Shop.Api.Orders.ShopQuery",
+    "external:GCS shop-audit-archive",
+    "external:Sentry",
+    "table:shop.order_audit",
+    "table:shop.orders",
+    "ts:frontend/src/App.tsx",
+    "ts:frontend/src/App.tsx:route:/checkout",
+    "ts:frontend/src/App.tsx:route:/orders",
+    "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+    "ts:frontend/src/api/orderApi.ts",
+    "ts:frontend/src/checkout/CheckoutPage.tsx",
+    "ts:frontend/src/orders/EditOrderPage.tsx",
+    "ts:frontend/src/orders/OrderForm.tsx",
+    "ts:frontend/src/orders/OrderList.tsx",
+    "ts:frontend/src/orders/OrdersPage.tsx",
+    "ts:frontend/src/orders/queries.ts",
+    "ts:frontend/src/orders/useOrders.ts",
+    "ts:frontend/src/orders/useUpdateOrder.ts",
+    "ts:frontend/src/test/TestRoutes.tsx",
+    "ts:frontend/src/test/TestRoutes.tsx:route:/*"
+  ],
+  "members": [
+    "cs:Shop.Api:M:Dapper.SqlMapper.ExecuteAsync(System.Data.IDbConnection,System.String,System.Object)",
+    "cs:Shop.Api:M:Google.Cloud.Storage.V1.StorageClient.UploadObjectAsync(System.String,System.String,System.String,System.IO.Stream)",
+    "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutController.Place(Shop.Api.Orders.Order)",
+    "cs:Shop.Api:M:Shop.Api.Checkout.CheckoutService.PlaceAsync(Shop.Api.Orders.Order)",
+    "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.ListAsync",
+    "cs:Shop.Api:M:Shop.Api.Orders.IOrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32,System.Decimal)",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.ListAsync",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderService.ListAsync",
+    "cs:Shop.Api:M:Shop.Api.Orders.OrderService.UpdateAsync(System.Int32,System.Decimal)",
+    "cs:Shop.Api:M:Shop.Api.Orders.ShopMutation.#ctor(Shop.Api.Orders.OrderService)#resolver(updateOrder)",
+    "cs:Shop.Api:M:Shop.Api.Orders.ShopQuery.#ctor(Shop.Api.Orders.OrderService,Shop.Api.Customers.CustomerService)#resolver(orders)",
+    "external:GCS shop-audit-archive",
+    "table:shop.order_audit",
+    "table:shop.orders",
+    "ts:frontend/src/App.tsx:App",
+    "ts:frontend/src/App.tsx:route:/checkout",
+    "ts:frontend/src/App.tsx:route:/orders",
+    "ts:frontend/src/App.tsx:route:/orders/:id/edit",
+    "ts:frontend/src/api/orderApi.ts:placeOrder",
+    "ts:frontend/src/api/orderApi.ts:saveOrder",
+    "ts:frontend/src/checkout/CheckoutPage.tsx:CheckoutPage",
+    "ts:frontend/src/orders/EditOrderPage.tsx:EditOrderPage",
+    "ts:frontend/src/orders/OrderForm.tsx:OrderForm",
+    "ts:frontend/src/orders/OrderList.tsx:OrderList",
+    "ts:frontend/src/orders/OrdersPage.tsx:OrdersPage",
+    "ts:frontend/src/orders/queries.ts:ORDERS",
+    "ts:frontend/src/orders/queries.ts:UPDATE_ORDER",
+    "ts:frontend/src/orders/useOrders.ts:useOrders",
+    "ts:frontend/src/orders/useUpdateOrder.ts:useUpdateOrder",
+    "ts:frontend/src/test/TestRoutes.tsx:TestRoutes",
+    "ts:frontend/src/test/TestRoutes.tsx:route:/*"
+  ],
+  "selected": [
+    {
+      "card": "cs:Shop.Api.Orders.OrderAudit"
+    },
+    {
+      "card": "table:shop.orders",
+      "member": "table:shop.orders"
+    }
+  ],
+  "unresolved": [],
+  "unreached": [],
+  "truncated": false,
+  "node_limit": 300,
+  "cut_at": []
+}

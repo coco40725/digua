@@ -138,9 +138,9 @@ digua note remove --report <dir> n1
 
 ## 6. 看一個功能的架構
 
-使用者說「我想看報表相關的架構」時，你負責挑起點，子圖由 digua 算，你不自己畫。
+使用者說「我想看報表相關的架構」時，你負責挑起點，要看哪些卡由 digua 算，你不自己畫。digua 把結果寫成報告資料夾的 `focus.json`，畫面讀到之後，在原本的系統架構圖上把那幾張卡挑出來、展開該看的成員、選好起點。`focus.json` 只放卡片的 key 和節點 id，不放線，線一律照 `view-data.json` 畫。
 
-先要有一份只看架構的報告：`--base` 和 `--head` 給同一個 branch，只跑一次 extractor、不做比對，跟起始頁的「只看架構」一樣。MR 的報告也能用，算的是 head 那一版。
+先要有一份只看架構的報告：`--base` 和 `--head` 給同一個 branch，只跑一次 extractor、不做比對，跟起始頁的「只看架構」一樣。MR 的報告也能用，看的是 head 那一版。
 
 ```bash
 digua analyze --repo <repo> --base HEAD --head HEAD \
@@ -153,29 +153,45 @@ digua analyze --repo <repo> --base HEAD --head HEAD \
 digua query search order --report <dir>
 ```
 
-回傳四類：`symbols`、`entrypoints`（頁面和 API 的 route）、`tables`、`cards`（類別、介面、前端檔案、頁面）。每類最多 20 個，`total` 是總共對到幾個；候選的 `seed` 欄位可以原樣交給 `--seed`。名稱、route、id、檔案路徑含有關鍵字（不分大小寫）就算對到。
+回傳四類：`symbols`、`entrypoints`（頁面和 API 的 route）、`tables`、`cards`（類別、介面、前端檔案、頁面）。每類最多 20 個，`total` 是總共對到幾個；候選的 `seed` 欄位可以原樣交給 `--seed` 或 `--show`。名稱、route、id、檔案路徑含有關鍵字（不分大小寫）就算對到。
 
-挑好起點就算子圖，`--seed` 可以給好幾個，寫法跟筆記的 `--target` 一樣：
+挑好就下 `digua focus`。四種參數都可以給好幾次，也可以混著用，寫法都跟筆記的 `--target` 一樣：
+
+| 參數 | 做什麼 |
+|---|---|
+| `--seed <目標>` | 起點。digua 從它往下走到資料表和外部服務，往上走到會用到它的頁面、API、排程，走到的成員都展開、所在的卡都顯示 |
+| `--show <目標>` | 直接顯示這張卡，通常寫 `card:<卡片 key>`；不展開成員，整張卡照原樣放 |
+| `--expand <目標>` | 顯示這個成員和它所在的卡 |
+| `--select <目標>` | 選取這張卡或這個成員；沒給 `--select` 時選起點 |
+| `--name <名稱>` | 畫面上顯示的名字，預設 `focus` |
 
 ```bash
-digua view feature --report <dir> --name orders \
-  --seed card:cs:Shop.Api.Orders.OrderAudit --seed table:shop.orders
+digua focus --report <dir> --name order-audit \
+  --seed card:cs:Shop.Api.Orders.OrderAudit --seed table:shop.orders \
+  --show card:external:Sentry
 ```
 
 ```json
-{"name":"orders","node_count":34,"edge_count":37,"entrypoint_count":8,"resource_count":3,"path_count":14,"truncated":false,"cut_at":[],"omitted_paths":0,"unreached_seeds":[],"seeds":[{"target":"card:cs:Shop.Api.Orders.OrderAudit","nodes":["cs:Shop.Api:M:Shop.Api.Orders.OrderAudit.RecordAsync(System.Int32,System.Decimal)"]},{"target":"table:shop.orders","nodes":["table:shop.orders"]}],"path":"<dir>/views/orders.json", ...}
+{"name":"order-audit","card_count":30,"member_count":34,"selected_count":2,"unresolved":[],"unreached":[],"truncated":false,"node_limit":300,"cut_at":[],"head":"3bd668d…","path":"<dir>/focus.json"}
 ```
 
-（排版過，省略了 `base`、`head`、`created_at`。）
+（排版過，`head` 縮短了。）
 
-- 從每個起點往下走到資料表和外部服務，往上走到會用到它的頁面、API、排程，走到入口就停。經過後端 API 時，只沿著前端打這支 API 的請求繼續走到頁面。
-- 子圖存成報告資料夾的 `views/<名稱>.json`，同名會蓋掉。`--name` 只能用英數字、`-`、`_`，預設是 `feature`。
-- 起點對到好幾個 symbol 時，跟 `query impact` 一樣以結束碼 2 結束，stdout 寫是哪個 `seed` 和候選清單，什麼都不存。挑一個 `id` 再跑一次。
-- `truncated` 是 `true` 時，有地方因為上限停下來了：每個方向最多 300 個節點，`cut_at` 是停下來的節點；路徑最多 300 條，`omitted_paths` 是沒列出的條數。跟使用者講子圖不完整，或換範圍小一點的起點。
-- `unreached_seeds` 是往上走不到任何入口的起點，可能沒人用、只有測試在用，也可能中間有追不到的呼叫。
-- 之後對同一個報告資料夾重新跑 `digua analyze`（例如 branch 有了新的 commit），每份子圖會用原本的起點自動重算。新版本對不到的起點列在 `unresolved_seeds`，不會被默默拿掉。
+- 焦點只有一份，存在報告資料夾的 `focus.json`，新的蓋掉舊的。畫面每 2 秒讀一次。
+- 經過後端 API 時，只沿著前端打這支 API 的請求繼續往上走到頁面，不會從 API 走到不相干的呼叫端。
+- 目標對不到任何東西時以結束碼 1 結束，stderr 寫是哪一個，什麼都不存；先用 `query search` 找對的寫法。
+- 目標對到好幾個 symbol 時，跟 `query impact` 一樣以結束碼 2 結束，stdout 寫是哪個 `target`、它的用途（`role`）和候選清單，什麼都不存。挑一個 `id` 再跑一次。
+- `truncated` 是 `true` 時，有地方因為上限停下來了：每個方向最多 `node_limit` 個節點，`cut_at` 是停下來的節點。跟使用者講圖不完整，或換範圍小一點的起點。
+- `unreached` 是往上走不到任何入口的起點，可能沒人用、只有測試在用，也可能中間有追不到的呼叫。
+- 之後對同一個報告資料夾重新跑 `digua analyze`（例如 branch 有了新的 commit），`focus.json` 會用你原本給的目標字串自動重算。新版本對不到的目標列在 `unresolved`（`role` 寫它原本是起點、顯示、展開還是選取），不會被默默拿掉。
 
-畫面會每 2 秒看一次有沒有新的子圖，畫面上怎麼顯示還在做。
+要回到完整的架構圖：
+
+```bash
+digua focus --report <dir> --clear
+```
+
+畫面上怎麼顯示焦點（名稱、上一步下一步、顯示全部）還在設計，目前畫面只把資料讀進來。
 
 ## 寫筆記的原則
 

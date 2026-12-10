@@ -8,6 +8,7 @@ mod change_listing;
 mod clock;
 mod context_command;
 mod extractor_paths;
+mod focus_command;
 mod folder_listing;
 mod forge_remote;
 mod git;
@@ -46,7 +47,6 @@ mod terminal_session;
 mod terminal_token;
 mod terminal_upgrade;
 mod user_dirs;
-mod view_command;
 mod web_socket_headers;
 
 use std::process::ExitCode;
@@ -55,10 +55,10 @@ use analyze_arguments::{AnalyzeArguments, run_analyze};
 use clap::{Parser, Subcommand};
 use context_command::ContextCommand;
 use digua_core::ui_language::UiLanguage;
+use focus_command::FocusCommand;
 use note_command::NoteCommand;
 use query_command::QueryCommand;
 use serve_command::ServeCommand;
-use view_command::ViewCommand;
 
 /// digua: trace a merge request's changes up to the pages and APIs they affect.
 #[derive(Parser)]
@@ -81,9 +81,8 @@ enum DiguaCommand {
     Note(NoteCommand),
     /// Show what the viewer is looking at right now.
     Context(ContextCommand),
-    /// Compute a view from a report folder, such as a feature subgraph from seeds, for the viewer.
-    #[command(subcommand)]
-    View(ViewCommand),
+    /// Focus the viewer's architecture map: expand seeds up and down, show cards, select members.
+    Focus(FocusCommand),
     /// Open the viewer locally, sharing notes and the current selection with the agent.
     Serve(ServeCommand),
 }
@@ -97,7 +96,7 @@ fn main() -> ExitCode {
         DiguaCommand::Query(query) => query.run(language),
         DiguaCommand::Note(note) => note.run(language),
         DiguaCommand::Context(context) => context.run(language),
-        DiguaCommand::View(view) => view.run(),
+        DiguaCommand::Focus(focus) => focus.run(),
         DiguaCommand::Serve(serve) => serve.run(),
     };
 

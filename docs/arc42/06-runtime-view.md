@@ -54,9 +54,9 @@ sequenceDiagram
 
 查詢用的圖跟 analyzer 追蹤用的是同一種 `CodeGraph`、同一套往上往下的函式，所以 agent 說「這條路徑會經過 X」，viewer 畫得出同一條（第 8 章）。
 
-## ViewData → 功能子圖：query search、view feature
+## ViewData → 焦點：query search、focus
 
-使用者在對話裡說「我想看報表相關的架構」。agent 先找起點，再請 digua 算子圖；AI 只決定起點，子圖裡的節點和邊都由 core 算。
+使用者在對話裡說「我想看報表相關的架構」。agent 先找起點，再請 digua 算出要看哪些卡；AI 只決定起點和想直接看的卡，走到哪裡由 core 算，線由畫面照 ViewData 畫。
 
 ```mermaid
 sequenceDiagram
@@ -71,24 +71,30 @@ sequenceDiagram
     cli->>Folder: 讀 view-data.json
     cli->>Core: list_seed_candidates
     Core-->>Agent: symbol、入口的 route、table:<表名>、card:<卡片>，每類最多 20 個加總數
-    Agent->>cli: view feature --seed … --seed … --name reporting --report
+    Agent->>cli: focus --seed … --show … --expand … --select … --name reporting --report
     cli->>Folder: 讀 view-data.json
-    cli->>Core: 每個 --seed 照筆記目標的規則對到節點（resolve_note_target、list_target_nodes）
-    alt 有一個 --seed 對到好幾個 symbol
-        cli-->>Agent: 結束碼 2，附那個 seed 和候選，什麼都不寫
+    cli->>Core: 每個目標照筆記目標的規則對到節點（resolve_focus_target）
+    alt 有一個目標對不到
+        cli-->>Agent: 結束碼 1，stderr 寫是哪一個，什麼都不寫
+    else 有一個目標對到好幾個 symbol
+        cli-->>Agent: 結束碼 2，附那個目標、用途和候選，什麼都不寫
     else 全部對到
-        cli->>Core: build_feature_view（整份 ViewData 加起點）
-        Core-->>cli: kind 是 feature 的 ViewData
-        cli->>Folder: 寫 views/reporting.json（先寫暫存檔再改名）
-        cli-->>Agent: 檔案路徑、起點對到的節點、節點與邊的數量、有沒有被截掉
+        cli->>Core: build_focus（起點交給 walk_feature_subgraph）
+        Core-->>cli: Focus：卡片 key、節點 id、選取、沒對到的、被截掉的
+        cli->>Folder: 寫 focus.json（先寫暫存檔再改名）
+        cli-->>Agent: 卡、成員、選取的數量，沒對到的、走不到入口的、有沒有被截掉
     end
+    Agent->>cli: focus --clear --report
+    cli->>Folder: 刪掉 focus.json
 ```
 
-`build_feature_view` 對每個起點各走兩次：往下沿著每種邊走，走到資料表、`DbSet`、外部服務；往上沿著反方向走，走到入口就停，經過後端入口時只沿著前端的 `requests` 邊繼續走到頁面，起點本身是入口時照樣往上（跟 `trace` 的往上追同一條規則，9.79）。走到的節點記下往上、往下離最近的起點幾跳，以及是哪幾個起點走到的；子圖的邊是兩端都在子圖裡的 head 的邊。另外交出入口到起點、起點到每張表和每個外部服務的最短路徑，viewer 拿現成的路徑就能標出來，不用自己找。每個方向最多收 300 個起點以外的節點，路徑最多 300 條；收滿時停下的節點寫進 `coverage.feature.cut_at`，往上走不到任何入口的起點寫進 `coverage.unreached`。
+`walk_feature_subgraph` 對每個起點各走兩次：往下沿著每種邊走，走到資料表、`DbSet`、外部服務；往上沿著反方向走，走到入口就停，經過後端入口時只沿著前端的 `requests` 邊繼續走到頁面，起點本身是入口時照樣往上（跟 `trace` 的往上追同一條規則，9.79）。每個方向最多收 300 個起點以外的節點（`FEATURE_NODE_LIMIT`），收滿時停下的節點寫進 `cut_at`，往上走不到任何入口的起點寫進 `unreached`。
 
-每份子圖都存著自己的名稱和起點字串。`digua analyze` 寫報告時（起始頁的分析也是走這一段），寫完 `view-data.json` 會把 `views/` 底下的每一份用存著的起點重新對一次、重新算一次（`refresh_feature_view`），`created_at` 換成這次的時間，畫面的輪詢就會看到它變了。新的 head 已經對不到、或對到好幾個 symbol 的起點不會被丟掉：它留在 `feature.seeds` 裡、節點是空的，寫進 `coverage.feature.unresolved_seeds`，下次重新分析還會再對一次。某一份讀不進來或寫不出去時，只在 stderr 說哪一份沒重算，不讓整個分析失敗。
+`build_focus` 把結果換成 `focus.json` 的幾個清單：起點走到的節點和 `--expand` 的節點是 `members`；它們所在的卡、`--show` 的卡、選取的卡是 `cards`；`--select` 給了就選它們，沒給就選起點，`card:` 目標選整張卡，其他目標選卡上那個成員。agent 給的目標字串原樣存在 `request`。
 
-功能子圖跟 MR 無關，讀的是報告資料夾裡那份 `view-data.json` 的 head。最適合的是只看架構的報告：`digua analyze` 的 `--base` 和 `--head` 給同一個 branch，就只跑一次 extractor、不做比對，跟起始頁的「只看架構」一樣（9.71）。
+焦點只有一份。`digua analyze` 寫報告時（起始頁的分析也是走這一段），寫完 `view-data.json` 會用 `request` 裡的字串重新對一次、重新算一次，`created_at` 換成這次的時間，畫面的輪詢就會看到它變了。新的 head 已經對不到、或對到好幾個 symbol 的目標不會被丟掉：它留在 `request` 裡，寫進 `unresolved`（附它原本是起點、顯示、展開還是選取），下次重新分析還會再對一次。讀不進來或寫不出去時，只在 stderr 說焦點沒重算，不讓整個分析失敗。
+
+焦點跟 MR 無關，讀的是報告資料夾裡那份 `view-data.json` 的 head。最適合的是只看架構的報告：`digua analyze` 的 `--base` 和 `--head` 給同一個 branch，就只跑一次 extractor、不做比對，跟起始頁的「只看架構」一樣（9.71）。
 
 ## ViewData → viewer：serve
 
@@ -103,20 +109,16 @@ sequenceDiagram
     loop 每 2 秒
         Browser->>serve: GET /api/notes
         serve->>Folder: 讀 notes.json（沒有就回 []）
-        Browser->>serve: GET /api/views
-        serve->>Folder: 讀 views/ 底下每一份，回名稱、產生時間、起點、數量、有沒有被截掉
-    end
-    opt 清單裡有新的名稱，或同名的產生時間變了
-        Browser->>serve: GET /api/views/<名稱>
-        serve->>Folder: 讀 views/<名稱>.json
+        Browser->>serve: GET /api/focus
+        serve->>Folder: 讀 focus.json（沒有就回 null）
     end
     Browser->>serve: POST /api/context（模式、頁面或 API、選取，停 500 ms 後才送）
     serve->>Folder: 寫 context.json，補上伺服器時間
 ```
 
-只聽 `127.0.0.1`，一般請求一次處理一個連線（終端機的 WebSocket 例外，見下一節）。Host 不是 `127.0.0.1` 或 `localhost` 的請求回 403；`/api/context` 只收 `application/json`（9.55）。功能子圖的名稱只能是英數字、`-`、`_`，最長 64 字，其他名稱回 400，所以 `/api/views/<名稱>` 讀不到 `views/` 以外的檔案。畫面要知道 agent 剛算好一份子圖，跟筆記一樣靠每 2 秒輪詢清單，比對名稱和產生時間（11.42）。
+只聽 `127.0.0.1`，一般請求一次處理一個連線（終端機的 WebSocket 例外，見下一節）。Host 不是 `127.0.0.1` 或 `localhost` 的請求回 403；`/api/context` 只收 `application/json`（9.55）。`/api/focus` 的路徑是寫死的，讀不到報告資料夾裡別的檔案。畫面要知道 agent 剛寫了焦點，跟筆記一樣靠每 2 秒輪詢，內容跟上次不同才重新解碼（11.42）。
 
-瀏覽器拿到 ViewData 之後，viewer 由 `view-data` 解碼、轉成畫面用的型別，`filter` 照現成欄位挑出要顯示的卡片和線，`layout` 交給 ELK 排版（在 Web Worker 裡跑），最後由 Vue 元件畫出來。這一路不會從邊再走出新的節點或線（第 5 章的 viewer 擋法）。直接打開 `report.html` 時沒有伺服器，資料改從頁面裡內嵌的那份 ViewData 解開（9.47），筆記和選取都沒有。
+瀏覽器拿到 ViewData 之後，viewer 由 `view-data` 解碼、轉成畫面用的型別，`filter` 照現成欄位挑出要顯示的卡片和線，`layout` 交給 ELK 排版（在 Web Worker 裡跑），最後由 Vue 元件畫出來。這一路不會從邊再走出新的節點或線（第 5 章的 viewer 擋法）。agent 的焦點也走 `filter`：`buildAgentFocusPlan` 把 `focus.json` 的卡片 key 和節點 id 查表換成系統架構局部圖的起點、要整張展開的卡和要放的卡與列，`buildFocusStructure` 只放這些、只畫它們之間的 `uses`，不從邊往外找（目前還沒有元件接上）。直接打開 `report.html` 時沒有伺服器，資料改從頁面裡內嵌的那份 ViewData 解開（9.47），筆記、選取和焦點都沒有。
 
 ## 終端機面板：serve 的 WebSocket
 

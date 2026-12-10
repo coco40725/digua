@@ -106,53 +106,41 @@ fn split_body(response: &str) -> serde_json::Value {
 }
 
 #[test]
-fn server_lists_a_feature_view_once_digua_view_feature_writes_it() {
+fn server_answers_null_until_digua_focus_writes_a_focus_and_again_after_clear() {
     let report = tempfile::tempdir().unwrap();
 
     support::write_report(report.path()).unwrap();
 
     let server = start_server(report.path()).unwrap();
-    let before = fetch_path(&server.address, "/api/views", &server.address);
-    let produced = support::run_digua(
+    let before = fetch_path(&server.address, "/api/focus", &server.address);
+    let focused = support::run_digua(
         report.path(),
-        &[
-            "view",
-            "feature",
-            "--seed",
-            "OrderService.Load",
-            "--name",
-            "orders",
-        ],
+        &["focus", "--seed", "OrderService.Load", "--name", "orders"],
     )
     .unwrap();
-    let after = split_body(&fetch_path(&server.address, "/api/views", &server.address));
-    let fetched = split_body(&fetch_path(
-        &server.address,
-        "/api/views/orders",
-        &server.address,
-    ));
+    let after = split_body(&fetch_path(&server.address, "/api/focus", &server.address));
+    let cleared = support::run_digua(report.path(), &["focus", "--clear"]).unwrap();
+    let after_clear = fetch_path(&server.address, "/api/focus", &server.address);
 
-    assert_eq!(split_body(&before), serde_json::json!([]));
-    assert_eq!(produced.status.code(), Some(0));
-    assert_eq!(after[0]["name"], "orders");
-    assert_eq!(after[0]["node_count"], 4);
-    assert_eq!(fetched["kind"], "feature");
-    assert_eq!(fetched["feature"]["name"], "orders");
+    assert!(before.starts_with("HTTP/1.1 200"), "{before}");
+    assert_eq!(split_body(&before), serde_json::Value::Null);
+    assert_eq!(focused.status.code(), Some(0));
+    assert_eq!(after["name"], "orders");
+    assert_eq!(
+        after["request"]["seeds"],
+        serde_json::json!(["OrderService.Load"])
+    );
+    assert_eq!(cleared.status.code(), Some(0));
+    assert_eq!(split_body(&after_clear), serde_json::Value::Null);
 }
 
 #[test]
-fn view_endpoint_refuses_unsafe_names_missing_views_and_foreign_hosts() {
+fn focus_endpoint_refuses_foreign_hosts_and_the_old_views_endpoint_is_gone() {
     let report = tempfile::tempdir().unwrap();
     let server = start_server(report.path()).unwrap();
-    let unsafe_name = fetch_path(
-        &server.address,
-        "/api/views/..%2Fview-data",
-        &server.address,
-    );
-    let missing = fetch_path(&server.address, "/api/views/nothing", &server.address);
-    let foreign = fetch_path(&server.address, "/api/views", "attacker.example");
+    let foreign = fetch_path(&server.address, "/api/focus", "attacker.example");
+    let views = fetch_path(&server.address, "/api/views", &server.address);
 
-    assert!(unsafe_name.starts_with("HTTP/1.1 400"), "{unsafe_name}");
-    assert!(missing.starts_with("HTTP/1.1 404"), "{missing}");
     assert!(foreign.starts_with("HTTP/1.1 403"), "{foreign}");
+    assert!(views.starts_with("HTTP/1.1 404"), "{views}");
 }

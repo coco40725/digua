@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use crate::schema::EntrypointKind;
 
-/// 一個可以當起點的東西：`seed` 是原樣交給 `digua view feature --seed` 的字串，
+/// 一個可以當起點的東西：`seed` 是原樣交給 `digua focus --seed` 的字串，
 /// `label`、`detail`（symbol 的檔案、入口的處理函式）給人看，入口另外帶種類。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SeedCandidate {

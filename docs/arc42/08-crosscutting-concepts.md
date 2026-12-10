@@ -2,12 +2,12 @@
 
 ## JSON Schema 是格式的依據
 
-三層之間只靠 `schemas/` 的格式溝通（第 4 章規則 1）：extractor request、快照、`ViewData`，加上筆記和畫面選取。每一層用自己的語言手寫一份型別，靠 schema 和測試對齊：
+三層之間只靠 `schemas/` 的格式溝通（第 4 章規則 1）：extractor request、快照、`ViewData`，加上筆記、畫面選取和焦點。每一層用自己的語言手寫一份型別，靠 schema 和測試對齊：
 
 - 快照：Rust 有測試確認快照讀得進來、寫回去欄位不遺失；TypeScript extractor 的測試用 ajv 拿 schema 驗證 fixture 的快照。C# 的輸出用 schema 自動驗證尚未實作。
 - `ViewData`：Rust 的 `crates/core/src/view/view_data.rs`、`schemas/view-data.schema.json`、viewer 的 `viewer/src/view-data/raw/` 三份。`crates/core/tests/view_schema.rs` 用一個只認 `type`、`required`、`properties`、`additionalProperties`、`items`、`enum`、`const`、`anyOf`、`$ref` 的小驗證器，對測試組出的資料和 `viewer/demo/report.json` 各驗一次；Rust 型別多了欄位、schema 沒跟上，測試就會紅。viewer 那邊靠 `vue-tsc` 和用 demo 資料跑的測試。改格式時三邊要一起改。
 
-`ViewData` 有兩種，用 `kind` 分：`review` 是 `analyze` 寫的 `view-data.json`，`feature` 是 `digua view feature` 寫的 `views/<名稱>.json`。功能子圖用同一份格式，只是節點、邊、卡片和補充資料都篩成子圖的部分，審查單元和系統架構是空的，另外多一個 `feature`。舊報告的 `view-data.json` 沒有 `kind`，讀的時候當成 `review`，所以 `version` 不用換。
+`ViewData` 只有一種，就是 `analyze` 寫的 `view-data.json`，描述程式碼本身。agent 和畫面之間的狀態另外存小檔，不塞進 `ViewData`：`context.json`（畫面目前的選取）和 `focus.json`（agent 要畫面聚焦的地方）。`focus.json` 照 `schemas/focus.schema.json`，Rust 的型別在 `crates/core/src/query/focus.rs`，viewer 的在 `viewer/src/view-data/agent-focus.ts`；`crates/core/tests/view_schema.rs` 拿同一個小驗證器驗測試組出的焦點和 `viewer/demo/focus.json`。`viewer/demo/focus.json` 由 `npm run demo:data` 跟 `demo/report.json` 一起產生。
 
 `review` 那份是一份檔案裝全部：圖、審查單元、系統架構，加上資料表結構、碰到的欄位、外部呼叫、diff、symbol 說明、原始碼連結這些補充資料。補充資料由 `compose_report_extensions` 組出、`build_view_data` 攤平到最上層；空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`；`external_calls` 多帶 extractor 給的 `location`。只有一份，是因為 `report.html` 只嵌一份 JSON，agent 查詢也只讀一份（原 9.45）。`version` 跟這版 digua 不同時要重新分析。
 
@@ -17,7 +17,7 @@
 
 - **analyzer**：圖上可能出現的節點、邊、卡片、每條審查路徑畫哪些邊、卡片在第幾層、誰收在誰底下、系統地圖的 `uses`、架構頁每個入口的路線，都由 core 算好放進 ViewData。走幾層、最多幾條這種上限也定在 core。
 - **viewer**：只能挑（深度、只看改動、搜尋）、藏（收合、眼睛）、排版、上色、翻譯。需要上下層或鄰居時，查 ViewData 給的欄位，不從邊一層一層往外找；點一張卡只看它直接相連的那一跳。
-- **agent**：`digua query` 從同一份 ViewData 重建查詢用的圖，回答的 symbol 都是 ViewData 的節點。AI 自己不產生節點或線，只寫筆記和挑起點：`digua view feature` 只收起點字串，子圖由 core 的 `build_feature_view` 從 ViewData 算出來，連每個節點離起點幾跳、往上還是往下都算好放進 `feature`，viewer 不用再走圖。
+- **agent**：`digua query` 從同一份 ViewData 重建查詢用的圖，回答的 symbol 都是 ViewData 的節點。AI 自己不產生節點或線，只寫筆記和挑起點：`digua focus` 只收目標字串，要看的卡和成員由 core 的 `build_focus` 從 ViewData 算出來，`focus.json` 只放卡片 key 和節點 id、不放邊；viewer 拿這些 id 查表放卡，線照 ViewData 畫，不用再走圖。
 - **`summary.md`**：也從 ViewData 寫出來。
 
 擋法見第 5 章：core 的 `view_review.rs`、`view_query.rs`、`architecture_projection.rs` 測試，viewer 的 `view-data/raw/` 型別切分、dependency-cruiser 和 `graphRules.test.ts`。viewer 想多畫一種關係，先在 core 算出來、加進 schema。
@@ -29,7 +29,7 @@
 - 前端送出的請求有幾個、幾個對不上後端入口；對不上的逐一列在 `<details>` 裡
 - 往上追不到任何入口的改動單獨列成一段
 - 某個專案 build 失敗，只略過那個專案，其他照常分析
-- 功能子圖往上走不到任何入口的起點，列在 `coverage.unreached`；每個方向收滿上限就停，停在哪些節點列在 `coverage.feature.cut_at`，路徑超過上限的條數列在 `omitted_paths`；重新分析之後對不到節點的起點列在 `coverage.feature.unresolved_seeds`。`digua view feature` 的輸出也直接寫 `truncated`，不會悄悄截掉
+- 焦點的起點往上走不到任何入口時，列在 `focus.json` 的 `unreached`；每個方向收滿 `node_limit` 就停，停在哪些節點列在 `cut_at`，`truncated` 是 `true`；對不到或對到好幾個 symbol 的目標列在 `unresolved`，附它原本的用途。`digua focus` 的輸出也直接寫這幾項，不會悄悄截掉或丟掉
 
 ## 不下結論
 

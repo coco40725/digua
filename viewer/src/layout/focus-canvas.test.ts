@@ -61,3 +61,38 @@ describe('系統架構的局部圖：只畫選取的東西和直接相連的類�
     expect(listFrames(focus(['Shop.Core.Orders.OrderService#Load']).groups).sort()).toEqual(['Shop.Api › Shop.Api.Orders', 'Shop.Core › Shop.Core.Orders']);
   });
 });
+
+describe('agent 的焦點：局部圖照列出來的卡和成員放，不只直接相連的一跳', () => {
+  const controllerGet = 'Shop.Api.Orders.OrderController#Get';
+  const serviceLoad = 'Shop.Core.Orders.OrderService#Load';
+  const shownFocus = (shown: string[]) => buildFocusStructure({ report, starts: new Map([[controllerGet, 'both']]), expandedCards: new Set(), shown: new Set(shown) });
+  const listEdges = (structure: ReturnType<typeof shownFocus>) => structure.edges.map((edge) => `${edge.source}>${edge.target}|${edge.kind}`).sort();
+
+  it('列出來的卡隔兩跳也放上去，線照它們之間的 uses 畫', () => {
+    const structure = shownFocus([controllerGet, serviceLoad, 'table:orders']);
+
+    expect(structure.cards.map((card) => card.id).sort()).toEqual(['class:Shop.Api.Orders.OrderController', 'class:Shop.Core.Orders.OrderService', 'table:orders']);
+    expect(listEdges(structure)).toEqual(['class:Shop.Api.Orders.OrderController>class:Shop.Core.Orders.OrderService|calls', 'class:Shop.Core.Orders.OrderService>table:orders|reads']);
+  });
+
+  it('沒列出來的卡和成員不放，連到它們的線也不畫', () => {
+    const structure = shownFocus([controllerGet, serviceLoad, 'table:orders']);
+    const service = structure.cards.find((card) => card.id === 'class:Shop.Core.Orders.OrderService');
+
+    expect(structure.cards.some((card) => card.id === 'class:Shop.Core.Orders.OrderReport')).toBe(false);
+    expect(service?.members.map((row) => row.label)).toEqual(['Load']);
+    expect(structure.edges.some((edge) => edge.kind === 'writes')).toBe(false);
+  });
+
+  it('整張列出來的卡，每個成員的線都畫', () => {
+    const structure = shownFocus([controllerGet, 'class:Shop.Core.Orders.OrderService', 'table:orders']);
+
+    expect(listEdges(structure)).toContain('class:Shop.Core.Orders.OrderService>table:orders|writes');
+  });
+
+  it('沒給 shown 時跟原本一樣，只畫起點直接相連的一跳', () => {
+    const structure = focus([controllerGet]);
+
+    expect(structure.cards.map((card) => card.id).sort()).toEqual(['class:Shop.Api.Orders.OrderController', 'class:Shop.Core.Orders.OrderService']);
+  });
+});

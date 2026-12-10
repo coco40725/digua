@@ -8,6 +8,8 @@ const viewerRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 const repositoryRoot = path.resolve(viewerRoot, '..');
 const fixtureRoot = path.join(repositoryRoot, 'fixtures/demo');
 const outputPath = path.join(viewerRoot, 'demo/report.json');
+const focusOutputPath = path.join(viewerRoot, 'demo/focus.json');
+const demoFocus = ['--name', 'order-audit', '--seed', 'card:cs:Shop.Api.Orders.OrderAudit', '--seed', 'table:shop.orders', '--show', 'card:external:Sentry'];
 const csharpExtractor = process.env.DIGUA_CSHARP_EXTRACTOR;
 const typescriptExtractor = path.join(repositoryRoot, 'extractors/typescript/dist/digua-extractor-typescript.cjs');
 const schemaDump = 'fixtures/demo/base/schema.sql';
@@ -43,6 +45,13 @@ try {
 
   writeFileSync(outputPath, JSON.stringify(JSON.parse(viewDataJson), null, 2) + '\n');
   console.log(`wrote ${path.relative(process.cwd(), outputPath)}`);
+
+  execFileSync('cargo', ['run', '--quiet', '--package', 'digua-cli', '--', 'focus', '--report', reportDirectory, ...demoFocus], { cwd: repositoryRoot, stdio: 'inherit' });
+
+  const focusJson = readFileSync(path.join(reportDirectory, 'focus.json'), 'utf8');
+
+  writeFileSync(focusOutputPath, JSON.stringify(JSON.parse(focusJson), null, 2) + '\n');
+  console.log(`wrote ${path.relative(process.cwd(), focusOutputPath)}`);
 } finally {
   rmSync(workspace, { recursive: true, force: true });
 }

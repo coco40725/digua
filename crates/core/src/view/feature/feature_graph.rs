@@ -84,7 +84,6 @@ fn group_steps(
             .or_default()
             .push(WalkStep {
                 next: next.clone(),
-                edge: edge.id.clone(),
                 kind: edge.kind,
             });
     }

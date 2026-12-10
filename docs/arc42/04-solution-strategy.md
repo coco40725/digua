@@ -12,12 +12,12 @@ flowchart TB
     end
     subgraph L2["② analyzer：crates/core，不分語言、不碰 IO"]
         mergeStep[merge] --> linkStep[link] --> codeGraph[CodeGraph] --> compareStep[compare] --> traceStep[trace]
-        traceStep --> views["view builders：review、architecture、feature<br/>novelty 尚未實作"]
+        traceStep --> views["view builders：review、architecture<br/>novelty 尚未實作"]
     end
     subgraph L3["③ render 和 AI"]
         viewer[viewer：畫圖]
         summaryOut[summary.md：文字]
-        ai[AI：digua query、context、note]
+        ai[AI：digua query、context、note、focus]
     end
     repo --> reader
     builder -->|"Snapshot JSON（共用格式 1）"| mergeStep

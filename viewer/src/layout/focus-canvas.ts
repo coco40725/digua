@@ -17,6 +17,7 @@ export interface FocusRequest {
   report: ViewData;
   starts: ReadonlyMap<string, string>;
   expandedCards: ReadonlySet<string>;
+  shown?: ReadonlySet<string>;
 }
 
 interface PlacedClass {
@@ -235,14 +236,40 @@ class FocusNodes {
   }
 }
 
+function collectNeighborUses(request: FocusRequest, index: FocusIndex, nodes: FocusNodes): FocusUse[] {
+  const uses = [...request.starts].filter(([, direction]) => direction !== 'hidden').flatMap(([startId]) => collectStartUses(startId, index));
+
+  uses.forEach((entry) => nodes.addUse(entry, index));
+
+  return uses;
+}
+
+function isShownEnd(nodes: FocusNodes, classKey: string, member: string | undefined): boolean {
+  const involved = nodes.involvedByClass.get(classKey);
+
+  return member === undefined || involved === undefined || involved.has(member);
+}
+
+function isShownUse(placed: PlacedClass, use: SystemUse, nodes: FocusNodes): boolean {
+  const targetClass = use.target.startsWith(CLASS_PREFIX) ? use.target.slice(CLASS_PREFIX.length) : undefined;
+  const isTargetShown = targetClass === undefined ? nodes.targets.has(use.target) : nodes.placedById.has(use.target) && isShownEnd(nodes, targetClass, use.target_member);
+
+  return isTargetShown && isShownEnd(nodes, placed.cls.key, use.member);
+}
+
+function collectShownUses(shown: ReadonlySet<string>, index: FocusIndex, nodes: FocusNodes): FocusUse[] {
+  shown.forEach((shownId) => nodes.addStart(shownId, index));
+
+  return [...nodes.placedById.values()].flatMap((placed) => listClassUses(placed.cls).filter((use) => isShownUse(placed, use, nodes)).map((use) => ({ from: placed, use })));
+}
+
 export function buildFocusStructure(request: FocusRequest): LayoutStructure {
   const index = mapFocusIndex(request.report);
-  const uses = [...request.starts].filter(([, direction]) => direction !== 'hidden').flatMap(([startId]) => collectStartUses(startId, index));
   const nodes = new FocusNodes();
 
   [...request.starts.keys()].forEach((startId) => nodes.addStart(startId, index));
-  uses.forEach((entry) => nodes.addUse(entry, index));
 
+  const uses = request.shown === undefined ? collectNeighborUses(request, index, nodes) : collectShownUses(request.shown, index, nodes);
   const classCards = [...nodes.placedById.values()].map((placed) => buildClassCard(placed, nodes.involvedByClass.get(placed.cls.key) ?? new Set(), request));
   const cards = [...classCards, ...[...nodes.targets].map((target) => buildTargetCard(target, request.report))];
   const cardsById = new Map(cards.map((card) => [card.id, card]));
