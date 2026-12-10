@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use crate::analysis_status::AnalysisStatus;
-use crate::freshness_status::FreshnessStatus;
+use crate::freshness_status::{FreshnessStatus, lock_freshness};
 use crate::opened_report::OpenedReport;
 use crate::serve_registration::ServeRegistration;
 
@@ -11,7 +11,7 @@ pub struct StartState {
     pub analysis: AnalysisStatus,
     pub opened_report: Option<OpenedReport>,
     pub registration: Option<Arc<ServeRegistration>>,
-    pub freshness: FreshnessStatus,
+    pub freshness: Arc<Mutex<FreshnessStatus>>,
     pub fetch_gate: Arc<Mutex<()>>,
 }
 
@@ -24,6 +24,8 @@ impl StartState {
         }
 
         self.opened_report = Some(report);
-        self.freshness = self.freshness.restart();
+        let mut freshness = lock_freshness(&self.freshness);
+
+        *freshness = freshness.restart();
     }
 }

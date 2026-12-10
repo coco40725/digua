@@ -1,18 +1,22 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use clap::Args;
 
 use crate::agent_docs::write_claude_plugin;
 use crate::analysis_job::lock_state;
+use crate::analyzer_fingerprint::AnalyzerFingerprint;
 use crate::clock::read_utc_now;
 use crate::extractor_paths::ExtractorPaths;
-use crate::http_exchange::route_request;
+use crate::freshness_status::FreshnessStatus;
+use crate::freshness_watch::FreshnessWatch;
 use crate::http_request::HttpRequest;
 use crate::http_response::HttpResponse;
+use crate::report_session::ReportSession;
+use crate::runner::load_runtime_version;
 use crate::serve_registration::ServeRegistration;
 use crate::start_session::StartSession;
 use crate::terminal_command::TerminalCommand;
@@ -92,14 +96,19 @@ impl ServeCommand {
         page_token: &str,
         registration: Option<Arc<ServeRegistration>>,
     ) -> Result<(Box<Responder>, Box<RepositoryLocator>), String> {
+        let freshness_interval =
+            (self.freshness_interval > 0).then(|| Duration::from_secs(self.freshness_interval));
+
         if let Some(report_directory) = self.report.clone() {
-            let respond = create_report_responder(report_directory, page_token.to_owned());
+            let respond = create_report_responder(
+                report_directory,
+                page_token.to_owned(),
+                freshness_interval,
+            );
 
             return Ok((respond, Box::new(|| None)));
         }
 
-        let freshness_interval =
-            (self.freshness_interval > 0).then(|| Duration::from_secs(self.freshness_interval));
         let start_session =
             create_start_session(page_token.to_owned(), registration, freshness_interval)?;
         let start_state = start_session.shared_state();
@@ -156,8 +165,19 @@ fn create_registration(report: Option<&Path>, port: u16) -> Result<ServeRegistra
     Ok(registration)
 }
 
-fn create_report_responder(report_directory: PathBuf, page_token: String) -> Box<Responder> {
-    Box::new(move |request| route_request(request, &report_directory, &read_utc_now(), &page_token))
+fn create_report_responder(
+    report_directory: PathBuf,
+    page_token: String,
+    freshness_interval: Option<Duration>,
+) -> Box<Responder> {
+    let freshness = FreshnessWatch::new(
+        Arc::new(Mutex::new(FreshnessStatus::default())),
+        Arc::new(Mutex::new(())),
+        freshness_interval,
+    );
+    let report_session = ReportSession::new(report_directory, page_token, freshness);
+
+    Box::new(move |request| report_session.route(request, &read_utc_now()))
 }
 
 fn create_directory_locator(
@@ -184,9 +204,14 @@ fn create_start_session(
         typescript: std::env::var_os("DIGUA_TYPESCRIPT_EXTRACTOR").map(PathBuf::from),
     };
 
+    let fingerprint = AnalyzerFingerprint::new(
+        ExtractorPaths::locate(&executable, overrides),
+        Arc::new(load_runtime_version),
+    );
+
     Ok(StartSession::new(
         user_dirs,
-        ExtractorPaths::locate(&executable, overrides),
+        fingerprint,
         page_token,
         registration,
         freshness_interval,

@@ -58,6 +58,40 @@ pub fn run_extractor(
         .map_err(|error| format!("extractor output is not a snapshot: {error}"))
 }
 
+pub fn load_runtime_version(runtime: ExtractorRuntime) -> Option<String> {
+    let program = runtime.program();
+    let version_reports: Option<Vec<String>> = runtime
+        .list_version_arguments()
+        .iter()
+        .map(|argument| run_version_query((runtime, &program), argument))
+        .collect();
+
+    version_reports.map(|reports| reports.join("\n"))
+}
+
+fn run_version_query(
+    (runtime, program): (ExtractorRuntime, &str),
+    argument: &str,
+) -> Option<String> {
+    let mut command = Command::new(program);
+
+    if let Some(root_folder) = find_missing_root(runtime, program) {
+        command.env("DOTNET_ROOT", root_folder);
+    }
+
+    let output = command
+        .arg(argument)
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+
+    output
+        .status
+        .success()
+        .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+}
+
 fn find_missing_root(runtime: ExtractorRuntime, program: &str) -> Option<std::path::PathBuf> {
     if std::env::var_os("DOTNET_ROOT").is_some() {
         return None;

@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -9,7 +9,7 @@ use crate::report_summary::{ReportSummary, VIEW_DATA_FILE};
 const SOURCE_FILE: &str = "source.json";
 pub const DIGUA_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// 起始頁做出的報告：哪兩個 commit、哪一段變更、哪一版 digua 和 extractor 做的、規模多大，存在 `source.json`。
+/// 起始頁做出的報告：哪個 repo、哪兩個 commit、哪一段變更、哪一版 digua 和 extractor 做的、規模多大，存在 `source.json`。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReportSource {
     pub title: String,
@@ -23,6 +23,8 @@ pub struct ReportSource {
     pub analyzer_fingerprint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request: Option<ChangeRequest>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository: Option<PathBuf>,
 }
 
 impl ReportSource {
@@ -101,6 +103,7 @@ mod tests {
             digua_version: Some(DIGUA_VERSION.to_owned()),
             analyzer_fingerprint: Some(CURRENT_FINGERPRINT.to_owned()),
             request: None,
+            repository: None,
         }
     }
 

@@ -1,22 +1,81 @@
 use std::hash::{DefaultHasher, Hasher};
 use std::path::Path;
+use std::sync::{Arc, OnceLock};
 use std::time::UNIX_EPOCH;
 
 use crate::extractor_paths::ExtractorPaths;
 use crate::report_source::DIGUA_VERSION;
+use crate::runner::ExtractorRuntime;
 
 const SOURCE_FINGERPRINT: &str = env!("DIGUA_SOURCE_FINGERPRINT");
 
-/// 這次分析用到的程式的指紋：版本號、編進執行檔的 analyzer 原始碼、找到的兩個 extractor 檔案。
-pub fn compute_analyzer_fingerprint(extractors: &ExtractorPaths) -> String {
-    let mut extractor_hasher = DefaultHasher::new();
+pub type RuntimeVersionLoader = dyn Fn(ExtractorRuntime) -> Option<String> + Send + Sync;
 
-    write_extractor(&mut extractor_hasher, extractors.csharp.as_deref());
-    write_extractor(&mut extractor_hasher, extractors.typescript.as_deref());
+/// 判斷快取能不能重用的分析程式指紋：版本號、編進執行檔的原始碼、找到的 extractor 檔案、跑它們的 dotnet 和 node 版本。
+#[derive(Clone)]
+pub struct AnalyzerFingerprint {
+    pub extractors: ExtractorPaths,
+    load_runtime_version: Arc<RuntimeVersionLoader>,
+    runtime_fingerprint: Arc<OnceLock<u64>>,
+}
 
-    let extractor_fingerprint = extractor_hasher.finish();
+impl AnalyzerFingerprint {
+    pub fn new(
+        extractors: ExtractorPaths,
+        load_runtime_version: Arc<RuntimeVersionLoader>,
+    ) -> Self {
+        Self {
+            extractors,
+            load_runtime_version,
+            runtime_fingerprint: Arc::new(OnceLock::new()),
+        }
+    }
 
-    format!("{DIGUA_VERSION}+{SOURCE_FINGERPRINT}.{extractor_fingerprint:016x}")
+    pub fn compute(&self) -> String {
+        let runtime_fingerprint = *self
+            .runtime_fingerprint
+            .get_or_init(|| self.compute_runtime_fingerprint());
+        let mut extractor_hasher = DefaultHasher::new();
+
+        write_extractor(&mut extractor_hasher, self.extractors.csharp.as_deref());
+        write_extractor(&mut extractor_hasher, self.extractors.typescript.as_deref());
+
+        let extractor_fingerprint = extractor_hasher.finish();
+
+        format!(
+            "{DIGUA_VERSION}+{SOURCE_FINGERPRINT}.{extractor_fingerprint:016x}.{runtime_fingerprint:016x}"
+        )
+    }
+
+    fn compute_runtime_fingerprint(&self) -> u64 {
+        let mut runtime_hasher = DefaultHasher::new();
+        let runtimes = [
+            (ExtractorRuntime::Dotnet, self.extractors.csharp.is_some()),
+            (ExtractorRuntime::Node, self.extractors.typescript.is_some()),
+        ];
+
+        for (runtime, is_used) in runtimes {
+            let version_report = is_used
+                .then(|| (self.load_runtime_version)(runtime))
+                .flatten();
+
+            write_runtime(&mut runtime_hasher, version_report.as_deref());
+        }
+
+        runtime_hasher.finish()
+    }
+}
+
+fn write_runtime(runtime_hasher: &mut DefaultHasher, version_report: Option<&str>) {
+    let Some(known_version) = version_report else {
+        runtime_hasher.write_u8(0);
+
+        return;
+    };
+
+    runtime_hasher.write_u8(1);
+    runtime_hasher.write(known_version.as_bytes());
+    runtime_hasher.write_u8(0xff);
 }
 
 fn write_extractor(extractor_hasher: &mut DefaultHasher, extractor: Option<&Path>) {
@@ -41,6 +100,8 @@ fn write_extractor(extractor_hasher: &mut DefaultHasher, extractor: Option<&Path
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
+    use std::sync::Mutex;
     use std::time::{Duration, SystemTime};
 
     fn write_extractor_file(path: &Path, contents: &str, modified: SystemTime) {
@@ -53,9 +114,28 @@ mod tests {
             .unwrap();
     }
 
+    fn create_fingerprint(
+        extractors: ExtractorPaths,
+        version: Option<&str>,
+    ) -> AnalyzerFingerprint {
+        let answered_version = version.map(str::to_owned);
+
+        AnalyzerFingerprint::new(
+            extractors,
+            Arc::new(move |_runtime| answered_version.clone()),
+        )
+    }
+
+    fn list_both_extractors() -> ExtractorPaths {
+        ExtractorPaths {
+            csharp: Some(PathBuf::from("/nowhere/digua-extractor-csharp.dll")),
+            typescript: Some(PathBuf::from("/nowhere/digua-extractor-typescript.cjs")),
+        }
+    }
+
     #[test]
     fn the_fingerprint_starts_with_the_human_version() {
-        let fingerprint = compute_analyzer_fingerprint(&ExtractorPaths::default());
+        let fingerprint = create_fingerprint(ExtractorPaths::default(), None).compute();
 
         assert!(fingerprint.starts_with(&format!("{DIGUA_VERSION}+{SOURCE_FINGERPRINT}.")));
     }
@@ -64,50 +144,93 @@ mod tests {
     fn the_fingerprint_stays_while_the_extractors_stay() {
         let folder = tempfile::tempdir().unwrap();
         let typescript = folder.path().join("digua-extractor-typescript.cjs");
-        let extractors = ExtractorPaths {
-            csharp: None,
-            typescript: Some(typescript.clone()),
-        };
+        let fingerprint = create_fingerprint(
+            ExtractorPaths {
+                csharp: None,
+                typescript: Some(typescript.clone()),
+            },
+            Some("v22.1.0"),
+        );
 
         write_extractor_file(&typescript, "old", UNIX_EPOCH + Duration::from_secs(100));
 
-        assert_eq!(
-            compute_analyzer_fingerprint(&extractors),
-            compute_analyzer_fingerprint(&extractors)
-        );
+        assert_eq!(fingerprint.compute(), fingerprint.compute());
     }
 
     #[test]
     fn a_rebuilt_extractor_changes_the_fingerprint() {
         let folder = tempfile::tempdir().unwrap();
         let csharp = folder.path().join("digua-extractor-csharp.dll");
-        let extractors = ExtractorPaths {
-            csharp: Some(csharp.clone()),
-            typescript: None,
-        };
+        let fingerprint = create_fingerprint(
+            ExtractorPaths {
+                csharp: Some(csharp.clone()),
+                typescript: None,
+            },
+            Some("10.0.100"),
+        );
 
         write_extractor_file(&csharp, "old", UNIX_EPOCH + Duration::from_secs(100));
 
-        let before_rebuild = compute_analyzer_fingerprint(&extractors);
+        let before_rebuild = fingerprint.compute();
 
         write_extractor_file(&csharp, "new", UNIX_EPOCH + Duration::from_secs(200));
 
-        assert_ne!(compute_analyzer_fingerprint(&extractors), before_rebuild);
+        assert_ne!(fingerprint.compute(), before_rebuild);
     }
 
     #[test]
     fn finding_another_extractor_changes_the_fingerprint() {
         let folder = tempfile::tempdir().unwrap();
         let typescript = folder.path().join("digua-extractor-typescript.cjs");
-        let without_typescript = compute_analyzer_fingerprint(&ExtractorPaths::default());
+        let without_typescript = create_fingerprint(ExtractorPaths::default(), None).compute();
 
         write_extractor_file(&typescript, "built", UNIX_EPOCH + Duration::from_secs(100));
 
-        let with_typescript = compute_analyzer_fingerprint(&ExtractorPaths {
-            csharp: None,
-            typescript: Some(typescript),
-        });
+        let with_typescript = create_fingerprint(
+            ExtractorPaths {
+                csharp: None,
+                typescript: Some(typescript),
+            },
+            None,
+        )
+        .compute();
 
         assert_ne!(with_typescript, without_typescript);
+    }
+
+    #[test]
+    fn an_upgraded_or_missing_runtime_changes_the_fingerprint() {
+        let before_upgrade = create_fingerprint(list_both_extractors(), Some("10.0.100")).compute();
+        let after_upgrade = create_fingerprint(list_both_extractors(), Some("10.0.101")).compute();
+        let uninstalled = create_fingerprint(list_both_extractors(), None).compute();
+        let reinstalled = create_fingerprint(list_both_extractors(), Some("10.0.100")).compute();
+
+        assert_ne!(after_upgrade, before_upgrade);
+        assert_ne!(uninstalled, before_upgrade);
+        assert_eq!(reinstalled, before_upgrade);
+    }
+
+    #[test]
+    fn runtimes_are_asked_once_and_only_for_the_extractors_found() {
+        let asked_runtimes = Arc::new(Mutex::new(Vec::new()));
+        let recorded_runtimes = Arc::clone(&asked_runtimes);
+        let fingerprint = AnalyzerFingerprint::new(
+            ExtractorPaths {
+                csharp: None,
+                typescript: Some(PathBuf::from("/nowhere/digua-extractor-typescript.cjs")),
+            },
+            Arc::new(move |runtime| {
+                recorded_runtimes.lock().unwrap().push(runtime);
+
+                Some("v22.1.0".to_owned())
+            }),
+        );
+        let shared_copy = fingerprint.clone();
+
+        fingerprint.compute();
+        shared_copy.compute();
+        fingerprint.compute();
+
+        assert_eq!(*asked_runtimes.lock().unwrap(), [ExtractorRuntime::Node]);
     }
 }

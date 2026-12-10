@@ -28,6 +28,12 @@ describe('跟 origin 比對的結果', () => {
     });
   });
 
+  it('比對失敗時提示裡寫上次失敗的時間和多久之後再試', () => {
+    const hint = describeFreshness(buildFreshness({ state: 'unknown', error: 'Could not resolve host', checked_at: '2026-12-10T02:00:00Z', retry_in_seconds: 30 }));
+
+    expect(hint?.title).toMatch(/^跟 origin 比對失敗：Could not resolve host\n上次在 .+ 失敗，30 秒後會再試一次$/);
+  });
+
   it('舊版 digua 做的報告先講版本，就算 origin 也有新 commit', () => {
     expect(describeFreshness(buildFreshness({ state: 'behind', branch: 'origin/develop', new_commits: 2, outdated: true }))?.text).toBe('這份報告是舊版 digua 做的');
   });
@@ -42,5 +48,10 @@ describe('跟 origin 比對的結果', () => {
     expect(computeFreshnessDelay(buildFreshness({ interval_seconds: 1 }))).toBe(2_000);
     expect(computeFreshnessDelay(buildFreshness({ interval_seconds: 300 }))).toBe(60_000);
     expect(computeFreshnessDelay(buildFreshness({ enabled: false, interval_seconds: null }))).toBeUndefined();
+  });
+
+  it('比對失敗時照伺服器說的重試時間再問，不等整個間隔', () => {
+    expect(computeFreshnessDelay(buildFreshness({ state: 'unknown', error: 'offline', retry_in_seconds: 15 }))).toBe(15_000);
+    expect(computeFreshnessDelay(buildFreshness({ state: 'unknown', error: 'offline', retry_in_seconds: 0 }))).toBe(2_000);
   });
 });

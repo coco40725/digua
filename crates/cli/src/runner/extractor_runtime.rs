@@ -2,6 +2,8 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 const DOTNET_INSTALL_FOLDER: &str = ".dotnet";
+const DOTNET_VERSION_ARGUMENTS: [&str; 2] = ["--version", "--list-runtimes"];
+const NODE_VERSION_ARGUMENTS: [&str; 1] = ["--version"];
 const DOTNET_SYSTEM_FOLDERS: [&str; 3] = [
     "/usr/share/dotnet",
     "/usr/lib/dotnet",
@@ -9,7 +11,7 @@ const DOTNET_SYSTEM_FOLDERS: [&str; 3] = [
 ];
 
 /// 跑 extractor 用的程式：C# 的 `.dll` 交給 dotnet，TypeScript 的 `.cjs` 交給 node。
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExtractorRuntime {
     Dotnet,
     Node,
@@ -44,6 +46,13 @@ impl ExtractorRuntime {
         match self {
             Self::Dotnet if program.is_absolute() => program.parent().map(Path::to_path_buf),
             Self::Dotnet | Self::Node => None,
+        }
+    }
+
+    pub fn list_version_arguments(self) -> &'static [&'static str] {
+        match self {
+            Self::Dotnet => &DOTNET_VERSION_ARGUMENTS,
+            Self::Node => &NODE_VERSION_ARGUMENTS,
         }
     }
 

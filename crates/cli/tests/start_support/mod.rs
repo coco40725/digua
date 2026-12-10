@@ -50,19 +50,27 @@ impl StartPageFixture {
         let extractor = self.extractor_file();
         let calls_file = self.extractor_calls_file();
         let script = format!(
-            "#!/bin/sh\ncat > /dev/null\necho call >> '{}'\nprintf '%s' '{EMPTY_SNAPSHOT}'\n",
+            "#!/bin/sh\ncase \"$1\" in --*) cat '{}' 2>/dev/null; exit 0;; esac\ncat > /dev/null\necho call >> '{}'\nprintf '%s' '{EMPTY_SNAPSHOT}'\n",
+            self.runtime_version_file().display(),
             calls_file.display()
         );
 
         std::fs::write(&runtime, script)?;
         std::fs::set_permissions(&runtime, std::fs::Permissions::from_mode(0o755))?;
-        std::fs::write(&extractor, "")?;
+
+        if !extractor.exists() {
+            std::fs::write(&extractor, "")?;
+        }
 
         Ok((runtime, extractor))
     }
 
     pub fn extractor_file(&self) -> PathBuf {
         self.root.path().join("fake-extractor.cjs")
+    }
+
+    pub fn runtime_version_file(&self) -> PathBuf {
+        self.root.path().join("runtime-version")
     }
 
     pub fn extractor_calls_file(&self) -> PathBuf {

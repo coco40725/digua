@@ -1,10 +1,14 @@
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
 use crate::branch_lag::BranchLag;
 
-/// 開著的報告跟 origin 比的結果：還沒比、沒有新 commit、哪個 branch 多了幾個，或比不了的原因。
+const FIRST_RETRY_DELAY: Duration = Duration::from_secs(15);
+const LONGEST_RETRY_DOUBLING: u32 = 16;
+
+/// 開著的報告跟 origin 比的結果：還沒比、沒有新 commit、哪個 branch 多了幾個，或比不了的原因和連續失敗幾次。
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct FreshnessStatus {
     pub generation: u64,
@@ -12,6 +16,7 @@ pub struct FreshnessStatus {
     pub started_at: Option<Instant>,
     pub checked_at: Option<String>,
     pub finding: Option<Result<Option<BranchLag>, String>>,
+    pub failures: u32,
 }
 
 impl FreshnessStatus {
@@ -23,10 +28,27 @@ impl FreshnessStatus {
     }
 
     pub fn is_due(&self, now: Instant, interval: Duration) -> bool {
-        !self.checking
-            && self
-                .started_at
-                .is_none_or(|started| now.saturating_duration_since(started) >= interval)
+        !self.checking && self.compute_wait(now, interval).is_zero()
+    }
+
+    pub fn compute_wait(&self, now: Instant, interval: Duration) -> Duration {
+        let Some(started) = self.started_at else {
+            return Duration::ZERO;
+        };
+        let elapsed = now.saturating_duration_since(started);
+
+        self.compute_delay(interval).saturating_sub(elapsed)
+    }
+
+    fn compute_delay(&self, interval: Duration) -> Duration {
+        if self.failures == 0 {
+            return interval;
+        }
+
+        let doublings = (self.failures - 1).min(LONGEST_RETRY_DOUBLING);
+        let retry_delay = FIRST_RETRY_DELAY.saturating_mul(1 << doublings);
+
+        retry_delay.min(interval)
     }
 
     pub fn start(&mut self, now: Instant) -> u64 {
@@ -46,12 +68,16 @@ impl FreshnessStatus {
             return;
         }
 
+        self.failures = match &finding {
+            Ok(_) => 0,
+            Err(_) => self.failures.saturating_add(1),
+        };
         self.checking = false;
         self.checked_at = Some(checked_at);
         self.finding = Some(finding);
     }
 
-    pub fn to_json(&self) -> Value {
+    pub fn to_json(&self, now: Instant, interval: Option<Duration>) -> Value {
         let (state, lag, error) = match &self.finding {
             Some(Ok(None)) => ("fresh", None, None),
             Some(Ok(Some(lag))) => ("behind", Some(lag), None),
@@ -66,8 +92,21 @@ impl FreshnessStatus {
             "new_commits": lag.map_or(0, |found| found.new_commits),
             "checked_at": self.checked_at,
             "error": error,
+            "failures": self.failures,
+            "retry_in_seconds": self.compute_retry_seconds(now, interval),
         })
     }
+
+    fn compute_retry_seconds(&self, now: Instant, interval: Option<Duration>) -> Option<u64> {
+        let retry_interval = interval.filter(|_| self.failures > 0 && !self.checking)?;
+        let wait = self.compute_wait(now, retry_interval);
+
+        Some(wait.as_secs() + u64::from(wait.subsec_nanos() > 0))
+    }
+}
+
+pub fn lock_freshness(shared_status: &Mutex<FreshnessStatus>) -> MutexGuard<'_, FreshnessStatus> {
+    shared_status.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]
@@ -91,6 +130,60 @@ mod tests {
 
         assert!(!status.is_due(started + Duration::from_secs(299), INTERVAL));
         assert!(status.is_due(started + INTERVAL, INTERVAL));
+    }
+
+    #[test]
+    fn failures_retry_sooner_and_back_off_until_the_interval() {
+        let started = Instant::now();
+        let mut status = FreshnessStatus::default();
+        let mut waits = Vec::new();
+
+        for _ in 0..6 {
+            let generation = status.start(started);
+
+            status.finish(generation, "t".to_owned(), Err("offline".to_owned()));
+            waits.push(status.compute_wait(started, INTERVAL).as_secs());
+        }
+
+        assert_eq!(waits, [15, 30, 60, 120, 240, 300]);
+        assert!(!status.is_due(started + Duration::from_secs(299), INTERVAL));
+        assert!(status.is_due(started + INTERVAL, INTERVAL));
+    }
+
+    #[test]
+    fn a_success_after_failures_goes_back_to_the_interval() {
+        let started = Instant::now();
+        let mut status = FreshnessStatus::default();
+        let failed = status.start(started);
+
+        status.finish(failed, "t".to_owned(), Err("offline".to_owned()));
+
+        assert!(status.is_due(started + FIRST_RETRY_DELAY, INTERVAL));
+
+        let recovered = status.start(started);
+
+        status.finish(recovered, "t".to_owned(), Ok(None));
+
+        assert_eq!(status.failures, 0);
+        assert!(!status.is_due(started + FIRST_RETRY_DELAY, INTERVAL));
+    }
+
+    #[test]
+    fn the_json_says_when_a_failed_check_will_be_retried() {
+        let started = Instant::now();
+        let mut status = FreshnessStatus::default();
+        let generation = status.start(started);
+        let fresh_json = status.to_json(started, Some(INTERVAL));
+
+        status.finish(generation, "t".to_owned(), Err("offline".to_owned()));
+
+        let failed_json = status.to_json(started + Duration::from_millis(500), Some(INTERVAL));
+        let off_json = status.to_json(started, None);
+
+        assert_eq!(fresh_json["retry_in_seconds"], Value::Null);
+        assert_eq!(failed_json["failures"], 1);
+        assert_eq!(failed_json["retry_in_seconds"], 15);
+        assert_eq!(off_json["retry_in_seconds"], Value::Null);
     }
 
     #[test]
@@ -119,11 +212,18 @@ mod tests {
             ..FreshnessStatus::default()
         };
 
-        assert_eq!(behind.to_json()["state"], "behind");
-        assert_eq!(behind.to_json()["branch"], "origin/develop");
-        assert_eq!(behind.to_json()["new_commits"], 3);
-        assert_eq!(failed.to_json()["state"], "unknown");
-        assert_eq!(failed.to_json()["error"], "offline");
-        assert_eq!(FreshnessStatus::default().to_json()["state"], "unknown");
+        let now = Instant::now();
+        let behind_json = behind.to_json(now, Some(INTERVAL));
+        let failed_json = failed.to_json(now, Some(INTERVAL));
+
+        assert_eq!(behind_json["state"], "behind");
+        assert_eq!(behind_json["branch"], "origin/develop");
+        assert_eq!(behind_json["new_commits"], 3);
+        assert_eq!(failed_json["state"], "unknown");
+        assert_eq!(failed_json["error"], "offline");
+        assert_eq!(
+            FreshnessStatus::default().to_json(now, None)["state"],
+            "unknown"
+        );
     }
 }
