@@ -176,7 +176,7 @@ fn list_extractors(
 }
 
 fn extract_revision(
-    (arguments, _language): (&AnalyzeArguments, UiLanguage),
+    (arguments, language): (&AnalyzeArguments, UiLanguage),
     extractors: &[(ExtractorRuntime, PathBuf)],
     revision: &str,
     tree_root: &Path,
@@ -187,7 +187,9 @@ fn extract_revision(
 
     let snapshots = extractors
         .iter()
-        .map(|(runtime, extractor)| runner::run_extractor(*runtime, extractor, tree_root, revision))
+        .map(|(runtime, extractor)| {
+            runner::run_extractor((*runtime, extractor), tree_root, revision, language)
+        })
         .collect::<Result<Vec<Snapshot>, String>>()?;
 
     Ok(merge_snapshots(revision, snapshots))

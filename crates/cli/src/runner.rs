@@ -3,16 +3,17 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use digua_core::schema::Snapshot;
+use digua_core::ui_language::UiLanguage;
 
 mod extractor_runtime;
 
 pub use extractor_runtime::ExtractorRuntime;
 
 pub fn run_extractor(
-    runtime: ExtractorRuntime,
-    extractor: &Path,
+    (runtime, extractor): (ExtractorRuntime, &Path),
     tree_root: &Path,
     revision: &str,
+    language: UiLanguage,
 ) -> Result<Snapshot, String> {
     let request = serde_json::json!({
         "protocol_version": 1,
@@ -32,7 +33,9 @@ pub fn run_extractor(
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
         .spawn()
-        .map_err(|error| describe_start_failure(runtime, &program, extractor, &error))?;
+        .map_err(|error| {
+            describe_start_failure((runtime, &program), extractor, &error, language)
+        })?;
     let mut request_input = extractor_process
         .stdin
         .take()
@@ -64,15 +67,21 @@ fn find_missing_root(runtime: ExtractorRuntime, program: &str) -> Option<std::pa
 }
 
 fn describe_start_failure(
-    runtime: ExtractorRuntime,
-    program: &str,
+    (runtime, program): (ExtractorRuntime, &str),
     extractor: &Path,
     error: &std::io::Error,
+    language: UiLanguage,
 ) -> String {
-    format!(
-        "{program} could not start, so {} cannot run: {error}. If {program} is not on PATH, set {} to its full path",
-        extractor.display(),
-        runtime.variable()
+    let extractor_path = extractor.display();
+    let variable = runtime.variable();
+
+    language.select(
+        format!(
+            "{program} could not start, so {extractor_path} cannot run: {error}. If {program} is not on PATH, set {variable} to its full path"
+        ),
+        format!(
+            "{program} 啟動不了，所以 {extractor_path} 跑不起來：{error}。如果 {program} 不在 PATH 上，把 {variable} 設成它的完整路徑"
+        ),
     )
 }
 
@@ -85,10 +94,10 @@ mod tests {
         let error = std::io::Error::from(std::io::ErrorKind::NotFound);
 
         let message = describe_start_failure(
-            ExtractorRuntime::Dotnet,
-            "dotnet",
+            (ExtractorRuntime::Dotnet, "dotnet"),
             Path::new("/x/extractor.dll"),
             &error,
+            UiLanguage::English,
         );
 
         assert!(
@@ -97,6 +106,27 @@ mod tests {
         );
         assert!(
             message.ends_with("set DIGUA_DOTNET to its full path"),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn a_missing_runtime_is_explained_in_chinese_when_chinese_is_chosen() {
+        let error = std::io::Error::from(std::io::ErrorKind::NotFound);
+
+        let message = describe_start_failure(
+            (ExtractorRuntime::Node, "node"),
+            Path::new("/x/extractor.cjs"),
+            &error,
+            UiLanguage::Chinese,
+        );
+
+        assert!(
+            message.starts_with("node 啟動不了，所以 /x/extractor.cjs 跑不起來"),
+            "{message}"
+        );
+        assert!(
+            message.ends_with("把 DIGUA_NODE 設成它的完整路徑"),
             "{message}"
         );
     }
