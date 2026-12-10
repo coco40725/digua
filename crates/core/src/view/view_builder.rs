@@ -1,8 +1,13 @@
 use crate::graph::CodeGraph;
 use crate::schema::{ExternalCall, Snapshot};
 use crate::trace::ImpactReport;
-use crate::view::architecture::{ArchitectureView, DatabaseSources, build_architecture_view};
-use crate::view::review::{ReviewView, UnitSources, build_review_units, merge_review_changes};
+use crate::view::architecture::{
+    ArchitectureView, DatabaseSources, build_architecture_view, build_system_map,
+    map_member_changes,
+};
+use crate::view::review::{
+    ReviewChange, ReviewView, UnitSources, build_review_units, merge_review_changes,
+};
 use crate::view::{
     Coverage, ReportExtensions, VIEW_DATA_VERSION, ViewData, ViewGraph, build_view_graph,
 };
@@ -23,7 +28,12 @@ pub fn build_view_data(
         &extensions.change_reach,
     );
     let review = build_review(report, &graph, &extensions.external_calls);
-    let architecture = build_architecture(report, &extensions);
+    let architecture = build_architecture(
+        report,
+        (head, &head_graph),
+        (&graph, &review.changes),
+        &extensions,
+    );
 
     ViewData {
         version: VIEW_DATA_VERSION,
@@ -68,9 +78,22 @@ fn build_review(
 
 fn build_architecture(
     report: &ImpactReport,
+    (head, head_graph): (&Snapshot, &CodeGraph),
+    (graph, review_changes): (&ViewGraph, &[ReviewChange]),
     extensions: &ReportExtensions,
 ) -> Option<ArchitectureView> {
-    let system_map = extensions.system_map.clone()?;
+    let system_map = build_system_map(
+        head,
+        &head_graph.linked_requests,
+        &graph.edges,
+        &extensions.traced_symbols,
+    );
+
+    if system_map.projects.is_empty() {
+        return None;
+    }
+
+    let member_changes = map_member_changes(&system_map, head, review_changes);
     let database_sources = DatabaseSources {
         schema_tables: extensions
             .schema
@@ -83,7 +106,10 @@ fn build_architecture(
         database_kinds: extensions.database_kinds.clone(),
     };
 
-    Some(build_architecture_view(system_map, &database_sources))
+    Some(ArchitectureView {
+        member_changes,
+        ..build_architecture_view(system_map, &database_sources)
+    })
 }
 
 fn build_coverage(report: &ImpactReport) -> Coverage {

@@ -9670,7 +9670,23 @@
           }
         ]
       }
-    ]
+    ],
+    "member_changes": {
+      "cs:Shop.Api.Orders.OrderAudit": {
+        "RecordAsync": "added"
+      },
+      "cs:Shop.Api.Orders.OrderRepository": {
+        "LoadAsync": "signature",
+        "SaveAsync": "body"
+      },
+      "cs:Shop.Api.Orders.OrderService": {
+        "FindAsync": "body",
+        "UpdateAsync": "body"
+      },
+      "ts:frontend/src/orders/OrderForm.tsx": {
+        "OrderForm": "body"
+      }
+    }
   },
   "docs": {
     "cs:Shop.Api:M:Dapper.SqlMapper.ExecuteAsync(System.Data.IDbConnection,System.String,System.Object)": {

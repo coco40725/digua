@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { classifyMember } from '../lib/card-icons';
 import { CHANGE_LABELS } from '../lib/labels';
-import { mapMemberChanges } from '../lib/member-changes';
 import type { ReviewChangeKind } from '../lib/review-changes';
 import { formatSourceUrl } from '../lib/symbol-details';
 import CodeText from './CodeText.vue';
@@ -22,10 +21,10 @@ const found = computed(() => state.report.architecture?.map.projects
   .flatMap(({ project, module }) => module.classes.map((cls) => ({ project, module, cls })))
   .find(({ cls }) => cls.key === props.classKey));
 const documentation = computed(() => state.report.docs?.[props.classKey]);
-const memberChanges = computed(() => (found.value ? mapMemberChanges(found.value.cls, state.changes) : new Map<string, ReviewChangeKind>()));
+const memberChanges = computed<Partial<Record<string, ReviewChangeKind>>>(() => state.report.architecture?.member_changes?.[props.classKey] ?? {});
 
 function describeMemberChange(member: string): string | undefined {
-  const kind = memberChanges.value.get(member);
+  const kind = memberChanges.value[member];
 
   return kind === undefined ? undefined : t('details.classDetails.memberChange', { change: CHANGE_LABELS[kind] });
 }
@@ -42,7 +41,7 @@ const sourceUrl = computed(() => found.value && formatSourceUrl(state.report, { 
     <DocBlock v-if="documentation" :documentation="documentation" scope="class" />
     <DetailSection v-if="found.cls.members.length > 0" id="class.members" :title="t('details.classDetails.members')" :count="found.cls.members.length">
       <ul class="entries members">
-        <li v-for="member in found.cls.members" :key="member" class="member" :class="memberChanges.get(member)" :title="describeMemberChange(member)">
+        <li v-for="member in found.cls.members" :key="member" class="member" :class="memberChanges[member]" :title="describeMemberChange(member)">
           <KindIcon class="member-icon" :name="findMemberIcon(member)" :size="13" />
           <CodeText class="code member-code" :text="found.cls.member_signatures?.[member] ?? member" />
           <span v-if="found.cls.member_summaries?.[member]" class="member-summary">{{ found.cls.member_summaries[member] }}</span>

@@ -172,12 +172,6 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/typescript/src/declared-symbol.ts` 的 `isValueSymbol`、`isFunctionValue`
 
-### 11.42 同一份呼叫關係在 `ViewData` 裡有兩種顆粒
-
-`ViewData.edges` 是 symbol 對 symbol 的整張 head 圖，給 MR 審核和 `digua query` 用；`architecture.map` 的 `uses` 是同一批關係依類別、方法收起來的版本，給系統架構畫面用。兩邊由不同的程式從同一份快照組出（`build_view_graph`、`build_system_map`），規則改了一邊沒改另一邊，畫面上的系統架構和 agent 查到的呼叫鏈就會對不上，而且不會有測試紅。之後應該讓系統架構也從 `edges` 投影出來。
-
-**落點**　`crates/core/src/view/graph_builder.rs` 的 `build_view_graph`，`crates/core/src/view/architecture/system_map_builder.rs` 的 `build_system_map`
-
 ### 11.43 viewer 的收合還是自己沿著卡片之間的線找
 
 審查單元、路徑、每張卡的層數、「只看改動」的入口卡都已經由 core 算進 `ViewData`，viewer 只取勾著的路徑裡最淺的層數、把入口卡取聯集。但「這張卡收起來時底下藏了哪些卡」「改動卡往上最近一張看得到的卡是誰」還是 viewer 在畫面上沿著卡片之間的線找，因為它跟使用者點開了哪幾張卡有關，屬於收合狀態。`viewer/src/test/graphRules.test.ts` 擋住 `src/lib`、`src/view-data` 讀系統地圖的 `uses`、`ViewData` 的邊、路線的 `hops`，以及用佇列一層一層往外找的寫法，`review-depth.ts` 在白名單上；有人在這個檔案裡把深度或入口的算法加回來，守門測試擋不到。AI 看不到某張卡目前收在誰底下，只能從 `context.json` 知道使用者選了什麼。
@@ -238,7 +232,7 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 補充資料的欄位都已經由 Rust 產生（9.40 到 9.45）：資料表結構、碰到的欄位、外部服務、diff、原始碼連結、symbol 說明、系統地圖和 `system_map.entrypoints`。還是假的只有 class 卡片的說明：class 不是 symbol，沒有來源（11.26）。dev 模式只讀 `viewer/demo/report.json` 這份真資料，原本疊上去的 `mock-extensions.json` 已經拿掉。
 
-**落點**　`crates/core/src/view.rs` 的 `compose_report_extensions`、`viewer/src/main.ts` 的 `readReportText`
+**落點**　`crates/core/src/view.rs` 的 `compose_report_extensions`、`crates/core/src/view/view_builder.rs` 的 `build_view_data`、`viewer/src/main.ts` 的 `readReportText`
 
 ### 11.26 C# 的 class 沒有說明
 

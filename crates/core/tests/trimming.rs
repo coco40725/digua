@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use digua_core::schema::{EdgeKind, ProjectEntry, ProjectStatus, Snapshot, Symbol, SymbolDoc};
 use digua_core::trace::trace_impact;
 use digua_core::view::architecture::SystemClass;
-use digua_core::view::{ReportInputs, compose_report_extensions};
+use digua_core::view::{ReportInputs, build_view_data, compose_report_extensions};
 use support::{build_edge, build_entrypoint, build_snapshot, build_symbol, replace_body_hash};
 
 const CONTROLLER: &str = "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update";
@@ -67,12 +67,13 @@ fn find_class(classes: &[SystemClass], key: &str) -> Option<SystemClass> {
 }
 
 fn list_classes(base: &Snapshot, head: &Snapshot, traced_symbols: &[&str]) -> Vec<SystemClass> {
+    let report = trace_impact(base, head);
     let extensions = compose_report_extensions(base, head, build_traced_inputs(traced_symbols));
+    let view = build_view_data(&report, (base, head), extensions);
 
-    extensions
-        .system_map
+    view.architecture
         .into_iter()
-        .flat_map(|system_map| system_map.projects)
+        .flat_map(|architecture| architecture.map.projects)
         .flat_map(|project| project.modules)
         .flat_map(|module| module.classes)
         .collect()

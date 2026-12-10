@@ -45,7 +45,6 @@ use crate::compare::{compute_change_reach, slice_symbol_diffs};
 use crate::link::{LinkedRequests, is_same_http_call, link_requests};
 use crate::schema::{ExternalCall, OutboundRequest, SchemaTable, Snapshot, SymbolDoc};
 use crate::trace::sql::{parse_column_usages, parse_table_accesses};
-use crate::view::architecture::build_system_map;
 
 #[must_use]
 pub fn compose_report_extensions(
@@ -55,12 +54,6 @@ pub fn compose_report_extensions(
 ) -> ReportExtensions {
     let linked_requests = link_requests(head);
     let external_calls = collect_external_calls(head, &linked_requests);
-    let system_map = build_system_map(
-        head,
-        &linked_requests,
-        &external_calls,
-        &inputs.traced_symbols,
-    );
 
     ReportExtensions {
         docs: collect_docs(base, head),
@@ -72,7 +65,7 @@ pub fn compose_report_extensions(
         change_reach: compute_change_reach(base, head, &inputs.repository_diff),
         external_calls,
         source_url: inputs.source_url,
-        system_map: (!system_map.projects.is_empty()).then_some(system_map),
+        traced_symbols: inputs.traced_symbols,
     }
 }
 

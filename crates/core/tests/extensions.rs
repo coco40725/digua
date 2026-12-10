@@ -5,8 +5,11 @@ use digua_core::schema::{
     OutboundRequest, ProjectEntry, ProjectStatus, RequestTarget, SchemaTable, SchemaTableSource,
     Snapshot, SourceLocation, Symbol, SymbolDoc, SymbolKind,
 };
-use digua_core::view::architecture::{SystemClass, SystemUse, SystemUseKind};
-use digua_core::view::{ReportExtensions, ReportInputs, compose_report_extensions};
+use digua_core::trace::trace_impact;
+use digua_core::view::architecture::{SystemClass, SystemMap, SystemUse, SystemUseKind};
+use digua_core::view::{
+    ReportExtensions, ReportInputs, build_view_data, compose_report_extensions,
+};
 use support::{build_db_access, build_edge, build_snapshot, build_typed_entrypoint};
 
 const CONTROLLER: &str = "cs:Shop.Api:M:Shop.Api.Orders.OrderController.Update(System.Int32)";
@@ -160,6 +163,14 @@ fn build_shop_snapshot() -> Snapshot {
     snapshot
 }
 
+fn compose_system_map(snapshot: &Snapshot) -> Option<SystemMap> {
+    let report = trace_impact(snapshot, snapshot);
+    let extensions = compose_report_extensions(snapshot, snapshot, build_inputs());
+    let view = build_view_data(&report, (snapshot, snapshot), extensions);
+
+    view.architecture.map(|architecture| architecture.map)
+}
+
 fn build_inputs() -> ReportInputs {
     let traced_symbols = [
         CONTROLLER,
@@ -240,9 +251,8 @@ fn source_url_template_is_passed_through_only_when_given() {
 #[test]
 fn system_map_groups_classes_by_namespace_and_frontend_folder() {
     let snapshot = build_shop_snapshot();
-    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
 
-    insta::assert_json_snapshot!(extensions.system_map);
+    insta::assert_json_snapshot!(compose_system_map(&snapshot));
 }
 
 const ORDER_GATE: &str = "ts:web/src/orders/OrderGate.tsx:OrderGate";
@@ -264,8 +274,7 @@ fn page_entrypoint_lists_every_component_the_route_renders() {
         .edges
         .push(build_edge(ORDER_ROUTE, ORDER_GATE, EdgeKind::Renders));
 
-    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
-    let system_map = extensions.system_map.unwrap();
+    let system_map = compose_system_map(&snapshot).unwrap();
     let page = system_map
         .entrypoints
         .iter()
@@ -296,8 +305,7 @@ fn system_map_keeps_calls_between_members_of_the_same_file() {
         .edges
         .push(build_edge(ORDER_FORM, ORDER_FORM_VALIDATE, EdgeKind::Calls));
 
-    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
-    let system_map = extensions.system_map.unwrap();
+    let system_map = compose_system_map(&snapshot).unwrap();
     let form = system_map
         .projects
         .iter()
@@ -315,8 +323,7 @@ fn system_map_keeps_calls_between_members_of_the_same_file() {
 #[test]
 fn system_map_uses_name_the_calling_member_and_the_called_member() {
     let snapshot = build_shop_snapshot();
-    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
-    let system_map = extensions.system_map.unwrap();
+    let system_map = compose_system_map(&snapshot).unwrap();
     let service_class = system_map
         .projects
         .iter()
@@ -347,8 +354,7 @@ fn system_map_uses_name_the_calling_member_and_the_called_member() {
 #[test]
 fn system_map_keeps_interface_dispatch_apart_from_calls() {
     let snapshot = build_shop_snapshot();
-    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
-    let system_map = extensions.system_map.unwrap();
+    let system_map = compose_system_map(&snapshot).unwrap();
     let interface_class = system_map
         .projects
         .iter()
@@ -584,10 +590,8 @@ fn database_kinds_only_in_the_base_are_not_reported() {
 
 const ORDERS_DB_SET: &str = "cs:Shop.Api:P:Shop.Api.Data.ShopDbContext.Orders";
 
-fn find_system_class(extensions: &ReportExtensions, class_key: &str) -> Option<SystemClass> {
-    extensions
-        .system_map
-        .as_ref()?
+fn find_system_class(snapshot: &Snapshot, class_key: &str) -> Option<SystemClass> {
+    compose_system_map(snapshot)?
         .projects
         .iter()
         .flat_map(|project| &project.modules)
@@ -602,9 +606,8 @@ fn ef_core_access_goes_through_the_db_set_and_the_db_set_maps_to_the_table() {
 
     snapshot.db_access[0].via = Some(ORDERS_DB_SET.to_owned());
 
-    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
-    let repository = find_system_class(&extensions, "cs:Shop.Api.Orders.OrderRepository").unwrap();
-    let db_context = find_system_class(&extensions, "cs:Shop.Api.Data.ShopDbContext").unwrap();
+    let repository = find_system_class(&snapshot, "cs:Shop.Api.Orders.OrderRepository").unwrap();
+    let db_context = find_system_class(&snapshot, "cs:Shop.Api.Data.ShopDbContext").unwrap();
 
     assert_eq!(
         repository.uses,
@@ -629,8 +632,7 @@ fn ef_core_access_goes_through_the_db_set_and_the_db_set_maps_to_the_table() {
 #[test]
 fn hand_written_sql_reaches_the_table_directly() {
     let snapshot = build_shop_snapshot();
-    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
-    let repository = find_system_class(&extensions, "cs:Shop.Api.Orders.OrderRepository").unwrap();
+    let repository = find_system_class(&snapshot, "cs:Shop.Api.Orders.OrderRepository").unwrap();
 
     assert_eq!(
         repository.uses,

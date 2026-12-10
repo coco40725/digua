@@ -1,3 +1,5 @@
+import type { ReviewChangeKind } from './change-kinds';
+
 export type SystemRegion = 'frontend' | 'backend';
 export type SystemUseKind = 'reads' | 'writes' | 'maps' | 'calls' | 'references' | 'requests' | 'implements' | 'overrides';
 export type SystemEntrypointKind = 'page' | 'http' | 'grpc' | 'graphql' | 'job' | 'main';
@@ -137,4 +139,5 @@ export interface ArchitectureView {
   groups?: MapProjectData[];
   frontend_services?: string[];
   databases?: DatabaseGroup[];
+  member_changes?: Record<string, Record<string, ReviewChangeKind>>;
 }

@@ -1,15 +1,16 @@
 import type { ArchitectureView } from './architecture';
 import type { ColumnAccess, DatabaseKind, ExternalCall, SchemaTable, SymbolDoc } from './details';
+import type { ChangeKind, ReviewChangeKind } from './change-kinds';
+
+export type { ChangeKind, ReviewChangeKind } from './change-kinds';
 
 export const VIEW_DATA_VERSION = 1;
 
 export type NodeLayer = 'page' | 'frontend' | 'request' | 'backend-entry' | 'backend' | 'table' | 'external';
-export type ChangeKind = 'added' | 'removed' | 'body';
 export type ViewEdgeKind = 'calls' | 'references' | 'implements' | 'overrides' | 'renders' | 'requests' | 'reads' | 'writes' | 'maps' | 'external';
 export type CardKind = 'page' | 'class' | 'interface' | 'file' | 'table' | 'external';
 export type ViewRegion = 'frontend' | 'backend' | 'database' | 'external';
 export type TouchedPathKind = 'api' | 'screen' | 'entry';
-export type ReviewChangeKind = ChangeKind | 'signature';
 export type ReviewUnitKind = 'page' | 'api';
 
 export interface Entrypoint {

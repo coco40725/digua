@@ -650,6 +650,20 @@
           "items": {
             "$ref": "#/$defs/database_group"
           }
+        },
+        "member_changes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "enum": [
+                "added",
+                "removed",
+                "body",
+                "signature"
+              ]
+            }
+          }
         }
       }
     },

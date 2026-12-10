@@ -309,7 +309,7 @@
 
 **代價**　先查出來、改了屬性、再 `SaveChanges` 的寫入要追蹤實體狀態，靜態分析看不出來，只會被算成讀取（11.21）。命名慣例（例如 snake_case）、`HasDefaultSchema` 這類全域設定不會套用。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/view/architecture/system_map_builder.rs` 的 `add_table_uses`、`push_db_set_uses`、`member_placement.rs` 的 `MEMBER_PREFIXES`、`crates/core/src/trace/impact_graph.rs` 的 `build_table_edges`、`create_db_set_node`、`traced_graph.rs` 的 `find_db_set`、`crates/core/src/view/review/table_merge.rs` 的 `list_edge_tables`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/view/architecture/system_map_builder.rs` 的 `map_edge_use`、`member_placement.rs` 的 `MEMBER_PREFIXES`、`crates/core/src/trace/impact_graph.rs` 的 `build_table_edges`、`create_db_set_node`、`traced_graph.rs` 的 `find_db_set`、`crates/core/src/view/review/table_merge.rs` 的 `list_edge_tables`
 
 ## 9.31 沒寫路由範本的 Controller action 用慣例路由
 
@@ -529,12 +529,12 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.44 系統地圖：C# 依 namespace 分模組，前端依資料夾分模組
 
-**決定**　`system_map` 從 head 快照的 symbol、邊、接上的前端請求、`db_access`、外部呼叫組出來：
+**決定**　`system_map` 的專案、卡片、成員從 head 快照的 symbol、邊、接上的前端請求、`db_access` 組出來，`uses` 從 `ViewData.edges` 投影出來：
 
 - 專案：快照的 `projects`。C# 用 assembly 名稱，前端用專案檔所在資料夾的名稱（`frontend/tsconfig.json` → `frontend`）。C# 的 symbol 看 id 裡的 assembly 歸專案，前端看路徑落在哪個專案資料夾底下，取最長的那個。
 - 模組與卡片：C# 從 symbol id（`cs:<assembly>:M:<namespace>.<型別>.<成員>`）切出 namespace 和型別，一個型別一張卡，key 是 `cs:<namespace>.<型別>`，名字去掉泛型的 `` `1``；巢狀型別會被當成 namespace 的一段。前端一個檔案一張卡，key 是 `ts:<檔案路徑>`，模組是相對於專案資料夾的目錄（`src/orders`），專案根目錄的檔案歸在 `.`。
 - 成員：卡片裡的 symbol，C# 去掉 `型別.` 前綴（resolver 是欄位名，建構子是 `.ctor`），依行號排。只出現在邊上、沒有 symbol 的方法（介面方法）也建卡，成員名取自 id，`path` 是空字串。前端的 route symbol 不當成員。
-- `uses`：邊的兩端在不同卡時記一筆，`requests` 邊記 `requests`，`references` 邊記 `references`，其他（`calls`、`renders`、`implements`、`overrides`）都記 `calls`，帶 `member` 和 `target_member`。SQL 碰到的表記 `reads`（`SELECT`）或 `writes`；EF Core 的存取改成讀寫經過的 `DbSet`（`target_member` 是 DbSet 名），`DbContext` 卡再用 `maps` 接到表（9.30）。外部呼叫記 `calls`，只帶 `member`。
+- `uses`：`ViewData.edges` 裡 head 的邊（`from_base` 的不算）把兩端照上面的規則放到卡片和成員上，每條邊記一筆，只略過同一個成員呼叫自己。`calls`、`renders` 和外部呼叫（`external`）記 `calls`，其他照邊的種類記（`references`、`implements`、`overrides`、`requests`、`reads`、`writes`、`maps`）。接到卡片的帶 `member` 和 `target_member`；接到表（`table:`）或外部服務（`external:`）的只帶 `member`。EF Core 的存取在 `ViewData.edges` 裡就是讀寫經過的 `DbSet`（`target_member` 是 DbSet 名），`DbContext` 卡再用 `maps` 接到表（9.30）。兩端有一端放不上地圖（例如沒有歸屬專案的 `DbSet`）的邊不記。
 - `member_signatures`、`member_summaries`：取 `doc.signature`、`doc.summary`，只有影響路徑經過的卡片才帶（9.46）。
 - `entrypoints`：所有有 `entrypoint` 的 symbol，`id` 是 `<kind>:<route>`。頁面入口指到 route `renders` 的那個元件，其他入口指到自己。
 - `links`：把每張卡的 `uses` 加總到專案層級，表一律算成 `database`，外部服務是 `external:<服務>`，同專案內的不算。
@@ -543,13 +543,13 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　同一個 namespace 分散在多個資料夾、或一個資料夾放多個 namespace 時，畫面跟資料夾對不起來。介面卡片沒有路徑，打不開原始碼。class 的說明還沒有來源（11.26）。fixture 裡的空殼型別（EF Core、Dapper）也是 symbol，會出現在地圖上。
 
-**落點**　`crates/core/src/view/architecture/system_map_builder.rs` 的 `build_system_map`、`add_call_uses`、`collect_entrypoints`、`count_links`，`member_placement.rs` 的 `MemberPlacement::locate`，`project_lookup.rs` 的 `ProjectLookup`
+**落點**　`crates/core/src/view/architecture/system_map_builder.rs` 的 `build_system_map`、`add_edge_uses`、`map_edge_use`、`collect_entrypoints`、`count_links`，`system_use_kind.rs` 的 `From<ViewEdgeKind>`，`member_placement.rs` 的 `MemberPlacement::locate`，`project_lookup.rs` 的 `ProjectLookup`，`crates/core/src/view/view_builder.rs` 的 `build_architecture`，`crates/core/tests/architecture_projection.rs`
 
 ## 9.45 viewer 的補充資料跟報告放在同一份 `impact.json`，沒資料的欄位不輸出
 
 > `impact.json` 已經換成 `view-data.json`（`ViewData`）。補充資料還是跟報告放在同一份檔案，沒資料的欄位照樣不輸出。
 
-**決定**　`ReportExtensions` 由 `compose_report_extensions` 組出，再由 `build_view_data` 攤平到 `ViewData` 最上層（`system_map` 改放在 `architecture.map`，`change_reach` 改成每條邊的 `off_change`），欄位名和形狀照 `schemas/view-data.schema.json` 和 `viewer/src/view-data/view-data.ts`。空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`docs` 的 key 是 symbol id，從 head 的 symbol 和這次刪掉的 symbol 裡，只留影響路徑經過的那些（9.46）。`external_calls` 多帶 extractor 給的 `location`。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`。
+**決定**　`ReportExtensions` 由 `compose_report_extensions` 組出，再由 `build_view_data` 攤平到 `ViewData` 最上層（系統地圖由 `build_view_data` 在圖組好之後才組，放在 `architecture.map`；`change_reach` 改成每條邊的 `off_change`），欄位名和形狀照 `schemas/view-data.schema.json` 和 `viewer/src/view-data/view-data.ts`。空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`docs` 的 key 是 symbol id，從 head 的 symbol 和這次刪掉的 symbol 裡，只留影響路徑經過的那些（9.46）。`external_calls` 多帶 extractor 給的 `location`。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`。
 
 **為什麼**　HTML 報告只嵌一份 JSON（9.29），分兩個檔案要多一層合併。省略空欄位，報告比較小。
 
@@ -740,13 +740,13 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.60 詳情裡的程式碼照 IDE 的樣子排
 
-**決定**　詳情面板裡的簽章、diff、SQL、型別一律用等寬字，照 VS Code Dark+ 的慣例上色：宣告類關鍵字藍色、流程類關鍵字紫色、型別青綠、函式名黃色、字串橘色、數字淡綠、註解灰綠斜體、變數淡藍。上色用自己寫的小 tokenizer：只分關鍵字、字串、數字、註解，識別字後面接 `(`（含泛型）就是函式名，大寫開頭算型別，其餘算變數；SQL 只把關鍵字上色。類別的成員清單像 IDE 的大綱，一行一個成員、前面是種類圖示，這次改到的成員左邊有一條顏色（新增綠、修改橘、刪除紅）。檔案路徑改成麵包屑，在 `/` 之間斷行，旁邊有複製鈕。程式碼字型清單把等寬字型和 `monospace` 排在中文字型前面。
+**決定**　詳情面板裡的簽章、diff、SQL、型別一律用等寬字，照 VS Code Dark+ 的慣例上色：宣告類關鍵字藍色、流程類關鍵字紫色、型別青綠、函式名黃色、字串橘色、數字淡綠、註解灰綠斜體、變數淡藍。上色用自己寫的小 tokenizer：只分關鍵字、字串、數字、註解，識別字後面接 `(`（含泛型）就是函式名，大寫開頭算型別，其餘算變數；SQL 只把關鍵字上色。類別的成員清單像 IDE 的大綱，一行一個成員、前面是種類圖示，這次改到的成員左邊有一條顏色（新增綠、修改橘、刪除紅），哪個成員改了什麼由 core 用系統地圖同一套成員位置算好，放在 `architecture.member_changes`。檔案路徑改成麵包屑，在 `/` 之間斷行，旁邊有複製鈕。程式碼字型清單把等寬字型和 `monospace` 排在中文字型前面。
 
 **為什麼**　原本程式碼和說明文字看起來一樣：字型清單把中文字型排在 `monospace` 前面，電腦上沒有 Cascadia、Consolas 時，英數字落到中文字型的比例字；簽章、diff 也沒有顏色，看不出哪裡是名字、哪裡是型別。不用 highlight.js 這類套件：報告是一個檔，套件會多出約 60 KB，而這裡只需要分出幾種詞。
 
-**代價**　tokenizer 不認語法結構：C# 屬性名、TS 的大寫常數都會被當成型別上色，`const f = () =>` 的 `f` 算變數不算函式。成員和改動對照：TS 用檔案 key 加成員名，C# 用「.類別名.成員名」比對 symbol id，同名的巢狀類別可能對錯。
+**代價**　tokenizer 不認語法結構：C# 屬性名、TS 的大寫常數都會被當成型別上色，`const f = () =>` 的 `f` 算變數不算函式。
 
-**落點**　`viewer/src/lib/code-tokens.ts` 的 `splitCodeTokens`、`components/CodeText.vue`、`DetailCode.vue`、`DocBlock.vue`、`ClassDetails.vue`、`PathCrumbs.vue`、`lib/member-changes.ts` 的 `mapMemberChanges`、`styles/theme.css` 的 `--font-code`、`--syntax-*`
+**落點**　`viewer/src/lib/code-tokens.ts` 的 `splitCodeTokens`、`components/CodeText.vue`、`DetailCode.vue`、`DocBlock.vue`、`ClassDetails.vue`、`PathCrumbs.vue`、`styles/theme.css` 的 `--font-code`、`--syntax-*`；`crates/core/src/view/architecture/member_changes.rs` 的 `map_member_changes`
 
 ## 9.61 卡片上的標籤和收合按鈕改成圖示
 
@@ -796,7 +796,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　系統架構的地圖用 rectpacking 把資料夾塞滿，沒有方向，路線畫在上面只會是橫跨好幾個框的長灰線；地圖回答「在哪裡」，分欄回答「怎麼走」。「頁面 → API → 後端 → 資料」是固定順序的流程，照流程圖的做法分欄、把次要的中間步驟收起來。系統地圖原本丟掉同一個檔案裡的呼叫，TS 一個檔就是一張卡，`reportCalls.loadMetrics` 經過同檔的 GraphQL 文件才打到後端、`summaryReading.load` 經過同檔的函式才往下走，這些都斷掉，頁面因此列不出它打的 API。
 
-**落點**　`viewer/src/lib/route-columns.ts` 的 `buildRouteColumns`、`splitRoute`、`groupSameMemberHops`、`formatTypeName`、`linkChain`、`findRouteDetailTarget`，`route-map-marks.ts`，`composables/useFocusCanvas.ts`（`isRouteView`、`toggleRouteVia`），`useCanvasModel.ts`，`components/FocusPane.vue`、`MainCanvas.vue` 的 `focusCount`、`describeRouteDetails`，`lib/canvas-tabs.ts` 的 `countFocusItems`；`crates/core/src/view/architecture/system_map_builder.rs` 的 `add_call_uses`
+**落點**　`viewer/src/lib/route-columns.ts` 的 `buildRouteColumns`、`splitRoute`、`groupSameMemberHops`、`formatTypeName`、`linkChain`、`findRouteDetailTarget`，`route-map-marks.ts`，`composables/useFocusCanvas.ts`（`isRouteView`、`toggleRouteVia`），`useCanvasModel.ts`，`components/FocusPane.vue`、`MainCanvas.vue` 的 `focusCount`、`describeRouteDetails`，`lib/canvas-tabs.ts` 的 `countFocusItems`；`crates/core/src/view/architecture/system_map_builder.rs` 的 `map_edge_use`
 
 ## 9.67 系統架構焦點區的鄰居也用眼睛控制，預設全部顯示
 
@@ -876,7 +876,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　舊報告的系統地圖還是只有 `calls`，要重新分析才分得出來。`extends` 只寫得出有被覆寫的方法連到的父類別；子類別沒覆寫任何方法時，從系統地圖看不出它繼承誰。泛型的型別參數不知道實際填了什麼，一律寫 `<T>`。
 
-**落點**　`crates/core/src/view/architecture/system_use_kind.rs` 的 `SystemUseKind`，`system_map_builder.rs` 的 `add_call_uses`；`crates/core/src/view/architecture/lineage_builder.rs` 的 `collect_class_lineage`，`viewer/src/lib/class-lineage.ts` 的 `mapClassLineage`（只把類別 key 排成文字），`dispatch-edges.ts` 的 `describeDispatchEdge`、`describeDispatchRelation`，`card-neighbors.ts` 的 `mapCardNeighbors`，`route-columns.ts` 的 `describeRunningClass`，`type-names.ts` 的 `formatTypeName`、`describeClassKey`，`route-path.ts` 的 `findRouteMidpoint`、`measureRouteLength`，`architecture-edges.ts`、`focus-canvas.ts`、`architecture-cards.ts`，`components/RoutedEdge.vue`、`FlowCanvas.vue`、`CardNode.vue`、`PickNeighbors.vue`
+**落點**　`crates/core/src/view/architecture/system_use_kind.rs` 的 `SystemUseKind`、`From<ViewEdgeKind>`，`system_map_builder.rs` 的 `map_edge_use`；`crates/core/src/view/architecture/lineage_builder.rs` 的 `collect_class_lineage`，`viewer/src/lib/class-lineage.ts` 的 `mapClassLineage`（只把類別 key 排成文字），`dispatch-edges.ts` 的 `describeDispatchEdge`、`describeDispatchRelation`，`card-neighbors.ts` 的 `mapCardNeighbors`，`route-columns.ts` 的 `describeRunningClass`，`type-names.ts` 的 `formatTypeName`、`describeClassKey`，`route-path.ts` 的 `findRouteMidpoint`、`measureRouteLength`，`architecture-edges.ts`、`focus-canvas.ts`、`architecture-cards.ts`，`components/RoutedEdge.vue`、`FlowCanvas.vue`、`CardNode.vue`、`PickNeighbors.vue`
 
 ## 9.75 版本號和 release 交給 release-please，merge Release PR 才發版
 

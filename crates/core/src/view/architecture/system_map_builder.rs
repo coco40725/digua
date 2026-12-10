@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::link::LinkedRequests;
-use crate::schema::{EdgeKind, ExternalCall, Snapshot, Symbol};
-use crate::trace::sql::{SqlOperation, parse_table_accesses};
+use crate::schema::{Snapshot, Symbol};
+use crate::view::ViewEdge;
 use crate::view::architecture::{
     MemberPlacement, ProjectLookup, SystemClass, SystemGraph, SystemLink, SystemMap, SystemModule,
     SystemProject, SystemUse, SystemUseKind,
@@ -29,16 +29,14 @@ struct ClassDraft {
 pub fn build_system_map(
     head: &Snapshot,
     linked_requests: &LinkedRequests,
-    external_calls: &[ExternalCall],
+    view_edges: &[ViewEdge],
     traced_symbols: &BTreeSet<String>,
 ) -> SystemMap {
     let graph = SystemGraph::new(head, linked_requests);
     let mut drafts = create_class_drafts(&graph);
 
     remove_untraced_member_docs(&mut drafts, &graph, traced_symbols);
-    add_call_uses(&mut drafts, &graph);
-    add_table_uses(&mut drafts, head, &graph);
-    add_external_uses(&mut drafts, external_calls, &graph);
+    add_edge_uses(&mut drafts, view_edges, &graph);
 
     SystemMap {
         links: count_links(&drafts, &graph.projects),
@@ -120,125 +118,52 @@ fn remove_untraced_member_docs(
     }
 }
 
-fn add_call_uses(drafts: &mut BTreeMap<String, ClassDraft>, graph: &SystemGraph) {
-    for edge in &graph.edges {
-        let (Some(source), Some(destination)) = (
-            graph.placements.get(&edge.from),
-            graph.placements.get(&edge.to),
-        ) else {
-            continue;
-        };
-
-        if source.class_key == destination.class_key && source.member == destination.member {
-            continue;
-        }
-
-        let kind = match edge.kind {
-            EdgeKind::Requests => SystemUseKind::Requests,
-            EdgeKind::References => SystemUseKind::References,
-            EdgeKind::Implements => SystemUseKind::Implements,
-            EdgeKind::Overrides => SystemUseKind::Overrides,
-            _ => SystemUseKind::Calls,
-        };
-
-        push_use(
-            drafts,
-            source,
-            SystemUse {
-                target: format!("{CLASS_TARGET_PREFIX}{}", destination.class_key),
-                kind,
-                member: Some(source.member.clone()),
-                target_member: Some(destination.member.clone()),
-            },
-        );
-    }
-}
-
-fn add_table_uses(drafts: &mut BTreeMap<String, ClassDraft>, head: &Snapshot, graph: &SystemGraph) {
-    for access in &head.db_access {
-        let Some(placement) = graph.placements.get(&access.from) else {
-            continue;
-        };
-
-        let db_set = access
-            .via
-            .as_ref()
-            .and_then(|db_set_id| graph.placements.get(db_set_id));
-
-        for table_access in parse_table_accesses(&access.sql) {
-            let kind = classify_table_use(table_access.operation);
-            let table_target = format!("{TABLE_TARGET_PREFIX}{}", table_access.table);
-
-            match db_set {
-                Some(db_set) => push_db_set_uses(drafts, placement, db_set, kind, table_target),
-                None => push_use(
-                    drafts,
-                    placement,
-                    create_member_use(placement, kind, table_target),
-                ),
-            }
-        }
-    }
-}
-
-fn push_db_set_uses(
+fn add_edge_uses(
     drafts: &mut BTreeMap<String, ClassDraft>,
-    placement: &MemberPlacement,
-    db_set: &MemberPlacement,
-    kind: SystemUseKind,
-    table_target: String,
-) {
-    let db_set_target = format!("{CLASS_TARGET_PREFIX}{}", db_set.class_key);
-    let mut db_set_use = create_member_use(placement, kind, db_set_target);
-
-    db_set_use.target_member = Some(db_set.member.clone());
-    push_use(drafts, placement, db_set_use);
-    push_use(
-        drafts,
-        db_set,
-        create_member_use(db_set, SystemUseKind::Maps, table_target),
-    );
-}
-
-fn create_member_use(
-    placement: &MemberPlacement,
-    kind: SystemUseKind,
-    target: String,
-) -> SystemUse {
-    SystemUse {
-        target,
-        kind,
-        member: Some(placement.member.clone()),
-        target_member: None,
-    }
-}
-
-fn classify_table_use(operation: SqlOperation) -> SystemUseKind {
-    if operation == SqlOperation::Select {
-        SystemUseKind::Reads
-    } else {
-        SystemUseKind::Writes
-    }
-}
-
-fn add_external_uses(
-    drafts: &mut BTreeMap<String, ClassDraft>,
-    external_calls: &[ExternalCall],
+    view_edges: &[ViewEdge],
     graph: &SystemGraph,
 ) {
-    for call in external_calls {
-        let Some(placement) = graph.placements.get(&call.from) else {
+    let head_edges = view_edges.iter().filter(|edge| !edge.from_base);
+
+    for edge in head_edges {
+        let Some(source) = graph.placements.get(&edge.from) else {
             continue;
         };
 
-        let external_target = format!("{EXTERNAL_TARGET_PREFIX}{}", call.service);
-
-        push_use(
-            drafts,
-            placement,
-            create_member_use(placement, SystemUseKind::Calls, external_target),
-        );
+        if let Some(system_use) = map_edge_use(edge, source, graph) {
+            push_use(drafts, source, system_use);
+        }
     }
+}
+
+fn map_edge_use(
+    edge: &ViewEdge,
+    source: &MemberPlacement,
+    graph: &SystemGraph,
+) -> Option<SystemUse> {
+    let kind = SystemUseKind::from(edge.kind);
+    let Some(destination) = graph.placements.get(&edge.to) else {
+        return is_outside_target(&edge.to).then(|| SystemUse {
+            target: edge.to.clone(),
+            kind,
+            member: Some(source.member.clone()),
+            target_member: None,
+        });
+    };
+
+    let is_same_member =
+        source.class_key == destination.class_key && source.member == destination.member;
+
+    (!is_same_member).then(|| SystemUse {
+        target: format!("{CLASS_TARGET_PREFIX}{}", destination.class_key),
+        kind,
+        member: Some(source.member.clone()),
+        target_member: Some(destination.member.clone()),
+    })
+}
+
+fn is_outside_target(target: &str) -> bool {
+    target.starts_with(TABLE_TARGET_PREFIX) || target.starts_with(EXTERNAL_TARGET_PREFIX)
 }
 
 fn push_use(
