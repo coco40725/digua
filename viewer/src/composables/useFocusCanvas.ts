@@ -12,21 +12,23 @@ import { normalizeRegionSpans } from '../layout/review-canvas';
 import type { ReportMode } from './useCanvasNavigation';
 import { resolveEdgeRoutes } from './useCanvasModel';
 import { useElkLayout } from './useElkLayout';
+import { useHiddenFocusCards } from './useHiddenFocusCards';
 
 export interface FocusSources {
   report: ViewData;
   mode: Ref<ReportMode>;
   traceStarts: Ref<Map<string, TraceDirection>>;
-  expandedCards: Ref<Set<string>>;
+  expandedCards: Readonly<Ref<ReadonlySet<string>>>;
   catalogPaths: ComputedRef<ImpactPath[]>;
   architecturePathKeys: Ref<Set<string>>;
-  shown?: Ref<ReadonlySet<string> | undefined>;
+  shown?: Readonly<Ref<ReadonlySet<string> | undefined>>;
 }
 
 export function useFocusCanvas(sources: FocusSources) {
   const focusPending = ref(false);
   const expandedRouteVias = ref(new Set<string>());
-  const hiddenFocusCards = ref(new Set<string>());
+  const hidden = useHiddenFocusCards(sources.shown);
+  const hiddenFocusCards = hidden.hiddenFocusCards;
   const routePaths = computed(() => sources.catalogPaths.value.filter((path) => sources.architecturePathKeys.value.has(path.key)));
   const isRouteView = computed(() => sources.mode.value === 'architecture' && routePaths.value.length > 0);
   const fullStructure = computed(() => {
@@ -66,21 +68,7 @@ export function useFocusCanvas(sources: FocusSources) {
     expandedRouteVias.value = next;
   }
 
-  function toggleFocusCard(cardId: string): void {
-    const next = new Set(hiddenFocusCards.value);
-
-    if (!next.delete(cardId)) {
-      next.add(cardId);
-    }
-
-    hiddenFocusCards.value = next;
-  }
-
-  function removeHiddenFocusCards(cardIds: readonly string[]): void {
-    hiddenFocusCards.value = new Set([...hiddenFocusCards.value].filter((cardId) => !cardIds.includes(cardId)));
-  }
-
   const routeCount = computed(() => (isRouteView.value ? routePaths.value.length : 0));
 
-  return { focusCanvas, focusPending, isRouteView, routeCount, toggleRouteVia, hiddenFocusCards, toggleFocusCard, removeHiddenFocusCards };
+  return { focusCanvas, focusPending, isRouteView, routeCount, toggleRouteVia, ...hidden };
 }

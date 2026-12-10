@@ -99,11 +99,11 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 |---|---|
 | `i18n` | 翻譯，最下層（9.77） |
 | `view-data` | 讀 ViewData：解碼（`parse-view-data.ts` 的 `decodeReportText`）、查表、轉成畫面用的型別。完整的 ViewData 型別放在 `view-data/raw/`。`focus.json` 的型別和解碼在 `agent-focus.ts`（`parseAgentFocus`，`null` 當成沒有焦點） |
-| `filter` | 照 ViewData 現成的欄位挑要顯示的：深度、收合、只看改動、搜尋、筆記對到哪張卡；`agent-focus-plan.ts` 的 `buildAgentFocusPlan` 把焦點的卡片 key 和節點 id 換成局部圖的起點、要整張展開的卡、要放的卡和列（`AgentFocusPlan`），只查表；`dependency-level.ts` 的 `selectDependencyLevel` 挑出相依地圖的一層：這層的卡片與建議的列、線另一端在外面的單元、用到的外部群組、線、循環，還沒有元件用 |
+| `filter` | 照 ViewData 現成的欄位挑要顯示的：深度、收合、只看改動、搜尋、筆記對到哪張卡；`agent-focus-plan.ts` 的 `buildAgentFocusPlan` 把焦點的卡片 key 和節點 id 換成局部圖的起點、要整張展開的卡、要放的卡和列（`AgentFocusPlan`），只查表；`focus-history.ts` 記局部圖的上一步、下一步（`recordFocusSnapshot`、`advanceFocusHistory`）；`dependency-level.ts` 的 `selectDependencyLevel` 挑出相依地圖的一層：這層的卡片與建議的列、線另一端在外面的單元、用到的外部群組、線、循環，還沒有元件用 |
 | `layout` | 卡片大小、ELK 排版、繞線、線的樣式；`focus-canvas.ts` 的 `buildFocusStructure` 組系統架構的局部圖，有給 `shown` 時只放那些卡和列，線是它們之間的 `uses` |
 | `start` | 起始頁的資料，只用 `i18n` |
 | `terminal` | 終端機面板跟 `digua serve` 之間的連線：訊息格式（`terminal-protocol.ts`）、連線狀態機（`terminal-state.ts`：`unavailable`、`idle`、`connecting`、`connected`、`reconnecting`、`exited`，斷線照 0.5、1、2、4、8 秒退避，最多 10 秒）、包住 WebSocket 的 `TerminalConnection`；不 import 我們自己的其他資料夾 |
-| `composables`、`components` | Vue 的狀態和元件。`useAgentFocus` 每 2 秒向 `digua serve` 要一次 `/api/focus`，內容變了才重新解碼，交出焦點和 `buildAgentFocusPlan` 換好的局部圖輸入；`useFocusCanvas` 多收一個可有可無的 `shown`。還沒有元件把兩者接起來 |
+| `composables`、`components` | Vue 的狀態和元件。`useAgentFocus` 每 2 秒向 `digua serve` 要一次 `/api/focus`，內容變了才重新解碼，交出焦點和 `buildAgentFocusPlan` 換好的局部圖輸入；`useServeBridge` 把它交給 `useAgentRestriction`，切到局部圖、套上 `shown` 和聚焦自己的展開，`useFocusHistory` 記上一步、下一步（9.82） |
 
 `i18n`、`view-data`、`filter`、`layout`、`start`、`terminal` 是純邏輯，不碰 Vue。`composables/useTerminalSession.ts` 把 `TerminalConnection` 包成 Vue 的狀態交給元件，終端機面板的畫面本身還沒做。
 

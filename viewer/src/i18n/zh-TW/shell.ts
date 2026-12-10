@@ -139,6 +139,13 @@ export default {
     agentSees: 'agent 看得到',
     connected: '已連線',
     offline: '連不上 digua serve，筆記和選取暫停同步',
+    agentFocus: 'agent 聚焦：{name}',
+    agentFocusReturn: '回到 agent 聚焦：{name}',
+    agentFocusReturnTitle: '畫面已經離開這個聚焦，按一下回到 agent 畫的局部圖',
+    agentFocusUnreadable: 'focus.json 讀不懂',
+    agentFocusUnreadableTitle: '{detail}。請 agent 重新跑一次 digua focus',
+    agentFocusMissesAll: 'agent 聚焦「{name}」一張卡都對不到',
+    agentFocusMissesAllTitle: '這份報告找不到 focus.json 列的卡，請 agent 用 digua query search 找到對的寫法再聚焦一次',
     staticReport: '這是靜態報告。用 {command} 打開，agent 才看得到你的選取，也能把筆記放到畫面上。',
   },
   help: {

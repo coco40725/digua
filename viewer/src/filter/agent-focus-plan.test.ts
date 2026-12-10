@@ -41,6 +41,12 @@ describe('agent 的焦點換成局部圖的輸入：選取、展開、要放的�
     expect([...plan.expandedCards]).toEqual(['class:cs:Shop.Api.Orders.OrderService']);
   });
 
+  it('agent 沒選任何東西時，第一張卡當起點，局部圖才打得開', () => {
+    const plan = buildAgentFocusPlan(report, createFocus({ cards: ['table:shop.orders', 'cs:Shop.Api.Orders.OrderAudit'] }));
+
+    expect([...plan.starts]).toEqual([['table:shop.orders', 'both']]);
+  });
+
   it('ViewData 裡找不到的 id 不放上去', () => {
     const plan = buildAgentFocusPlan(report, createFocus({ cards: ['cs:Shop.Gone'], members: ['cs:Shop.Api:M:Shop.Gone.Run'], selected: [{ card: 'cs:Shop.Gone' }] }));
 

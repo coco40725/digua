@@ -1,5 +1,6 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue';
 import type { Note } from '../filter/note-cards';
+import { useAgentFocus } from './useAgentFocus';
 import type { ReviewState } from './useReviewState';
 
 const NOTES_POLL_MS = 2000;
@@ -10,6 +11,7 @@ export interface ViewContextPost {
   mode: string;
   unit: string | null;
   selected: string[];
+  focus: string | null;
 }
 
 export interface AgentView extends ViewContextPost {
@@ -29,12 +31,13 @@ export function readAgentView(state: ReviewState): AgentView {
     unit: isReview ? (state.selectedUnit.value?.title ?? null) : null,
     selected: picked.slice(0, MAX_SELECTED),
     selectedTotal: picked.length,
+    focus: state.agentRestriction.value?.focus.name ?? null,
   };
 }
 
 function describeView(state: ReviewState): string {
-  const { mode, unit, selected } = readAgentView(state);
-  const view: ViewContextPost = { mode, unit, selected };
+  const { mode, unit, selected, focus } = readAgentView(state);
+  const view: ViewContextPost = { mode, unit, selected, focus };
 
   return JSON.stringify(view);
 }
@@ -51,12 +54,28 @@ async function loadNotes(state: ReviewState, lastText: { value: string }): Promi
   state.serveOnline.value = response.ok;
 }
 
+function subscribeAgentFocus(state: ReviewState): void {
+  const { agentFocus, agentFocusPlan, agentFocusProblem } = useAgentFocus(state.report, true);
+
+  watch(agentFocusPlan, (plan) => {
+    const focus = agentFocus.value;
+
+    if (plan === undefined || focus === undefined) {
+      state.removeAgentFocus();
+    } else {
+      void state.applyAgentFocus(focus, plan);
+    }
+  });
+  watch(agentFocusProblem, (problem) => (state.agentFocusProblem.value = problem));
+}
+
 export function useServeBridge(state: ReviewState, served: boolean): void {
   if (!served) {
     return;
   }
 
   state.served.value = true;
+  subscribeAgentFocus(state);
 
   const lastNotes = { value: '' };
   let pollTimer: number | undefined;

@@ -13,6 +13,8 @@ const { t } = useI18n();
 const state = useReviewContext();
 const view = computed(() => readAgentView(state));
 const latestNote = computed(() => state.notes.value.at(-1));
+const agentFocusName = computed(() => state.latestAgentFocus.value?.name);
+const isAgentFocusShown = computed(() => state.agentRestriction.value !== undefined && state.mode.value === 'architecture');
 
 function describeSelection(targetId: string): string {
   const node = findNode(state.report, targetId);
@@ -88,6 +90,12 @@ watch(() => state.layout.listCollapsed.value, () => void nextTick(() => window.s
         <svg viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" /></svg>
         {{ state.serveOnline.value ? t('shell.statusBar.connected') : t('shell.statusBar.offline') }}
       </span>
+      <span v-if="state.agentFocusProblem.value" class="agent-focus problem" :title="t('shell.statusBar.agentFocusUnreadableTitle', { detail: state.agentFocusProblem.value })">{{ t('shell.statusBar.agentFocusUnreadable') }}</span>
+      <span v-else-if="state.agentFocusMissesAll.value" class="agent-focus problem" :title="t('shell.statusBar.agentFocusMissesAllTitle')">{{ t('shell.statusBar.agentFocusMissesAll', { name: agentFocusName }) }}</span>
+      <span v-else-if="isAgentFocusShown" class="agent-focus">{{ t('shell.statusBar.agentFocus', { name: agentFocusName }) }}</span>
+      <button v-else-if="agentFocusName" type="button" class="agent-focus" :title="t('shell.statusBar.agentFocusReturnTitle')" @click="state.applyLatestAgentFocus()">
+        <span class="text">{{ t('shell.statusBar.agentFocusReturn', { name: agentFocusName }) }}</span>
+      </button>
       <button v-if="latestNote" type="button" class="latest" :class="{ unread: state.unreadNoteCount.value > 0 }" :title="t('shell.notes.open')" @click="openNotes">
         <span class="label">{{ state.unreadNoteCount.value > 0 ? t('shell.notes.unread', { count: state.unreadNoteCount.value }, state.unreadNoteCount.value) : t('shell.notes.latest') }}</span>
         <span class="text">{{ latestNote.text }}</span>
@@ -180,6 +188,23 @@ button:disabled {
 
 .link.offline svg {
   fill: var(--change);
+}
+
+.agent-focus {
+  overflow: hidden;
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+span.agent-focus {
+  padding: 0 var(--space-2);
+}
+
+.agent-focus.problem {
+  color: var(--change);
 }
 
 .latest {

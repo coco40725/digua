@@ -1,10 +1,12 @@
-import { computed, inject, provide, ref, watch, type InjectionKey } from 'vue';
+import { computed, inject, provide, ref, watch, type ComputedRef, type InjectionKey } from 'vue';
+import type { ImpactPath } from '../view-data/review-units';
 import type { ViewData } from '../view-data/view-data';
 import { listReviewChanges } from '../view-data/review-changes';
 import { buildReviewUnits } from '../view-data/review-units';
 import { buildSchemaCanvas } from '../layout/schema-canvas';
 import { useCanvasModel } from './useCanvasModel';
 import { useFocusCanvas } from './useFocusCanvas';
+import { useAgentRestriction } from './useAgentRestriction';
 import { useCanvasNavigation } from './useCanvasNavigation';
 import { useEntryCatalog } from './useEntryCatalog';
 import { useFileTree } from './useFileTree';
@@ -16,6 +18,13 @@ import { useUnitSelection } from './useUnitSelection';
 export type ReviewState = ReturnType<typeof createReviewState>;
 
 const REVIEW_STATE: InjectionKey<ReviewState> = Symbol('review-state');
+
+function useAgentFocusCanvas(report: ViewData, navigation: ReturnType<typeof useCanvasNavigation>, layout: ReturnType<typeof useLayoutPrefs>, catalogPaths: ComputedRef<ImpactPath[]>) {
+  const agent = useAgentRestriction({ ...navigation, canvasTab: layout.canvasTab });
+  const focus = useFocusCanvas({ report, mode: navigation.mode, traceStarts: navigation.traceStarts, expandedCards: agent.focusExpandedCards, catalogPaths, architecturePathKeys: navigation.architecturePathKeys, shown: agent.agentShown });
+
+  return { ...agent, ...focus };
+}
 
 function createReviewState(report: ViewData) {
   const changes = listReviewChanges(report);
@@ -30,7 +39,7 @@ function createReviewState(report: ViewData) {
   const layoutPending = ref(false);
   const layout = useLayoutPrefs();
   const canvas = useCanvasModel({ report, changes, layoutPending, ...navigation, ...unitSelection, enabledPaths, catalogPaths: entryCatalog.catalogPaths, changesOnly: layout.changesOnly });
-  const focus = useFocusCanvas({ report, mode: navigation.mode, traceStarts: navigation.traceStarts, expandedCards: navigation.expandedCards, catalogPaths: entryCatalog.catalogPaths, architecturePathKeys: navigation.architecturePathKeys });
+  const focus = useAgentFocusCanvas(report, navigation, layout, entryCatalog.catalogPaths);
 
   function selectUnit(key: string | undefined): void {
     unitSelection.selectedKey.value = key;

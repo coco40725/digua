@@ -81,7 +81,8 @@ export function buildAgentFocusPlan(report: ViewData, focus: AgentFocus): AgentF
   const pickSpots = focus.selected.flatMap((pick) => locatePick(report, pick) ?? []);
   const allSpots = [...cardSpots, ...memberSpots, ...pickSpots];
   const shown = new Set(allSpots.flatMap(listSpotIds));
-  const starts = new Map(pickSpots.map((spot): [string, TraceDirection] => [spot.rowId ?? spot.cardId, 'both']));
+  const startSpots = pickSpots.length > 0 ? pickSpots : cardSpots.slice(0, 1);
+  const starts = new Map(startSpots.map((spot): [string, TraceDirection] => [spot.rowId ?? spot.cardId, 'both']));
 
   return { starts, expandedCards: listWholeCards(cardSpots, allSpots), shown };
 }

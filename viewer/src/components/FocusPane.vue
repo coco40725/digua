@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
+import AgentFocusBar from './AgentFocusBar.vue';
 import CanvasLegend from './CanvasLegend.vue';
 import FlowCanvas from './FlowCanvas.vue';
 import UiIcon from './UiIcon.vue';
@@ -10,7 +11,8 @@ defineProps<{ title: string; selectedId?: string; detailsFor: (targetId: string,
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string] }>();
 const state = useReviewContext();
 const { t } = useI18n();
-const fitKey = computed(() => (state.isRouteView.value ? `routes:${state.architecturePathKeys.value.size}` : ([...state.traceStarts.value.keys()][0] ?? '')));
+const fitKey = computed(() => (state.isRouteView.value ? `routes:${state.architecturePathKeys.value.size}` : `${[...state.traceStarts.value.keys()][0] ?? ''}|${state.agentRestriction.value?.focus.created_at ?? ''}`));
+const isAgentView = computed(() => !state.isRouteView.value && state.latestAgentFocus.value !== undefined);
 </script>
 
 <template>
@@ -20,12 +22,14 @@ const fitKey = computed(() => (state.isRouteView.value ? `routes:${state.archite
         <h2 v-if="state.isRouteView.value">{{ t('canvas.focus.routesTitle', { count: state.architecturePathKeys.value.size }) }}</h2>
         <h2 v-else>{{ t('canvas.focus.title', { title }) }}</h2>
         <p v-if="state.isRouteView.value">{{ t('canvas.focus.routesHint') }}</p>
+        <p v-else-if="state.agentRestriction.value">{{ t('canvas.agentFocus.hint') }}</p>
         <p v-else>{{ t('canvas.focus.focusHint') }}</p>
       </div>
       <span v-if="state.focusPending.value" class="focus-pending">{{ t('canvas.layoutPending') }}</span>
       <button v-if="state.isRouteView.value" type="button" class="focus-close" :aria-label="t('canvas.focus.clearRoutes')" :title="t('canvas.focus.clearRoutes')" @click="state.architecturePathKeys.value = new Set()"><UiIcon name="close" /></button>
       <button v-else type="button" class="focus-close" :aria-label="t('canvas.focus.close')" :title="t('canvas.focus.closeTitle')" @click="state.removeTraceStarts()"><UiIcon name="close" /></button>
     </header>
+    <AgentFocusBar v-if="isAgentView" />
     <FlowCanvas
       flow-id="focus"
       :canvas="state.focusCanvas.value"
@@ -37,7 +41,7 @@ const fitKey = computed(() => (state.isRouteView.value ? `routes:${state.archite
       @card="(cardId) => emit('card', cardId)"
       @row="(rowId, cardId) => emit('row', rowId, cardId)"
       @details="(targetId, cardId) => emit('details', targetId, cardId)"
-      @toggle="(cardId) => state.toggleCard(cardId)"
+      @toggle="(cardId) => state.toggleFocusExpansion(cardId)"
     >
       <CanvasLegend />
     </FlowCanvas>

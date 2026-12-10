@@ -137,6 +137,13 @@ export default {
     agentSees: 'Agent sees',
     connected: 'Connected',
     offline: 'Can’t reach digua serve; notes and selection aren’t syncing',
+    agentFocus: 'Agent focus: {name}',
+    agentFocusReturn: 'Back to agent focus: {name}',
+    agentFocusReturnTitle: 'You’ve left this focus. Click to go back to the Focus view the agent drew.',
+    agentFocusUnreadable: 'Can’t read focus.json',
+    agentFocusUnreadableTitle: '{detail}. Ask the agent to run digua focus again.',
+    agentFocusMissesAll: 'None of the cards in agent focus “{name}” were found',
+    agentFocusMissesAllTitle: 'This report has none of the cards focus.json lists. Ask the agent to find the right names with digua query search and focus again.',
     staticReport: 'This is a static report. Open it with {command} so the agent can see your selection and put notes on the canvas.',
   },
   help: {

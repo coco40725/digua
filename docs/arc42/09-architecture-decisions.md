@@ -808,7 +808,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　選了幾張卡之後，焦點區的鄰居一起擠進來，線很難讀；讓人一張一張拿掉不想看的鄰居，比再加一種篩選條件直接。兩種模式用同一個眼睛、同一個意思（睜開就是在畫面上），只是起點不同。
 
-**落點**　`viewer/src/filter/focus-hidden.ts` 的 `removeFocusCards`，`composables/useFocusCanvas.ts`（`hiddenFocusCards`、`toggleFocusCard`、`removeHiddenFocusCards`、`focusNeighbors`），`components/PickNeighbors.vue`
+**落點**　`viewer/src/filter/focus-hidden.ts` 的 `removeFocusCards`，`composables/useFocusCanvas.ts`（`focusNeighbors`），`composables/useHiddenFocusCards.ts`（`hiddenFocusCards`、`toggleFocusCard`、`removeHiddenFocusCards`；agent 換聚焦時清空），`components/PickNeighbors.vue`
 
 ## 9.68 起始頁用伺服器列資料夾讓人點選 repo，不用自己打路徑
 
@@ -983,3 +983,23 @@ WebSocket 上的訊息：
 - fixture 裡 EF Core、Dapper 的空殼型別寫在專案裡，會變成專案底下的 namespace。
 
 **落點**　`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `build_dependency_map`、`list_unmatched_layers`、`is_violation`；`unit_tree.rs` 的 `UnitTree`、`list_group_steps`；`class_reference.rs` 的 `ClassReference::list`；`scoped_edges.rs` 的 `ScopedEdges`、`locate_chain_end`；`level_ranks.rs` 的 `LevelRanks`；`external_group_index.rs` 的 `ExternalGroupIndex`、`MAX_NAMED_GROUPS`、`create_service_group`；`architecture_config.rs`、`declared_layers.rs`；`crates/core/src/view/view_builder.rs` 的 `describe_architecture_config`；`crates/cli/src/architecture_config.rs` 的 `load_architecture_config`；`crates/core/src/query/dependency_lookup.rs` 的 `find_dependency_level`；`schemas/architecture-config.schema.json`；`viewer/src/filter/dependency-level.ts` 的 `selectDependencyLevel`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`
+
+## 9.82 畫面收到 agent 的聚焦就直接切到局部圖，上一步、下一步只在記憶體
+
+**決定**　`digua serve` 開的畫面讀到新的 `focus.json`，就切到系統架構、打開局部圖，不問使用者：
+
+- 起點換成 `buildAgentFocusPlan` 算出的起點（agent 沒選任何東西時，用第一張卡）。
+- 局部圖只放焦點列出的卡和列，線只畫它們之間的 `uses`，其他卡不畫。只列卡、沒列成員的類別整張展開。
+- 聚焦時的展開另外記一份（`AgentRestriction.expanded`），收合、展開不動系統地圖上的展開。
+- 局部圖標題列下面多一條聚焦列：「agent 聚焦：名稱」、對不到的目標數、走不到入口的起點數、有沒有被截斷，加上上一步、下一步、顯示全部。
+- 顯示全部只拿掉限制，起點留著，局部圖回到平常的「起點加上直接相連的類別」。關掉局部圖（Esc 或關閉鈕）也一起離開聚焦。
+- 上一步、下一步記的是局部圖的起點和聚焦限制：agent 換一次聚焦、使用者點一張卡、顯示全部，都算一步。最多記 50 步，只在畫面記憶體，重新整理就清掉。
+- agent 用 `digua focus --clear` 清掉焦點時，畫面如果正在聚焦，就關掉局部圖回到完整的地圖。
+- `focus.json` 讀不懂、或一張卡都對不到時，畫面不動，只在狀態列標出來。使用者離開聚焦之後，狀態列留一個「回到 agent 聚焦」的按鈕。
+- 畫面寫回 `context.json` 時多帶 `focus`：正在顯示的聚焦名稱；沒在聚焦時不寫這個欄位。
+
+**為什麼**　使用者要的是 agent 幫忙操作那張圖，agent 寫完焦點就該看到結果；多一個「要不要套用」的確認，等於又要使用者自己點。歷史放在記憶體，是因為焦點本來就只有一份（9.79），存起來的清單沒有人會回頭整理。使用者自己的點選也記成一步，退回去才回得到 agent 剛畫的樣子。聚焦的展開跟系統地圖分開，不然 agent 一聚焦就把使用者在地圖上攤開的卡全部收掉。`context.json` 帶上聚焦名稱，agent 才知道使用者還在看它畫的圖，還是已經按了顯示全部。
+
+**代價**　agent 寫焦點時，使用者正在看的局部圖會被換掉，只能按上一步回去。開著的畫面重新整理時，如果 `focus.json` 還在，會再切一次到聚焦。歷史最多 50 步，更早的點選退不回去。聚焦時使用者另外點的卡只會加上起點的樣式，不會帶出它的上下游，要按顯示全部才看得到。`context.json` 舊檔沒有 `focus`，讀的時候當成沒在聚焦。
+
+**落點**　`viewer/src/composables/useAgentRestriction.ts` 的 `useAgentRestriction`、`applyAgentFocus`、`removeAgentFocus`，`useFocusHistory.ts` 的 `useFocusHistory`，`useServeBridge.ts` 的 `subscribeAgentFocus`、`readAgentView`；`viewer/src/filter/focus-history.ts` 的 `recordFocusSnapshot`、`advanceFocusHistory`，`agent-focus-plan.ts` 的 `buildAgentFocusPlan`；`viewer/src/components/AgentFocusBar.vue`、`FocusPane.vue`、`StatusBar.vue`；`crates/core/src/query/view_context.rs` 的 `ViewContext`；`schemas/context.schema.json`
