@@ -84,6 +84,28 @@ Rust 那邊 `crates/core/src/impact/` 也有自己的往上追、往下追。等
 
 整個專案分三層：extractor、analyzer、render。AI 跟 render 讀同一份資料。
 
+### 總覽
+
+```
+被分析的 repo
+   │
+   ▼
+┌─ extractor（每種語言一個程式：C#、TypeScript…）────────────────┐
+│   reader 模組 ──→ collector 模組 ──→ SnapshotBuilder            │
+└──────────────────────────┬────────────────────────────────────┘
+                           │ Snapshot JSON（共用格式 #1）
+                           ▼
+┌─ analyzer（Rust，crates/core，不分語言、不碰 IO）───────────────┐
+│   merge → link → CodeGraph → compare → trace                   │
+│                     ↓                                          │
+│   view builders（review／feature／architecture）+ novelty rules │
+└──────────────────────────┬────────────────────────────────────┘
+                           │ ViewData JSON（共用格式 #2）
+             ┌─────────────┼──────────────┐
+             ▼             ▼              ▼
+      viewer（畫圖）  summary.md（文字）  AI（digua query／context／note）
+```
+
 ### repo 結構
 
 `←` 後面是改之前的位置。
