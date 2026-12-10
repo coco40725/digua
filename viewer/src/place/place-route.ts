@@ -1,6 +1,7 @@
 import type { TraceDirection } from '../filter/edge-trace';
 import type { UnitKind } from '../view-data/review-units';
-import type { ArchitectureMap, ArchitecturePlace, Place, ReviewPlace, SchemaPlace } from './place';
+import { findIdNumber, findNumberedId } from './numbered-ids';
+import type { ArchitecturePlace, Place, PlaceNumbers, ReviewPlace, SchemaPlace } from './place';
 
 export type RouteQueryValue = string | null | readonly (string | null)[] | undefined;
 
@@ -17,7 +18,9 @@ const DIRECTIONS: readonly TraceDirection[] = ['both', 'down', 'up', 'hidden'];
 
 const UNIT_KINDS: readonly UnitKind[] = ['page', 'api'];
 
-const MAPS: readonly ArchitectureMap[] = ['dependencies', 'system'];
+const DEPENDENCIES = 'dependencies';
+
+const RETIRED_MAP = 'system';
 
 function listValues(value: RouteQueryValue): string[] {
   if (value === undefined || value === null) {
@@ -31,10 +34,6 @@ function readValue(query: RouteQuery, key: string): string | undefined {
   return listValues(query[key])[0];
 }
 
-function encodeSegment(segment: string): string {
-  return encodeURI(segment).replace(/[?#]/g, (character) => encodeURIComponent(character));
-}
-
 function decodeSegment(segment: string): string {
   try {
     return decodeURIComponent(segment);
@@ -43,93 +42,114 @@ function decodeSegment(segment: string): string {
   }
 }
 
-function encodeStart([startId, direction]: [string, TraceDirection]): string {
-  return `${direction}:${startId}`;
+function encodeStart(numbers: PlaceNumbers, [startId, direction]: [string, TraceDirection]): string[] {
+  const number = findIdNumber(numbers.targets, startId);
+
+  return number === undefined ? [] : [`${number}.${direction}`];
 }
 
-function decodeStart(text: string): [string, TraceDirection] {
-  const split = text.indexOf(':');
-  const direction = DIRECTIONS.find((candidate) => candidate === text.slice(0, split));
+function decodeStart(numbers: PlaceNumbers, text: string): [string, TraceDirection][] {
+  const [numberText, directionText] = text.split('.');
+  const startId = findNumberedId(numbers.targets, numberText);
+  const direction = directionText === undefined ? 'both' : DIRECTIONS.find((candidate) => candidate === directionText);
 
-  return direction === undefined ? [text, 'both'] : [text.slice(split + 1), direction];
+  return startId === undefined || direction === undefined ? [] : [[startId, direction]];
 }
 
-function encodeReview(review: ReviewPlace): PlaceRoute {
-  return { path: `/review/${review.kind}`, query: review.unit === undefined ? {} : { unit: review.unit } };
+function encodeReview(review: ReviewPlace, numbers: PlaceNumbers): PlaceRoute {
+  const unit = findIdNumber(numbers.units, review.unit);
+
+  return { path: `/review/${review.kind}`, query: unit === undefined ? {} : { unit } };
 }
 
-function encodeArchitecture(architecture: ArchitecturePlace): PlaceRoute {
+function encodeArchitecture(architecture: ArchitecturePlace, numbers: PlaceNumbers): PlaceRoute {
   const query: Record<string, string | string[]> = {};
-  const scope = architecture.scope === null ? '' : `/${architecture.scope.split('/').map(encodeSegment).join('/')}`;
+  const scope = architecture.scope === null ? undefined : findIdNumber(numbers.spots, architecture.scope);
+  const card = findIdNumber(numbers.spots, architecture.card);
+  const starts = [...architecture.starts].flatMap((start) => encodeStart(numbers, start));
+  const paths = [...architecture.paths].flatMap((key) => findIdNumber(numbers.paths, key) ?? []);
 
-  if (architecture.starts.size > 0) {
-    query.start = [...architecture.starts].map(encodeStart);
+  if (card !== undefined) {
+    query.card = card;
   }
 
-  if (architecture.paths.size > 0) {
-    query.path = [...architecture.paths];
+  if (starts.length > 0) {
+    query.start = starts;
+  }
+
+  if (paths.length > 0) {
+    query.path = paths;
   }
 
   if (architecture.agent !== undefined) {
-    query.agent = architecture.agent;
+    query.agent = String(architecture.agent);
   }
 
-  return { path: `/architecture/${architecture.map}${scope}`, query };
+  return { path: `/architecture/${DEPENDENCIES}${scope === undefined ? '' : `/${scope}`}`, query };
 }
 
-export function encodePlace(place: Place): PlaceRoute {
-  const route = place.mode === 'review' ? encodeReview(place.review) : encodeArchitecture(place.architecture);
+export function encodePlace(place: Place, numbers: PlaceNumbers): PlaceRoute {
+  const route = place.mode === 'review' ? encodeReview(place.review, numbers) : encodeArchitecture(place.architecture, numbers);
 
-  return place.schema === undefined ? route : { path: route.path, query: { ...route.query, schema: place.schema.table ?? '' } };
+  return place.schema === undefined ? route : { path: route.path, query: { ...route.query, schema: findIdNumber(numbers.tables, place.schema.table) ?? '' } };
 }
 
-function decodeReview(kind: UnitKind, query: RouteQuery): ReviewPlace {
-  const unit = readValue(query, 'unit');
+function decodeReview(kind: UnitKind, query: RouteQuery, numbers: PlaceNumbers): ReviewPlace {
+  const unit = findNumberedId(numbers.units, readValue(query, 'unit'));
 
   return unit === undefined ? { kind } : { kind, unit };
 }
 
-function decodeArchitecture(map: ArchitectureMap, scopeSegments: readonly string[], query: RouteQuery): ArchitecturePlace {
-  const agent = readValue(query, 'agent');
-  const architecture = {
-    map,
-    scope: scopeSegments.length === 0 ? null : scopeSegments.join('/'),
-    starts: new Map(listValues(query.start).map(decodeStart)),
-    paths: new Set(listValues(query.path)),
-  };
+function decodeAgent(query: RouteQuery): number | undefined {
+  const text = readValue(query, 'agent');
 
-  return agent === undefined ? architecture : { ...architecture, agent };
+  return text !== undefined && /^\d+$/.test(text) ? Number(text) : undefined;
 }
 
-function decodeSchema(query: RouteQuery): SchemaPlace | undefined {
+function decodeArchitecture(scopeSegment: string | undefined, query: RouteQuery, numbers: PlaceNumbers): ArchitecturePlace {
+  const agent = decodeAgent(query);
+  const card = findNumberedId(numbers.spots, readValue(query, 'card'));
+  const architecture: ArchitecturePlace = {
+    scope: findNumberedId(numbers.spots, scopeSegment) ?? null,
+    starts: new Map(listValues(query.start).flatMap((text) => decodeStart(numbers, text))),
+    paths: new Set(listValues(query.path).flatMap((text) => findNumberedId(numbers.paths, text) ?? [])),
+  };
+
+  return { ...architecture, ...(card === undefined ? {} : { card }), ...(agent === undefined ? {} : { agent }) };
+}
+
+function decodeSchema(query: RouteQuery, numbers: PlaceNumbers): SchemaPlace | undefined {
   if (!('schema' in query) || query.schema === undefined) {
     return undefined;
   }
 
-  const table = readValue(query, 'schema');
+  const table = findNumberedId(numbers.tables, readValue(query, 'schema'));
 
-  return table === undefined || table === '' ? {} : { table };
+  return table === undefined ? {} : { table };
 }
 
-function decodeView(segments: readonly string[], query: RouteQuery, fallback: Place): Place {
-  const [mode, part] = segments;
+function decodeView(segments: readonly string[], query: RouteQuery, fallback: Place, numbers: PlaceNumbers): Place {
+  const [mode, part, scopeSegment] = segments;
   const kind = UNIT_KINDS.find((candidate) => candidate === part);
-  const map = MAPS.find((candidate) => candidate === part);
 
   if (segments.length === 2 && mode === 'review' && kind !== undefined) {
-    return { mode, review: decodeReview(kind, query), architecture: fallback.architecture };
+    return { mode, review: decodeReview(kind, query, numbers), architecture: fallback.architecture };
   }
 
-  if (mode === 'architecture' && map !== undefined) {
-    return { mode, review: fallback.review, architecture: decodeArchitecture(map, segments.slice(2), query) };
+  if (mode === 'architecture' && part === DEPENDENCIES) {
+    return { mode, review: fallback.review, architecture: decodeArchitecture(scopeSegment, query, numbers) };
+  }
+
+  if (mode === 'architecture' && part === RETIRED_MAP) {
+    return { mode, review: fallback.review, architecture: { scope: null, starts: new Map(), paths: new Set() } };
   }
 
   return { mode: fallback.mode, review: fallback.review, architecture: fallback.architecture };
 }
 
-export function decodePlace(path: string, query: RouteQuery, fallback: Place): Place {
-  const decoded = decodeView(path.split('/').filter((segment) => segment !== '').map(decodeSegment), query, fallback);
-  const schema = decodeSchema(query);
+export function decodePlace(path: string, query: RouteQuery, fallback: Place, numbers: PlaceNumbers): Place {
+  const decoded = decodeView(path.split('/').filter((segment) => segment !== '').map(decodeSegment), query, fallback, numbers);
+  const schema = decodeSchema(query, numbers);
 
   return schema === undefined ? decoded : { ...decoded, schema };
 }
@@ -142,9 +162,9 @@ export function formatPlaceRoute(path: string, query: RouteQuery): string {
   return `${path.split('/').map(decodeSegment).join('/')}?${formatQuery(query)}`;
 }
 
-export function isSamePlace(left: Place, right: Place): boolean {
-  const leftRoute = encodePlace(left);
-  const rightRoute = encodePlace(right);
+export function isSamePlace(left: Place, right: Place, numbers: PlaceNumbers): boolean {
+  const leftRoute = encodePlace(left, numbers);
+  const rightRoute = encodePlace(right, numbers);
 
   return formatPlaceRoute(leftRoute.path, leftRoute.query) === formatPlaceRoute(rightRoute.path, rightRoute.query);
 }

@@ -59,3 +59,9 @@ export function parseAgentFocus(json: string): AgentFocus | undefined {
 
   return parsed;
 }
+
+export function readAgentFocusTime(focus: Pick<AgentFocus, 'created_at'>): number {
+  const time = Date.parse(focus.created_at);
+
+  return Number.isNaN(time) ? 0 : time;
+}

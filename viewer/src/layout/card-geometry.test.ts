@@ -1,16 +1,7 @@
-import ELK from 'elkjs/lib/elk.bundled.js';
 import { describe, expect, it } from 'vitest';
-import demoText from '../../demo/report.json?raw';
 import { sourceFiles } from '../test/sourceFiles';
-import { buildArchitectureOverlay, buildArchitectureStructure } from './architecture-canvas';
 import { CARD_BORDER, CARD_DIVIDER, CARD_HEADER, CARD_PADDING, FOOTER_LINE, ROW_HEIGHT, measureCardHeight, measureRowCenter } from '../view-data/card-model';
-import type { ElkNodeJson } from './elk-graph';
-import { listPackedVariants } from './elk-variants';
-import { readElkLayout } from './elk-result';
 import { formatSignature } from '../view-data/member-text';
-import { parseViewData } from '../view-data/parse-view-data';
-import { formatRestKey, listFolderKeys } from '../view-data/folder-tree';
-import { resolveRowRoute } from './row-routes';
 
 const cardCss = `\n${sourceFiles().find((file) => file.path === 'src/components/card-node.css')?.text ?? ''}`;
 const themeCss = sourceFiles().find((file) => file.path === 'src/styles/theme.css')?.text ?? '';
@@ -45,38 +36,6 @@ describe('卡片的尺寸常數跟 CSS 一致', () => {
     expect(measureCardHeight(0)).toBe(CARD_BORDER * 2 + CARD_HEADER);
     expect(measureCardHeight(2)).toBe(CARD_BORDER * 2 + CARD_HEADER + CARD_DIVIDER + CARD_PADDING + ROW_HEIGHT * 2);
     expect(measureRowCenter(1) - measureRowCenter(0)).toBe(ROW_HEIGHT);
-  });
-});
-
-describe('方法列的線', () => {
-  it('每一條方法列的線，起點和終點都在那一列的正中間，而且不會折出一個往回勾的小鉤子', async () => {
-    const report = parseViewData(demoText);
-    const moduleKeys = listFolderKeys(report);
-    const expandedModules = new Set([...moduleKeys, ...moduleKeys.map(formatRestKey)]);
-    const request = { report, expandedModules, expandedCards: new Set<string>() };
-    const structure = buildArchitectureStructure(request);
-    const laid = await new ELK().layout(listPackedVariants(structure, 1.8)[0]?.graph as never);
-    const layout = readElkLayout(laid as unknown as ElkNodeJson, structure.groups, structure.cards);
-    const cardsById = new Map(layout.cards.map((card) => [card.id, card]));
-    const edges = buildArchitectureOverlay(structure, request, 'cs:Shop.Api.Orders.OrderService#UpdateAsync').filter((edge) => edge.sourceHandle.startsWith('out:') || edge.targetHandle.startsWith('in:'));
-
-    expect(edges.length).toBeGreaterThan(2);
-
-    for (const edge of edges) {
-      const route = resolveRowRoute(edge, layout.routes, cardsById) ?? [];
-      const source = cardsById.get(edge.source);
-      const target = cardsById.get(edge.target);
-      const sourceRow = source?.members.findIndex((row) => `out:${row.id}` === edge.sourceHandle) ?? -1;
-      const targetRow = target?.members.findIndex((row) => `in:${row.id}` === edge.targetHandle) ?? -1;
-
-      if (sourceRow >= 0) expect(route[0]?.y).toBe((source?.y ?? 0) + measureRowCenter(sourceRow));
-      if (targetRow >= 0) expect(route.at(-1)?.y).toBe((target?.y ?? 0) + measureRowCenter(targetRow));
-
-      const steps = route.slice(1).map((point, index) => ({ dx: point.x - (route[index]?.x ?? 0), dy: point.y - (route[index]?.y ?? 0) }));
-      const hooks = steps.slice(2).filter((step, index) => step.dy * (steps[index]?.dy ?? 0) < 0 && Math.abs(steps[index + 1]?.dx ?? 0) < 24);
-
-      expect(hooks).toEqual([]);
-    }
   });
 });
 

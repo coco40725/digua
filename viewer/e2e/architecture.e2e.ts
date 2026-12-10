@@ -34,6 +34,7 @@ test.describe('系統架構', () => {
   test('介面和實作之間的線寫「實作」，類別卡寫出 implements，不畫成互相呼叫', async ({ page }) => {
     await page.getByPlaceholder('找檔案或類別…').fill('OrderRepository');
     await page.keyboard.press('Enter');
+    await page.locator('.dependency-canvas').getByRole('button', { name: '在局部圖打開 OrderRepository' }).click();
     await expect(page.getByText('implements IOrderRepository')).toBeVisible();
     await expect(page.locator('.vue-flow__edge.edge-implements')).not.toHaveCount(0);
   });
@@ -56,7 +57,7 @@ test.describe('系統架構', () => {
     const orders = map.getByRole('button', { name: '打開 orders 的下一層', exact: true });
 
     await expect(backend).toBeVisible();
-    await expect(page.getByRole('group', { name: '地圖' }).getByRole('button', { name: '相依地圖' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('group', { name: '地圖' })).toHaveCount(0);
     expect((await orders.boundingBox())?.x ?? Number.POSITIVE_INFINITY).toBeLessThan((await backend.boundingBox())?.x ?? 0);
     await expect(map.locator('.dep-frame', { hasText: '前端' })).toBeVisible();
     await expect(map.locator('.dep-count')).toHaveCount(0);
@@ -78,12 +79,35 @@ test.describe('系統架構', () => {
     await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
   });
 
-  test('切到系統地圖看分區和資料夾，全部展開只在系統地圖出現', async ({ page }) => {
-    const mapKind = page.getByRole('group', { name: '地圖' });
+  test('搜尋類別直接跳到列著它的那一層，把卡標出來，網址只有數字', async ({ page }) => {
+    const map = page.locator('.dependency-canvas');
+    const trail = page.getByRole('navigation', { name: '相依地圖的位置' });
 
+    await page.getByPlaceholder('找檔案或類別…').fill('OrderRepository');
+    await page.keyboard.press('Enter');
+    await expect(trail.locator('[aria-current]')).toHaveText('Orders');
+    await expect(map.locator('.dep-card.located')).toHaveAccessibleName('在局部圖打開 OrderRepository');
+    await expect(page).toHaveURL(/#\/architecture\/dependencies\/\d+\?card=\d+$/);
     await expect(page.getByRole('button', { name: '全部展開' })).toHaveCount(0);
-    await mapKind.getByRole('button', { name: '系統地圖' }).click();
-    await expect(page.getByRole('button', { name: '全部展開' })).toBeVisible();
-    await expect(page.locator('.dependency-canvas')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test('已選清單的定位：跳到那張卡所在的層；上一頁回到定位前的那一層', async ({ page }) => {
+    const map = page.locator('.dependency-canvas');
+    const trail = page.getByRole('navigation', { name: '相依地圖的位置' });
+
+    await map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true }).click();
+    await map.getByRole('button', { name: '打開 Orders 的下一層', exact: true }).click();
+    await map.getByRole('button', { name: '在局部圖打開 OrderAudit' }).click();
+    await trail.getByRole('button', { name: '相依地圖' }).click();
+    await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
+    await page.getByRole('button', { name: '第 1 個選取：OrderAudit，移到畫布上' }).click();
+    await expect(trail.locator('[aria-current]')).toHaveText('Orders');
+    await expect(map.locator('.dep-card.located')).toHaveAccessibleName('在局部圖打開 OrderAudit');
+
+    await page.goBack();
+    await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
+    await expect(map.locator('.dep-card.located')).toHaveCount(0);
+    await page.goForward();
+    await expect(map.locator('.dep-card.located')).toHaveAccessibleName('在局部圖打開 OrderAudit');
   });
 });

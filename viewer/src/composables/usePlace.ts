@@ -35,8 +35,8 @@ export function usePlace(rules: PlaceRules) {
     mode: placeField(() => place.value.mode, (mode) => movePlace((current) => ({ ...current, mode }))),
     unitKind: placeField(() => place.value.review.kind, (kind) => moveReview({ kind })),
     selectedKey: placeField(() => place.value.review.unit, (unit) => moveReview({ unit })),
-    architectureMap: placeField(() => place.value.architecture.map, (map) => moveArchitecture({ map })),
-    dependencyScope: placeField(() => place.value.architecture.scope, (scope) => moveArchitecture({ scope })),
+    dependencyScope: placeField(() => place.value.architecture.scope, (scope) => moveArchitecture({ scope, card: undefined })),
+    dependencyCard: placeField(() => place.value.architecture.card, (card) => moveArchitecture({ card })),
     schemaOpen: placeField(() => place.value.schema !== undefined, (open) => (open ? openSchemaPlace(place.value.schema?.table) : closeSchemaPlace())),
     schemaFocus: placeField(() => place.value.schema?.table, (table) => place.value.schema !== undefined && openSchemaPlace(table)),
   };

@@ -49,6 +49,11 @@ button.dep-card:hover,
   box-shadow: 0 0 0 1px var(--accent);
 }
 
+.dep-card.located {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .dep-card.external-group {
   border-style: dashed;
   box-shadow: none;

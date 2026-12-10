@@ -7,19 +7,22 @@ import type { PlaceRules, ReportMode } from '../place/place';
 import { useAgentRestriction } from './useAgentRestriction';
 import { useCanvasNavigation } from './useCanvasNavigation';
 import { usePlace } from './usePlace';
+import { buildPlaceNumbers } from '../place/place-rules';
+import { createViewData } from '../test/view-data-fixtures';
 
 const ORDER_AUDIT = 'class:cs:Shop.Api.Orders.OrderAudit';
-const focusNamed = (name: string) => ({ name, created_at: name }) as AgentFocus;
+const CREATED_AT: Readonly<Record<string, string>> = { first: '2026-12-10T08:00:01Z', second: '2026-12-10T08:00:02Z', nothing: '2026-12-10T08:00:03Z', 'order-audit': '2026-12-10T08:00:04Z' };
+const focusNamed = (name: string) => ({ name, created_at: CREATED_AT[name] ?? name }) as AgentFocus;
 const plan: AgentFocusPlan = { starts: new Map([[ORDER_AUDIT, 'both']]), expandedCards: new Set([ORDER_AUDIT]), shown: new Set([ORDER_AUDIT, 'table:shop.orders']) };
 
 function createRules(mode: ReportMode): PlaceRules {
   return {
     modes: mode === 'review' ? ['review', 'architecture'] : ['architecture'],
     kinds: ['page', 'api'],
-    maps: ['system'],
     units: { page: new Set(), api: new Set() },
     firstUnits: { page: undefined, api: undefined },
     scopes: new Set(),
+    numbers: buildPlaceNumbers(createViewData({}), { page: [], api: [] }),
   };
 }
 
@@ -90,7 +93,7 @@ describe('agent 寫的聚焦怎麼放進局部圖', () => {
   it('重新整理時網址已經停在這個聚焦：只收下聚焦、不換位置，限制補回來', () => {
     const { place, agent } = setUp();
 
-    place.moveArchitecture({ starts: new Map(plan.starts), agent: 'order-audit' });
+    place.moveArchitecture({ starts: new Map(plan.starts), agent: Date.parse(CREATED_AT['order-audit'] ?? '') });
     const before = place.place.value;
 
     agent.receiveAgentFocus(focusNamed('order-audit'), plan);
@@ -99,7 +102,7 @@ describe('agent 寫的聚焦怎麼放進局部圖', () => {
     expect(agent.agentRestriction.value?.focus.name).toBe('order-audit');
   });
 
-  it('聚焦中收合卡片只改聚焦自己的展開，系統地圖的展開不動', () => {
+  it('聚焦中收合卡片只改聚焦自己的展開，地圖的展開不動', () => {
     const { navigation, agent } = setUp();
 
     agent.applyAgentFocus(focusNamed('order-audit'), plan);

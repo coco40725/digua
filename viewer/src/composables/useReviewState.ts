@@ -9,6 +9,7 @@ import { useCanvasModel } from './useCanvasModel';
 import { useFocusCanvas } from './useFocusCanvas';
 import { useAgentRestriction } from './useAgentRestriction';
 import { useCanvasNavigation } from './useCanvasNavigation';
+import { useCardLocator } from './useCardLocator';
 import { useDependencyMap } from './useDependencyMap';
 import { useEntryCatalog } from './useEntryCatalog';
 import { useFileTree } from './useFileTree';
@@ -60,10 +61,12 @@ function createReviewState(report: ViewData) {
   const schemaCanvas = computed(() => (navigation.schemaOpen.value ? buildSchemaCanvas(report, navigation.schemaFocus.value) : undefined));
   const layoutPending = ref(false);
   const layout = useLayoutPrefs();
-  const canvas = useCanvasModel({ report, changes, layoutPending, ...navigation, ...unitView, catalogPaths: entryCatalog.catalogPaths, changesOnly: layout.changesOnly });
+  const canvas = useCanvasModel({ report, changes, layoutPending, ...navigation, ...unitView, changesOnly: layout.changesOnly });
   const focus = useAgentFocusCanvas(report, { ...navigation, place }, layout, entryCatalog.catalogPaths);
+  const dependencyMap = useDependencyMap(report, place);
+  const locator = useCardLocator({ ...navigation, ...dependencyMap });
 
-  return { report, place, changes, units, ...unitView, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout, canvas, ...focus, ...useDependencyMap(report, place), schemaCanvas, layoutPending, ...useNotes(report) };
+  return { report, place, changes, units, ...unitView, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout, canvas, ...focus, ...dependencyMap, ...locator, schemaCanvas, layoutPending, ...useNotes(report) };
 }
 
 export function useReviewState(report: ViewData): ReviewState {

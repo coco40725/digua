@@ -1,14 +1,26 @@
 import { describe, expect, it } from 'vitest';
+import { createViewData } from '../test/view-data-fixtures';
+import { listNumberedIds } from './numbered-ids';
 import { createFirstPlace, normalizePlace, type Place, type PlaceRules } from './place';
 import { decodePlace, encodePlace, formatPlaceRoute, isSamePlace } from './place-route';
+import { buildPlaceNumbers } from './place-rules';
 
+const ODD_SCOPE = 'backend:Shop Api/訂單 #1?/List<T>';
+const ODD_CLASS = 'class:cs:Shop.Api.訂單.Odd Name#?<T>';
+const NUMBERS = {
+  units: listNumberedIds(['page:/orders', 'page:/cart', 'api:GET /orders']),
+  spots: listNumberedIds(['backend:Shop.Api', 'backend:Shop.Api/Orders', ODD_SCOPE, 'cs:Shop.Orders', 'database']),
+  targets: listNumberedIds(['class:cs:Shop.Orders', 'table:shop.orders', 'cs:Shop.Orders#Save', ODD_CLASS]),
+  paths: listNumberedIds(['route-1', 'route-2']),
+  tables: listNumberedIds(['shop.orders', 'shop.order_audit']),
+};
 const RULES: PlaceRules = {
   modes: ['review', 'architecture'],
   kinds: ['page', 'api'],
-  maps: ['dependencies', 'system'],
   units: { page: new Set(['page:/orders', 'page:/cart']), api: new Set(['api:GET /orders']) },
   firstUnits: { page: 'page:/orders', api: 'api:GET /orders' },
-  scopes: new Set(['project:Shop.Api', 'folder:Shop.Api/Orders']),
+  scopes: new Set(['backend:Shop.Api', 'backend:Shop.Api/Orders', ODD_SCOPE]),
+  numbers: NUMBERS,
 };
 
 const first = createFirstPlace(RULES);
@@ -18,17 +30,21 @@ function placeAt(change: Partial<Place['architecture']>): Place {
 }
 
 function roundTrip(place: Place): Place {
-  const route = encodePlace(place);
+  const route = encodePlace(place, NUMBERS);
 
-  return decodePlace(route.path, route.query, first);
+  return decodePlace(route.path, route.query, first, NUMBERS);
+}
+
+function decodeAt(path: string, query: Record<string, string | string[] | null> = {}, fallback: Place = first): Place {
+  return decodePlace(path, query, fallback, NUMBERS);
 }
 
 describe('第一個位置', () => {
-  it('照規則挑第一個模式、單元種類、地圖，單元選第一個', () => {
+  it('照規則挑第一個模式、單元種類，單元選第一個，相依地圖停在最上層', () => {
     expect(first.mode).toBe('review');
     expect(first.review).toEqual({ kind: 'page', unit: 'page:/orders' });
-    expect(first.architecture.map).toBe('dependencies');
     expect(first.architecture.scope).toBeNull();
+    expect(first.architecture.card).toBeUndefined();
   });
 
   it('只看架構的報告直接停在系統架構', () => {
@@ -36,71 +52,99 @@ describe('第一個位置', () => {
   });
 });
 
-describe('網址和位置互換', () => {
-  it('MR 審查寫成 /review/種類，選的入口放 unit', () => {
-    expect(encodePlace(first)).toEqual({ path: '/review/page', query: { unit: 'page:/orders' } });
+describe('網址裡只有數字', () => {
+  it('數字是照字元碼排序後的位置，跟 ViewData 裡的順序無關', () => {
+    expect(listNumberedIds(['b', 'a', 'B', 'a']).keys).toEqual(['B', 'a', 'b']);
   });
 
-  it('相依地圖的層、局部圖的起點和方向、路線、agent 聚焦、資料表結構都寫進網址，讀回來一樣', () => {
+  it('MR 審查寫成 /review/種類，選的入口放 unit 的編號', () => {
+    expect(encodePlace(first, NUMBERS)).toEqual({ path: '/review/page', query: { unit: String(NUMBERS.units.numbers.get('page:/orders')) } });
+  });
+
+  it('層、標出的卡、局部圖的起點和方向、路線、agent 聚焦、資料表結構都換成數字，讀回來一樣', () => {
     const place: Place = {
-      ...placeAt({ scope: 'folder:Shop.Api/Orders', starts: new Map([['class:cs:Shop.Orders', 'both'], ['table:shop.orders', 'up']]), paths: new Set(['route-1']), agent: 'order-audit' }),
+      ...placeAt({ scope: 'backend:Shop.Api/Orders', card: 'cs:Shop.Orders', starts: new Map([['class:cs:Shop.Orders', 'both'], ['table:shop.orders', 'up']]), paths: new Set(['route-1']), agent: 1765353600000 }),
       schema: { table: 'shop.orders' },
     };
-    const route = encodePlace(place);
+    const route = encodePlace(place, NUMBERS);
+    const formatted = formatPlaceRoute(route.path, route.query);
 
-    expect(route.path).toBe('/architecture/dependencies/folder:Shop.Api/Orders');
-    expect(route.query).toEqual({ start: ['both:class:cs:Shop.Orders', 'up:table:shop.orders'], path: ['route-1'], agent: 'order-audit', schema: 'shop.orders' });
-    expect(isSamePlace(roundTrip(place), place)).toBe(true);
+    expect(route.path).toMatch(/^\/architecture\/dependencies\/\d+$/);
+    expect(formatted).toMatch(/^[/a-z0-9?=&.]+$/);
+    expect(route.query.agent).toBe('1765353600000');
+    expect(isSamePlace(roundTrip(place), place, NUMBERS)).toBe(true);
+    expect(roundTrip(place).architecture.card).toBe('cs:Shop.Orders');
     expect([...roundTrip(place).architecture.starts]).toEqual([['class:cs:Shop.Orders', 'both'], ['table:shop.orders', 'up']]);
+    expect(roundTrip(place).schema).toEqual({ table: 'shop.orders' });
   });
 
-  it('相依地圖的層寫在路徑裡，帶 ? 或 # 的名字照樣讀得回來', () => {
-    const place = placeAt({ scope: 'folder:Shop.Api/Odd?#Name' });
-    const route = encodePlace(place);
+  it('名字裡有空白、#、?、/、<T>、中文，網址照樣只有數字，讀得回來', () => {
+    const place = placeAt({ scope: ODD_SCOPE, starts: new Map([[ODD_CLASS, 'down']]) });
+    const route = encodePlace(place, NUMBERS);
 
-    expect(route.path).toBe('/architecture/dependencies/folder:Shop.Api/Odd%3F%23Name');
-    expect(roundTrip(place).architecture.scope).toBe('folder:Shop.Api/Odd?#Name');
-    expect(decodePlace('/architecture/system', {}, first).architecture.scope).toBeNull();
+    expect(formatPlaceRoute(route.path, route.query)).toMatch(/^[/a-z0-9?=&.]+$/);
+    expect(roundTrip(place).architecture.scope).toBe(ODD_SCOPE);
+    expect([...roundTrip(place).architecture.starts]).toEqual([[ODD_CLASS, 'down']]);
   });
 
   it('打開全部資料表結構時 schema 是空字串，網址只寫 ?schema 也算打開', () => {
     const place = { ...first, schema: {} };
 
-    expect(encodePlace(place).query.schema).toBe('');
-    expect(decodePlace('/review/page', { schema: null }, first).schema).toEqual({});
-    expect(decodePlace('/review/page', {}, first).schema).toBeUndefined();
+    expect(encodePlace(place, NUMBERS).query.schema).toBe('');
+    expect(decodeAt('/review/page', { schema: null }).schema).toEqual({});
+    expect(decodeAt('/review/page').schema).toBeUndefined();
   });
 
   it('起點沒寫方向時當成兩邊都追', () => {
-    expect([...decodePlace('/architecture/system', { start: 'class:cs:Shop.Orders' }, first).architecture.starts]).toEqual([['class:cs:Shop.Orders', 'both']]);
+    const number = String(NUMBERS.targets.numbers.get('class:cs:Shop.Orders'));
+
+    expect([...decodeAt('/architecture/dependencies', { start: number }).architecture.starts]).toEqual([['class:cs:Shop.Orders', 'both']]);
+  });
+
+  it('不認得的數字和舊網址的文字 id 一律丟掉，不當成別的東西', () => {
+    const decoded = decodeAt('/architecture/dependencies/999', { card: '999', start: ['999.both', 'both:class:cs:Shop.Orders', '1.sideways'], path: ['x', '7'], schema: '999' });
+
+    expect(decoded.architecture.scope).toBeNull();
+    expect(decoded.architecture.card).toBeUndefined();
+    expect(decoded.architecture.starts.size).toBe(0);
+    expect(decoded.architecture.paths.size).toBe(0);
+    expect(decoded.schema).toEqual({});
+  });
+
+  it('拿掉的系統地圖網址換成相依地圖的最上層', () => {
+    const decoded = decodeAt('/architecture/system/whatever', { start: '0.both' });
+
+    expect(decoded.mode).toBe('architecture');
+    expect(decoded.architecture.scope).toBeNull();
+    expect(encodePlace(decoded, NUMBERS).path).toBe('/architecture/dependencies');
   });
 
   it('看不懂的網址回到備用的位置，模式另一邊的狀態也從備用的位置來', () => {
-    const fallback = placeAt({ scope: 'project:Shop.Api' });
+    const fallback = placeAt({ scope: 'backend:Shop.Api' });
 
-    expect(decodePlace('/', {}, fallback)).toEqual(fallback);
-    expect(decodePlace('/review/nothing', {}, fallback).mode).toBe('architecture');
-    expect(decodePlace('/review/api', {}, fallback).architecture.scope).toBe('project:Shop.Api');
+    expect(decodeAt('/', {}, fallback)).toEqual(fallback);
+    expect(decodeAt('/review/nothing', {}, fallback).mode).toBe('architecture');
+    expect(decodeAt('/review/api', {}, fallback).architecture.scope).toBe('backend:Shop.Api');
   });
 });
 
 describe('同一個位置', () => {
   it('只看目前模式那一邊：另一個模式記著的東西不同，還是同一個位置', () => {
-    const elsewhere = { ...first, architecture: { ...first.architecture, scope: 'project:Shop.Api' } };
+    const elsewhere = { ...first, architecture: { ...first.architecture, scope: 'backend:Shop.Api' } };
 
-    expect(isSamePlace(first, elsewhere)).toBe(true);
+    expect(isSamePlace(first, elsewhere, NUMBERS)).toBe(true);
   });
 
-  it('起點的方向不同就是不同位置', () => {
-    const both = placeAt({ starts: new Map([['class:a', 'both']]) });
-    const down = placeAt({ starts: new Map([['class:a', 'down']]) });
+  it('起點的方向不同、標出的卡不同，就是不同位置', () => {
+    const both = placeAt({ starts: new Map([['class:cs:Shop.Orders', 'both']]) });
+    const down = placeAt({ starts: new Map([['class:cs:Shop.Orders', 'down']]) });
 
-    expect(isSamePlace(both, down)).toBe(false);
+    expect(isSamePlace(both, down, NUMBERS)).toBe(false);
+    expect(isSamePlace(placeAt({ card: 'database' }), placeAt({}), NUMBERS)).toBe(false);
   });
 
   it('網址的 query 順序、單值或陣列寫法都不影響比對', () => {
-    expect(formatPlaceRoute('/architecture/system', { start: ['both:a'], path: 'b' })).toBe(formatPlaceRoute('/architecture/system', { path: 'b', start: 'both:a' }));
-    expect(formatPlaceRoute('/architecture/dependencies/a%3Fb', {})).toBe(formatPlaceRoute('/architecture/dependencies/a?b', {}));
+    expect(formatPlaceRoute('/architecture/dependencies', { start: ['1.both'], path: '2' })).toBe(formatPlaceRoute('/architecture/dependencies', { path: '2', start: '1.both' }));
   });
 });
 
@@ -110,17 +154,36 @@ describe('網址對不上報告時修正', () => {
     expect(normalizePlace({ ...first, review: { kind: 'api', unit: 'page:/orders' } }, RULES).review.unit).toBe('api:GET /orders');
   });
 
-  it('不存在的層回到最上層；沒有相依地圖的報告只能看系統地圖', () => {
-    expect(normalizePlace(placeAt({ scope: 'folder:gone' }), RULES).architecture.scope).toBeNull();
-    expect(normalizePlace(placeAt({ map: 'dependencies' }), { ...RULES, maps: ['system'] }).architecture.map).toBe('system');
+  it('不是一層的單元回到最上層；不在相依地圖上的卡不標', () => {
+    expect(normalizePlace(placeAt({ scope: 'cs:Shop.Orders' }), RULES).architecture.scope).toBeNull();
+    expect(normalizePlace(placeAt({ card: 'gone' }), RULES).architecture.card).toBeUndefined();
   });
 
   it('沒有起點就沒有 agent 聚焦', () => {
-    expect(normalizePlace(placeAt({ agent: 'order-audit' }), RULES).architecture.agent).toBeUndefined();
-    expect(normalizePlace(placeAt({ agent: 'order-audit', starts: new Map([['class:a', 'both']]) }), RULES).architecture.agent).toBe('order-audit');
+    expect(normalizePlace(placeAt({ agent: 1 }), RULES).architecture.agent).toBeUndefined();
+    expect(normalizePlace(placeAt({ agent: 1, starts: new Map([['class:a', 'both']]) }), RULES).architecture.agent).toBe(1);
   });
 
   it('只看架構的報告打開 MR 審查的網址，改停在系統架構', () => {
     expect(normalizePlace(first, { ...RULES, modes: ['architecture'] }).mode).toBe('architecture');
+  });
+});
+
+describe('從報告編號', () => {
+  it('同一份 ViewData 編出來的號碼一樣；起點包含類別、方法、資料表和外部服務', () => {
+    const report = createViewData({
+      cards: [{ key: 'table:shop.orders', kind: 'table', title: 'shop.orders', region: 'database' }, { key: 'external:Redis', kind: 'external', title: 'Redis', region: 'external' }],
+      architecture: {
+        map: { projects: [] },
+        groups: [],
+        dependencies: { units: [{ id: 'backend:Shop.Api', name: 'Shop.Api', kind: 'project', region: 'backend', class_count: 0 }], externals: [{ id: 'database', kind: 'database', name: 'database', members: [], count: 1 }], levels: [] },
+      },
+    });
+    const units = { page: [], api: [] };
+
+    expect(buildPlaceNumbers(report, units)).toEqual(buildPlaceNumbers(report, units));
+    expect(buildPlaceNumbers(report, units).targets.keys).toEqual(['external:Redis', 'table:shop.orders']);
+    expect(buildPlaceNumbers(report, units).spots.keys).toEqual(['backend:Shop.Api', 'database']);
+    expect(buildPlaceNumbers(report, units).tables.keys).toEqual(['shop.orders']);
   });
 });

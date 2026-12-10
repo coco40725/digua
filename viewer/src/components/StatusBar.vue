@@ -53,16 +53,23 @@ function locateView(): void {
     return;
   }
 
-  const cardId = state.mode.value === 'review' ? resolveCard(state.report, first).key : first;
+  if (state.mode.value === 'review') {
+    state.locateCanvasCard(resolveCard(state.report, first).key);
 
-  state.locateCanvasCard(cardId);
+    return;
+  }
+
+  [first, resolveCard(state.report, first).key, `table:${first}`].some((candidate) => state.locateCanvasCard(candidate));
 }
 
 function findNoteCard(noteId: string): string | undefined {
   const placed = [...state.notePlacement.value.byCard.entries()].find(([, notes]) => notes.some((note) => note.id === noteId))?.[0];
-  const onCanvas = [placed, placed && `${ARCHITECTURE_CLASS_PREFIX}${placed}`].find((cardId) => cardId !== undefined && canvasCardIds.value.has(cardId));
 
-  return onCanvas ?? undefined;
+  if (placed === undefined || state.mode.value === 'architecture') {
+    return placed;
+  }
+
+  return [placed, `${ARCHITECTURE_CLASS_PREFIX}${placed}`].find((cardId) => canvasCardIds.value.has(cardId));
 }
 
 function openNotes(): void {

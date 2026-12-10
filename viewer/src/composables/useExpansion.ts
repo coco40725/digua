@@ -1,5 +1,4 @@
 import { ref, type Ref } from 'vue';
-import { formatRestKey } from '../view-data/folder-tree';
 
 function toggleKey(target: Ref<Set<string>>, key: string): void {
   const next = new Set(target.value);
@@ -13,7 +12,6 @@ function toggleKey(target: Ref<Set<string>>, key: string): void {
 
 export function useExpansion() {
   const expandedCards = ref(new Set<string>());
-  const expandedModules = ref(new Set<string>());
   const openedTables = ref<string[]>([]);
   const lastOpenedTable = ref<string>();
   const depthOverrides = ref(new Map<string, boolean>());
@@ -29,22 +27,9 @@ export function useExpansion() {
     lastOpenedTable.value = isOpen ? undefined : table;
   }
 
-  function toggleModule(key: string): void {
-    const next = new Set(expandedModules.value);
-    const restKey = key.startsWith('module:') ? formatRestKey(key) : key;
-    const opening = !next.has(key);
-
-    [key, restKey].forEach((member) => (opening ? next.add(member) : next.delete(member)));
-    expandedModules.value = next;
-  }
-
-  function applyModules(moduleKeys: readonly string[]): void {
-    expandedModules.value = new Set(moduleKeys);
-  }
-
   return {
-    applyModules, toggleModule, depthOverrides, applyCardDepth,
-    expandedCards, expandedModules, openedTables, lastOpenedTable, toggleTable,
+    depthOverrides, applyCardDepth,
+    expandedCards, openedTables, lastOpenedTable, toggleTable,
     toggleCard: (key: string) => toggleKey(expandedCards, key),
   };
 }

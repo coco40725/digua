@@ -13,7 +13,7 @@ const emit = defineEmits<{ toggle: []; locate: [] }>();
 const state = useReviewContext();
 const { t } = useI18n();
 
-const cards = computed(() => state.canvas.value?.cards ?? []);
+const cards = computed(() => (state.mode.value === 'architecture' ? state.focusCanvas.value?.cards : state.canvas.value?.cards) ?? []);
 const name = computed(() => describeTraceStart(cards.value, props.entry.targetId));
 const parts = computed(() => findTraceStartParts(cards.value, props.entry.targetId));
 const direction = computed(() => state.traceStarts.value.get(props.entry.targetId) ?? 'both');

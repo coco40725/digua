@@ -17,7 +17,7 @@ function openHit(hit: ClassHit | undefined): void {
     return;
   }
 
-  if (!state.traceStarts.value.has(hit.id)) {
+  if (!state.locateCanvasCard(hit.id) && !state.traceStarts.value.has(hit.id)) {
     state.toggleTraceStart(hit.id);
   }
 

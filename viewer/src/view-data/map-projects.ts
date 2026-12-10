@@ -1,35 +1,13 @@
 import { findClass } from './lookups';
-import type { FolderNodeData, MapProjectData, SystemClass, SystemProject } from './architecture';
+import type { MapProjectData, SystemClass, SystemProject } from './architecture';
 import type { ViewData } from './view-data';
 
-export interface FolderNode {
-  key: string;
-  label: string;
-  path: string;
-  classes: SystemClass[];
-  folders: FolderNode[];
-  fileCount: number;
-}
-
-export interface MapProject extends SystemProject {
-  root: FolderNode;
-}
+export type MapProject = SystemProject;
 
 const projectCache = new WeakMap<ViewData, MapProject[]>();
 
 function listClasses(report: ViewData, keys: readonly string[]): SystemClass[] {
   return keys.flatMap((key) => findClass(report, key) ?? []);
-}
-
-function toFolderNode(report: ViewData, folder: FolderNodeData): FolderNode {
-  return {
-    key: folder.key,
-    label: folder.label,
-    path: folder.path,
-    classes: listClasses(report, folder.classes),
-    folders: folder.folders.map((child) => toFolderNode(report, child)),
-    fileCount: folder.file_count,
-  };
 }
 
 function toMapProject(report: ViewData, project: MapProjectData): MapProject {
@@ -38,7 +16,6 @@ function toMapProject(report: ViewData, project: MapProjectData): MapProject {
     path: project.path,
     region: project.region,
     modules: project.modules.map((module) => ({ name: module.name, classes: listClasses(report, module.classes) })),
-    root: toFolderNode(report, project.root),
   };
 }
 

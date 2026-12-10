@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef, type Ref } from 'vue';
 import type { AgentFocusPlan, AgentRestriction } from '../filter/agent-focus-plan';
 import type { CanvasTab } from '../filter/canvas-tabs';
-import type { AgentFocus } from '../view-data/agent-focus';
+import { readAgentFocusTime, type AgentFocus } from '../view-data/agent-focus';
 import type { PlaceStore } from './usePlace';
 
 export interface AgentRestrictionSources {
@@ -30,7 +30,7 @@ function toggleKey(keys: ReadonlySet<string>, key: string): Set<string> {
 }
 
 function useReceivedFocuses(place: PlaceStore) {
-  const focuses = shallowRef(new Map<string, ReceivedFocus>());
+  const focuses = shallowRef(new Map<number, ReceivedFocus>());
   const shownFocus = computed(() => {
     const agentId = place.place.value.architecture.agent;
 
@@ -40,8 +40,10 @@ function useReceivedFocuses(place: PlaceStore) {
   function rememberFocus(received: ReceivedFocus): void {
     const next = new Map(focuses.value);
 
-    next.delete(received.focus.created_at);
-    next.set(received.focus.created_at, received);
+    const time = readAgentFocusTime(received.focus);
+
+    next.delete(time);
+    next.set(time, received);
     focuses.value = new Map([...next].slice(-KEPT_FOCUSES));
   }
 
@@ -66,7 +68,7 @@ export function useAgentRestriction(sources: AgentRestrictionSources) {
       return;
     }
 
-    place.movePlace((current) => ({ ...current, mode: 'architecture', architecture: { ...current.architecture, paths: new Set(), starts: new Map(plan.starts), agent: focus.created_at } }));
+    place.movePlace((current) => ({ ...current, mode: 'architecture', architecture: { ...current.architecture, paths: new Set(), starts: new Map(plan.starts), agent: readAgentFocusTime(focus) } }));
     sources.canvasTab.value = 'focus';
   }
 

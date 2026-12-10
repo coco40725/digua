@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
-import { buildArchitectureStructure } from './architecture-canvas';
 import type { CardModel } from '../view-data/card-model';
 import { collectTracedEdges } from '../filter/edge-trace';
 import type { LayoutGroup } from '../view-data/layout-groups';
@@ -9,7 +8,6 @@ import { readRawViewData } from '../view-data/raw/relations';
 import { buildReviewStructure, type ReviewStructure } from './review-canvas';
 import { listReviewChanges } from '../view-data/review-changes';
 import { buildReviewUnits, type ReviewUnit } from '../view-data/review-units';
-import { isWriteOperation } from '../view-data/table-impacts';
 
 const report = parseViewData(demoText);
 const changes = listReviewChanges(report);
@@ -35,25 +33,6 @@ function listLayoutProblems(structure: ReviewStructure): string[] {
 
   return [...unplaced, ...twice, ...dangling];
 }
-
-describe('整份 demo 報告：系統架構的資料表', () => {
-  it('程式碼對每張表的每個操作都列出來，有寫入的表標成寫入，不只列這次 MR 碰到的', () => {
-    const structure = buildArchitectureStructure({ report, expandedModules: new Set(), expandedCards: new Set() });
-    const tableRows = structure.cards.filter((card) => card.kind === 'database').flatMap((card) => card.members);
-    const rowByTable = new Map(tableRows.map((row) => [row.label, row]));
-    const accesses = [...(report.column_access ?? []), ...(report.tables ?? []).flatMap((table) => table.operations.map((operation) => ({ table: table.table, operation })))];
-
-    expect(accesses.some((access) => isWriteOperation(access.operation))).toBe(true);
-
-    for (const access of accesses) {
-      expect(rowByTable.get(access.table)?.note.split('／'), `${access.table} ${access.operation}`).toContain(access.operation);
-    }
-
-    for (const access of accesses.filter((candidate) => isWriteOperation(candidate.operation))) {
-      expect(rowByTable.get(access.table)?.tone, access.table).toBe('write');
-    }
-  });
-});
 
 describe('整份 demo 報告：MR 畫布每張卡都排得進版面', () => {
   it('每個頁面與 API、兩種模式、每張卡都叫出鄰居時，卡都放進群組，線兩端的卡都存在', () => {

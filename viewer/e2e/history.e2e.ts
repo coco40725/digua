@@ -39,7 +39,7 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
     await map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true }).click();
     await map.getByRole('button', { name: '打開 Orders 的下一層', exact: true }).click();
     await map.getByRole('button', { name: '在局部圖打開 OrderAudit' }).click();
-    await expect(page).toHaveURL(/start=both:class:/);
+    await expect(page).toHaveURL(/#\/architecture\/dependencies\/\d+\?start=\d+\.both$/);
 
     const copied = page.url();
 
@@ -54,8 +54,8 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
     await other.close();
   });
 
-  test('打開資料表結構、切到系統地圖各算一步，上一頁依序退回去', async ({ page, demo }) => {
-    const mapKind = page.getByRole('group', { name: '地圖' });
+  test('打開資料表結構、定位一張卡各算一步，上一頁依序退回去', async ({ page, demo }) => {
+    const trail = page.getByRole('navigation', { name: '相依地圖的位置' });
     const schemaTab = page.getByRole('button', { name: '結構圖' }).or(page.getByRole('tab', { name: '結構圖' }));
 
     await page.goto(demo.server.url);
@@ -63,13 +63,22 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
     await page.locator('.dependency-canvas .dep-card.external-group.database').first().click();
     await expect(page).toHaveURL(/schema=/);
     await expect(schemaTab.first()).toBeVisible();
-    await mapKind.getByRole('button', { name: '系統地圖' }).click();
-    await expect(page).toHaveURL(/#\/architecture\/system\?schema=/);
+    await page.getByPlaceholder('找檔案或類別…').fill('OrderService');
+    await page.keyboard.press('Enter');
+    await expect(trail.locator('[aria-current]')).toHaveText('Orders');
+    await expect(page).toHaveURL(/card=\d+/);
 
     await page.goBack();
-    await expect(mapKind.getByRole('button', { name: '相依地圖' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
+    await expect(page).not.toHaveURL(/card=/);
     await page.goBack();
     await expect(page).not.toHaveURL(/schema=/);
     await expect(schemaTab).toHaveCount(0);
+  });
+
+  test('舊的系統地圖網址換成相依地圖的最上層，不多一筆', async ({ page, demo }) => {
+    await page.goto(`${demo.server.url}#/architecture/system/backend:Shop.Api?start=both:class:cs:Shop.Api.Orders.OrderAudit`);
+    await expect(page).toHaveURL(/#\/architecture\/dependencies$/);
+    await expect(page.getByRole('navigation', { name: '相依地圖的位置' }).locator('[aria-current]')).toHaveText('相依地圖');
   });
 });

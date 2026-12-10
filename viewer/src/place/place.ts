@@ -1,9 +1,8 @@
 import type { TraceDirection } from '../filter/edge-trace';
 import type { UnitKind } from '../view-data/review-units';
+import type { NumberedIds } from './numbered-ids';
 
 export type ReportMode = 'review' | 'architecture';
-
-export type ArchitectureMap = 'dependencies' | 'system';
 
 export interface ReviewPlace {
   kind: UnitKind;
@@ -11,11 +10,11 @@ export interface ReviewPlace {
 }
 
 export interface ArchitecturePlace {
-  map: ArchitectureMap;
   scope: string | null;
+  card?: string;
   starts: Map<string, TraceDirection>;
   paths: Set<string>;
-  agent?: string;
+  agent?: number;
 }
 
 export interface SchemaPlace {
@@ -29,13 +28,21 @@ export interface Place {
   schema?: SchemaPlace;
 }
 
+export interface PlaceNumbers {
+  units: NumberedIds;
+  spots: NumberedIds;
+  targets: NumberedIds;
+  paths: NumberedIds;
+  tables: NumberedIds;
+}
+
 export interface PlaceRules {
   modes: readonly ReportMode[];
   kinds: readonly UnitKind[];
-  maps: readonly ArchitectureMap[];
   units: Readonly<Record<UnitKind, ReadonlySet<string>>>;
   firstUnits: Readonly<Record<UnitKind, string | undefined>>;
   scopes: ReadonlySet<string>;
+  numbers: PlaceNumbers;
 }
 
 function selectAllowed<T>(value: T, allowed: readonly T[]): T {
@@ -51,10 +58,11 @@ function normalizeReview(review: ReviewPlace, rules: PlaceRules): ReviewPlace {
 
 function normalizeArchitecture(architecture: ArchitecturePlace, rules: PlaceRules): ArchitecturePlace {
   const scope = architecture.scope !== null && rules.scopes.has(architecture.scope) ? architecture.scope : null;
+  const card = architecture.card !== undefined && rules.numbers.spots.numbers.has(architecture.card) ? architecture.card : undefined;
   const agent = architecture.starts.size > 0 ? architecture.agent : undefined;
-  const normalized = { map: selectAllowed(architecture.map, rules.maps), scope, starts: architecture.starts, paths: architecture.paths };
+  const normalized: ArchitecturePlace = { scope, starts: architecture.starts, paths: architecture.paths };
 
-  return agent === undefined ? normalized : { ...normalized, agent };
+  return { ...normalized, ...(card === undefined ? {} : { card }), ...(agent === undefined ? {} : { agent }) };
 }
 
 export function normalizePlace(place: Place, rules: PlaceRules): Place {
@@ -65,7 +73,7 @@ export function normalizePlace(place: Place, rules: PlaceRules): Place {
 
 export function createFirstPlace(rules: PlaceRules): Place {
   const review: ReviewPlace = { kind: rules.kinds[0] ?? 'page' };
-  const architecture: ArchitecturePlace = { map: rules.maps[0] ?? 'system', scope: null, starts: new Map(), paths: new Set() };
+  const architecture: ArchitecturePlace = { scope: null, starts: new Map(), paths: new Set() };
 
   return normalizePlace({ mode: rules.modes[0] ?? 'architecture', review, architecture }, rules);
 }

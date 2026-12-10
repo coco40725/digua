@@ -59,7 +59,7 @@ function emitDetails(targetId: string, cardId: string): void {
       @details="emitDetails"
       @toggle="state.toggleFocusExpansion"
     >
-      <CanvasLegend />
+      <CanvasLegend view="architecture" />
     </FlowCanvas>
   </section>
 </template>

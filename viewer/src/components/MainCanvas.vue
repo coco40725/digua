@@ -12,7 +12,6 @@ import CanvasLegend from './CanvasLegend.vue';
 import DependencyCanvas from './DependencyCanvas.vue';
 import FlowCanvas from './FlowCanvas.vue';
 import { findRouteDetailTarget, ROUTE_VIA_PREFIX } from '../layout/route-columns';
-import { findMapCard } from '../filter/route-map-marks';
 import FocusPane from './FocusPane.vue';
 import SplitDivider from './SplitDivider.vue';
 
@@ -21,7 +20,7 @@ const { t } = useI18n();
 const isReview = computed(() => state.mode.value === 'review');
 const isComparing = state.report.base !== state.report.head;
 const isArchitecture = computed(() => state.mode.value === 'architecture');
-const viewKey = computed(() => (isReview.value ? `review|${state.selectedKey.value ?? ''}` : 'architecture'));
+const viewKey = computed(() => `review|${state.selectedKey.value ?? ''}`);
 const fitKey = computed(() => [state.mode.value, state.selectedKey.value, state.disabledPathKeys.value.size, state.canvas.value === undefined].join('|'));
 const selectedId = computed(() => {
   const selection = state.selection.value;
@@ -37,8 +36,6 @@ const selectedId = computed(() => {
   return selection?.kind === 'class' && isArchitecture.value ? `class:${selection.id}` : selection?.id;
 });
 const clickableRegions: Region[] = ['database'];
-const hasDependencies = computed(() => isArchitecture.value && state.dependencyLevel.value !== undefined);
-const showDependencies = computed(() => hasDependencies.value && state.architectureMap.value === 'dependencies');
 const startIds = computed((): ReadonlySet<string> => new Set(state.traceStarts.value.keys()));
 const revealCardId = computed(() => state.cardFocus.value?.cardId ?? (state.lastOpenedTable.value && `structure:${state.lastOpenedTable.value}`));
 
@@ -53,12 +50,6 @@ watch(state.selectedKey, () => {
 
 watch(state.lastOpenedTable, () => {
   state.cardFocus.value = undefined;
-});
-
-watch(() => state.cardFocus.value?.tick, (tick) => {
-  if (tick !== undefined && isArchitecture.value) {
-    state.architectureMap.value = 'system';
-  }
 });
 
 function openCanvasTab(): void {
@@ -106,26 +97,16 @@ function removeOnPane(): void {
 
 const hasChangedCard = computed(() => state.canvas.value?.cards.some((card) => card.changed) ?? false);
 
-const FOLDED_GROUP_CARD = /^(module|rest):/;
-
 function locateRouteCard(cardId: string): void {
   const target = state.focusCanvas.value?.cards.find((card) => card.id === cardId)?.mapTarget;
-  const anchors = state.canvas.value?.anchors;
-  const mapCardId = target === undefined || anchors === undefined ? undefined : findMapCard(target, anchors, state.report);
 
-  if (mapCardId !== undefined) {
-    state.locateCanvasCard(mapCardId);
+  if (target !== undefined) {
+    state.locateCanvasCard(target);
   }
 }
 const ROUTE_CARD = /^route-(page|api|hop|end):/;
 
 function toggleFocus(targetId: string): void {
-  if (FOLDED_GROUP_CARD.test(targetId)) {
-    state.toggleModule(targetId);
-
-    return;
-  }
-
   if (targetId.startsWith(ROUTE_VIA_PREFIX)) {
     state.toggleRouteVia(targetId);
 
@@ -220,11 +201,7 @@ function openDetails(targetId: string, cardId: string): void {
 }
 
 function selectRow(rowId: string): void {
-  if (rowId.startsWith('module:')) {
-    state.toggleModule(rowId);
-  } else {
-    toggleFocus(rowId);
-  }
+  toggleFocus(rowId);
 }
 
 function describeEmptyCanvas(): string {
@@ -232,10 +209,9 @@ function describeEmptyCanvas(): string {
     return t('canvas.layoutPending');
   }
 
-  return t(isReview.value ? 'canvas.main.emptyReview' : 'canvas.main.emptyArchitecture');
+  return t('canvas.main.emptyReview');
 }
 
-const mapTabLabel = computed(() => t(showDependencies.value ? 'canvas.main.dependencies' : 'canvas.main.map'));
 const focusStyle = computed(() => (isTabbed.value ? undefined : { width: `${focusWidth.value}px` }));
 
 function showMapTab(): void {
@@ -263,11 +239,7 @@ function openAllTables(): void {
 }
 
 function toggleFoldedCard(cardId: string): void {
-  if (FOLDED_GROUP_CARD.test(cardId)) {
-    state.toggleModule(cardId);
-  } else {
-    state.toggleCard(cardId);
-  }
+  state.toggleCard(cardId);
 }
 
 function toggleCardTable(cardId: string): void {
@@ -277,7 +249,7 @@ function toggleCardTable(cardId: string): void {
 
 <template>
   <div v-if="showTabs" class="canvas-tabs" role="tablist" :aria-label="t('canvas.main.tabs')">
-    <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="showMapTab">{{ mapTabLabel }}</button>
+    <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="showMapTab">{{ t('canvas.main.dependencies') }}</button>
     <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="t('canvas.focus.title', { title: focusTitle })" @click="showFocusTab">
       <span class="tab-title">{{ t('canvas.focus.label') }}</span>
       <span class="tab-count">{{ focusCount }}</span>
@@ -285,8 +257,8 @@ function toggleCardTable(cardId: string): void {
   </div>
   <div class="canvas-split" :class="{ tabbed: isTabbed }">
     <div class="map-side" :class="{ 'is-hidden': isMapHidden }" :aria-hidden="isMapHidden">
-    <DependencyCanvas v-if="hasDependencies" class="map-layer" :class="{ 'is-hidden stacked': !showDependencies }" :aria-hidden="!showDependencies" :inert="!showDependencies" :selected-ids="startIds" @focus="toggleFocus" />
-    <div class="map-layer" :class="{ 'is-hidden stacked': showDependencies }" :aria-hidden="showDependencies" :inert="showDependencies">
+    <DependencyCanvas v-if="isArchitecture" class="map-layer" :selected-ids="startIds" @focus="toggleFocus" />
+    <div v-else class="map-layer">
     <FlowCanvas
       flow-id="main"
       :canvas="state.canvas.value"
@@ -319,7 +291,7 @@ function toggleCardTable(cardId: string): void {
         <p>{{ t('canvas.main.noChanges') }}</p>
         <button type="button" @click="showAllCards">{{ t('canvas.main.showAllCards') }}</button>
       </div>
-      <CanvasLegend />
+      <CanvasLegend view="review" />
     </FlowCanvas>
     </div>
     </div>
@@ -355,11 +327,6 @@ function toggleCardTable(cardId: string): void {
   flex: 1;
   min-width: 0;
   min-height: 0;
-}
-
-.stacked {
-  position: absolute;
-  inset: 0;
 }
 
 .tabbed .focus-side {

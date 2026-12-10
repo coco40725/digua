@@ -31,14 +31,13 @@ export function useArchitectureFocus(place: PlaceStore) {
     }
   });
 
-  function locateCanvasCard(cardId: string): void {
+  function showReviewCard(cardId: string): void {
     cardFocus.value = { cardId, tick: (cardFocus.value?.tick ?? 0) + 1 };
   }
 
-  function focusCanvasCard(cardId: string): void {
+  function selectOnlyStart(cardId: string): void {
     architectureFocus.value = cardId;
     traceStarts.value = new Map([[cardId, 'both']]);
-    locateCanvasCard(cardId);
   }
 
   function toggleTraceStart(targetId: string): void {
@@ -72,5 +71,5 @@ export function useArchitectureFocus(place: PlaceStore) {
 
   const architecturePaths = useArchitecturePaths(place);
 
-  return { architectureFocus, cardFocus, focusCanvasCard, locateCanvasCard, traceStarts, ...reveals, toggleTraceStart, applyTraceDirection, removeTraceStart, removeTraceStarts, ...architecturePaths };
+  return { architectureFocus, cardFocus, showReviewCard, selectOnlyStart, traceStarts, ...reveals, toggleTraceStart, applyTraceDirection, removeTraceStart, removeTraceStarts, ...architecturePaths };
 }
