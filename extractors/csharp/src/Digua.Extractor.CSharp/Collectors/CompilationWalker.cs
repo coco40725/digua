@@ -60,6 +60,11 @@ public static class CompilationWalker
         {
             WalkType(typeDeclaration, context);
         }
+
+        foreach (var declaration in root.DescendantNodes().OfType<MemberDeclarationSyntax>().Where(node => node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax))
+        {
+            TypeDeclarations.CollectDeclaration(declaration, context);
+        }
     }
 
     private static void WalkMember(SyntaxNode member, SourceContext context)
@@ -74,7 +79,7 @@ public static class CompilationWalker
         var symbol = new SymbolEntry(
             id,
             entrypoint?.Kind == EntrypointKind.Graphql ? SymbolKind.Resolver : ClassifySymbol(method),
-            $"{method.ContainingType.Name}.{method.Name}",
+            $"{TypeDeclarations.DescribeOwner(method.ContainingType)}.{method.Name}",
             LocateMember(member, context),
             BodyHasher.ComputeHash(member),
             entrypoint,
@@ -97,7 +102,7 @@ public static class CompilationWalker
         var entrypoint = EntrypointRules.FindEntrypoint(context.EntrypointRules, method);
         var doc = SymbolDocs.CreateMemberDoc(method, root);
 
-        context.Builder.AddSymbol(new SymbolEntry(id, SymbolKind.Method, $"{method.ContainingType.Name}.Main", LocateStatements(statements, context), BodyHasher.ComputeHash(statements), entrypoint, doc));
+        context.Builder.AddSymbol(new SymbolEntry(id, SymbolKind.Method, $"{TypeDeclarations.DescribeOwner(method.ContainingType)}.Main", LocateStatements(statements, context), BodyHasher.ComputeHash(statements), entrypoint, doc));
 
         foreach (var statement in statements)
         {
@@ -118,7 +123,7 @@ public static class CompilationWalker
 
         var fieldName = ResolverLambdas.FindFieldName(invocation) ?? $"line{context.LocateLine(lambda)}";
         var id = CreateUniqueResolverId(SymbolIds.CreateId(ownerMethod), fieldName, context.Builder);
-        var name = $"{ownerMethod.ContainingType.Name}.{fieldName}";
+        var name = $"{TypeDeclarations.DescribeOwner(ownerMethod.ContainingType)}.{fieldName}";
         var route = $"{typeName}.{fieldName}";
         var entrypoint = new EntrypointEntry(EntrypointKind.Graphql, route);
         var doc = SymbolDocs.CreateLambdaDoc(context.Model.GetSymbolInfo(lambda).Symbol as IMethodSymbol);
@@ -138,7 +143,7 @@ public static class CompilationWalker
         }
 
         var id = SymbolIds.CreateEndpointId(SymbolIds.CreateId(ownerMethod), entrypoint.Route);
-        var name = $"{ownerMethod.ContainingType.Name}.{entrypoint.Route}";
+        var name = $"{TypeDeclarations.DescribeOwner(ownerMethod.ContainingType)}.{entrypoint.Route}";
         var doc = SymbolDocs.CreateLambdaDoc(context.Model.GetSymbolInfo(handler).Symbol as IMethodSymbol);
 
         context.Builder.AddSymbol(new SymbolEntry(id, SymbolKind.Method, name, LocateMember(handler, context), BodyHasher.ComputeHash(handler), entrypoint, doc));

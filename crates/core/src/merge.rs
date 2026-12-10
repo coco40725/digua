@@ -15,6 +15,7 @@ pub fn merge_snapshots(revision: &str, snapshots: Vec<Snapshot>) -> Snapshot {
         revision: revision.to_owned(),
         extractor,
         projects: Vec::new(),
+        type_declarations: Vec::new(),
         symbols: Vec::new(),
         edges: Vec::new(),
         db_access: Vec::new(),
@@ -48,6 +49,7 @@ fn compose_identity_part(
 fn extend_snapshot(merged: &mut Snapshot, snapshot: Snapshot) {
     merged.projects.extend(snapshot.projects);
     merged.symbols.extend(snapshot.symbols);
+    merged.type_declarations.extend(snapshot.type_declarations);
     merged.edges.extend(snapshot.edges);
     merged.db_access.extend(snapshot.db_access);
     merged.unresolved.extend(snapshot.unresolved);

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::schema::{
     DbAccess, Edge, ExternalCall, ExtractorIdentity, GraphqlField, OutboundRequest, ProjectEntry,
-    SchemaTable, Symbol, UnresolvedReference,
+    SchemaTable, Symbol, TypeDeclaration, UnresolvedReference,
 };
 
 /// extractor 對某一個版本輸出的完整快照。
@@ -13,6 +13,8 @@ pub struct Snapshot {
     pub extractor: ExtractorIdentity,
     pub projects: Vec<ProjectEntry>,
     pub symbols: Vec<Symbol>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub type_declarations: Vec<TypeDeclaration>,
     pub edges: Vec<Edge>,
     #[serde(default)]
     pub db_access: Vec<DbAccess>,

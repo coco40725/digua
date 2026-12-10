@@ -7,6 +7,7 @@ public sealed record SnapshotDocument(
     ExtractorIdentity Extractor,
     IReadOnlyList<ProjectEntry> Projects,
     IReadOnlyList<SymbolEntry> Symbols,
+    IReadOnlyList<TypeDeclarationEntry> TypeDeclarations,
     IReadOnlyList<EdgeEntry> Edges,
     IReadOnlyList<DbAccessEntry> DbAccess,
     IReadOnlyList<UnresolvedEntry> Unresolved,

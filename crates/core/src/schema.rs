@@ -26,6 +26,8 @@ mod source_location;
 mod symbol;
 mod symbol_doc;
 mod symbol_kind;
+mod type_declaration;
+mod type_declaration_kind;
 mod unresolved_reason;
 mod unresolved_reference;
 
@@ -57,5 +59,7 @@ pub use source_location::SourceLocation;
 pub use symbol::Symbol;
 pub use symbol_doc::SymbolDoc;
 pub use symbol_kind::SymbolKind;
+pub use type_declaration::TypeDeclaration;
+pub use type_declaration_kind::TypeDeclarationKind;
 pub use unresolved_reason::UnresolvedReason;
 pub use unresolved_reference::UnresolvedReference;

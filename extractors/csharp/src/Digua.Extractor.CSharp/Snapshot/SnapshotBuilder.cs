@@ -7,6 +7,7 @@ public sealed class SnapshotBuilder
 
     private readonly List<ProjectEntry> projects = [];
     private readonly Dictionary<string, SymbolEntry> symbolsById = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TypeDeclarationEntry> typeDeclarationsById = new(StringComparer.Ordinal);
     private readonly Dictionary<(string From, string To, EdgeKind Kind), EdgeEntry> edgesByKey = [];
     private readonly List<UnresolvedEntry> unresolvedEntries = [];
     private readonly List<DbAccessEntry> dbAccessEntries = [];
@@ -20,6 +21,16 @@ public sealed class SnapshotBuilder
     public void AddProject(ProjectEntry project) => projects.Add(project);
 
     public void AddSymbol(SymbolEntry symbol) => symbolsById.TryAdd(symbol.Id, symbol);
+
+    public void AddTypeDeclaration(TypeDeclarationEntry declaration)
+    {
+        var known = typeDeclarationsById.GetValueOrDefault(declaration.Id);
+
+        if (known is null || IsEarlier(declaration.Location, known.Location))
+        {
+            typeDeclarationsById[declaration.Id] = declaration;
+        }
+    }
 
     public void AddEdge(EdgeEntry edge) => edgesByKey.TryAdd((edge.From, edge.To, edge.Kind), edge);
 
@@ -38,9 +49,17 @@ public sealed class SnapshotBuilder
     public SnapshotDocument Build(string revision, ExtractorIdentity identity)
     {
         var symbols = symbolsById.Values.OrderBy(symbol => symbol.Id, StringComparer.Ordinal).ToList();
+        var typeDeclarations = typeDeclarationsById.Values.OrderBy(declaration => declaration.Id, StringComparer.Ordinal).ToList();
         var externalCalls = externalCallsByKey.Values.OrderBy(call => call.From, StringComparer.Ordinal).ThenBy(call => call.Target, StringComparer.Ordinal).ToList();
 
-        return new SnapshotDocument(SchemaVersion, revision, identity, [.. projects], symbols, ListAnalyzedEdges(), [.. dbAccessEntries], [.. unresolvedEntries], externalCalls, [.. schemaTables], [.. graphqlFields], [.. databaseKinds]);
+        return new SnapshotDocument(SchemaVersion, revision, identity, [.. projects], symbols, typeDeclarations, ListAnalyzedEdges(), [.. dbAccessEntries], [.. unresolvedEntries], externalCalls, [.. schemaTables], [.. graphqlFields], [.. databaseKinds]);
+    }
+
+    private static bool IsEarlier(SourceLocation candidate, SourceLocation known)
+    {
+        var pathOrder = string.CompareOrdinal(candidate.Path, known.Path);
+
+        return pathOrder < 0 || (pathOrder == 0 && candidate.StartLine < known.StartLine);
     }
 
     private List<EdgeEntry> ListAnalyzedEdges()

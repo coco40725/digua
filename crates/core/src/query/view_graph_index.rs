@@ -19,6 +19,7 @@ pub fn build_view_graph_index(view: &ViewData) -> CodeGraph {
             version: view.version.to_string(),
         },
         projects: view.coverage.projects.clone(),
+        type_declarations: Vec::new(),
         symbols: view
             .nodes
             .iter()

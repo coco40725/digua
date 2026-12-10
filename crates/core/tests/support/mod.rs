@@ -15,6 +15,7 @@ pub fn build_snapshot(symbols: Vec<Symbol>, edges: Vec<Edge>) -> Snapshot {
             version: "0".to_owned(),
         },
         projects: Vec::new(),
+        type_declarations: Vec::new(),
         symbols,
         edges,
         db_access: Vec::new(),

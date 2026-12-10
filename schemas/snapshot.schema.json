@@ -49,6 +49,13 @@
         "$ref": "#/$defs/symbol"
       }
     },
+    "type_declarations": {
+      "type": "array",
+      "description": "C# 每個型別宣告在哪個檔案、第幾行；partial 型別取路徑排最前面的那一份",
+      "items": {
+        "$ref": "#/$defs/type_declaration"
+      }
+    },
     "edges": {
       "type": "array",
       "items": {
@@ -670,6 +677,38 @@
               }
             }
           }
+        }
+      }
+    },
+    "type_declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "location"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "cs:組件名:T:型別的 documentation id"
+        },
+        "kind": {
+          "enum": [
+            "class",
+            "record",
+            "struct",
+            "interface",
+            "enum",
+            "delegate"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
         }
       }
     }
