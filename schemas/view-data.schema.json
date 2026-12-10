@@ -1292,7 +1292,7 @@
       }
     },
     "dependency_map": {
-      "description": "分層的相依地圖。units 是所有單元（專案或資料夾、namespace 或子資料夾、類別），externals 是底部的外部群組，levels 是最上層和每個可以展開的單元各一層。",
+      "description": "分層的相依地圖。units 是所有單元（專案或資料夾、namespace 或子資料夾、類別），externals 是底部的外部群組，levels 是最上層和每個可以展開的單元各一層；測試類別和前端根目錄的檔案不放進來，只記數量。",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1318,6 +1318,16 @@
           "items": {
             "$ref": "#/$defs/dependency_level"
           }
+        },
+        "skipped_test_classes": {
+          "description": "沒畫進來的測試類別數：測試資料夾、測試檔名，以及名稱以 Tests、Test 結尾的 C# 專案。",
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped_root_files": {
+          "description": "沒畫進來的前端根目錄檔案數：只有一個前端專案時，專案根目錄和 src 根目錄的檔案。",
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -1445,6 +1455,10 @@
               "cycle": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "isolated": {
+                "description": "這一層沒有任何線碰到這個單元。",
+                "type": "boolean"
               }
             }
           }
@@ -1529,6 +1543,10 @@
           "type": "boolean"
         },
         "violation": {
+          "type": "boolean"
+        },
+        "implied": {
+          "description": "把循環收成一點之後，起點先經過別的單元也走得到終點；循環裡的線、違反分層的線、前後端之間的線不標。",
           "type": "boolean"
         }
       }

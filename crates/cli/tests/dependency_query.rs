@@ -129,6 +129,8 @@ fn query_deps_answers_the_top_level_with_counts_and_violations() {
         ["frontend:orders > frontend:api (1)"]
     );
     assert_eq!(answer["config"]["unmatched_layers"][0], "Shop.Core");
+    assert_eq!(answer["skipped_test_classes"], 1);
+    assert_eq!(answer["implied_edges"], Value::Null);
 }
 
 #[test]

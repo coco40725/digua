@@ -1,19 +1,27 @@
 use std::collections::BTreeMap;
 
+use crate::view::architecture::test_location::is_test_project_name;
 use crate::view::architecture::{
     DeclaredLayers, DependencyUnit, DependencyUnitKind, SystemClass, SystemMap, SystemProject,
-    SystemRegion,
+    SystemRegion, is_test_location,
 };
 
 const SOURCE_ROOT: &str = "src";
 const PROJECT_ROOT_FOLDER: &str = ".";
 const GLOBAL_NAMESPACE: &str = "(global)";
 
-/// 相依地圖的單元樹：每個單元，以及每個單元從最上層一路到自己的 id。
+/// 相依地圖的單元樹：每個單元、每個單元從最上層一路到自己的 id，以及沒放進來的測試類別和根目錄檔案數。
 pub struct UnitTree {
     pub units: Vec<DependencyUnit>,
     pub chains: BTreeMap<String, Vec<String>>,
+    pub skipped_test_classes: usize,
+    pub skipped_root_files: usize,
     indexes_by_id: BTreeMap<String, usize>,
+}
+
+struct ClassPlace {
+    is_test_project: bool,
+    is_root: bool,
 }
 
 struct GroupStep {
@@ -31,6 +39,8 @@ impl UnitTree {
         let mut tree = Self {
             units: Vec::new(),
             chains: BTreeMap::new(),
+            skipped_test_classes: 0,
+            skipped_root_files: 0,
             indexes_by_id: BTreeMap::new(),
         };
 
@@ -50,15 +60,57 @@ impl UnitTree {
     }
 
     fn add_project(&mut self, project: &SystemProject, is_multi_frontend: bool) {
+        let is_test_project =
+            project.region == SystemRegion::Backend && is_test_project_name(&project.name);
+
         for module in &project.modules {
             let steps = list_group_steps(project, &module.name, is_multi_frontend);
-            let parent_id = self.add_groups(project.region, steps);
+            let place = ClassPlace {
+                is_test_project,
+                is_root: steps.is_empty(),
+            };
+            let mapped_classes = self.filter_mapped_classes(&module.classes, &place);
 
-            self.add_classes(project.region, &parent_id, &module.classes);
+            self.add_module(project.region, steps, &mapped_classes);
         }
     }
 
-    fn add_classes(&mut self, region: SystemRegion, parent_id: &str, classes: &[SystemClass]) {
+    fn filter_mapped_classes<'map>(
+        &mut self,
+        classes: &'map [SystemClass],
+        place: &ClassPlace,
+    ) -> Vec<&'map SystemClass> {
+        let (test_classes, code_classes): (Vec<&SystemClass>, Vec<&SystemClass>) = classes
+            .iter()
+            .partition(|class| place.is_test_project || is_test_location(&class.path));
+
+        self.skipped_test_classes += test_classes.len();
+
+        if place.is_root {
+            self.skipped_root_files += code_classes.len();
+
+            return Vec::new();
+        }
+
+        code_classes
+    }
+
+    fn add_module(
+        &mut self,
+        region: SystemRegion,
+        steps: Vec<GroupStep>,
+        mapped_classes: &[&SystemClass],
+    ) {
+        if mapped_classes.is_empty() {
+            return;
+        }
+
+        let parent_id = self.add_groups(region, steps);
+
+        self.add_classes(region, &parent_id, mapped_classes);
+    }
+
+    fn add_classes(&mut self, region: SystemRegion, parent_id: &str, classes: &[&SystemClass]) {
         for class in classes {
             self.add_class(region, parent_id, class);
         }
@@ -173,7 +225,7 @@ fn list_group_steps(
     match project.region {
         SystemRegion::Backend => list_backend_steps(&project.name, module),
         SystemRegion::Frontend if is_multi_frontend => list_package_steps(&project.name, module),
-        SystemRegion::Frontend => list_folder_steps(&project.name, module),
+        SystemRegion::Frontend => list_folder_steps(module),
     }
 }
 
@@ -201,16 +253,11 @@ fn list_backend_steps(project_name: &str, namespace: &str) -> Vec<GroupStep> {
         .collect()
 }
 
-fn list_folder_steps(project_name: &str, folder: &str) -> Vec<GroupStep> {
-    let segments = split_source_folders(folder);
-    let first_name = segments
-        .first()
-        .cloned()
-        .unwrap_or_else(|| project_name.to_owned());
-    let nested_step = segments.get(1).map(|name| create_folder_step(name));
-
-    std::iter::once(create_folder_step(&first_name))
-        .chain(nested_step)
+fn list_folder_steps(folder: &str) -> Vec<GroupStep> {
+    split_source_folders(folder)
+        .iter()
+        .take(2)
+        .map(|name| create_folder_step(name))
         .collect()
 }
 
@@ -240,7 +287,7 @@ fn split_source_folders(folder: &str) -> Vec<String> {
         .collect();
 
     match segments.split_first() {
-        Some((first, rest)) if first == SOURCE_ROOT && !rest.is_empty() => rest.to_vec(),
+        Some((first, rest)) if first == SOURCE_ROOT => rest.to_vec(),
         _ => segments,
     }
 }

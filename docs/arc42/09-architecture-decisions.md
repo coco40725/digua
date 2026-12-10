@@ -1028,8 +1028,8 @@ WebSocket 上的訊息：
 **決定**　系統架構的畫布預設畫 `architecture.dependencies` 的最上層（`DependencyCanvas`），畫布標題列的「相依地圖／系統地圖」切回原本的分區地圖。
 
 - **挑一層**：畫面只呼叫 `selectDependencyLevel`，拿到的卡、線、循環照用，不自己找鄰居。目前在哪一層（`dependencyScope`）和看哪張地圖（`architectureMap`）只放在記憶體，重新整理回到相依地圖的最上層。
-- **排版**：不經過 ELK，`placeDependencyCanvas` 自己算座標。每張卡照 core 給的 rank 一列，同一列照分區（前端在左）、再照已經排好的鄰居平均位置、再照名字排，超過六張折行。展開某一層時，線另一端在外面的單元：用到這一層的排最上面，被用到的排在這一層下面；外部群組一律最下面。線是三次貝茲曲線，從上面卡片的底邊連到下面卡片的頂邊，同一張卡的多條線照另一端的位置沿邊分開；同一列的兩張卡（循環收成同一個 rank）往右從上面繞、往左從下面繞。
-- **線的樣式**：違反分層 > 循環 > 外部群組 > 一般，照這個順序取一種（`describeTone`）。違反和循環用新的 `--problem`（問題粉）。線中間的數字是 `count`，滑鼠停在數字上看 `kinds` 分開的數和違反、循環的說明。
+- **排版**：不經過 ELK，`placeDependencyCanvas` 自己算座標（前後端分兩區、循環加框，改成 9.87 的樣子）。每張卡照 core 給的 rank 一列，同一列照分區（前端在左）、再照已經排好的鄰居平均位置、再照名字排，超過六張折行。展開某一層時，線另一端在外面的單元：用到這一層的排最上面，被用到的排在這一層下面；外部群組一律最下面。線是三次貝茲曲線，從上面卡片的底邊連到下面卡片的頂邊，同一張卡的多條線照另一端的位置沿邊分開；同一列的兩張卡（循環收成同一個 rank）往右從上面繞、往左從下面繞。
+- **線的樣式**：違反分層 > 循環 > 外部群組 > 一般，照這個順序取一種（`describeTone`）。違反和循環用新的 `--problem`（問題粉）。線中間原本寫 `count`，9.87 拿掉了，改成滑鼠停在線上看 `kinds` 分開的數和違反、循環的說明。
 - **點卡片**：專案、套件、namespace、資料夾換到它那一層；類別（前端是檔案）跟系統地圖上點卡片一樣切換局部圖的起點（`class:<key>`），局部圖照舊在右邊。資料庫群組打開資料表結構，其他外部群組不能點。左上角的路徑一段一段按回上一層。
 - **設定檔**：`coverage.architecture_config` 寫在路徑面板第二行：沒有設定檔、照哪個檔檢查、哪幾層對不到、讀不懂（問題粉）。
 - **兩張地圖疊著**：兩個 Vue Flow 都留在畫面上，沒在看的那張設成透明、`inert`、`aria-hidden`。其他地方要在地圖上定位一張卡（`locateCanvasCard`：選取清單、狀態列、筆記、路線卡）時，先切到系統地圖。
@@ -1086,3 +1086,29 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 **代價**　serve 被 `kill -9` 或當掉時，`<pid>/` 資料夾留在快取裡，要等下一個 serve 啟動才清；在那之前指令把它當成死的，不會誤用。不在面板裡、又開著兩個不同報告的 serve，一定要給 `--report`。要不要加 `--plugin-dir` 只看檔名是不是 `claude`：用 script 包起來的 `claude` 拿不到 skill，`--terminal-command` 的參數裡已經有別的 `--plugin-dir` 也照樣再加一個。面板標題列顯示的指令因此多一段 `--plugin-dir <路徑>`。使用者自己也用 `digua skill install` 裝過時，面板裡的 `claude` 會同時有 `digua` 和 `digua:digua` 兩份。`digua guide` 印的說明是中文，跟 agent 說明本身一樣。`flock` 和 symlink 只有 Unix 有，跟第 2 章只編 Linux 一致。
 
 **落點**　`crates/cli/src/serve_registration.rs` 的 `ServeRegistration`（`create`、`publish`、`list_terminal_variables`）、`remove_dead_instances`，`serve_record.rs` 的 `ServeRecord`（`is_alive`、`find_live`）、`SERVE_STATE_VARIABLE`，`report_locator.rs` 的 `resolve_report_folder`、`select_report_folder`，`start_state.rs` 的 `StartState::open_report`，`serve_command.rs` 的 `create_registration`、`resolve_terminal_command`，`terminal_command.rs` 的 `TerminalCommand::add_claude_plugin`、`environment`，`user_dirs.rs` 的 `serve_folder`，`agent_docs.rs` 的 `AGENT_GUIDE`、`SKILL_TEXT`、`write_claude_plugin`，`skill_command.rs` 的 `SkillCommand`，`context_command.rs`；`skills/digua/SKILL.md`；`crates/cli/tests/terminal.rs` 的 `digua_in_the_terminal_reads_the_served_report_without_report`，`serve.rs` 的 `without_report_commands_read_the_report_open_in_the_running_serve_until_it_stops`，`start_page.rs` 的 `commands_without_report_follow_the_report_the_start_page_opens`
+
+## 9.87 相依地圖收起間接的線、前後端分兩區、測試不當單元，線上不寫數字
+
+**決定**　使用者在真的專案（20 個單元、65 條線）上看最上層，反應線太多、太亂，線上的數字沒用。改成下面這樣，規則都在 core 算好，畫面只照著畫：
+
+- **間接的線**：每一層把循環收成一點之後，一條線的起點要是先經過別的點也走得到終點，這條線標 `implied`（`ImpliedEdges`）。循環裡的線、違反分層的線不標；前端和後端之間的線也不標，也不拿來當路徑。畫面平常不畫 `implied` 的線，滑鼠或鍵盤停在一張卡上，才把那張卡的間接線畫出來。`digua query deps` 的 `edges` 只放畫出來的線，`implied_edges` 另外列，agent 讀方向時看 `edges` 就夠。
+- **前後端各排各的**：算 rank 和找循環時，不看前端和後端之間的線，兩區都從第 0 列排起。畫面把兩區放成左右兩個分區框（前端在左），框的底色和框線跟系統地圖的分區一樣；跨區的線直接在兩框之間連。外面的單元照舊排在最上面或最下面，外部群組排在兩框下面。
+- **不算單元的東西**：測試類別（`is_test_location` 認得的資料夾和檔名，多認一個 `e2e`；以及最後一段是 `test`、`tests`、`spec`、`specs`、`e2e`，或結尾是 `Tests`、`Test` 的 C# 專案）不進單元樹，連到它們的引用也不算，只在 `skipped_test_classes` 記數量。只有一個前端專案時，專案根目錄和 `src` 根目錄的檔案（`vite.config.ts`、`main.tsx`、`router.tsx`）也不進來，記在 `skipped_root_files`。有好幾個前端專案時，根目錄的檔案照舊歸在套件底下。
+- **沒有線的單元**：一層裡沒有任何線碰到的單元標 `isolated`，畫面排在自己那一區最下面，卡片退成 `surface` 底、名字用 `muted`。不刪掉，因為它真的在 codebase 裡（例如 `Ims.Analyzers`、只有一支檔案的 `styles`）。
+- **循環**：同一個循環的卡排在一起，外面一個問題粉虛線框，框上寫「循環 N：幾個單元互相用到」，停在框名上看成員。卡片不再各自標「循環 N」，也不再用問題粉外框。循環裡的線平常畫成 1px、30% 透明，停在成員上才畫到原本的粗細。
+- **線上不寫數字**：`count` 留在 ViewData 和 `digua query deps`，畫面不畫。滑鼠停在線上（線兩側各 7px 的透明區）看引用數、`kinds` 分開的數，以及違反分層、循環、間接的說明。
+
+**為什麼**　真實專案最上層的 65 條線裡，15 條來自測試和入口檔案（光 `test` 一個資料夾就連到其他九個），12 條是「`Api → Core`」這種已經有 `Api → Service → Core` 的線，20 條是同一個循環裡六個資料夾互相用到；方向本來就看得出來，多畫只是讓人找不到主幹。間接的線放在 core 算，是因為畫面不准自己走圖（`graphRules.test.ts`），agent 也要拿到同一份答案。不把循環裡的線收起來，是因為循環本身就是要修的問題；但六個單元互相用到有二十條線，全畫成粗粉線就看不到別的，所以改成一個框加淡線。前後端之間的線不當路徑：前端各資料夾打 API 的線，會被「前端某資料夾 → `lib` → `Ims.Api`」這種只有一筆引用的路徑蓋掉，留下來的反而是最不重要的那條。前後端分開排，是因為原本後端被前端的 rank 推到第 5 列以下，畫面一半是空的；兩區本來就分別寫分層規則（9.81），不互相比。測試和入口檔案會用到幾乎所有資料夾，畫進來只會多出一堆往下的線，而且它們不是要分層的程式。數字拿掉，是因為 1666 和 2 畫在一樣粗的線上看不出差別，使用者也說不會看；要比的時候停在線上就有。
+
+**代價**
+
+- 收起來的線要停在卡片上才看得到，觸控螢幕看不到；一次只看得到一張卡的。
+- 前後端之間的線全部照畫，真實專案還是有 4 條從前端打到 `Ims.Api`。
+- 循環的成員連到同一個下游時，每個成員各自畫一條線（真實專案是四條連到 `i18n`），沒有合成一條從框出發的線。
+- 一個循環超過六張卡時會折行，框把兩行一起包住；循環的淡線還是會在框裡交錯。
+- 只有一個前端專案時，`main.tsx` 這類入口檔案在相依地圖上看不到，要到系統地圖或局部圖看。
+- C# 測試專案靠名字認：不照 `.Tests` 命名的測試專案會被當成一般專案（C# extractor 原本就跳過 `IsTestProject` 的專案，這裡只是補漏）。
+- `is_test_location` 多認 `e2e` 資料夾，入口清單和審查單元裡 `e2e` 底下的頁面也一起標成測試。
+- 用到 `rank` 的舊報告：前端和後端的 rank 不再接著排，比較兩份報告的 rank 會對不上。
+
+**落點**　`crates/core/src/view/architecture/implied_edges.rs` 的 `ImpliedEdges`；`dependency_map_builder.rs` 的 `is_mapped`、`is_cross_region`、`mark_edges`、`mark_isolated`；`unit_tree.rs` 的 `filter_mapped_classes`、`list_folder_steps`、`split_source_folders`；`test_location.rs` 的 `TEST_DIRECTORIES`、`is_test_project_name`；`dependency_edge.rs` 的 `implied`，`ranked_unit.rs` 的 `isolated`，`dependency_map.rs` 的 `skipped_test_classes`、`skipped_root_files`；`crates/core/src/query/dependency_lookup.rs` 的 `select_edges_by_implied`，`dependency_answer.rs` 的 `implied_edges`；`schemas/view-data.schema.json`；`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyNodes`、`placeDependencyEdges`、`placeColumnLines`、`placeCycleFrame`；`viewer/src/components/DependencyCanvas.vue`、`DependencyFrameNode.vue`、`DependencyEdge.vue`、`DependencyUnitNode.vue`；`crates/core/tests/dependency_map.rs`、`dependency_demo.rs`

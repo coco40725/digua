@@ -28,6 +28,7 @@ mod external_group_kind;
 mod folder_node;
 mod folder_tree;
 mod frontend_services;
+mod implied_edges;
 mod level_ranks;
 mod lineage_builder;
 mod map_module;
@@ -106,6 +107,7 @@ pub use test_location::is_test_location;
 
 use class_reference::ClassReference;
 use external_group_index::ExternalGroupIndex;
+use implied_edges::ImpliedEdges;
 use level_ranks::LevelRanks;
 pub(crate) use member_placement::MemberPlacement;
 pub(crate) use project_lookup::ProjectLookup;

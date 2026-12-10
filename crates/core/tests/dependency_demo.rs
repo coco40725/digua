@@ -42,17 +42,14 @@ fn demo_shop_root_level_counts_references_between_folders_projects_and_externals
             "frontend:orders > backend:Shop.Api (3)",
             "frontend:orders > frontend:api (1)",
             "frontend:orders > http (1)",
-            "frontend:src > frontend:checkout (1)",
-            "frontend:src > frontend:customers (1)",
-            "frontend:src > frontend:orders (2)",
-            "frontend:test > frontend:orders (1)",
         ]
     );
     assert_eq!(root.cycles, Vec::<Vec<String>>::new());
+    assert!(root.edges.iter().all(|edge| !edge.implied));
 }
 
 #[test]
-fn demo_shop_backend_sits_below_every_frontend_folder() {
+fn demo_shop_ranks_frontend_and_backend_each_from_the_top() {
     let map = build_demo_map().unwrap();
     let ranks: Vec<(String, usize)> = map
         .find_level(None)
@@ -65,15 +62,15 @@ fn demo_shop_backend_sits_below_every_frontend_folder() {
     assert_eq!(
         ranks,
         [
-            ("frontend:src".to_owned(), 0),
-            ("frontend:api".to_owned(), 2),
-            ("frontend:checkout".to_owned(), 1),
-            ("frontend:customers".to_owned(), 1),
-            ("frontend:orders".to_owned(), 1),
-            ("frontend:test".to_owned(), 0),
-            ("backend:Shop.Api".to_owned(), 3),
+            ("frontend:api".to_owned(), 1),
+            ("frontend:checkout".to_owned(), 0),
+            ("frontend:customers".to_owned(), 0),
+            ("frontend:orders".to_owned(), 0),
+            ("backend:Shop.Api".to_owned(), 0),
         ]
     );
+    assert_eq!(map.skipped_test_classes, 1);
+    assert_eq!(map.skipped_root_files, 1);
 }
 
 #[test]

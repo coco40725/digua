@@ -31,6 +31,7 @@ impl LevelRanks {
                     id: unit_id.clone(),
                     rank: ranks[component],
                     cycle: cycles_by_component.get(&component).copied(),
+                    isolated: false,
                 }
             })
             .collect();

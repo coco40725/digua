@@ -1089,6 +1089,7 @@ fn test_locations_are_test_folders_or_test_file_names_in_any_case() {
     assert!(is_test_location("Spec/Draft.tsx"));
     assert!(is_test_location("web/__mocks__/api.ts"));
     assert!(is_test_location("web/Testing/helpers.ts"));
+    assert!(is_test_location("web/e2e/support/drivers.ts"));
     assert!(is_test_location("web/src/Orders.test.tsx"));
     assert!(is_test_location("web/src/orders.SPEC.mjs"));
     assert!(is_test_location("web/src/orders.spec.cts"));

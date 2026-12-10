@@ -54,7 +54,7 @@ sequenceDiagram
 
 每次查詢都重讀 `view-data.json`，用裡面 head 這邊的節點、程式之間的邊和 SQL 重建查詢用的圖（`build_view_graph_index`），不留常駐的狀態。刪掉的 symbol 和只在 base 才有的邊（`from_base`）不算。`view-data.json` 的 `version` 跟這版 digua 不同時，請使用者重新分析。筆記的目標依序認 `table:`、`card:`、頁面或 API 的 route，最後才當 symbol 名稱找（9.56）。
 
-`digua query deps [<單元>]` 不重建圖，直接交出 `architecture.dependencies` 裡的一層：沒給單元是最上層，給了就找 id 或名稱一樣的單元（名稱對到好幾個時結束碼 2，附候選；對到類別時結束碼 1，請 agent 改用 `query symbol`）。回答裡有這層的單元與建議的列、線另一端的單元和外部群組、每條線的引用數與關係種類、循環、違反分層的線，以及設定檔讀得怎樣，數字跟畫面要畫的是同一份。
+`digua query deps [<單元>]` 不重建圖，直接交出 `architecture.dependencies` 裡的一層：沒給單元是最上層，給了就找 id 或名稱一樣的單元（名稱對到好幾個時結束碼 2，附候選；對到類別時結束碼 1，請 agent 改用 `query symbol`）。回答裡有這層的單元與建議的列、線另一端的單元和外部群組、畫面上畫的線（`edges`）和被更長路徑蓋過的線（`implied_edges`）、每條線的引用數與關係種類、循環、違反分層的線、沒畫進來的測試和根目錄檔案數，以及設定檔讀得怎樣，跟畫面要畫的是同一份（9.87）。
 
 查詢用的圖跟 analyzer 追蹤用的是同一種 `CodeGraph`、同一套往上往下的函式，所以 agent 說「這條路徑會經過 X」，viewer 畫得出同一條（第 8 章）。
 

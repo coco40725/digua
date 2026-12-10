@@ -1,7 +1,7 @@
 mod support;
 
 use digua_core::schema::{
-    Edge, EdgeKind, ExternalCall, ExternalCallKind, ProjectEntry, ProjectStatus, Snapshot,
+    Edge, EdgeKind, ExternalCall, ExternalCallKind, ProjectEntry, ProjectStatus, Snapshot, Symbol,
 };
 use digua_core::trace::trace_impact;
 use digua_core::view::architecture::{
@@ -486,10 +486,7 @@ fn missing_config_leaves_no_trace_in_coverage() {
 fn build_frontend(project_paths: &[&str], edges: &[(&str, &str)]) -> Snapshot {
     let symbol_ids: std::collections::BTreeSet<&str> =
         edges.iter().flat_map(|(from, to)| [*from, *to]).collect();
-    let symbols = symbol_ids
-        .into_iter()
-        .map(|id| build_symbol(id, "same"))
-        .collect();
+    let symbols = symbol_ids.into_iter().map(build_frontend_symbol).collect();
     let code_edges = edges
         .iter()
         .map(|(from, to)| build_edge(from, to, EdgeKind::Calls))
@@ -504,6 +501,29 @@ fn build_frontend(project_paths: &[&str], edges: &[(&str, &str)]) -> Snapshot {
     snapshot
 }
 
+fn build_frontend_symbol(id: &str) -> Symbol {
+    let mut symbol = build_symbol(id, "same");
+    let file_id = id.rsplit_once(':').map_or(id, |(file_id, _)| file_id);
+
+    file_id
+        .trim_start_matches("ts:")
+        .clone_into(&mut symbol.location.path);
+
+    symbol
+}
+
+fn describe_marked_edges(
+    level: &DependencyLevel,
+    is_marked: fn(&DependencyEdge) -> bool,
+) -> Vec<String> {
+    level
+        .edges
+        .iter()
+        .filter(|edge| is_marked(edge))
+        .map(|edge| format!("{} > {}", edge.from, edge.to))
+        .collect()
+}
+
 fn list_root_units(map: &DependencyMap) -> Vec<String> {
     map.units
         .iter()
@@ -513,7 +533,7 @@ fn list_root_units(map: &DependencyMap) -> Vec<String> {
 }
 
 #[test]
-fn frontend_units_are_the_first_folders_below_src() {
+fn frontend_units_are_the_first_folders_below_src_and_root_files_stay_off_the_map() {
     let snapshot = build_frontend(
         &["web/tsconfig.json"],
         &[
@@ -537,7 +557,6 @@ fn frontend_units_are_the_first_folders_below_src() {
     assert_eq!(
         list_root_units(&map),
         [
-            "frontend:src Folder 1",
             "frontend:api Folder 1",
             "frontend:features Folder 2",
             "frontend:pages Folder 1",
@@ -548,9 +567,9 @@ fn frontend_units_are_the_first_folders_below_src() {
         [
             "frontend:features > frontend:api (2)",
             "frontend:pages > frontend:features (1)",
-            "frontend:src > frontend:pages (1)",
         ]
     );
+    assert_eq!(map.skipped_root_files, 1);
     assert_eq!(
         describe_edges(map.find_level(Some("frontend:features")).unwrap()),
         [
@@ -669,5 +688,231 @@ fn services_of_one_product_share_a_group_named_by_the_product() {
             ),
             ("Azure".to_owned(), vec!["Azure Blob".to_owned()], 1),
         ]
+    );
+}
+
+#[test]
+fn edge_reached_through_a_longer_path_is_implied_and_the_others_are_not() {
+    let mut edges = build_layered_edges();
+
+    edges.push(build_edge(API_GET, CORE_RULE, EdgeKind::Calls));
+
+    let map = build_map(&build_backend(edges));
+
+    assert_eq!(
+        describe_marked_edges(map.find_level(None).unwrap(), |edge| edge.implied),
+        ["backend:Ims.Api > backend:Ims.Core"]
+    );
+}
+
+#[test]
+fn edges_into_a_cycle_and_violations_are_never_implied() {
+    let mut edges = build_layered_edges();
+
+    edges.push(build_edge(API_GET, CORE_RULE, EdgeKind::Calls));
+    edges.push(build_edge(CORE_RULE, SERVICE_PRICE, EdgeKind::Calls));
+
+    let cycle_edges: Vec<Edge> = edges
+        .iter()
+        .filter(|edge| edge.from != API_STARTUP)
+        .cloned()
+        .collect();
+    let cycle_map = build_map(&build_backend(cycle_edges));
+    let layers = create_backend_layers(&["Ims.Core", "Ims.Service", "Ims.Api"]);
+    let layered_edges: Vec<Edge> = edges
+        .into_iter()
+        .filter(|edge| edge.from != CORE_RULE)
+        .collect();
+    let violation_map = build_map_declaring(&build_backend(layered_edges), layers);
+    let violation_root = violation_map.find_level(None).unwrap();
+
+    assert_eq!(
+        describe_marked_edges(cycle_map.find_level(None).unwrap(), |edge| edge.implied),
+        Vec::<String>::new()
+    );
+    assert!(
+        find_edge(violation_root, "backend:Ims.Api", "backend:Ims.Core")
+            .unwrap()
+            .violation
+    );
+    assert_eq!(
+        describe_marked_edges(violation_root, |edge| edge.implied),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn edge_from_a_cycle_member_is_implied_when_the_cycle_reaches_its_end_another_way() {
+    let snapshot = build_frontend(
+        &["web/tsconfig.json"],
+        &[
+            (
+                "ts:web/src/pages/Home.tsx:Home",
+                "ts:web/src/forms/Form.tsx:Form",
+            ),
+            (
+                "ts:web/src/forms/Form.tsx:Form",
+                "ts:web/src/pages/Home.tsx:Home",
+            ),
+            (
+                "ts:web/src/forms/Form.tsx:Form",
+                "ts:web/src/hooks/useForm.ts:use",
+            ),
+            (
+                "ts:web/src/hooks/useForm.ts:use",
+                "ts:web/src/lib/http.ts:send",
+            ),
+            (
+                "ts:web/src/pages/Home.tsx:Home",
+                "ts:web/src/lib/http.ts:send",
+            ),
+        ],
+    );
+    let map = build_map(&snapshot);
+    let root = map.find_level(None).unwrap();
+
+    assert_eq!(
+        describe_marked_edges(root, |edge| edge.implied),
+        ["frontend:pages > frontend:lib"]
+    );
+    assert_eq!(
+        describe_marked_edges(root, |edge| edge.in_cycle),
+        [
+            "frontend:forms > frontend:pages",
+            "frontend:pages > frontend:forms"
+        ]
+    );
+}
+
+#[test]
+fn unit_that_no_edge_touches_is_isolated() {
+    let snapshot = build_frontend(
+        &["web/tsconfig.json"],
+        &[
+            (
+                "ts:web/src/pages/Home.tsx:Home",
+                "ts:web/src/api/client.ts:send",
+            ),
+            (
+                "ts:web/src/styles/theme.ts:theme",
+                "ts:web/src/styles/tokens.ts:tokens",
+            ),
+        ],
+    );
+    let map = build_map(&snapshot);
+    let isolated: Vec<&str> = map
+        .find_level(None)
+        .unwrap()
+        .units
+        .iter()
+        .filter(|unit| unit.isolated)
+        .map(|unit| unit.id.as_str())
+        .collect();
+
+    assert_eq!(isolated, ["frontend:styles"]);
+}
+
+#[test]
+fn test_folders_and_test_files_stay_off_the_map_and_are_counted() {
+    let snapshot = build_frontend(
+        &["web/tsconfig.json"],
+        &[
+            (
+                "ts:web/src/pages/Home.tsx:Home",
+                "ts:web/src/api/client.ts:send",
+            ),
+            (
+                "ts:web/src/test/render.tsx:render",
+                "ts:web/src/pages/Home.tsx:Home",
+            ),
+            ("ts:web/e2e/home.ts:visit", "ts:web/src/api/client.ts:send"),
+            (
+                "ts:web/src/pages/Home.test.tsx:spec",
+                "ts:web/src/pages/Home.tsx:Home",
+            ),
+        ],
+    );
+    let map = build_map(&snapshot);
+
+    assert_eq!(
+        list_root_units(&map),
+        ["frontend:api Folder 1", "frontend:pages Folder 1"]
+    );
+    assert_eq!(
+        describe_edges(map.find_level(None).unwrap()),
+        ["frontend:pages > frontend:api (1)"]
+    );
+    assert_eq!(map.skipped_test_classes, 3);
+}
+
+#[test]
+fn backend_test_projects_stay_off_the_map() {
+    let test_run = "cs:Ims.Api.Tests:M:Ims.Api.Tests.OrderTests.Run";
+    let mut snapshot = build_layered_backend();
+
+    snapshot.symbols.push(build_symbol(test_run, "same"));
+    snapshot
+        .edges
+        .push(build_edge(test_run, API_GET, EdgeKind::Calls));
+    snapshot.projects.push(build_project(
+        "Ims.Api.Tests/Ims.Api.Tests.csproj",
+        Some("Ims.Api.Tests"),
+    ));
+
+    let map = build_map(&snapshot);
+    let root_names: Vec<&str> = map
+        .units
+        .iter()
+        .filter(|unit| unit.parent.is_none())
+        .map(|unit| unit.name.as_str())
+        .collect();
+
+    assert_eq!(
+        root_names,
+        ["Ims.Api", "Ims.Core", "Ims.Infrastructure", "Ims.Service"]
+    );
+    assert_eq!(map.skipped_test_classes, 1);
+}
+
+#[test]
+fn ranks_restart_in_each_region_and_cross_region_edges_are_never_implied() {
+    let snapshot = build_frontend(
+        &["web/tsconfig.json"],
+        &[
+            (
+                "ts:web/src/pages/Home.tsx:Home",
+                "ts:web/src/api/client.ts:send",
+            ),
+            (
+                "ts:web/src/api/client.ts:send",
+                "cs:Ims.Api:M:Ims.Api.Orders.OrderController.Get",
+            ),
+            (
+                "ts:web/src/pages/Home.tsx:Home",
+                "cs:Ims.Api:M:Ims.Api.Orders.OrderController.Get",
+            ),
+        ],
+    );
+    let mut backend = build_layered_backend();
+
+    backend.symbols.extend(snapshot.symbols);
+    backend.edges.extend(snapshot.edges);
+    backend.projects.extend(snapshot.projects);
+
+    let map = build_map(&backend);
+    let root = map.find_level(None).unwrap();
+    let ranks = list_ranks(root);
+
+    assert!(
+        ranks.contains(&("backend:Ims.Api".to_owned(), 0)),
+        "{ranks:?}"
+    );
+    assert!(
+        ranks.contains(&("frontend:pages".to_owned(), 0)),
+        "{ranks:?}"
+    );
+    assert_eq!(
+        describe_marked_edges(root, |edge| edge.implied),
+        Vec::<String>::new()
     );
 }

@@ -191,7 +191,7 @@ git -C ~/work/shop fetch origin
 | `digua context` | 你現在在畫面上看哪裡、選了什麼 |
 | `digua query symbol\|impact\|table\|route <名稱>` | 查一個方法、改它的影響、誰讀寫某張表、某個頁面或 API 的路線 |
 | `digua query search <關鍵字>` | 用關鍵字找焦點的起點：symbol、route、資料表、類別 |
-| `digua query deps [<單元>]` | 分層相依地圖的一層：單元、由上往下的列、線上的引用數、循環，以及違反 `.digua/architecture.yml` 宣告分層的線 |
+| `digua query deps [<單元>]` | 分層相依地圖的一層：單元、前後端各自由上往下的列、直接的線（被更長路徑蓋過的線另外列）、循環，以及違反 `.digua/architecture.yml` 宣告分層的線 |
 | `digua focus --seed <目標> [--show card:<key>] [--expand …] [--select …] [--name <名稱>]` | 讓架構圖聚焦：digua 從起點往下找到資料表、往上找到頁面和 API，也可以直接列出要看的卡、成員和選取 |
 | `digua focus --clear` | 回到完整的架構圖 |
 | `digua note add --target <目標> --text "…"` | 把筆記釘到畫面上 |
