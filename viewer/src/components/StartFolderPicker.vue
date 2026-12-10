@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useFolderPicker } from '../composables/useFolderPicker';
-import { isInsidePlace, listFolderCrumbs, type FolderPlace } from '../lib/folder-picker';
+import { isInsidePlace, listFolderCrumbs, type FolderPlace } from '../start/folder-picker';
 
 const emit = defineEmits<{ pick: [path: string] }>();
 const { t } = useI18n();

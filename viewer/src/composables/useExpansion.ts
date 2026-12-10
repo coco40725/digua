@@ -1,5 +1,5 @@
 import { ref, type Ref } from 'vue';
-import { formatRestKey } from '../lib/folder-tree';
+import { formatRestKey } from '../view-data/folder-tree';
 
 function toggleKey(target: Ref<Set<string>>, key: string): void {
   const next = new Set(target.value);

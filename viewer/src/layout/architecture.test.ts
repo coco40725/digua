@@ -1,0 +1,109 @@
+import ELK from 'elkjs/lib/elk.bundled.js';
+import { describe, expect, it } from 'vitest';
+import demoText from '../../demo/report.json?raw';
+import { buildArchitectureOverlay, buildArchitectureStructure, type ArchitectureRequest } from './architecture-canvas';
+import { measureRowCenter } from '../view-data/card-model';
+import type { ElkNodeJson } from './elk-graph';
+import { listPackedVariants } from './elk-variants';
+import { readElkLayout } from './elk-result';
+import { formatRestKey, listFolderKeys } from '../view-data/folder-tree';
+import { parseViewData } from '../view-data/parse-view-data';
+import { resolveRowRoute } from './row-routes';
+
+const report = parseViewData(demoText);
+const folderKeys = [...listFolderKeys(report), ...(report.architecture?.map.projects ?? []).map((project) => `project:${project.name}`)];
+const allModules = [...folderKeys, ...folderKeys.map(formatRestKey)];
+const openWithRest = (moduleKeys: string[]) => [...moduleKeys, ...moduleKeys.filter((key) => key.startsWith('module:')).map(formatRestKey)];
+const requestFor = (expandedModules: string[]): ArchitectureRequest => ({ report, expandedModules: new Set(openWithRest(expandedModules)), expandedCards: new Set() });
+
+describe('系統架構的結構與線', () => {
+  it('全部收起時停在最上層的 namespace，卡片只寫最後一段；沒勾路徑、沒點東西時一條線都不畫', () => {
+    const request = requestFor([]);
+    const structure = buildArchitectureStructure(request);
+    const opened = buildArchitectureStructure(requestFor(['module:Shop.Api/Shop.Api']));
+
+    expect(structure.cards.find((card) => card.id === 'module:Shop.Api/Shop.Api')?.title).toBe('Shop.Api');
+    expect(opened.cards.find((card) => card.id === 'module:Shop.Api/Shop.Api.Orders')?.title).toBe('Orders');
+    expect(structure.cards.some((card) => card.id.startsWith('class:cs:Shop.Api.'))).toBe(false);
+    expect(buildArchitectureOverlay(structure, request, undefined)).toEqual([]);
+  });
+
+  it('收起的資料夾卡不進 ELK，線改用直接的折線接過去', () => {
+    const request = requestFor([]);
+    const structure = buildArchitectureStructure(request);
+    const overlay = buildArchitectureOverlay(structure, request, 'module:Shop.Api/Shop.Api.Orders');
+    const cardsById = new Map(structure.cards.map((card, index) => [card.id, { ...card, x: index * 400, y: 0 }]));
+    const edge = overlay[0];
+
+    expect(structure.edges.some((candidate) => /^(module|rest):/.test(candidate.source) || /^(module|rest):/.test(candidate.target))).toBe(false);
+    expect(edge && resolveRowRoute(edge, new Map(), cardsById)?.length).toBeGreaterThan(1);
+  });
+
+  it('點了這次沒改到的 namespace，也畫得出它跟整個系統的關係', () => {
+    const request = requestFor([]);
+    const structure = buildArchitectureStructure(request);
+
+    expect(buildArchitectureOverlay(structure, request, 'module:Shop.Api/Shop.Api.Customers').map((edge) => edge.targetHandle)).toContain('in:table:shop.customers');
+  });
+
+  it('點方法只畫這個方法的線，從方法那一列出發，接到對方展開的方法列；也畫出誰呼叫它', () => {
+    const request = requestFor(allModules);
+    const structure = buildArchitectureStructure(request);
+    const overlay = buildArchitectureOverlay(structure, request, 'cs:Shop.Api.Orders.OrderService#UpdateAsync');
+    const ends = overlay.map((edge) => `${edge.sourceHandle} > ${edge.targetHandle}`);
+
+    expect(ends).toContain('out:cs:Shop.Api.Orders.OrderService#UpdateAsync > in:cs:Shop.Api.Orders.OrderAudit#RecordAsync');
+    expect(ends).toContain('out:cs:Shop.Api.Orders.OrderService#UpdateAsync > in:cs:Shop.Api.Orders.IOrderRepository#SaveAsync');
+    expect(ends).toContain('out:cs:Shop.Api.Orders.OrderController#Update > in:cs:Shop.Api.Orders.OrderService#UpdateAsync');
+    expect(ends.some((end) => end.includes('#FindAsync') || end.includes('#ListAsync'))).toBe(false);
+    expect(overlay.every((edge) => edge.sourceHandle.includes('#UpdateAsync') || edge.targetHandle.includes('#UpdateAsync'))).toBe(true);
+  });
+
+  it('點類別還是畫它所有的線，知道方法的就從方法列出發', () => {
+    const request = requestFor(allModules);
+    const structure = buildArchitectureStructure(request);
+    const overlay = buildArchitectureOverlay(structure, request, 'class:cs:Shop.Api.Orders.OrderService');
+    const ends = overlay.map((edge) => `${edge.source}|${edge.sourceHandle} > ${edge.target}|${edge.targetHandle}`);
+
+    expect(ends).toContain('class:cs:Shop.Api.Orders.OrderService|out:cs:Shop.Api.Orders.OrderService#FindAsync > class:cs:Shop.Api.Orders.IOrderRepository|in:cs:Shop.Api.Orders.IOrderRepository#LoadAsync');
+    expect(ends).toContain('class:cs:Shop.Api.Orders.OrderService|out:cs:Shop.Api.Orders.OrderService#UpdateAsync > external:notification-service|in');
+    expect(ends.some((end) => end.startsWith('class:cs:Shop.Api.Orders.OrderController|'))).toBe(true);
+  });
+
+  it('方法列看不到（命名空間收起）時，線接回命名空間卡；沒有 member 的 use 照舊從卡片出發', () => {
+    const request = requestFor(['module:Shop.Api/Shop.Api', 'module:Shop.Api/Shop.Api.Orders']);
+    const structure = buildArchitectureStructure(request);
+    const overlay = buildArchitectureOverlay(structure, request, 'cs:Shop.Api.Orders.ShopQuery#customer');
+
+    expect(overlay.map((edge) => `${edge.sourceHandle} > ${edge.target}|${edge.targetHandle}`)).toEqual([
+      'out:ts:frontend/src/customers/CustomerPage.tsx#CUSTOMER > class:cs:Shop.Api.Orders.ShopQuery|in:cs:Shop.Api.Orders.ShopQuery#customer',
+      'out:cs:Shop.Api.Orders.ShopQuery#customer > module:Shop.Api/Shop.Api.Customers|in',
+    ]);
+
+    const bare = parseViewData(demoText.replaceAll('"member"', '"unused_member"').replaceAll('"target_member"', '"unused_target"'));
+    const bareRequest = { ...requestFor(allModules), report: bare };
+    const bareOverlay = buildArchitectureOverlay(buildArchitectureStructure(bareRequest), bareRequest, 'class:cs:Shop.Api.Orders.OrderService');
+
+    expect(bareOverlay.length).toBeGreaterThan(0);
+    expect(bareOverlay.every((edge) => edge.sourceHandle === 'out' && !edge.targetHandle.includes('#'))).toBe(true);
+  });
+
+  it('打包排版沒有 ELK 路線，方法列的線改用折線，起點和終點在那一列、只走水平和垂直', async () => {
+    const request = requestFor(allModules);
+    const structure = buildArchitectureStructure(request);
+    const layoutGraph = await new ELK().layout(listPackedVariants(structure, 1.8)[0]?.graph as never);
+    const layout = readElkLayout(layoutGraph as unknown as ElkNodeJson, structure.groups, structure.cards);
+    const cardsById = new Map(layout.cards.map((card) => [card.id, card]));
+    const edge = buildArchitectureOverlay(structure, request, 'cs:Shop.Api.Orders.OrderService#UpdateAsync')
+      .find((candidate) => candidate.target === 'class:cs:Shop.Api.Orders.OrderAudit');
+    const route = edge && resolveRowRoute(edge, layout.routes, cardsById);
+    const source = cardsById.get('class:cs:Shop.Api.Orders.OrderService');
+    const target = cardsById.get('class:cs:Shop.Api.Orders.OrderAudit');
+    const sourceRow = source?.members.findIndex((row) => row.id === 'cs:Shop.Api.Orders.OrderService#UpdateAsync') ?? -1;
+    const targetRow = target?.members.findIndex((row) => row.id === 'cs:Shop.Api.Orders.OrderAudit#RecordAsync') ?? -1;
+
+    expect(route?.[0]?.y).toBe((source?.y ?? 0) + measureRowCenter(sourceRow));
+    expect(route?.at(-1)?.y).toBe((target?.y ?? 0) + measureRowCenter(targetRow));
+    expect(route?.slice(1).every((point, index) => point.x === route[index]?.x || point.y === route[index]?.y)).toBe(true);
+  }, 30000);
+});

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { filterProjects } from '../lib/saved-reports';
-import type { ExtractorPaths, ProjectEntry, RuntimePaths } from '../lib/start-page';
+import { filterProjects } from '../start/saved-reports';
+import type { ExtractorPaths, ProjectEntry, RuntimePaths } from '../start/start-page';
 import LanguageSwitch from './LanguageSwitch.vue';
 import StartRuntimeStatus from './StartRuntimeStatus.vue';
 

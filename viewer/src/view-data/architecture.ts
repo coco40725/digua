@@ -1,143 +1,35 @@
-import type { ReviewChangeKind } from './change-kinds';
+import type * as Raw from './raw/architecture';
 
-export type SystemRegion = 'frontend' | 'backend';
-export type SystemUseKind = 'reads' | 'writes' | 'maps' | 'calls' | 'references' | 'requests' | 'implements' | 'overrides';
-export type SystemEntrypointKind = 'page' | 'http' | 'grpc' | 'graphql' | 'job' | 'main';
-export type CatalogSectionKind = 'page' | 'api' | 'job';
-export type RouteEndKind = 'write' | 'read' | 'service';
-export type PathHopKind = 'entry' | SystemUseKind;
+export type {
+  CatalogSectionKind, ClassLineage, DatabaseGroup, DatabaseTable, FolderNodeData, MapModuleData, MapProjectData, PathHop, PathHopKind, RouteEnd, RouteEndKind,
+  SystemEntrypoint, SystemEntrypointKind, SystemLink, SystemRegion, SystemUse, SystemUseKind,
+} from './raw/architecture';
 
-export interface SystemUse {
-  target: string;
-  kind: SystemUseKind;
-  member?: string;
-  target_member?: string;
-}
+export type SystemClass = Omit<Raw.SystemClass, 'uses'>;
 
-export interface SystemClass {
-  key: string;
-  name: string;
-  path: string;
-  members: string[];
-  uses?: SystemUse[];
-  member_signatures?: Record<string, string>;
-  member_summaries?: Record<string, string>;
-}
-
-export interface SystemModule {
-  name: string;
+export interface SystemModule extends Omit<Raw.SystemModule, 'classes'> {
   classes: SystemClass[];
 }
 
-export interface SystemProject {
-  name: string;
-  path: string;
-  region: SystemRegion;
+export interface SystemProject extends Omit<Raw.SystemProject, 'modules'> {
   modules: SystemModule[];
 }
 
-export interface SystemLink {
-  from: string;
-  to: string;
-  kind: SystemUseKind;
-  count: number;
-}
-
-export interface SystemEntrypoint {
-  id: string;
-  kind: SystemEntrypointKind;
-  label: string;
-  class: string;
-  member: string;
-  renders?: { class: string; member: string }[];
-}
-
-export interface SystemMap {
+export interface SystemMap extends Omit<Raw.SystemMap, 'projects'> {
   projects: SystemProject[];
-  links: SystemLink[];
-  entrypoints?: SystemEntrypoint[];
 }
 
-export interface ClassLineage {
-  extends?: string[];
-  implements?: string[];
-}
+export type ArchitecturePath = Omit<Raw.ArchitecturePath, 'hops'>;
 
-export interface PathHop {
-  target: string;
-  member?: string;
-  name: string;
-  kind: string;
-}
-
-export interface ArchitecturePath {
-  key: string;
-  hops: PathHop[];
-}
-
-export interface RouteEnd {
-  target: string;
-  name: string;
-  writes: boolean;
-  is_table: boolean;
-}
-
-export interface CatalogRouteData {
-  key: string;
-  label: string;
-  writes: boolean;
-  end_kind?: RouteEndKind;
-  ends?: RouteEnd[];
+export interface CatalogRouteData extends Omit<Raw.CatalogRouteData, 'paths'> {
   paths: ArchitecturePath[];
 }
 
-export interface CatalogEntryData {
-  key: string;
-  kind: SystemEntrypointKind;
-  label: string;
-  section?: CatalogSectionKind;
-  is_test: boolean;
+export interface CatalogEntryData extends Omit<Raw.CatalogEntryData, 'routes'> {
   routes: CatalogRouteData[];
 }
 
-export interface FolderNodeData {
-  key: string;
-  label: string;
-  path: string;
-  classes: string[];
-  folders: FolderNodeData[];
-  file_count: number;
-}
-
-export interface MapModuleData {
-  name: string;
-  classes: string[];
-}
-
-export interface MapProjectData {
-  name: string;
-  path: string;
-  region: SystemRegion;
-  modules: MapModuleData[];
-  root: FolderNodeData;
-}
-
-export interface DatabaseTable {
-  name: string;
-  operations: string[];
-}
-
-export interface DatabaseGroup {
-  kind: string;
-  tables: DatabaseTable[];
-}
-
-export interface ArchitectureView {
+export interface ArchitectureView extends Omit<Raw.ArchitectureView, 'map' | 'catalog'> {
   map: SystemMap;
-  lineage?: Record<string, ClassLineage>;
   catalog?: CatalogEntryData[];
-  groups?: MapProjectData[];
-  frontend_services?: string[];
-  databases?: DatabaseGroup[];
-  member_changes?: Record<string, Record<string, ReviewChangeKind>>;
 }

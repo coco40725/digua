@@ -2,8 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import { locateTraceStart } from '../lib/edge-trace';
-import { listPickEntries } from '../lib/pick-order';
+import { locateTraceStart } from '../filter/edge-trace';
+import { listPickEntries } from '../filter/pick-order';
 import PickItem from './PickItem.vue';
 
 const state = useReviewContext();

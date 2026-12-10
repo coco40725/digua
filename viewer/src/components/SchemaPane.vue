@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import { describeSchema } from '../lib/canvas-captions';
+import { describeSchema } from '../view-data/canvas-captions';
 import FlowCanvas from './FlowCanvas.vue';
 
 const state = useReviewContext();

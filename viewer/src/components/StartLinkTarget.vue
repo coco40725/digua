@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { buildLinkJob, type AnalysisJob, type MergeRequestLookup } from '../lib/start-page';
+import { buildLinkJob, type AnalysisJob, type MergeRequestLookup } from '../start/start-page';
 
 const props = defineProps<{ target: MergeRequestLookup; defaultBase: string | null; locked: boolean }>();
 const emit = defineEmits<{ analyze: [job: AnalysisJob]; dismiss: [] }>();

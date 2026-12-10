@@ -13,7 +13,7 @@ import {
   type StartView,
   type ProjectEntry,
   type UntrustedRepository,
-} from '../lib/start-page';
+} from '../start/start-page';
 
 const ANALYSIS_POLL_MS = 1000;
 const UNTRUSTED_STATUS = 409;

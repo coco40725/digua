@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePathToggles } from '../composables/usePathToggles';
 import { useReviewContext } from '../composables/useReviewState';
-import { groupPaths, listShownEntries, SHOWN_PATH_LIMIT, type PathGroup } from '../lib/path-groups';
+import { groupPaths, listShownEntries, SHOWN_PATH_LIMIT, type PathGroup } from '../filter/path-groups';
 import ReviewPathItem from './ReviewPathItem.vue';
 
 const { t } = useI18n();

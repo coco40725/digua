@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
-import { findClasses, type ClassHit } from '../lib/class-search';
+import { findClasses, type ClassHit } from '../filter/class-search';
 
 const state = useReviewContext();
 const { t } = useI18n();

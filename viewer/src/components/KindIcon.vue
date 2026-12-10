@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { KIND_WORDS, type IconName } from '../lib/card-icons';
+import { KIND_WORDS, type IconName } from '../view-data/card-icons';
 
 defineProps<{ name: IconName; size?: number }>();
 </script>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CatalogRoute } from '../lib/route-ends';
+import type { CatalogRoute } from '../view-data/route-ends';
 
 defineProps<{ route: CatalogRoute; code: boolean; drawn: boolean }>();
 const emit = defineEmits<{ toggle: [] }>();

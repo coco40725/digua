@@ -3,8 +3,8 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useFileFocus } from '../composables/useFileFocus';
 import { useReviewContext } from '../composables/useReviewState';
-import type { TreeFile, TreeFolder } from '../lib/file-tree';
-import { CHANGE_LABELS } from '../lib/labels';
+import type { TreeFile, TreeFolder } from '../filter/file-tree';
+import { CHANGE_LABELS } from '../view-data/labels';
 import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ folder: TreeFolder; depth: number }>();

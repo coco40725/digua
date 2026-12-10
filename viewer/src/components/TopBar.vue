@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ReportMode } from '../composables/useCanvasNavigation';
 import { useReviewContext } from '../composables/useReviewState';
-import { countCountedUnits, type UnitKind } from '../lib/review-units';
+import { countCountedUnits, type UnitKind } from '../view-data/review-units';
 import LanguageSwitch from './LanguageSwitch.vue';
 
 defineProps<{ detached: boolean }>();

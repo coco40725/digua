@@ -1,5 +1,5 @@
-import type { CardModel } from '../lib/card-model';
-import { mergeCollapseLinks, type CollapseLinks } from '../lib/collapse-links';
+import type { CardModel } from '../view-data/card-model';
+import { mergeCollapseLinks, type CollapseLinks } from '../view-data/collapse-links';
 
 export function createCollapseLinks(chains: readonly (readonly string[])[]): CollapseLinks {
   const pairs = chains.flatMap((chain) => chain.slice(1).map((child, index) => [chain[index] ?? child, child] as const));

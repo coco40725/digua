@@ -2,7 +2,7 @@
 import { toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSavedReports } from '../composables/useSavedReports';
-import type { AnalysisJob, ChangeListing, MergeRequestLookup, ProjectEntry, StartView } from '../lib/start-page';
+import type { AnalysisJob, ChangeListing, MergeRequestLookup, ProjectEntry, StartView } from '../start/start-page';
 import StartArchitecturePanel from './StartArchitecturePanel.vue';
 import StartLinkForm from './StartLinkForm.vue';
 import StartLinkTarget from './StartLinkTarget.vue';

@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
-import { listLegendGroups } from '../lib/legend-entries';
+import { listLegendGroups } from '../filter/legend-entries';
 import LegendSample from './LegendSample.vue';
 import UiIcon from './UiIcon.vue';
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { currentLocale, saveLocale, type Locale } from '../lib/i18n/locale';
+import { currentLocale, saveLocale, type Locale } from '../i18n/locale';
 
 const { t } = useI18n();
 const nextLocale: Locale = currentLocale === 'en' ? 'zh-TW' : 'en';

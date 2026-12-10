@@ -2,9 +2,9 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import { collectColumnUses } from '../lib/schema-canvas';
-import { describeSymbolName, formatSourceUrl, type DetailTag } from '../lib/symbol-details';
-import { isWriteOperation } from '../lib/table-impacts';
+import { collectColumnUses } from '../layout/schema-canvas';
+import { describeSymbolName, formatSourceUrl, type DetailTag } from '../view-data/symbol-details';
+import { isWriteOperation } from '../view-data/table-impacts';
 import DetailCode from './DetailCode.vue';
 import DetailHeader from './DetailHeader.vue';
 import DetailSection from './DetailSection.vue';

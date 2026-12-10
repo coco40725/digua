@@ -2,11 +2,11 @@
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
-import type { FocusLayout } from '../lib/canvas-tabs';
+import type { FocusLayout } from '../filter/canvas-tabs';
 import ClassSearch from './ClassSearch.vue';
-import { describeArchitecture } from '../lib/canvas-captions';
-import { listFolderKeys } from '../lib/folder-tree';
-import { describeUnitCaption } from '../lib/unit-summary';
+import { describeArchitecture } from '../view-data/canvas-captions';
+import { listFolderKeys } from '../view-data/folder-tree';
+import { describeUnitCaption } from '../view-data/unit-summary';
 
 const state = useReviewContext();
 const { t } = useI18n();

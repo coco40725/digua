@@ -1,5 +1,5 @@
 import { computed } from 'vue';
-import type { ImpactPath } from '../lib/review-units';
+import type { ImpactPath } from '../view-data/review-units';
 import { useReviewContext } from './useReviewState';
 
 export function usePathToggles() {

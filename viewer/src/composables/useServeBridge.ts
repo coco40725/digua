@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue';
-import type { Note } from '../lib/note-cards';
+import type { Note } from '../filter/note-cards';
 import type { ReviewState } from './useReviewState';
 
 const NOTES_POLL_MS = 2000;

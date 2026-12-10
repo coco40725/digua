@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { describeSourceLink } from '../lib/source-links';
-import type { DetailTag } from '../lib/symbol-details';
+import { describeSourceLink } from '../view-data/source-links';
+import type { DetailTag } from '../view-data/symbol-details';
 
 withDefaults(defineProps<{ trail?: string[]; title: string; tags?: DetailTag[]; summary?: string; sourceUrl?: string }>(), {
   trail: () => [],

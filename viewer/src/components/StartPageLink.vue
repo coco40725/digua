@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { START_PATH } from '../lib/start-page';
+import { START_PATH } from '../start/start-page';
 
 const { t } = useI18n();
 </script>

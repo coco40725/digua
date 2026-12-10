@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { isRouteText } from '../lib/code-text';
-import type { ReviewUnit } from '../lib/review-units';
-import { listUnitFacts } from '../lib/unit-summary';
+import { isRouteText } from '../layout/code-text';
+import type { ReviewUnit } from '../view-data/review-units';
+import { listUnitFacts } from '../view-data/unit-summary';
 import BreakableText from './BreakableText.vue';
 
 const props = defineProps<{ unit: ReviewUnit; selected: boolean; expanded: boolean }>();

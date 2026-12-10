@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import { filterSections } from '../lib/catalog-groups';
-import { groupCatalogSections } from '../lib/entry-catalog';
+import { filterSections } from '../filter/catalog-groups';
+import { groupCatalogSections } from '../view-data/entry-catalog';
 import CatalogSection from './CatalogSection.vue';
 
 const { t } = useI18n();

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import { describeSymbolName, EXTERNAL_KIND_LABELS, type DetailTag } from '../lib/symbol-details';
+import { describeSymbolName, EXTERNAL_KIND_LABELS, type DetailTag } from '../view-data/symbol-details';
 import DetailCode from './DetailCode.vue';
 import DetailHeader from './DetailHeader.vue';
 import DetailSection from './DetailSection.vue';

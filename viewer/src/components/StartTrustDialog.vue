@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { UntrustedRepository } from '../lib/start-page';
+import type { UntrustedRepository } from '../start/start-page';
 
 const props = defineProps<{ untrusted: UntrustedRepository | undefined; busy: boolean; error: string }>();
 const emit = defineEmits<{ trust: []; dismiss: [] }>();

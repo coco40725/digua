@@ -2,10 +2,10 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import { classifyMember } from '../lib/card-icons';
-import { CHANGE_LABELS } from '../lib/labels';
-import type { ReviewChangeKind } from '../lib/review-changes';
-import { formatSourceUrl } from '../lib/symbol-details';
+import { classifyMember } from '../view-data/card-icons';
+import { CHANGE_LABELS } from '../view-data/labels';
+import type { ReviewChangeKind } from '../view-data/review-changes';
+import { formatSourceUrl } from '../view-data/symbol-details';
 import CodeText from './CodeText.vue';
 import DetailHeader from './DetailHeader.vue';
 import DetailSection from './DetailSection.vue';

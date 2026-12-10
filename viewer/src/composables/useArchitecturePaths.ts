@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { ImpactPath } from '../lib/review-units';
+import type { ImpactPath } from '../view-data/review-units';
 
 export function useArchitecturePaths() {
   const architecturePathKeys = ref(new Set<string>());

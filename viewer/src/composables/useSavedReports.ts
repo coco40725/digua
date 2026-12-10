@@ -1,6 +1,6 @@
 import { ref, watch, type Ref } from 'vue';
-import { parseSavedReports, type SavedReport } from '../lib/saved-reports';
-import type { ProjectEntry } from '../lib/start-page';
+import { parseSavedReports, type SavedReport } from '../start/saved-reports';
+import type { ProjectEntry } from '../start/start-page';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { BaseEdge } from '@vue-flow/core';
 import { computed, type CSSProperties } from 'vue';
-import type { EdgeModel } from '../lib/card-model';
-import { findRouteMidpoint, formatRoutePath, measureRouteLength } from '../lib/route-path';
+import type { EdgeModel } from '../view-data/card-model';
+import { findRouteMidpoint, formatRoutePath, measureRouteLength } from '../layout/route-path';
 
 const props = defineProps<{ id: string; markerEnd?: string; route?: EdgeModel['route']; style?: CSSProperties; label?: string }>();
 const path = computed(() => formatRoutePath(props.route ?? []));

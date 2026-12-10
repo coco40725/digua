@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { ExtractorPaths, RuntimePaths } from '../lib/start-page';
+import type { ExtractorPaths, RuntimePaths } from '../start/start-page';
 
 const props = defineProps<{ extractors: ExtractorPaths | undefined; runtimes: RuntimePaths | undefined }>();
 const { t } = useI18n();

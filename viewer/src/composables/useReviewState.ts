@@ -1,8 +1,8 @@
 import { computed, inject, provide, ref, watch, type InjectionKey } from 'vue';
 import type { ViewData } from '../view-data/view-data';
-import { listReviewChanges } from '../lib/review-changes';
-import { buildReviewUnits } from '../lib/review-units';
-import { buildSchemaCanvas } from '../lib/schema-canvas';
+import { listReviewChanges } from '../view-data/review-changes';
+import { buildReviewUnits } from '../view-data/review-units';
+import { buildSchemaCanvas } from '../layout/schema-canvas';
 import { useCanvasModel } from './useCanvasModel';
 import { useFocusCanvas } from './useFocusCanvas';
 import { useCanvasNavigation } from './useCanvasNavigation';

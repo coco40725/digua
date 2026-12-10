@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TraceStartParts } from '../lib/edge-trace';
+import type { TraceStartParts } from '../filter/edge-trace';
 import BreakableText from './BreakableText.vue';
 
 defineProps<{ parts: TraceStartParts }>();

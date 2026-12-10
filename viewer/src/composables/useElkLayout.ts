@@ -1,10 +1,10 @@
 import ELK from 'elkjs/lib/elk-api.js';
 import workerSource from 'elkjs/lib/elk-worker.min.js?raw';
 import { shallowRef, watch, type ComputedRef, type Ref } from 'vue';
-import type { ElkNodeJson } from '../lib/elk-graph';
-import { readElkLayout, type LaidOutCanvas } from '../lib/elk-result';
-import { selectClosestVariant, type ElkVariant, type LaidOutVariant } from '../lib/elk-variants';
-import type { LayoutStructure } from '../lib/layout-groups';
+import type { ElkNodeJson } from '../layout/elk-graph';
+import { readElkLayout, type LaidOutCanvas } from '../layout/elk-result';
+import { selectClosestVariant, type ElkVariant, type LaidOutVariant } from '../layout/elk-variants';
+import type { LayoutStructure } from '../view-data/layout-groups';
 
 const CACHE_SIZE = 12;
 

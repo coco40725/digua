@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { TraceDirection } from '../lib/edge-trace';
+import type { TraceDirection } from '../filter/edge-trace';
 import { useArchitecturePaths } from './useArchitecturePaths';
 import { useCardReveals } from './useCardReveals';
 

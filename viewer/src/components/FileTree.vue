@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import { filterFileTree } from '../lib/file-tree';
+import { filterFileTree } from '../filter/file-tree';
 import FileFolder from './FileFolder.vue';
 
 const { t } = useI18n();

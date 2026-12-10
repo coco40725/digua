@@ -2,8 +2,8 @@
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useCanvasContext } from '../composables/useCanvasContext';
-import type { IconName } from '../lib/card-icons';
-import { REGION_LABELS } from '../lib/regions';
+import type { IconName } from '../view-data/card-icons';
+import { REGION_LABELS } from '../view-data/regions';
 import KindIcon from './KindIcon.vue';
 import UiIcon from './UiIcon.vue';
 

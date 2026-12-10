@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
-import { findEdgeLine } from '../lib/edge-style';
-import type { LegendMark } from '../lib/legend-entries';
-import { THEME_COLORS } from '../lib/theme-tokens';
+import { findEdgeLine } from '../layout/edge-style';
+import type { LegendMark } from '../filter/legend-entries';
+import { THEME_COLORS } from '../layout/theme-tokens';
 
 const props = defineProps<{ mark: LegendMark }>();
 const { t } = useI18n();

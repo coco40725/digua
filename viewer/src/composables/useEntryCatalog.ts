@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { buildEntryCatalog } from '../lib/entry-catalog';
+import { buildEntryCatalog } from '../view-data/entry-catalog';
 import type { ViewData } from '../view-data/view-data';
 
 export function useEntryCatalog(report: ViewData) {

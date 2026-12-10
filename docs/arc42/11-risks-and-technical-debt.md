@@ -172,12 +172,6 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/typescript/src/declared-symbol.ts` 的 `isValueSymbol`、`isFunctionValue`
 
-### 11.44 viewer 的資料夾還沒照目標架構分成 layout、filter
-
-讀 `ViewData` 的部分已經獨立成 `viewer/src/view-data/`（型別、解碼、查表），但排版、繞線、卡片大小、依欄位篩選都還混在 `viewer/src/lib/`，沒有拆成 `docs/plans/2026-12-10-review-goals.md` 說的 `layout/`、`filter/`。dependency-cruiser 只擋得到 `view-data` 不碰 Vue、不 import `lib`，擋不到排版的程式去讀語意欄位以外的東西。
-
-**落點**　`viewer/src/lib/`、`viewer/.dependency-cruiser.cjs`
-
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長
@@ -286,13 +280,13 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 驗證的 repo（3961 個類別、18525 條使用關係）一個一個展開資料夾時，主執行緒原本會被凍住：845 張卡時展開一次要約 21 秒，點一張卡要約 5.6 秒，看起來像當機。CPU 分析的熱點是 viewer 自己的程式，不是 ELK（ELK 本來就在 Web Worker 裡）：每一列方法判斷有沒有「看細節」時，`findMemberSymbol` 都把整份報告的節點掃一遍；每張卡、每個區塊都用 `find` 在全部卡片裡找自己。改成先建索引、用 id 查表之後，845 張卡時展開一次約 3 秒、點一張卡約 1.2 秒。剩下的成本是 ELK 排版本身（一口氣展開 218 個類別的資料夾約 7.5 秒，但在背景跑，頁面不凍住）和 Vue Flow 建節點。卡片再多上去（例如上千張）還是會慢，目前沒有上限保護。
 
-**落點**　`viewer/src/composables/useElkLayout.ts`、`viewer/src/lib/elk-variants.ts` 的 `listPackedVariants`、`architecture-folders.ts` 的 `listHiddenClasses`、`row-routes.ts` 的 `buildDirectRoute`、`card-keys.ts` 的 `findMemberSymbol`、`FlowCanvas.vue` 的 `cardsById`、`regionsById`
+**落點**　`viewer/src/composables/useElkLayout.ts`、`viewer/src/layout/elk-variants.ts` 的 `listPackedVariants`、`architecture-folders.ts` 的 `listHiddenClasses`、`row-routes.ts` 的 `buildDirectRoute`、`view-data/card-keys.ts` 的 `findMemberSymbol`、`FlowCanvas.vue` 的 `cardsById`、`regionsById`
 
 ### 11.35 深度只看單位裡勾著的路徑
 
 卡片在第幾層由 core 對每條路徑各算一次（`ReviewPath.card_depths`），viewer 取勾著的路徑裡最淺的那層；同一個檔案在別的頁面比較淺，這裡還是照這個單位算。改成每條路徑各算之前，viewer 是把勾著的路徑合成一張圖再從頭算，勾好幾條路徑時，一條路徑的根卡在合起來的圖上可能有上層，算出來會比現在深一點；只勾一條（預設）時兩種算法一樣。「只看改動」要先畫的入口卡（`anchor_cards`）也是每條路徑各算、再取聯集，改動經過兩條路徑才接得到的入口不會被算進來。勾選或取消某條路徑後，卡片的深度可能變深，原本攤開的卡片會跟著收起。外殼自動展開（沒改動、只有一個子卡片）時，一頁直接用到的模組很多的話，第 1 層就有十幾張卡。
 
-**落點**　`crates/core/src/view/review/path_cards.rs` 的 `PathCards::measure`、`measure_depths`、`list_anchors`，`viewer/src/lib/review-depth.ts` 的 `collectVisible`
+**落點**　`crates/core/src/view/review/path_cards.rs` 的 `PathCards::measure`、`measure_depths`、`list_anchors`，`viewer/src/filter/review-depth.ts` 的 `collectVisible`
 
 ### 11.36 `digua serve` 單執行緒、只聽本機、用輪詢
 
@@ -304,7 +298,7 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 卡片移動後 ELK 的線路線對不上，改畫直線，線可能穿過中間的卡片。往上靠只收掉垂直的空白，左右的寬度不變，寬的 MR 還是很寬。
 
-**落點**　`viewer/src/lib/column-compaction.ts`、`viewer/src/lib/row-routes.ts` 的 `buildDirectRoute`
+**落點**　`viewer/src/layout/column-compaction.ts`、`viewer/src/layout/row-routes.ts` 的 `buildDirectRoute`
 
 ### 11.38 有些筆記在畫面上點不過去
 

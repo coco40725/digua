@@ -8,7 +8,7 @@
 | `crates/cli`（`digua-cli`，執行檔 `digua`） | 指令解析、git、啟動 extractor、讀寫報告資料夾（筆記、畫面選取）、本機 HTTP 伺服器（`digua serve`） | 比對與追蹤的規則 |
 | `xtask` | `cargo xtask lint`：clippy 管不到的寫法規則 | 會發布的東西 |
 | `extractors/csharp` | C# extractor 和它的測試 | 比對、追蹤 |
-| `viewer` | HTML 報告的前端程式（Vue 3、Vue Flow），打包成 `crates/cli/assets/report-template.html`；`demo/report.json` 是本機看畫面用的示範資料 | 分析邏輯：審查單元、路徑、卡片深度、入口路線這些語意都由 core 算進 `ViewData`，viewer 只篩選、收合、排版和翻譯；報告的資料全部來自 `view-data.json` |
+| `viewer` | HTML 報告的前端程式（Vue 3、Vue Flow），打包成 `crates/cli/assets/report-template.html`；`demo/report.json` 是本機看畫面用的示範資料。`src/` 分成 `view-data`（讀 `ViewData`：型別、解碼、查表，轉成畫面用的型別）、`filter`（照現成欄位挑要顯示的：深度、收合、只看改動、搜尋）、`layout`（卡片、大小、ELK 排版、繞線）、`i18n`（翻譯）、`start`（起始頁的資料）、`composables`、`components` | 分析邏輯：審查單元、路徑、卡片深度、入口路線這些語意都由 core 算進 `ViewData`，viewer 只篩選、收合、排版和翻譯；報告的資料全部來自 `view-data.json` |
 | `extractors/typescript` | TypeScript／React extractor 和它的測試（`node --test`） | 比對、追蹤、前後端接線 |
 | `fixtures/csharp`、`fixtures/typescript` | extractor 測試用的小型專案 | 任何公司的程式碼 |
 | `fixtures/monorepo` | 前後端放在同一個 repo 的端對端測試，`crates/cli/tests/monorepo.rs` 用 | 任何公司的程式碼 |
@@ -28,3 +28,5 @@ crate 之間的相依方向由 Cargo 擋：`cli` 依賴 `core`，`core` 不依�
 | `xtask` | `violation`、`source_kind`、`line_index`、`verbs`、`crate_layers` → `parsed_source`、`module_layers` → `rules` → `lib`、`main` |
 
 新增模組時，先決定它放哪一層、登記在表上。
+
+viewer 的資料夾分層由 `viewer/.dependency-cruiser.cjs` 擋，由低到高：`i18n` → `view-data` → `filter` → `layout`；`start` 只用 `i18n`。這五個資料夾不碰 Vue；`view-data/raw/` 放 `ViewData` 完整的型別（含 `edges`、`uses`、`hops`、上下層），只有 `view-data` 自己能 import，`filter`、`layout` 拿到的型別沒有這些欄位。

@@ -3,9 +3,9 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePathToggles } from '../composables/usePathToggles';
 import { useReviewContext } from '../composables/useReviewState';
-import { isRouteText } from '../lib/code-text';
-import type { CatalogEntry } from '../lib/entry-catalog';
-import type { CatalogRoute } from '../lib/route-ends';
+import { isRouteText } from '../layout/code-text';
+import type { CatalogEntry } from '../view-data/entry-catalog';
+import type { CatalogRoute } from '../view-data/route-ends';
 import RouteRow from './RouteRow.vue';
 import UiIcon from './UiIcon.vue';
 

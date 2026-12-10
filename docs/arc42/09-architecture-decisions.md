@@ -346,7 +346,7 @@
 
 **決定**　`viewer/` 從手寫 DOM 加 Cytoscape 改成 Vue 3 加 Vue Flow（`@vue-flow/core`，MIT），排版自己寫（9.34），Vite 加 `vite-plugin-singlefile` 輸出單一 HTML，再由 `scripts/build-template.mjs` 寫成 `crates/cli/assets/report-template.html`。lint 分四層：
 - ESLint：函式長度、陳述式數、巢狀、參數、複雜度、檔案大小、縮寫、註解。
-- dependency-cruiser：`lib` 是純邏輯不碰 Vue，`composables` 不 import 畫面。
+- dependency-cruiser：`i18n`、`view-data`、`filter`、`layout`、`start` 是純邏輯不碰 Vue，只能往下 import（`i18n` → `view-data` → `filter` → `layout`，`start` 只用 `i18n`）；`view-data/raw/` 只有 `view-data` 自己能 import；`composables` 不 import 畫面。
 - vitest 規則測試：函式名動詞開頭、不夾介系詞、`useXxx` 要用到 reactivity、template 和 CSS 不寫註解。動詞和介系詞清單直接讀 `xtask/src/verbs.rs`，前後端共用一份。
 - `vue-tsc` 的 strict 型別檢查。
 
@@ -372,7 +372,7 @@
 - 點卡片或方法只會標出它（再點一次取消），不開抽屜；MR 審核模式順便把它的線點亮、其他線變淡。要看細節，按卡片標題或方法那一列右邊的 ⓘ（滑過或選中時才出現，可以用鍵盤 Tab 到）。分開是因為使用者常常只想看線，每點一次就被細節蓋住很煩。
 - 右邊只有一個「補充抽屜」，分「結構圖」「細節」兩頁：按方法、資料表、外部服務的 ⓘ 開細節頁（diff、SQL、碰到的欄位、外部呼叫）；點資料庫區標題的「看完整結構」開結構圖頁（全部的表和外鍵關聯）。抽屜寬度可以拖曳，可以收成窄邊，× 只關目前這一頁。兩種補充內容放同一個抽屜，是為了右邊永遠只有一個地方、一套操作，不跟分割畫面混用。
 - 資料表卡片的「完整結構」把整張表展開在資料庫區右邊。都不跳頁，因為跳頁之後路徑和連線就看不到了。
-- 還沒自己縮放過時，畫布把整張圖放進畫面，最多縮到 85%（卡片內文約 12px），放不下就靠左上對齊、用拖曳看其他部分（左上角照整張圖算，收起來的專案框也算進去；原本只算卡片，前端專案都收起來時整個前端區被推到畫面外。有比對的報告（MR 審核和它的系統架構分頁）從第一張改動卡附近開始，原本 MR 審核只靠左上，示範的 MR 一打開只看到外部服務和一片空的後端框，改動全在畫面右邊外面；只看架構的報告沒有改動，不對齊改動卡；會寫入的資料表也標成 `changed` 好塗紅色，原本畫布把它當成改動、跳到資料庫區。落點 `viewer/src/lib/start-corner.ts` 的 `computeStartCorner`、`MainCanvas.vue` 的 `isComparing`），不為了塞進一個畫面把字縮小。用滾輪或 ＋／－ 縮放過之後記住那個比例；按 ⤢ 回到「整張圖放進畫面」。
+- 還沒自己縮放過時，畫布把整張圖放進畫面，最多縮到 85%（卡片內文約 12px），放不下就靠左上對齊、用拖曳看其他部分（左上角照整張圖算，收起來的專案框也算進去；原本只算卡片，前端專案都收起來時整個前端區被推到畫面外。有比對的報告（MR 審核和它的系統架構分頁）從第一張改動卡附近開始，原本 MR 審核只靠左上，示範的 MR 一打開只看到外部服務和一片空的後端框，改動全在畫面右邊外面；只看架構的報告沒有改動，不對齊改動卡；會寫入的資料表也標成 `changed` 好塗紅色，原本畫布把它當成改動、跳到資料庫區。落點 `viewer/src/layout/start-corner.ts` 的 `computeStartCorner`、`MainCanvas.vue` 的 `isComparing`），不為了塞進一個畫面把字縮小。用滾輪或 ＋／－ 縮放過之後記住那個比例；按 ⤢ 回到「整張圖放進畫面」。
 - 只有 diff、SQL、路由、簽章、symbol id 用等寬字；類別、檔案、方法名稱和所有中文標籤用一般字體。
 - 「系統架構」模式畫專案、namespace、類別，點了才往下展開；它是整個 codebase 的地圖，不標這次 MR 的改動（9.51）。外部服務依呼叫者分成「前端呼叫」「後端呼叫」兩區。
 - 資料夾照目錄一層一層巢狀（後端的 namespace 照 `.` 分層），只有一個子資料夾、本身又沒有檔案的層併成一行（`eform/productionRecord`）；專案底下只有一個資料夾時，直接攤在專案裡。前端在地圖類的畫面（系統架構、MR 頁的專案分群、局部圖、搜尋）上不再是一個 `frontend` 框：依 `src` 底下的前兩段資料夾切成一框一框（`eform/engine`、`insight/productionRecord`、`api/graphql`），地位等同後端的專案；專案根目錄的檔案留在專案名那一框，`src` 根目錄的檔案在 `src` 那一框。左邊「檔案」樹和專案數統計照真實目錄，不切。驗證的 repo 前端切成 34 框。前端的 `src` 是透明的一層：它底下的資料夾直接放在專案第一層，跟 `e2e`、`test` 並列，`src` 只留它根目錄的檔案（沒有就不出現），路徑和展開狀態的鍵不變。後端的命名空間第一段（`Ims`）本來就會被攤平，第一層就是 `Api`、`Core` 這種有意義的分類；前端原本第一層只有 `src` 一張卡，2600 多個檔案都在裡面，看不出分類。資料夾最多兩層：第一層是功能資料夾（`eform`、後端的 `Forms`），更深的資料夾不再一層包一層，而是直接放在第一層底下，名字寫相對路徑（`productionRecord/sections/guided`）；前後端同一套。原本前端最深 6 層，要找一個檔案得一路點開。代價是大的功能資料夾底下會有很多群組（驗證的 repo `eform` 有 82 個），所以畫布上方另外有搜尋框：打檔名或類別名，選了就直接開局部圖；左邊「檔案」樹點檔案也是直接開局部圖，不再在地圖上一層層展開去找。群組和資料夾卡只寫最後一段，滑過用 title 看完整路徑。展開狀態的鍵是 `module:<專案>/<完整路徑>`。預設只展開到專案根，資料夾收成一張寫「N 個檔案」的資料夾卡。展開的資料夾裡，檔案有 2 個以上時收成一張「其他 N 個檔案」，點了才攤開；手動點開一個資料夾時，連它的「其他」一起打開。「全部展開」打開全部資料夾，沒改到的檔案還是收在「其他」裡；「回到預設」回到只開有改到的路線。
@@ -387,7 +387,7 @@
 
 **代價**　一支 API 的前端段很寬時（頁面直接用到十幾個模組），第 1 層就有十幾張卡，線也多；一次勾好幾條路徑時更擠，所以預設只勾一條。外殼自動展開之後，外殼很長的頁面一打開就是一長串。排版改成非同步，切單位或展開時畫面會先停在上一次的排版，排完才換。架構圖上接到收起資料夾的線不是 ELK 排的，可能穿過別的卡片；資料夾一次全部攤開所有檔案（真實報告 2587 個）要排十幾秒，所以「全部展開」不攤開檔案。方法列的線借卡片之間的路線，同一張卡的幾條線在卡片旁邊會疊成一束。架構模式還沒做（11.16）。
 
-**落點**　`viewer/src/lib/edge-style.ts` 的 `EDGE_LINES`、`describeEdgeStyle`、`legend-entries.ts`、`components/LegendSample.vue`、`viewer/src/lib/card-width.ts` 的 `measureCardWidth`、`readCardWidth`、`canvas-tabs.ts` 的 `selectCanvasTab`、`column-stack.ts` 的 `placeColumns`、`components/MainCanvas.vue`、`CanvasHeader.vue`、`composables/useLayoutPrefs.ts` 的 `focusLayout`、`crates/core/src/view/review/unit_builder.rs` 的 `build_review_units`、`change_merge.rs` 的 `merge_review_changes`（viewer 端只剩 `viewer/src/lib/review-units.ts` 的 `buildReviewUnits`、`review-changes.ts` 的 `listReviewChanges` 把 `ViewData` 轉成畫面的型別）、`review-canvas.ts` 的 `buildReviewCanvas`、`review-links.ts` 的 `collectLinks`、`review-canvas.ts` 的 `normalizeRegionSpans`、`elk-variants.ts` 的 `listReviewVariants`、`table-edges.ts` 的 `markTableEdges`、`edge-trace.ts` 的 `collectTracedEdges`、`locateTraceStart`、`edge-merge.ts` 的 `mergeCardEdges`、`focus-canvas.ts` 的 `buildFocusStructure`、`useFocusCanvas.ts`、`FocusPane.vue`、`elk-variants.ts` 的 `listFocusVariants`、`row-routes.ts` 的 `buildBusRoute`、`unit-groups.ts` 的 `groupUnitsByRoute`、`listShownUnits`、`row-routes.ts` 的 `buildBusRoute`、`card-reveals.ts` 的 `mapRevealedCards`、`review-depth.ts` 的 `countHiddenCards`、`depth-frames.ts` 的 `buildDepthFrames`、`findProjectGroup`、`crates/core/src/view/architecture/folder_tree.rs` 的 `merge_source_root`、`truncate_depth`、`class-search.ts` 的 `findClasses`、`components/ClassSearch.vue`、`composables/useFileFocus.ts` 的 `focusArchitectureFile`、`system-cards.ts` 的 `describeTableTag`、`review-depth.ts` 的 `owners`、`sharedOwners`、`useArchitectureFocus.ts` 的 `toggleTraceStart`、`applyTraceDirection`、`edge-trace.ts` 的 `describeTraceStart`、`findTraceStartParts`、`components/TraceStartName.vue`、`BreakableText.vue`、`code-text.ts` 的 `splitAtWordBreaks`、`elk-graph.ts` 的 `ROOT_OPTIONS`、`listRegionLayoutEdges`、`FlowCanvas.vue` 的 `findStartCorner`、`viewport-anchor.ts` 的 `createAnchor`、`computeAnchoredViewport`、`findPlacement`、`filterStickyVariants`、`FlowCanvas.vue` 的 `markAnchor`、`applyAnchor`、`listPackedVariants`、`selectClosestVariant`、`composables/useCanvasModel.ts`、`composables/useElkLayout.ts`、`schema-canvas.ts` 的 `buildSchemaCanvas`、`structure-cards.ts` 的 `addStructureCards`、`viewer/src/components/SideDrawer.vue`、`FlowCanvas.vue` 的 `placeCanvasInView`、`viewer/src/lib/code-text.ts` 的 `isRouteText`、`theme-tokens.ts` 的 `THEME_COLORS`、`SchemaPane.vue`、`SplitDivider.vue`、`architecture-canvas.ts` 的 `buildArchitectureCanvas`、`architecture-edges.ts` 的 `buildArchitectureEdges`、`row-routes.ts` 的 `resolveRowRoute`、`card-model.ts` 的 `measureCardHeight`、`measureRowCenter`、`card-icons.ts` 的 `classifyMember`、`KIND_WORDS`、`member-text.ts` 的 `formatSignature`、`crates/core/src/view/architecture/folder_tree.rs` 的 `build_folder_tree`、`viewer/src/lib/map-projects.ts` 的 `listMapProjects`、`folder-tree.ts` 的 `listDefaultFolders`、`architecture-folders.ts` 的 `buildProjectGroup`、`architecture-cards.ts` 的 `buildFolderCard`、`buildRestCard`、`row-routes.ts` 的 `buildDirectRoute`、`composables/useElkLayout.ts`、`composables/useExpansion.ts` 的 `toggleModule`、`path-groups.ts` 的 `groupEntriesByEnd`、`PathCluster.vue`、`PathEntryRow.vue`、`PathList.vue`、`ReviewPathItem.vue`、`UnitRow.vue`、`path-groups.ts` 的 `listShownEntries`、`unit-summary.ts` 的 `listUnitFacts`、`crates/core/src/view/review/path_cards.rs` 的 `PathCards::measure`、`list_collapse_cards`、`collapse-links.ts` 的 `mergeCollapseLinks`、`collapse-ranks.ts` 的 `settleRanks`、`review-depth.ts` 的 `applyDepth`、`review-canvas.ts` 的 `buildEdges`、`listOutsideChains`、`composables/useExpansion.ts` 的 `applyCardDepth`、`CanvasHeader.vue`、`CardNode.vue`、`card-node.css`、`RegionNode.vue`、`KindIcon.vue`、`MainCanvas.vue` 的 `describeDetails`、`DetailsButton.vue`、`edge-routing.ts` 的 `isQuietEdge`、`viewer/src/view-data/view-data.ts` 的 `ViewData`、`unit-summary.ts`、`viewer/src/main.ts` 的 `readReportText`、`crates/core/src/view/architecture/entry_catalog.rs` 的 `build_entry_catalog`、`catalog_routes.rs` 的 `list_catalog_routes`、`viewer/src/lib/entry-catalog.ts` 的 `buildEntryCatalog`、`catalog-groups.ts` 的 `groupSectionEntries`、`filterSections`、`components/CatalogSection.vue`、`file-tree.ts` 的 `buildFileTree`、`file-cards.ts`、`viewer/src/components/LeftPanel.vue`、`EntryCatalog.vue`、`FileTree.vue`、`composables/useFileFocus.ts`、`viewer/scripts/build-demo-data.mjs`、`fixtures/demo/`
+**落點**　`viewer/src/layout/edge-style.ts` 的 `EDGE_LINES`、`describeEdgeStyle`、`filter/legend-entries.ts`、`components/LegendSample.vue`、`viewer/src/layout/card-width.ts` 的 `measureCardWidth`、`readCardWidth`、`filter/canvas-tabs.ts` 的 `selectCanvasTab`、`layout/column-stack.ts` 的 `placeColumns`、`components/MainCanvas.vue`、`CanvasHeader.vue`、`composables/useLayoutPrefs.ts` 的 `focusLayout`、`crates/core/src/view/review/unit_builder.rs` 的 `build_review_units`、`change_merge.rs` 的 `merge_review_changes`（viewer 端只剩 `viewer/src/view-data/review-units.ts` 的 `buildReviewUnits`、`review-changes.ts` 的 `listReviewChanges` 把 `ViewData` 轉成畫面的型別）、`layout/review-canvas.ts` 的 `buildReviewCanvas`、`view-data/review-links.ts` 的 `collectLinks`、`layout/review-canvas.ts` 的 `normalizeRegionSpans`、`elk-variants.ts` 的 `listReviewVariants`、`table-edges.ts` 的 `markTableEdges`、`filter/edge-trace.ts` 的 `collectTracedEdges`、`locateTraceStart`、`layout/edge-merge.ts` 的 `mergeCardEdges`、`focus-canvas.ts` 的 `buildFocusStructure`、`useFocusCanvas.ts`、`FocusPane.vue`、`elk-variants.ts` 的 `listFocusVariants`、`row-routes.ts` 的 `buildBusRoute`、`filter/unit-groups.ts` 的 `groupUnitsByRoute`、`listShownUnits`、`layout/row-routes.ts` 的 `buildBusRoute`、`filter/card-reveals.ts` 的 `mapRevealedCards`、`review-depth.ts` 的 `countHiddenCards`、`layout/depth-frames.ts` 的 `buildDepthFrames`、`findProjectGroup`、`crates/core/src/view/architecture/folder_tree.rs` 的 `merge_source_root`、`truncate_depth`、`filter/class-search.ts` 的 `findClasses`、`components/ClassSearch.vue`、`composables/useFileFocus.ts` 的 `focusArchitectureFile`、`view-data/table-databases.ts` 的 `describeTableTag`、`filter/review-depth.ts` 的 `owners`、`sharedOwners`、`useArchitectureFocus.ts` 的 `toggleTraceStart`、`applyTraceDirection`、`edge-trace.ts` 的 `describeTraceStart`、`findTraceStartParts`、`components/TraceStartName.vue`、`BreakableText.vue`、`layout/code-text.ts` 的 `splitAtWordBreaks`、`elk-graph.ts` 的 `ROOT_OPTIONS`、`listRegionLayoutEdges`、`FlowCanvas.vue` 的 `findStartCorner`、`viewport-anchor.ts` 的 `createAnchor`、`computeAnchoredViewport`、`findPlacement`、`filterStickyVariants`、`FlowCanvas.vue` 的 `markAnchor`、`applyAnchor`、`listPackedVariants`、`selectClosestVariant`、`composables/useCanvasModel.ts`、`composables/useElkLayout.ts`、`layout/schema-canvas.ts` 的 `buildSchemaCanvas`、`structure-cards.ts` 的 `addStructureCards`、`viewer/src/components/SideDrawer.vue`、`FlowCanvas.vue` 的 `placeCanvasInView`、`viewer/src/layout/code-text.ts` 的 `isRouteText`、`theme-tokens.ts` 的 `THEME_COLORS`、`SchemaPane.vue`、`SplitDivider.vue`、`architecture-canvas.ts` 的 `buildArchitectureCanvas`、`architecture-edges.ts` 的 `buildArchitectureEdges`、`row-routes.ts` 的 `resolveRowRoute`、`view-data/card-model.ts` 的 `measureCardHeight`、`measureRowCenter`、`card-icons.ts` 的 `classifyMember`、`KIND_WORDS`、`member-text.ts` 的 `formatSignature`、`crates/core/src/view/architecture/folder_tree.rs` 的 `build_folder_tree`、`viewer/src/view-data/map-projects.ts` 的 `listMapProjects`、`folder-tree.ts` 的 `listDefaultFolders`、`layout/architecture-folders.ts` 的 `buildProjectGroup`、`architecture-cards.ts` 的 `buildFolderCard`、`buildRestCard`、`row-routes.ts` 的 `buildDirectRoute`、`composables/useElkLayout.ts`、`composables/useExpansion.ts` 的 `toggleModule`、`filter/path-groups.ts` 的 `groupEntriesByEnd`、`PathCluster.vue`、`PathEntryRow.vue`、`PathList.vue`、`ReviewPathItem.vue`、`UnitRow.vue`、`path-groups.ts` 的 `listShownEntries`、`view-data/unit-summary.ts` 的 `listUnitFacts`、`crates/core/src/view/review/path_cards.rs` 的 `PathCards::measure`、`list_collapse_cards`、`collapse-links.ts` 的 `mergeCollapseLinks`、`filter/collapse-ranks.ts` 的 `settleRanks`、`review-depth.ts` 的 `applyDepth`、`layout/review-canvas.ts` 的 `buildEdges`、`listOutsideChains`、`composables/useExpansion.ts` 的 `applyCardDepth`、`CanvasHeader.vue`、`CardNode.vue`、`card-node.css`、`RegionNode.vue`、`KindIcon.vue`、`MainCanvas.vue` 的 `describeDetails`、`DetailsButton.vue`、`edge-routing.ts` 的 `isQuietEdge`、`viewer/src/view-data/view-data.ts` 的 `ViewData`、`unit-summary.ts`、`viewer/src/main.ts` 的 `readReportText`、`crates/core/src/view/architecture/entry_catalog.rs` 的 `build_entry_catalog`、`catalog_routes.rs` 的 `list_catalog_routes`、`viewer/src/view-data/entry-catalog.ts` 的 `buildEntryCatalog`、`filter/catalog-groups.ts` 的 `groupSectionEntries`、`filterSections`、`components/CatalogSection.vue`、`filter/file-tree.ts` 的 `buildFileTree`、`view-data/file-cards.ts`、`viewer/src/components/LeftPanel.vue`、`EntryCatalog.vue`、`FileTree.vue`、`composables/useFileFocus.ts`、`viewer/scripts/build-demo-data.mjs`、`fixtures/demo/`
 
 ## 9.35 頁面經過幾個後端入口，就列幾條路徑
 
@@ -421,7 +421,7 @@
 - 其他 SDK 只有一張表：Google Cloud Storage 的 `StorageClient`（`storage`，服務名接 `bucket`）、Azure Blob 的 `BlobContainerClient`、`BlobClient`（`storage`）、StackExchange.Redis 的 `IDatabase`（`cache`）、Confluent.Kafka 的 `IProducer<,>`（`queue`，服務名接 `topic`）。比對命名空間加型別名，呼叫對象的基底型別和介面也算。`target` 是方法名，表上有指定的參數（例如 Redis 的 `key`、GCS 的 `objectName`）算得出來就接在後面。服務名要接的參數算不出來時標 `heuristic: true`。
 - 搜尋引擎的 client 也在同一張表上，kind 是 `search`：`Elastic.Clients.Elasticsearch` 的 `ElasticsearchClient`、NEST 的 `IElasticClient`／`ElasticClient`、`OpenSearch.Client` 的 `IOpenSearchClient`／`OpenSearchClient`，加上各自的 `NamespacedClientProxy`（`client.Indices.RefreshAsync(...)` 這種），以及新版 client 底下的 `Elastic.Transport.ITransport`（`client.Transport.RequestAsync(...)` 送原始請求）。前兩家服務名是 `Elasticsearch`，OpenSearch 是 `OpenSearch`。client 是從屬性或欄位拿到的（例如 `Client => connection.Client`）也一樣，看的是呼叫對象的靜態型別。index 名稱照這個順序找：呼叫本身、參數裡的 lambda（`s => s.Index("x")`、`IndexAsync(doc, i => i.Index("x"))`）、參數裡的 request 建構子（`new SearchRequest("x")`，參數是區域變數時往回看一次它的初始值），只要參數型別是該 SDK 命名空間下的 `Indices` 或 `IndexName` 就算；值是常數、或 `Indices.Parse("x")` 這種只包一個常數的工廠方法，就讀得到。呼叫完全沒給 index 時，改用全 repo 裡同一個 SDK 的 `DefaultIndex("x")` 常數；同一個 SDK 出現兩個不同的 `DefaultIndex` 就不用。index 參數不是常數時，不執行程式、靜態推算它可能的值（`StringValueEvaluator`）：插值字串和字串相加逐段推算再組起來；三元運算和 `??` 兩邊都算；區域變數看初始值；參數往呼叫端追，最多追 3 層；屬性和方法看回傳的運算式，方法的參數綁到這次呼叫的引數；options 類別的屬性先看 appsettings.json 裡綁到的那段設定（認 `Configure<T>(x.GetSection("段"))` 和 `BindConfiguration("段")`，段名要是常數），設定沒寫才用屬性的初始值，都沒有就當成 null、不算一個值；介面或抽象成員列出 repo 裡每個實作各算一次。`client.Transport.RequestAsync` 的原始請求取 `path` 的第一段，`_` 開頭的（`/_bulk`）不算 index。推算不出來的片段寫成 `*`。一次呼叫可能打好幾個 index 時，每個 index 記一筆外部呼叫。只推出一個值、而且每一段都讀得到時 `heuristic: false`；推出好幾個值（例如介面有兩個實作），或有片段讀不到，就標 `heuristic: true`，畫面上當成「可能是」。讀得到 index 時，`service` 寫成 `Elasticsearch <index>`、`target` 寫成 `<方法名> <index>`；一個值都推不出來，或沒給也沒有 `DefaultIndex`，就只寫 `Elasticsearch` 和方法名，標 `heuristic: true`。
   - 為什麼不直接要使用者在設定檔宣告：驗證的 repo 的索引名稱是 options 類別的預設值、appsettings.json 的覆寫、每種索引定義自己的尾巴三段組起來的，三段都寫在原始碼和設定檔裡，推得出來；要人另外宣告，改程式時容易忘了同步。正式環境用環境變數覆寫的值讀不到，畫面上看到的是 appsettings.json 寫的值。
-- 畫面上搜尋引擎不算外部服務：kind 是 `search` 的服務放在「資料庫與索引」區，跟資料表並列，標籤寫「搜尋索引」，細節寫讀取、寫入（方法名是 `Bulk`、`Create`、`Delete`、`Index`、`Put`、`Refresh`、`Reindex`、`Update` 開頭的算寫入，其他算讀取）。review 時要問的是「這個改動讀寫哪些資料」，報表查詢最後讀的是索引，跟讀資料表是同一類問題；放在外部服務區會跟通知、外部 HTTP API 混在一起。連到索引的線不算「碰到 N 張表」，也不跟資料表的線一樣收起來。快取、訊息佇列不是資料的正本，留在外部服務區。落點：`viewer/src/lib/external-services.ts` 的 `classifyExternalRegion`、`describeServiceDetail`，`table-edges.ts` 的 `markTableEdges`。
+- 畫面上搜尋引擎不算外部服務：kind 是 `search` 的服務放在「資料庫與索引」區，跟資料表並列，標籤寫「搜尋索引」，細節寫讀取、寫入（方法名是 `Bulk`、`Create`、`Delete`、`Index`、`Put`、`Refresh`、`Reindex`、`Update` 開頭的算寫入，其他算讀取）。review 時要問的是「這個改動讀寫哪些資料」，報表查詢最後讀的是索引，跟讀資料表是同一類問題；放在外部服務區會跟通知、外部 HTTP API 混在一起。連到索引的線不算「碰到 N 張表」，也不跟資料表的線一樣收起來。快取、訊息佇列不是資料的正本，留在外部服務區。落點：`viewer/src/view-data/external-services.ts` 的 `classifyExternalRegion`、`describeServiceDetail`，`layout/table-edges.ts` 的 `markTableEdges`。
 
 測試的 fixture 不裝 NuGet 套件，改用同命名空間、同名的空殼型別。
 
@@ -549,7 +549,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 > `impact.json` 已經換成 `view-data.json`（`ViewData`）。補充資料還是跟報告放在同一份檔案，沒資料的欄位照樣不輸出。
 
-**決定**　`ReportExtensions` 由 `compose_report_extensions` 組出，再由 `build_view_data` 攤平到 `ViewData` 最上層（系統地圖由 `build_view_data` 在圖組好之後才組，放在 `architecture.map`；`change_reach` 改成每條邊的 `off_change`），欄位名和形狀照 `schemas/view-data.schema.json` 和 `viewer/src/view-data/view-data.ts`。空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`docs` 的 key 是 symbol id，從 head 的 symbol 和這次刪掉的 symbol 裡，只留影響路徑經過的那些（9.46）。`external_calls` 多帶 extractor 給的 `location`。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`。
+**決定**　`ReportExtensions` 由 `compose_report_extensions` 組出，再由 `build_view_data` 攤平到 `ViewData` 最上層（系統地圖由 `build_view_data` 在圖組好之後才組，放在 `architecture.map`；`change_reach` 改成每條邊的 `off_change`），欄位名和形狀照 `schemas/view-data.schema.json` 和 `viewer/src/view-data/raw/view-data.ts`。空的集合和沒給的 `source_url` 不輸出，viewer 看到欄位不存在就當成沒有資料。`docs` 的 key 是 symbol id，從 head 的 symbol 和這次刪掉的 symbol 裡，只留影響路徑經過的那些（9.46）。`external_calls` 多帶 extractor 給的 `location`。`source_url` 是 `digua analyze --source-url` 原樣傳下去的樣板，viewer 只代換 `{revision}`、`{path}`、`{line}`。
 
 **為什麼**　HTML 報告只嵌一份 JSON（9.29），分兩個檔案要多一層合併。省略空欄位，報告比較小。
 
@@ -666,7 +666,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　provider 只認 EF Core；手寫 SQL 只認連線變數宣告成具體型別的，宣告成 `IDbConnection`、`DbConnection` 的認不出來，那張表會落在「種類不明」（驗證的 repo 原本有 1 張 `information_schema.USER_PRIVILEGES`，系統檢視表不算表之後就沒有了，見 9.15）。同一個表名出現在兩種資料庫時，後讀到的蓋掉先讀到的。方法名和型別名都是靠名字認（跟 EF Core 其他型別一樣），自己寫一個同名的 `DbContextOptionsBuilder` 也會被當成 EF Core。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/DatabaseProviders.cs`、`ConnectionKinds.cs`、`DbAccessCollector.cs` 的 `FindReceiverKind`、`crates/core/src/view.rs` 的 `collect_database_kinds`、`collect_table_databases`、`viewer/src/lib/system-cards.ts` 的 `buildDatabaseCards`、`findDatabaseCardId`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Graph/DatabaseProviders.cs`、`ConnectionKinds.cs`、`DbAccessCollector.cs` 的 `FindReceiverKind`、`crates/core/src/view.rs` 的 `collect_database_kinds`、`collect_table_databases`、`viewer/src/layout/system-cards.ts` 的 `buildDatabaseCards`、`viewer/src/view-data/table-databases.ts` 的 `findDatabaseCardId`
 
 ## 9.53 MR 頁維持照路徑走向排版，不改成系統架構的資料夾畫法
 
@@ -676,7 +676,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　兩頁操作方式不同：MR 頁點卡片畫線，系統架構頁點卡片開局部圖。
 
-**落點**　`viewer/src/components/FlowCanvas.vue` 的 `placeView`、`savedViews`、`components/MainCanvas.vue` 的 `startsByMode`、`viewKey`、`composables/useArchitectureFocus.ts` 的 `applyTraceStarts`、`crates/core/src/view/architecture/map_projects.rs` 的 `split_map_projects`、`viewer/src/lib/map-projects.ts` 的 `listMapProjects`
+**落點**　`viewer/src/components/FlowCanvas.vue` 的 `placeView`、`savedViews`、`components/MainCanvas.vue` 的 `startsByMode`、`viewKey`、`composables/useArchitectureFocus.ts` 的 `applyTraceStarts`、`crates/core/src/view/architecture/map_projects.rs` 的 `split_map_projects`、`viewer/src/view-data/map-projects.ts` 的 `listMapProjects`
 
 ## 9.54 主要用途改成本機 CLI 搭配 agent，拿掉 CI 整合
 
@@ -706,7 +706,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　兩個 agent 同時寫筆記會互相覆蓋（後寫的贏），沒有鎖。
 
-**落點**　`crates/core/src/query.rs` 的 `resolve_note_target`、`resolve_table_name`、`crates/cli/src/report_folder.rs`、`note_command.rs`、`viewer/src/lib/note-cards.ts` 的 `mapNotesToCards`
+**落點**　`crates/core/src/query.rs` 的 `resolve_note_target`、`resolve_table_name`、`crates/cli/src/report_folder.rs`、`note_command.rs`、`viewer/src/filter/note-cards.ts` 的 `mapNotesToCards`
 
 ## 9.57 MR 畫布排完之後，卡片往群組頂端靠
 
@@ -716,7 +716,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　見 11.37。
 
-**落點**　`viewer/src/lib/column-compaction.ts` 的 `compactColumns`、`viewer/src/composables/useCanvasModel.ts`
+**落點**　`viewer/src/layout/column-compaction.ts` 的 `compactColumns`、`viewer/src/composables/useCanvasModel.ts`
 
 ## 9.58 從改動往下追，只走改到的行碰到的線
 
@@ -724,11 +724,11 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　改動的最小單位是整個函式，一個元件只加了一行 `onRetry={summary.retry}`，它呼叫的每個 hook 都被當成下游，審的人會以為這一行影響那麼多東西。實際上這一行只碰到它所在的 JSX 元素，和 `summary` 的來源 hook。這些線沒被拿掉：它們是通往其他改動的路，從別張卡往上追、或看完整路徑時照樣看得到，只是不算「這個改動的下游」。
 
-點了長出上下游時，「誰收著誰」可能繞成圈（A 從 B 長出來、B 的框又收在 A 的框裡），兩個框就都接不回區域群組，裡面的卡不會進排版圖，ELK 會因為線連到不存在的卡而丟例外、畫面停住。框和框之間的歸屬在排版前先檢查，繞成圈就在那個框斷開，改放回它的專案群組；往上找框的時候也記走過的卡，不會繞圈。落點：`viewer/src/lib/depth-frames.ts` 的 `findFramedAncestor`、`mapParentFrames`。
+點了長出上下游時，「誰收著誰」可能繞成圈（A 從 B 長出來、B 的框又收在 A 的框裡），兩個框就都接不回區域群組，裡面的卡不會進排版圖，ELK 會因為線連到不存在的卡而丟例外、畫面停住。框和框之間的歸屬在排版前先檢查，繞成圈就在那個框斷開，改放回它的專案群組；往上找框的時候也記走過的卡，不會繞圈。落點：`viewer/src/layout/depth-frames.ts` 的 `findFramedAncestor`、`mapParentFrames`。
 
 **代價**　見 11.39。
 
-**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`graph-buffer.ts` 的 `mergeTouchLines`；`crates/core/src/compare/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`crates/core/src/view/graph_builder.rs` 的 `create_view_edge`（`off_change`）、`viewer/src/lib/review-links.ts` 的 `collectLinks`、`edge-trace.ts` 的 `collectTracedEdges`、`crates/core/src/view/review/path_cards.rs` 的 `list_anchors`、`walk_linked`，`review-canvas.ts` 的 `buildLinkEdges`（`foldedSource`、`foldedTarget`）
+**落點**　`extractors/typescript/src/touch-lines.ts` 的 `listTouchLines`、`source-context.ts` 的 `createEdgeEvidence`、`graph-buffer.ts` 的 `mergeTouchLines`；`crates/core/src/compare/change_reach.rs` 的 `compute_change_reach`、`diff_slicer.rs` 的 `list_changed_lines`；`crates/core/src/view/graph_builder.rs` 的 `create_view_edge`（`off_change`）、`viewer/src/view-data/review-links.ts` 的 `collectLinks`、`filter/edge-trace.ts` 的 `collectTracedEdges`、`crates/core/src/view/review/path_cards.rs` 的 `list_anchors`、`walk_linked`，`layout/review-canvas.ts` 的 `buildLinkEdges`（`foldedSource`、`foldedTarget`）
 
 ## 9.59 點卡片只選取，長出卡片改成按鈕
 
@@ -736,7 +736,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　原本點一下同時畫線又長出卡片：看一眼關係和改變畫布共用同一個動作，點幾張卡畫布就一直重排、視線被拉走，好幾張卡互相長出對方時還繞出圈讓排版當掉（9.58）。資料血緣與相依圖工具的常見做法是點一下選取並亮出相鄰的線，展開鄰居和看細節各自是另一個動作；展開放在明確的按鈕、事先寫出會多幾張，比雙擊這類看不到的手勢好找。
 
-**落點**　`viewer/src/lib/card-neighbors.ts` 的 `mapCardNeighbors`、`card-reveals.ts` 的 `mapRevealedCards`（`CardPin`）、`composables/useCardReveals.ts` 的 `toggleCardPin`、`addCardPins`、`useCanvasModel.ts`（`pins`）、`components/PickNeighbors.vue`、`CanvasPanel.vue`、`UiIcon.vue` 的 `eye`、`eye-off`
+**落點**　`viewer/src/view-data/card-neighbors.ts` 的 `mapCardNeighbors`、`filter/card-reveals.ts` 的 `mapRevealedCards`（`CardPin`）、`composables/useCardReveals.ts` 的 `toggleCardPin`、`addCardPins`、`useCanvasModel.ts`（`pins`）、`components/PickNeighbors.vue`、`CanvasPanel.vue`、`UiIcon.vue` 的 `eye`、`eye-off`
 
 ## 9.60 詳情裡的程式碼照 IDE 的樣子排
 
@@ -746,7 +746,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　tokenizer 不認語法結構：C# 屬性名、TS 的大寫常數都會被當成型別上色，`const f = () =>` 的 `f` 算變數不算函式。
 
-**落點**　`viewer/src/lib/code-tokens.ts` 的 `splitCodeTokens`、`components/CodeText.vue`、`DetailCode.vue`、`DocBlock.vue`、`ClassDetails.vue`、`PathCrumbs.vue`、`styles/theme.css` 的 `--font-code`、`--syntax-*`；`crates/core/src/view/architecture/member_changes.rs` 的 `map_member_changes`
+**落點**　`viewer/src/layout/code-tokens.ts` 的 `splitCodeTokens`、`components/CodeText.vue`、`DetailCode.vue`、`DocBlock.vue`、`ClassDetails.vue`、`PathCrumbs.vue`、`styles/theme.css` 的 `--font-code`、`--syntax-*`；`crates/core/src/view/architecture/member_changes.rs` 的 `map_member_changes`
 
 ## 9.61 卡片上的標籤和收合按鈕改成圖示
 
@@ -754,7 +754,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　同樣的字每張卡、每一列都重複，畫面滿是「檔案」「修改」「收起」，讀起來像機器產生的；IDE 和程式碼審查工具都用圖示和單字母表示這類狀態。改動不只靠顏色：字母本身就分得出來。
 
-**落點**　`viewer/src/components/CardNode.vue` 的 `GENERIC_TAGS`、`CHANGE_MARKS`、`card-node.css` 的 `.change-mark`、`RegionNode.vue`、`PickNeighbors.vue`、`UiIcon.vue`、`styles/theme.css` 的 `.sr-only`、`lib/review-depth.ts` 的 `addSkippedTag`
+**落點**　`viewer/src/components/CardNode.vue` 的 `GENERIC_TAGS`、`CHANGE_MARKS`、`card-node.css` 的 `.change-mark`、`RegionNode.vue`、`PickNeighbors.vue`、`UiIcon.vue`、`styles/theme.css` 的 `.sr-only`、`filter/review-depth.ts` 的 `addSkippedTag`
 
 ## 9.62 選取清單用號碼對應畫布，一筆一行；左邊欄可以拉寬
 
@@ -762,7 +762,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　選了五張卡以上，清單每筆都展開成好幾行，要對應畫布只能一筆一筆讀檔名，`ReportPage.tsx` 和 `ReportPage` 這種又分不清。用號碼不用顏色：藍、紫已經代表下游、上游，而且不能只靠顏色。號碼像地圖搜尋結果的 A、B、C 圖釘。
 
-**落點**　`viewer/src/lib/pick-order.ts` 的 `listPickEntries`、`components/PickItem.vue`、`CanvasPanel.vue`、`CardNode.vue` 的 `.pick-number`、`FlowCanvas.vue` 的 `traceNumbers`、`SplitDivider.vue`（`leading`）、`App.vue`、`composables/useLayoutPrefs.ts` 的 `listWidth`
+**落點**　`viewer/src/filter/pick-order.ts` 的 `listPickEntries`、`components/PickItem.vue`、`CanvasPanel.vue`、`CardNode.vue` 的 `.pick-number`、`FlowCanvas.vue` 的 `traceNumbers`、`SplitDivider.vue`（`leading`）、`App.vue`、`composables/useLayoutPrefs.ts` 的 `listWidth`
 
 ## 9.63 系統架構的資料表寫整個程式碼對它的操作
 
@@ -770,7 +770,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　原本只取這次 MR 碰到的操作，系統架構看的卻是整個系統：一個只讀資料表的 MR，會讓地圖上每張表都只剩 SELECT，像整個系統都不寫入。驗證的 repo 有 20 張表在別處會被寫入，地圖上全部顯示成只有 SELECT。
 
-**落點**　`crates/core/src/view/architecture/database_groups.rs` 的 `map_table_operations`、`list_table_names`，`viewer/src/lib/system-cards.ts` 的 `buildDatabaseCards`
+**落點**　`crates/core/src/view/architecture/database_groups.rs` 的 `map_table_operations`、`list_table_names`，`viewer/src/layout/system-cards.ts` 的 `buildDatabaseCards`
 
 ## 9.64 系統架構的路徑列到終點，分頁面、API、排程三塊
 
@@ -778,7 +778,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　原本每個入口列舉呼叫鏈，只留 10 條、數到 500 條就停，頁面底下滿是「500 條路徑」，前幾條又多半是元件互相 render，跟這頁打了哪些 API、寫了哪些表無關。頁面入口原本只記路由 render 的第一個元件，像 `/insight/report` 只從 `HomePage` 開始走，真正的報表元件根本走不到，很多頁顯示 0 支 API。GraphQL 前端請求有八百多條打到型別底下的欄位，當成 API 會把清單洗掉。
 
-**落點**　`crates/core/src/view/architecture/system_graph.rs` 的 `build_entrypoint`、`list_entrypoint_placements`，`system_member_ref.rs`，`system_entrypoint.rs` 的 `renders`；`crates/core/src/view/architecture/catalog_routes.rs` 的 `list_catalog_routes`、`route_reach.rs` 的 `RouteReach::walk`、`entry_catalog.rs` 的 `find_section`，`viewer/src/lib/route-ends.ts` 的 `describeRouteEnds`，`components/EntryItem.vue`、`RouteRow.vue`
+**落點**　`crates/core/src/view/architecture/system_graph.rs` 的 `build_entrypoint`、`list_entrypoint_placements`，`system_member_ref.rs`，`system_entrypoint.rs` 的 `renders`；`crates/core/src/view/architecture/catalog_routes.rs` 的 `list_catalog_routes`、`route_reach.rs` 的 `RouteReach::walk`、`entry_catalog.rs` 的 `find_section`，`viewer/src/view-data/route-ends.ts` 的 `describeRouteEnds`，`components/EntryItem.vue`、`RouteRow.vue`
 
 ## 9.65 不給 `--report` 的 `digua serve` 開起始頁，在畫面上選專案和 MR
 
@@ -788,7 +788,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　fork 來的 PR 用 branch 名稱 fetch 不到，會分析失敗（貼連結的話改抓 MR 的 ref，見 9.69）。同一時間只能跑一個分析。列 MR 清單時要等 gh、glab 跑完，這段時間伺服器不回其他請求。SSH 別名的 GitLab 主機不知道真正的網址，只能在 repo 裡直接跑 glab，原始碼連結也沒有。glab 寫的時候這台機器沒裝，JSON 欄位照 GitLab API 的 MR 格式（`iid`、`source_branch`、`target_branch`、`author.username`）寫，沒有實際跑過；gh 也沒裝，畫面上走的是改從 branch 挑的那條路。快取資料夾不會自己清。
 
-**落點**　`crates/cli/src/start_session.rs` 的 `StartSession::route`、`analysis_job.rs` 的 `AnalysisJob::start`、`run`，`change_listing.rs` 的 `ChangeListing::load`、`find_default_base`，`forge_remote.rs` 的 `ForgeRemote`，`merge_request.rs` 的 `parse_github_list`、`parse_gitlab_list`，`report_cache.rs` 的 `compute_report_folder`、`format_change_label`、`list_fetched_branches`，`report_source.rs` 的 `ReportSource`，`recent_projects.rs`、`user_dirs.rs`、`extractor_paths.rs` 的 `ExtractorPaths::locate`，`analyze_arguments.rs` 的 `run_analyze`，`serve_command.rs` 的 `create_responder`；`viewer/src/lib/start-page.ts` 的 `selectServedView`、`components/StartPage.vue`、`StartPageLink.vue`、`composables/useStartPage.ts`、`main.ts` 的 `startApp`
+**落點**　`crates/cli/src/start_session.rs` 的 `StartSession::route`、`analysis_job.rs` 的 `AnalysisJob::start`、`run`，`change_listing.rs` 的 `ChangeListing::load`、`find_default_base`，`forge_remote.rs` 的 `ForgeRemote`，`merge_request.rs` 的 `parse_github_list`、`parse_gitlab_list`，`report_cache.rs` 的 `compute_report_folder`、`format_change_label`、`list_fetched_branches`，`report_source.rs` 的 `ReportSource`，`recent_projects.rs`、`user_dirs.rs`、`extractor_paths.rs` 的 `ExtractorPaths::locate`，`analyze_arguments.rs` 的 `run_analyze`，`serve_command.rs` 的 `create_responder`；`viewer/src/start/start-page.ts` 的 `selectServedView`、`components/StartPage.vue`、`StartPageLink.vue`、`composables/useStartPage.ts`、`main.ts` 的 `startApp`
 
 ## 9.66 系統架構勾選路線時，焦點區排成四欄，地圖只標位置
 
@@ -796,7 +796,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　系統架構的地圖用 rectpacking 把資料夾塞滿，沒有方向，路線畫在上面只會是橫跨好幾個框的長灰線；地圖回答「在哪裡」，分欄回答「怎麼走」。「頁面 → API → 後端 → 資料」是固定順序的流程，照流程圖的做法分欄、把次要的中間步驟收起來。系統地圖原本丟掉同一個檔案裡的呼叫，TS 一個檔就是一張卡，`reportCalls.loadMetrics` 經過同檔的 GraphQL 文件才打到後端、`summaryReading.load` 經過同檔的函式才往下走，這些都斷掉，頁面因此列不出它打的 API。
 
-**落點**　`viewer/src/lib/route-columns.ts` 的 `buildRouteColumns`、`splitRoute`、`groupSameMemberHops`、`formatTypeName`、`linkChain`、`findRouteDetailTarget`，`route-map-marks.ts`，`composables/useFocusCanvas.ts`（`isRouteView`、`toggleRouteVia`），`useCanvasModel.ts`，`components/FocusPane.vue`、`MainCanvas.vue` 的 `focusCount`、`describeRouteDetails`，`lib/canvas-tabs.ts` 的 `countFocusItems`；`crates/core/src/view/architecture/system_map_builder.rs` 的 `map_edge_use`
+**落點**　`viewer/src/layout/route-columns.ts` 的 `buildRouteColumns`、`groupSameMemberHops`、`formatTypeName`、`linkChain`、`findRouteDetailTarget`，`view-data/route-parts.ts` 的 `splitRoute`，`filter/route-map-marks.ts`，`composables/useFocusCanvas.ts`（`isRouteView`、`toggleRouteVia`），`useCanvasModel.ts`，`components/FocusPane.vue`、`MainCanvas.vue` 的 `focusCount`、`describeRouteDetails`，`filter/canvas-tabs.ts` 的 `countFocusItems`；`crates/core/src/view/architecture/system_map_builder.rs` 的 `map_edge_use`
 
 ## 9.67 系統架構焦點區的鄰居也用眼睛控制，預設全部顯示
 
@@ -804,7 +804,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **為什麼**　選了幾張卡之後，焦點區的鄰居一起擠進來，線很難讀；讓人一張一張拿掉不想看的鄰居，比再加一種篩選條件直接。兩種模式用同一個眼睛、同一個意思（睜開就是在畫面上），只是起點不同。
 
-**落點**　`viewer/src/lib/focus-hidden.ts` 的 `removeFocusCards`，`composables/useFocusCanvas.ts`（`hiddenFocusCards`、`toggleFocusCard`、`removeHiddenFocusCards`、`focusNeighbors`），`components/PickNeighbors.vue`
+**落點**　`viewer/src/filter/focus-hidden.ts` 的 `removeFocusCards`，`composables/useFocusCanvas.ts`（`hiddenFocusCards`、`toggleFocusCard`、`removeHiddenFocusCards`、`focusNeighbors`），`components/PickNeighbors.vue`
 
 ## 9.68 起始頁用伺服器列資料夾讓人點選 repo，不用自己打路徑
 
@@ -816,7 +816,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　任何能連到這個 port 的本機程式都看得到使用者資料夾的名稱。Windows 磁碟上的 repo 要使用者按一次信任才加得進來；digua 不自動略過 git 的這道檢查，因為信不信任這個 repo 是使用者的決定。按下去改的是使用者的全域 git 設定，不只影響 digua；digua 不會替使用者拿掉這一行。藏起來的資料夾點不進去，repo 放在 `.` 開頭的資料夾底下時要用貼路徑。一層底下的資料夾很多時一次全列，沒有分頁。
 
-**落點**　`crates/cli/src/folder_listing.rs` 的 `FolderListing::load`，`FolderListing` 的 `load_places`、`describe_drive`，`start_session.rs` 的 `StartSession::list_folders`、`trust_project`、`respond_repository_failure`，`repository_failure.rs` 的 `RepositoryFailure`、`trust_repository`，`git.rs` 的 `add_safe_directory`，`user_dirs.rs` 的 `UserDirs::home`；`viewer/src/lib/folder-picker.ts` 的 `parseFolderListing`、`listFolderCrumbs`、`isInsidePlace`，`parseUntrustedRepository`（`start-page.ts`），`composables/useFolderPicker.ts`、`useStartPage.ts` 的 `trustRepository`，`components/StartFolderPicker.vue`、`StartProjectStep.vue`、`StartTrustDialog.vue`
+**落點**　`crates/cli/src/folder_listing.rs` 的 `FolderListing::load`，`FolderListing` 的 `load_places`、`describe_drive`，`start_session.rs` 的 `StartSession::list_folders`、`trust_project`、`respond_repository_failure`，`repository_failure.rs` 的 `RepositoryFailure`、`trust_repository`，`git.rs` 的 `add_safe_directory`，`user_dirs.rs` 的 `UserDirs::home`；`viewer/src/start/folder-picker.ts` 的 `parseFolderListing`、`listFolderCrumbs`、`isInsidePlace`，`parseUntrustedRepository`（`start-page.ts`），`composables/useFolderPicker.ts`、`useStartPage.ts` 的 `trustRepository`，`components/StartFolderPicker.vue`、`StartProjectStep.vue`、`StartTrustDialog.vue`
 
 ## 9.69 起始頁可以貼 MR 連結，head 從 origin 上 MR 的 ref 抓，已合併的 MR 拿合併前的 base 比
 
@@ -826,7 +826,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　rebase 之後 fast-forward 合併的 MR 沒有 merge commit，git 看不出 MR 從哪裡開始，分析會失敗並請使用者自己填 base。沒裝 glab、gh 時，目標 branch 不是預設 branch 的 MR 要自己改 base，否則差異會多出目標 branch 跟預設 branch 之間的 commit。glab、gh 的 `view` 輸出沒有在這台電腦實際跑過，欄位照它們的 list 格式寫。`refs/digua/` 底下抓下來的 ref 不會自己清。
 
-**落點**　`crates/cli/src/merge_request_link.rs` 的 `MergeRequestLink::parse`、`is_same_project`、`remote_ref`、`compute_local_ref`，`merge_request_lookup.rs` 的 `MergeRequestLookup::load`、`load_forge_details`，`forge_remote.rs` 的 `ForgeRemote::build_view_command`、`run_forge_tool`，`merge_request.rs` 的 `parse_github_view`、`parse_gitlab_view`，`analysis_job.rs` 的 `AnalysisJob::fetch_merge_request`、`find_merged_change_start`，`git.rs` 的 `fetch_merge_request`、`find_merging_commit`，`start_session.rs` 的 `StartSession::load_link_target`；`viewer/src/lib/start-page.ts` 的 `parseMergeRequestLookup`、`buildLinkJob`，`composables/useStartPage.ts` 的 `loadLinkTarget`，`components/StartLinkForm.vue`、`StartChangeStep.vue`
+**落點**　`crates/cli/src/merge_request_link.rs` 的 `MergeRequestLink::parse`、`is_same_project`、`remote_ref`、`compute_local_ref`，`merge_request_lookup.rs` 的 `MergeRequestLookup::load`、`load_forge_details`，`forge_remote.rs` 的 `ForgeRemote::build_view_command`、`run_forge_tool`，`merge_request.rs` 的 `parse_github_view`、`parse_gitlab_view`，`analysis_job.rs` 的 `AnalysisJob::fetch_merge_request`、`find_merged_change_start`，`git.rs` 的 `fetch_merge_request`、`find_merging_commit`，`start_session.rs` 的 `StartSession::load_link_target`；`viewer/src/start/start-page.ts` 的 `parseMergeRequestLookup`、`buildLinkJob`，`composables/useStartPage.ts` 的 `loadLinkTarget`，`components/StartLinkForm.vue`、`StartChangeStep.vue`
 
 ## 9.70 沒設 `DIGUA_DOTNET` 時，digua 自己找 dotnet
 
@@ -846,7 +846,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　架構報告沒有改動，MR 審核模式在這種報告裡沒有東西可看，所以藏起來；要審 MR 得回起始頁重新選。`AnalysisStatus::Running` 多帶一個 `architecture_only`，只為了讓進度少列一步。
 
-**落點**　`crates/cli/src/analysis_job.rs` 的 `AnalysisJob::architecture_only`、`compute_change_label`、`resolve_change`，`analyze_arguments.rs` 的 `extract_revisions`，`analysis_status.rs` 的 `AnalysisStatus::Running`，`report_cache.rs` 的 `format_architecture_label`；`viewer/src/lib/start-page.ts` 的 `buildArchitectureJob`、`listStageSteps`，`composables/useStartPage.ts` 的 `loadView`，`useCanvasNavigation.ts` 的 `initialMode`，`useReviewState.ts`，`components/StartChangeStep.vue`、`StartArchitecturePanel.vue`、`StartReviewPanel.vue`、`TopBar.vue` 的 `isArchitectureOnly`、`StartPageLink.vue`
+**落點**　`crates/cli/src/analysis_job.rs` 的 `AnalysisJob::architecture_only`、`compute_change_label`、`resolve_change`，`analyze_arguments.rs` 的 `extract_revisions`，`analysis_status.rs` 的 `AnalysisStatus::Running`，`report_cache.rs` 的 `format_architecture_label`；`viewer/src/start/start-page.ts` 的 `buildArchitectureJob`、`listStageSteps`，`composables/useStartPage.ts` 的 `loadView`，`useCanvasNavigation.ts` 的 `initialMode`，`useReviewState.ts`，`components/StartChangeStep.vue`、`StartArchitecturePanel.vue`、`StartReviewPanel.vue`、`TopBar.vue` 的 `isArchitectureOnly`、`StartPageLink.vue`
 
 ## 9.72 起始頁改成左右兩欄的工作台，列出最近開過的報告
 
@@ -856,7 +856,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　舊的報告沒有 `summary`；再分析同一組 commit、直接沿用舊報告時，從 `view-data.json` 補算後寫回 `source.json`（`save_missing_summary`），不用整個重跑。只打開最近開過的報告不會補。左欄佔掉 300 px，窄螢幕時改成疊在上面，第一屏看不到主要動作。最近開過的報告只看快取資料夾，快取被清掉就沒有了，也不知道報告做好之後 repo 有沒有新的 commit。
 
-**落點**　`crates/cli/src/saved_report.rs` 的 `SavedReport::list`、`find`，`report_summary.rs` 的 `ReportSummary::compute`，`analysis_job.rs` 的 `AnalysisJob::save_source`、`save_missing_summary`，`report_cache.rs` 的 `compute_project_folder`，`start_session.rs` 的 `StartSession::list_saved_reports`、`open_saved_report`；`viewer/src/lib/saved-reports.ts` 的 `formatSavedAt`、`filterProjects`，`composables/useSavedReports.ts`、`useStartPage.ts` 的 `selectLatestProject`，`listChangeBadges`、`describeScale`、`findLatestArchitecture`，`components/StartPage.vue`、`StartProjectOverview.vue`、`StartProjectRail.vue`、`StartRuntimeStatus.vue`、`StartProjectWorkspace.vue`、`StartReviewPanel.vue`、`StartArchitecturePanel.vue`、`StartRecentReports.vue`、`StartLinkForm.vue`、`StartLinkTarget.vue`、`StartAddProject.vue`、`StartWelcome.vue`、`start-page.css`
+**落點**　`crates/cli/src/saved_report.rs` 的 `SavedReport::list`、`find`，`report_summary.rs` 的 `ReportSummary::compute`，`analysis_job.rs` 的 `AnalysisJob::save_source`、`save_missing_summary`，`report_cache.rs` 的 `compute_project_folder`，`start_session.rs` 的 `StartSession::list_saved_reports`、`open_saved_report`；`viewer/src/start/saved-reports.ts` 的 `formatSavedAt`、`filterProjects`，`composables/useSavedReports.ts`、`useStartPage.ts` 的 `selectLatestProject`，`listChangeBadges`、`describeScale`、`findLatestArchitecture`，`components/StartPage.vue`、`StartProjectOverview.vue`、`StartProjectRail.vue`、`StartRuntimeStatus.vue`、`StartProjectWorkspace.vue`、`StartReviewPanel.vue`、`StartArchitecturePanel.vue`、`StartRecentReports.vue`、`StartLinkForm.vue`、`StartLinkTarget.vue`、`StartAddProject.vue`、`StartWelcome.vue`、`start-page.css`
 
 ## 9.73 畫面文字照「說人話」檢視過一輪，原始碼連結照主機寫 GitHub 或 GitLab
 
@@ -866,7 +866,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　主機名稱不含 github、gitlab 的自架服務只會寫「打開原始碼」。
 
-**落點**　`viewer/src/components/HelpDialog.vue`、`FocusPane.vue`、`StartProjectOverview.vue`、`CanvasHeader.vue`、`MainCanvas.vue`、`StartAddProject.vue`、`StartFolderPicker.vue`、`StartTrustDialog.vue`、`StatusBar.vue`、`SymbolDetails.vue`、`UnitList.vue`、`StartReviewPanel.vue`、`DetailHeader.vue`，`viewer/src/lib/source-links.ts` 的 `describeSourceLink`，`start-page.ts` 的 `describeRequestKind`；`crates/cli/src/merge_request_lookup.rs` 的 `find_project`，`start_session.rs` 的 `StartSession::open_saved_report`
+**落點**　`viewer/src/components/HelpDialog.vue`、`FocusPane.vue`、`StartProjectOverview.vue`、`CanvasHeader.vue`、`MainCanvas.vue`、`StartAddProject.vue`、`StartFolderPicker.vue`、`StartTrustDialog.vue`、`StatusBar.vue`、`SymbolDetails.vue`、`UnitList.vue`、`StartReviewPanel.vue`、`DetailHeader.vue`，`viewer/src/view-data/source-links.ts` 的 `describeSourceLink`，`start/start-page.ts` 的 `describeRequestKind`；`crates/cli/src/merge_request_lookup.rs` 的 `find_project`，`start_session.rs` 的 `StartSession::open_saved_report`
 
 ## 9.74 系統地圖分開記覆寫與實作，畫面寫出繼承關係，不畫成互相呼叫
 
@@ -876,7 +876,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　舊報告的系統地圖還是只有 `calls`，要重新分析才分得出來。`extends` 只寫得出有被覆寫的方法連到的父類別；子類別沒覆寫任何方法時，從系統地圖看不出它繼承誰。泛型的型別參數不知道實際填了什麼，一律寫 `<T>`。
 
-**落點**　`crates/core/src/view/architecture/system_use_kind.rs` 的 `SystemUseKind`、`From<ViewEdgeKind>`，`system_map_builder.rs` 的 `map_edge_use`；`crates/core/src/view/architecture/lineage_builder.rs` 的 `collect_class_lineage`，`viewer/src/lib/class-lineage.ts` 的 `mapClassLineage`（只把類別 key 排成文字），`dispatch-edges.ts` 的 `describeDispatchEdge`、`describeDispatchRelation`，`card-neighbors.ts` 的 `mapCardNeighbors`，`route-columns.ts` 的 `describeRunningClass`，`type-names.ts` 的 `formatTypeName`、`describeClassKey`，`route-path.ts` 的 `findRouteMidpoint`、`measureRouteLength`，`architecture-edges.ts`、`focus-canvas.ts`、`architecture-cards.ts`，`components/RoutedEdge.vue`、`FlowCanvas.vue`、`CardNode.vue`、`PickNeighbors.vue`
+**落點**　`crates/core/src/view/architecture/system_use_kind.rs` 的 `SystemUseKind`、`From<ViewEdgeKind>`，`system_map_builder.rs` 的 `map_edge_use`；`crates/core/src/view/architecture/lineage_builder.rs` 的 `collect_class_lineage`，`viewer/src/view-data/class-lineage.ts` 的 `mapClassLineage`（只把類別 key 排成文字），`dispatch-edges.ts` 的 `describeDispatchEdge`、`describeDispatchRelation`，`card-neighbors.ts` 的 `mapCardNeighbors`，`layout/route-columns.ts` 的 `describeRunningClass`，`view-data/type-names.ts` 的 `formatTypeName`、`describeClassKey`，`layout/route-path.ts` 的 `findRouteMidpoint`、`measureRouteLength`，`architecture-edges.ts`、`focus-canvas.ts`、`architecture-cards.ts`，`components/RoutedEdge.vue`、`FlowCanvas.vue`、`CardNode.vue`、`PickNeighbors.vue`
 
 ## 9.75 版本號和 release 交給 release-please，merge Release PR 才發版
 
@@ -900,13 +900,13 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 ## 9.77 畫面分英文和繁體中文兩種語言，文字只寫在語系檔
 
-**決定**　viewer 的畫面文字全部搬進 `viewer/src/lib/i18n/en/` 和 `zh-TW/` 兩份語系檔，依區分檔（`common`、`shell`、`start`、`canvas`、`details`）。元件用 vue-i18n 的 `useI18n().t`；`src/lib/` 規定不能碰 Vue，改用同一套訊息格式的 `@intlify/core-base`，包成 `translate`、`translatePlural`。語言在頁面載入時決定一次：先看使用者在畫面上選過的（`localStorage` 的 `digua.locale`），沒選過就看瀏覽器語言，中文用繁體中文，其他一律英文。切換語言時存起來、重新載入頁面。頁面同時把語言寫進 `digua.locale` cookie，`digua serve` 每個請求照 cookie 挑錯誤訊息的語言，沒有 cookie 就看 `Accept-Language`，預設英文。測試裡，英文語系檔是 key 的標準：中文少一個 key、兩邊參數名稱不同、英文檔混進中文字，`messages.test.ts` 都會紅；`src/` 裡語系檔以外的地方出現中文字，`codeRules.test.ts` 會紅。單元測試和既有的端到端測試固定跑繁體中文，`viewer/e2e/english.e2e.ts` 用英文瀏覽器確認畫面上沒有剩下中文、語言切換和伺服器訊息都跟著變。
+**決定**　viewer 的畫面文字全部搬進 `viewer/src/i18n/en/` 和 `zh-TW/` 兩份語系檔，依區分檔（`common`、`shell`、`start`、`canvas`、`details`）。元件用 vue-i18n 的 `useI18n().t`；`src/` 底下的純邏輯資料夾（`view-data`、`filter`、`layout` 等）規定不能碰 Vue，改用同一套訊息格式的 `@intlify/core-base`，包成 `translate`、`translatePlural`。語言在頁面載入時決定一次：先看使用者在畫面上選過的（`localStorage` 的 `digua.locale`），沒選過就看瀏覽器語言，中文用繁體中文，其他一律英文。切換語言時存起來、重新載入頁面。頁面同時把語言寫進 `digua.locale` cookie，`digua serve` 每個請求照 cookie 挑錯誤訊息的語言，沒有 cookie 就看 `Accept-Language`，預設英文。測試裡，英文語系檔是 key 的標準：中文少一個 key、兩邊參數名稱不同、英文檔混進中文字，`messages.test.ts` 都會紅；`src/` 裡語系檔以外的地方出現中文字，`codeRules.test.ts` 會紅。單元測試和既有的端到端測試固定跑繁體中文，`viewer/e2e/english.e2e.ts` 用英文瀏覽器確認畫面上沒有剩下中文、語言切換和伺服器訊息都跟著變。
 
-**為什麼**　想讓更多人用，GitHub 預設的 README 改成英文，畫面也要有英文。lib 裡很多文字是組出來的（卡片標題、摘要、說明列），lib 又規定不碰 Vue，所以翻譯核心要用不依賴 Vue 的那一層。語言只在載入時決定，lib 算出來的文字就不用處理響應式，切換時重新載入頁面最單純。伺服器的錯誤訊息是組好再送給畫面的，畫面沒辦法翻，所以伺服器要知道畫面現在用哪種語言；cookie 每個請求都會自動帶上，不用改每一支 `fetch`。
+**為什麼**　想讓更多人用，GitHub 預設的 README 改成英文，畫面也要有英文。純邏輯的資料夾裡很多文字是組出來的（卡片標題、摘要、說明列），這些資料夾又規定不碰 Vue，所以翻譯核心要用不依賴 Vue 的那一層。語言只在載入時決定，純邏輯算出來的文字就不用處理響應式，切換時重新載入頁面最單純。伺服器的錯誤訊息是組好再送給畫面的，畫面沒辦法翻，所以伺服器要知道畫面現在用哪種語言；cookie 每個請求都會自動帶上，不用改每一支 `fetch`。
 
 **代價**　切換語言要重新載入頁面。展開狀態的 key 一律用不翻譯的識別字（檔案樹的「其他」是 `other`，路徑分組是路徑種類 `api`、`screen`、`entry`），語言只換顯示的文字；不過檔案樹和路徑分組的展開狀態只放在記憶體，切換語言重新載入頁面後還是回到預設。終端機這一側（`digua --help`、`summary.md`、`digua query`、`digua context` 的文字輸出）怎麼挑語言，見 9.78。
 
-**落點**　`viewer/src/lib/i18n/`（`locale.ts`、`translate.ts`、`messages.ts`、語系檔）、`viewer/src/i18n-plugin.ts`、`viewer/src/vue-i18n.d.ts`、`viewer/src/components/LanguageSwitch.vue`、`viewer/src/main.ts`、`viewer/src/lib/file-tree.ts` 的 `OTHER_ROOT`、`path-groups.ts` 的 `groupPaths`、`viewer/src/test/import-in-locale.ts`；`crates/core/src/ui_language.rs` 的 `UiLanguage`，`http_request.rs` 的 `HttpRequest::parse_head`，`repository_failure.rs` 的 `RepositoryFailure::describe`，`runner.rs` 的 `describe_start_failure`，以及 `start_session.rs`、`analysis_job.rs`、`folder_listing.rs`、`saved_report.rs`、`merge_request_link.rs`、`merge_request_lookup.rs` 組訊息的地方；`viewer/e2e/english.e2e.ts`
+**落點**　`viewer/src/i18n/`（`locale.ts`、`translate.ts`、`messages.ts`、語系檔）、`viewer/src/i18n-plugin.ts`、`viewer/src/vue-i18n.d.ts`、`viewer/src/components/LanguageSwitch.vue`、`viewer/src/main.ts`、`viewer/src/filter/file-tree.ts` 的 `OTHER_ROOT`、`path-groups.ts` 的 `groupPaths`、`viewer/src/test/import-in-locale.ts`；`crates/core/src/ui_language.rs` 的 `UiLanguage`，`http_request.rs` 的 `HttpRequest::parse_head`，`repository_failure.rs` 的 `RepositoryFailure::describe`，`runner.rs` 的 `describe_start_failure`，以及 `start_session.rs`、`analysis_job.rs`、`folder_listing.rs`、`saved_report.rs`、`merge_request_link.rs`、`merge_request_lookup.rs` 組訊息的地方；`viewer/e2e/english.e2e.ts`
 
 ## 9.78 終端機那一側照 locale 環境變數挑語言，`--help` 只有英文
 

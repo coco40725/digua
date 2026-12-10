@@ -1,8 +1,8 @@
 import { ref } from 'vue';
-import { mapFileCardKeys, mapFileClasses } from '../lib/file-cards';
-import { buildFileTree, type TreeFolder } from '../lib/file-tree';
+import { mapFileCardKeys, mapFileClasses } from '../view-data/file-cards';
+import { buildFileTree, type TreeFolder } from '../filter/file-tree';
 import type { ViewData } from '../view-data/view-data';
-import type { ReviewChange } from '../lib/review-changes';
+import type { ReviewChange } from '../view-data/review-changes';
 
 function listOpenFolders(folders: readonly TreeFolder[]): string[] {
   return folders.flatMap((folder) => (folder.changedCount > 0 ? [folder.key, ...listOpenFolders(folder.folders)] : []));

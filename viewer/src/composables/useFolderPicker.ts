@@ -1,5 +1,5 @@
 import { onMounted, ref } from 'vue';
-import { parseFolderListing, type FolderListing } from '../lib/folder-picker';
+import { parseFolderListing, type FolderListing } from '../start/folder-picker';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 

@@ -1,4 +1,6 @@
 import type { SystemClass } from './architecture';
+import { readRawViewData } from './raw/relations';
+import type { ViewData as RawViewData } from './raw/view-data';
 import type { ViewCard, ViewData, ViewEdge, ViewNode } from './view-data';
 
 interface Lookups {
@@ -11,7 +13,7 @@ interface Lookups {
 
 const cache = new WeakMap<ViewData, Lookups>();
 
-function listReviewNodeIds(report: ViewData, edges: ReadonlyMap<string, ViewEdge>): Set<string> {
+function listReviewNodeIds(report: RawViewData, edges: ReadonlyMap<string, ViewEdge>): Set<string> {
   const pathIds = report.review.units.flatMap((unit) => unit.paths.flatMap((path) => [
     ...path.symbol_ids,
     ...path.edges.flatMap((edgeId) => {
@@ -25,7 +27,7 @@ function listReviewNodeIds(report: ViewData, edges: ReadonlyMap<string, ViewEdge
   return new Set([...pathIds, ...changeIds, ...report.nodes.filter((node) => node.change !== undefined).map((node) => node.id)]);
 }
 
-function buildLookups(report: ViewData): Lookups {
+function buildLookups(report: RawViewData): Lookups {
   const edges = new Map(report.edges.map((edge) => [edge.id, edge]));
   const classes = (report.architecture?.map.projects ?? []).flatMap((project) => project.modules.flatMap((module) => module.classes));
   const reviewIds = listReviewNodeIds(report, edges);
@@ -46,7 +48,7 @@ function readLookups(report: ViewData): Lookups {
     return known;
   }
 
-  const built = buildLookups(report);
+  const built = buildLookups(readRawViewData(report));
 
   cache.set(report, built);
 

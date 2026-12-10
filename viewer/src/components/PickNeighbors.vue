@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import type { CardNeighbors, NeighborCard } from '../lib/card-neighbors';
-import { locateTraceStart } from '../lib/edge-trace';
+import type { CardNeighbors, NeighborCard } from '../view-data/card-neighbors';
+import { locateTraceStart } from '../filter/edge-trace';
 import UiIcon from './UiIcon.vue';
 
 type NeighborSide = keyof CardNeighbors;

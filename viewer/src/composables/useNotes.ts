@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { countUnreadNotes, mapNotesToCards, type Note } from '../lib/note-cards';
+import { countUnreadNotes, mapNotesToCards, type Note } from '../filter/note-cards';
 import type { ViewData } from '../view-data/view-data';
 
 export function useNotes(report: ViewData) {

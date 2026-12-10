@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { listStageSteps, type AnalysisStatus } from '../lib/start-page';
+import { listStageSteps, type AnalysisStatus } from '../start/start-page';
 
 const props = defineProps<{ analysis: AnalysisStatus | undefined; error: string }>();
 const { t } = useI18n();

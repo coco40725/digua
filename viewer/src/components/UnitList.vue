@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import { groupUnitsByRoute, listShownUnits, SHOWN_UNIT_LIMIT, type UnitGroup } from '../lib/unit-groups';
+import { groupUnitsByRoute, listShownUnits, SHOWN_UNIT_LIMIT, type UnitGroup } from '../filter/unit-groups';
 import PathList from './PathList.vue';
 import UnitRow from './UnitRow.vue';
 

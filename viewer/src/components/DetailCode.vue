@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useDetailSections } from '../composables/useDetailSections';
-import type { CodeLanguage } from '../lib/code-tokens';
-import { splitDiffLines } from '../lib/symbol-details';
+import type { CodeLanguage } from '../layout/code-tokens';
+import { splitDiffLines } from '../view-data/symbol-details';
 import CodeText from './CodeText.vue';
 
 const props = defineProps<{ text: string; diff?: boolean; language?: CodeLanguage }>();

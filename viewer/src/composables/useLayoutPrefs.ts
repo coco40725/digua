@@ -1,5 +1,5 @@
 import { ref, watch } from 'vue';
-import type { CanvasTab, FocusLayout } from '../lib/canvas-tabs';
+import type { CanvasTab, FocusLayout } from '../filter/canvas-tabs';
 
 export type LeftTab = 'paths' | 'files' | 'canvas' | 'notes';
 

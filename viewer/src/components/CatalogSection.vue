@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { groupSectionEntries } from '../lib/catalog-groups';
-import type { CatalogSection } from '../lib/entry-catalog';
+import { groupSectionEntries } from '../filter/catalog-groups';
+import type { CatalogSection } from '../view-data/entry-catalog';
 import EntryItem from './EntryItem.vue';
 import UiIcon from './UiIcon.vue';
 

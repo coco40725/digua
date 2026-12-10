@@ -1,6 +1,6 @@
 import { inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue';
-import type { CanvasModel, CardModel, RegionBox } from '../lib/card-model';
-import type { Region } from '../lib/regions';
+import type { CanvasModel, CardModel, RegionBox } from '../view-data/card-model';
+import type { Region } from '../view-data/regions';
 
 export interface CanvasContext {
   canvas: ComputedRef<CanvasModel | undefined>;

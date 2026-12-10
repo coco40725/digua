@@ -2,9 +2,9 @@
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import { resolveCard } from '../lib/card-keys';
+import { resolveCard } from '../view-data/card-keys';
 import { findNode } from '../view-data/lookups';
-import type { Note } from '../lib/note-cards';
+import type { Note } from '../filter/note-cards';
 
 const state = useReviewContext();
 const { t, locale } = useI18n();

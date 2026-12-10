@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { formatSavedAt, listChangeBadges, type SavedReport } from '../lib/saved-reports';
+import { formatSavedAt, listChangeBadges, type SavedReport } from '../start/saved-reports';
 
 defineProps<{ reports: SavedReport[]; error: string; opening: string | undefined; locked: boolean }>();
 const emit = defineEmits<{ open: [label: string] }>();

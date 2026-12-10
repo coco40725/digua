@@ -2,12 +2,12 @@ import '@vue-flow/core/dist/style.css';
 import { createApp } from 'vue';
 import App from './App.vue';
 import { i18n } from './i18n-plugin';
-import { currentLocale, writeLocaleCookie } from './lib/i18n/locale';
-import { translate } from './lib/i18n/translate';
+import { currentLocale, writeLocaleCookie } from './i18n/locale';
+import { translate } from './i18n/translate';
 import StartPage from './components/StartPage.vue';
 import { DRAWER_HASH } from './composables/useWindowSync';
 import { decodeReportText, parseViewData } from './view-data/parse-view-data';
-import { selectServedView, parseServeSession, type ServeSession } from './lib/start-page';
+import { selectServedView, parseServeSession, type ServeSession } from './start/start-page';
 import './styles/theme.css';
 
 const PLACEHOLDER = '__DIGUA_DATA__';

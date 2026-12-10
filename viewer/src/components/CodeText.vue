@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { splitCodeTokens, type CodeLanguage } from '../lib/code-tokens';
+import { splitCodeTokens, type CodeLanguage } from '../layout/code-tokens';
 
 const props = defineProps<{ text: string; language?: CodeLanguage }>();
 const tokens = computed(() => splitCodeTokens(props.text, props.language));

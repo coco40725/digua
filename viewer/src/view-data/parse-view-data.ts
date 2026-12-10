@@ -1,4 +1,4 @@
-import { translate } from '../lib/i18n/translate';
+import { translate } from '../i18n/translate';
 import { VIEW_DATA_VERSION, type ViewData } from './view-data';
 
 export const GZIP_BASE64 = 'gzip+base64';

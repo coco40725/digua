@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import { describeTraceStart, findTraceStartParts, TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../lib/edge-trace';
-import type { PickEntry } from '../lib/pick-order';
+import { describeTraceStart, findTraceStartParts, TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../filter/edge-trace';
+import type { PickEntry } from '../filter/pick-order';
 import IconButton from './IconButton.vue';
 import PickNeighbors from './PickNeighbors.vue';
 import UiIcon from './UiIcon.vue';

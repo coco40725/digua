@@ -2,9 +2,9 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePathToggles } from '../composables/usePathToggles';
-import { isRouteText } from '../lib/code-text';
-import { SCREEN_PATH_HINT } from '../lib/review-units';
-import type { PathEntry } from '../lib/path-groups';
+import { isRouteText } from '../layout/code-text';
+import { SCREEN_PATH_HINT } from '../view-data/review-units';
+import type { PathEntry } from '../filter/path-groups';
 import BreakableText from './BreakableText.vue';
 
 const props = defineProps<{ entry: PathEntry }>();

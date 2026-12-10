@@ -42,7 +42,7 @@ C# extractor 會跑被分析 repo 的 `dotnet build`，等於執行那個 repo �
 
 MR 報告的「改動碰到哪些表、哪些欄位」照舊算在寫查詢的方法上；第 2 條只決定圖怎麼畫，不改影響範圍怎麼算。
 
-線的樣式定在 `viewer/src/lib/edge-style.ts` 的 `EDGE_LINES`，畫布和圖例都讀這一張表：呼叫是實線、引用值是點劃線、前端打後端是較粗的實線、渲染是長虛線、實作和覆寫是點線、讀取是虛線、寫入是粗實線、`DbSet` 對應資料表是細點線。
+線的樣式定在 `viewer/src/layout/edge-style.ts` 的 `EDGE_LINES`，畫布和圖例都讀這一張表：呼叫是實線、引用值是點劃線、前端打後端是較粗的實線、渲染是長虛線、實作和覆寫是點線、讀取是虛線、寫入是粗實線、`DbSet` 對應資料表是細點線。
 
 前端的「引用」：引用到 GraphQL 文件常數，或初始值不是函式的模組常數（`const FORMS = ...`），又沒有呼叫它，記成 `references`；函式被當成 callback 傳出去（`ids.map(formatOrder)`），之後會被執行，仍然是 `calls`。追蹤影響時 `references` 跟 `calls` 一樣往下走，只是畫法不同。C# 讀常數、欄位目前不記邊（11.36），所以後端沒有引用線。
 

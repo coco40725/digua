@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { findLatestArchitecture, formatSavedAt, listOverviewRegions, type SavedReport } from '../lib/saved-reports';
-import type { StartView } from '../lib/start-page';
+import { findLatestArchitecture, formatSavedAt, listOverviewRegions, type SavedReport } from '../start/saved-reports';
+import type { StartView } from '../start/start-page';
 
 const props = defineProps<{ reports: SavedReport[]; locked: boolean; opening: string | undefined; view: StartView }>();
 const emit = defineEmits<{ open: [label: string]; showArchitecture: [] }>();

@@ -3,7 +3,7 @@ import { computed, nextTick, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { readAgentView } from '../composables/useServeBridge';
-import { resolveCard } from '../lib/card-keys';
+import { resolveCard } from '../view-data/card-keys';
 import { findCard, findNode } from '../view-data/lookups';
 
 const ARCHITECTURE_CLASS_PREFIX = 'class:';

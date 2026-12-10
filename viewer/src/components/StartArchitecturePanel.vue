@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { buildArchitectureJob, type AnalysisJob, type ChangeListing, type ProjectEntry } from '../lib/start-page';
+import { buildArchitectureJob, type AnalysisJob, type ChangeListing, type ProjectEntry } from '../start/start-page';
 
 const props = defineProps<{ project: ProjectEntry; listing: ChangeListing | undefined; busy: boolean; error: string; locked: boolean }>();
 const emit = defineEmits<{ analyze: [job: AnalysisJob] }>();

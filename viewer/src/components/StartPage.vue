@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStartPage } from '../composables/useStartPage';
-import type { ProjectEntry } from '../lib/start-page';
+import type { ProjectEntry } from '../start/start-page';
 import StartAddProject from './StartAddProject.vue';
 import StartAnalysisPanel from './StartAnalysisPanel.vue';
 import StartProjectRail from './StartProjectRail.vue';
