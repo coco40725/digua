@@ -137,6 +137,7 @@ fn is_repository_root(folder: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_paths::FILESYSTEM_ROOT;
 
     #[test]
     fn only_visible_child_folders_are_listed_by_name_and_repos_are_marked() {
@@ -191,7 +192,7 @@ mod tests {
     #[test]
     fn the_filesystem_root_has_no_parent() {
         assert_eq!(
-            FolderListing::load(Path::new("/"), None, UiLanguage::English)
+            FolderListing::load(Path::new(FILESYSTEM_ROOT), None, UiLanguage::English)
                 .unwrap()
                 .parent,
             None

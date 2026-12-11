@@ -17,6 +17,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
     CrateLayers {
         source_root: "crates/cli/src/",
         layers: &[
+            &["test_paths"],
             &[
                 "report_summary",
                 "web_socket_headers",

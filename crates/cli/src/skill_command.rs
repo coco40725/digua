@@ -64,16 +64,20 @@ fn resolve_skills_folder(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_paths::{create_absolute_path, create_absolute_variable};
 
     #[test]
     fn the_claude_config_folder_wins_over_home() {
         assert_eq!(
-            resolve_skills_folder(Some("/claude".into()), Some("/home/coco".into())),
-            Ok(PathBuf::from("/claude/skills"))
+            resolve_skills_folder(
+                Some(create_absolute_variable("claude")),
+                Some(create_absolute_variable("home/coco"))
+            ),
+            Ok(create_absolute_path("claude/skills"))
         );
         assert_eq!(
-            resolve_skills_folder(None, Some("/home/coco".into())),
-            Ok(PathBuf::from("/home/coco/.claude/skills"))
+            resolve_skills_folder(None, Some(create_absolute_variable("home/coco"))),
+            Ok(create_absolute_path("home/coco/.claude/skills"))
         );
     }
 

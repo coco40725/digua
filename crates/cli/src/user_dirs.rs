@@ -88,38 +88,49 @@ fn resolve_folder(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_paths::{create_absolute_path, create_absolute_variable};
 
     #[test]
     fn xdg_folders_win_over_home() {
         let user_dirs = UserDirs::resolve(
-            Some("/xdg/config".into()),
-            Some("/xdg/cache".into()),
-            Some("/home/coco".into()),
+            Some(create_absolute_variable("xdg/config")),
+            Some(create_absolute_variable("xdg/cache")),
+            Some(create_absolute_variable("home/coco")),
         )
         .unwrap();
 
         assert_eq!(
             user_dirs.projects_file(),
-            PathBuf::from("/xdg/config/digua/projects.json")
+            create_absolute_path("xdg/config/digua/projects.json")
         );
-        assert_eq!(user_dirs.cache, PathBuf::from("/xdg/cache/digua"));
+        assert_eq!(user_dirs.cache, create_absolute_path("xdg/cache/digua"));
     }
 
     #[test]
     fn relative_or_missing_xdg_folders_fall_back_to_home() {
-        let user_dirs =
-            UserDirs::resolve(Some("relative".into()), None, Some("/home/coco".into())).unwrap();
+        let user_dirs = UserDirs::resolve(
+            Some("relative".into()),
+            None,
+            Some(create_absolute_variable("home/coco")),
+        )
+        .unwrap();
 
-        assert_eq!(user_dirs.config, PathBuf::from("/home/coco/.config/digua"));
-        assert_eq!(user_dirs.cache, PathBuf::from("/home/coco/.cache/digua"));
-        assert_eq!(user_dirs.home, Some(PathBuf::from("/home/coco")));
+        assert_eq!(
+            user_dirs.config,
+            create_absolute_path("home/coco/.config/digua")
+        );
+        assert_eq!(
+            user_dirs.cache,
+            create_absolute_path("home/coco/.cache/digua")
+        );
+        assert_eq!(user_dirs.home, Some(create_absolute_path("home/coco")));
     }
 
     #[test]
     fn a_relative_home_is_no_home() {
         let user_dirs = UserDirs::resolve(
-            Some("/xdg".into()),
-            Some("/xdg".into()),
+            Some(create_absolute_variable("xdg")),
+            Some(create_absolute_variable("xdg")),
             Some("home".into()),
         )
         .unwrap();

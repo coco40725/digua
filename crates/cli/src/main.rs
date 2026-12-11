@@ -72,6 +72,8 @@ mod terminal_process;
 mod terminal_session;
 mod terminal_token;
 mod terminal_upgrade;
+#[cfg(test)]
+mod test_paths;
 mod user_dirs;
 mod version_number;
 mod web_socket_headers;

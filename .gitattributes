@@ -1,1 +1,3 @@
 crates/cli/assets/report-template.html linguist-generated linguist-vendored -linguist-detectable
+docs/agent-guide.md text eol=lf
+skills/** text eol=lf

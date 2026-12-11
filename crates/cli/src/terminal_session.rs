@@ -266,6 +266,10 @@ mod tests {
     use super::*;
 
     const WAIT_LIMIT: Duration = Duration::from_secs(10);
+    #[cfg(windows)]
+    const CURSOR_POSITION_QUESTION: &str = "\x1b[6n";
+    #[cfg(windows)]
+    const CURSOR_POSITION_ANSWER: &[u8] = b"\x1b[1;1R";
 
     fn create_session(program: &str, arguments: &[&str]) -> TerminalSession {
         let command = TerminalCommand {
@@ -301,6 +305,11 @@ mod tests {
         events
             .iter()
             .any(|event| matches!(event, TerminalEvent::Exited(_)))
+    }
+
+    #[cfg(windows)]
+    fn is_asking_cursor_position(events: &[TerminalEvent]) -> bool {
+        collect_output(events).contains(CURSOR_POSITION_QUESTION) || has_exited(events)
     }
 
     fn collect_output(events: &[TerminalEvent]) -> String {
@@ -401,7 +410,12 @@ mod tests {
     fn windows_output_reaches_the_listener_and_the_exit_code_follows() {
         let session = create_session("cmd.exe", &["/d", "/c", "echo hi& exit /b 3"]);
         let attachment = session.attach();
-        let events = collect_until(&attachment, has_exited);
+        let mut events = collect_until(&attachment, is_asking_cursor_position);
+
+        if !has_exited(&events) {
+            session.write_input(CURSOR_POSITION_ANSWER).unwrap();
+            events.extend(collect_until(&attachment, has_exited));
+        }
 
         assert!(collect_output(&events).contains("hi"));
         assert_eq!(
