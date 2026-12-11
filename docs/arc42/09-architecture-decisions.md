@@ -536,7 +536,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **決定**　`system_map` 的專案、卡片、成員從 head 快照的 symbol、邊、接上的前端請求、`db_access` 組出來，`uses` 從 `ViewData.edges` 投影出來：
 
 - 專案：快照的 `projects`。C# 用 assembly 名稱，前端用專案檔所在資料夾的名稱（`frontend/tsconfig.json` → `frontend`）。C# 的 symbol 看 id 裡的 assembly 歸專案，前端看路徑落在哪個專案資料夾底下，取最長的那個。
-- 模組與卡片：C# 從 symbol id（`cs:<assembly>:M:<namespace>.<型別>.<成員>`）切出 namespace 和型別，一個型別一張卡，key 是 `cs:<namespace>.<型別>`，名字去掉泛型的 `` `1``；巢狀型別會被當成 namespace 的一段。前端一個檔案一張卡，key 是 `ts:<檔案路徑>`，模組是相對於專案資料夾的目錄（`src/orders`），專案根目錄的檔案歸在 `.`。
+- 模組與卡片：C# 從 symbol id（`cs:<assembly>:M:<namespace>.<型別>.<成員>`）切出 namespace 和型別，一個型別一張卡，key 是 `cs:<namespace>.<型別>`，名字去掉泛型的 `` `1``；巢狀型別會被當成 namespace 的一段。前端一個檔案一張卡，key 是 `ts:<檔案路徑>`，模組是相對於專案資料夾的目錄（`src/orders`），專案根目錄的檔案歸在 `.`。（9.109 起：沒有 namespace 的型別 key 前面補組件名，巢狀型別併進最外層的型別）
 - 成員：卡片裡的 symbol，C# 去掉 `型別.` 前綴（resolver 是欄位名，建構子是 `.ctor`），依行號排。只出現在邊上、沒有 symbol 的方法（介面方法）也建卡，成員名取自 id，`path` 是空字串。前端的 route symbol 不當成員。
 - `uses`：`ViewData.edges` 裡 head 的邊（`from_base` 的不算）把兩端照上面的規則放到卡片和成員上，每條邊記一筆，只略過同一個成員呼叫自己。`calls`、`renders` 和外部呼叫（`external`）記 `calls`，其他照邊的種類記（`references`、`implements`、`overrides`、`requests`、`reads`、`writes`、`maps`）。接到卡片的帶 `member` 和 `target_member`；接到表（`table:`）或外部服務（`external:`）的只帶 `member`。EF Core 的存取在 `ViewData.edges` 裡就是讀寫經過的 `DbSet`（`target_member` 是 DbSet 名），`DbContext` 卡再用 `maps` 接到表（9.30）。經過的 `DbSet` 不屬於任何已知專案、放不上地圖時，`ViewData.edges` 另外帶一條從送出 SQL 的方法直接讀寫表的邊（`crates/core/src/view/unplaced_db_sets.rs` 的 `list_unplaced_db_set_edges`），地圖上就記成那個方法直接讀寫表，跟改成投影之前一樣。其他兩端有一端放不上地圖的邊不記。
 - `member_signatures`、`member_summaries`：取 `doc.signature`、`doc.summary`，只有影響路徑經過的卡片才帶（9.46）。
@@ -1729,3 +1729,30 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 起點列在哪一層用 `parent` 查表，跟路徑面板一樣不走圖；地圖上沒列的起點（測試類別）只寫沒有列。
 
 **落點**　`viewer/src/components/MainCanvas.vue`、`DependencyTrail.vue`、`DependencyCanvas.vue`、`FocusPane.vue` 的 `showOrigins`、`FocusOrigins.vue` 的 `showOriginOnMap`、`PathCrumbs.vue`；`viewer/src/filter/focus-origins.ts` 的 `listFocusOrigins`、`dependency-level.ts` 的 `listTrail`；`DESIGN.md` 的 Navigation、Dependency map
+
+## 9.109 相依地圖的四個錯線：同名型別分專案、巢狀型別併進外層、填進介面的函式算填的人用到、經過包裝函式的請求從包裝函式出發
+
+**決定**
+
+- **沒有 namespace 的型別補組件名**：C# 卡片 key 原本是 `cs:<namespace>.<型別>`，不分專案。現在型別路徑裡沒有 `.` 的（top-level statements 產生的 `Program` 就是這種），key 寫成 `cs:<組件名>.<型別>`，例如 `cs:Ims.Api.Program`、`cs:MesRedo.Program`；有 namespace 的照舊。MR 頁的卡（`CardIdentity`）、系統地圖和相依地圖的卡（`MemberPlacement`）、型別宣告的位置（`map_declarations`）都用同一個 `compute_csharp_class_key`。
+- **巢狀型別併進最外層的型別**：架構圖（系統地圖、相依地圖）用快照的 `type_declarations` 建 `TypeIndex`：型別路徑的前一段本身是同一個組件宣告過的型別，就是巢狀型別。巢狀型別的成員放到最外層型別的卡上，成員名前面加巢狀型別名（`MarkOnDispose.Dispose`），巢狀型別不再自己是一個單元；它跟外層之間的呼叫變成同一張卡裡的事，不算線，也就不會成為循環。MR 頁的卡沒有改。
+- **填進介面的函式，算填的那個檔案用到它**：前端 `implements` 邊的位置（`evidence`）是物件字面值指定的那一行。這一行不在實作函式自己的檔案裡時，相依地圖不再記「實作的檔案 → 介面」，改記「寫這一行的檔案 → 實作的檔案」，種類是 `references`。C# 的實作寫在類別自己的檔案裡，照舊。快照裡的邊不變，往下追實作照樣走得到。
+- **經過包裝函式的請求從包裝函式出發**：快照的 `outbound_requests` 多一個選填的 `via`，寫實際送出請求的函式。TypeScript extractor 三種情況會寫：呼叫 9.25 認得的包裝函式（`apiFetch('/auth/me')` 的 `via` 是 `apiFetch`）；GraphQL 文件直接寫在呼叫的參數裡（`` gql(`query …`) `` 的 `via` 是 `gql`）；GraphQL 文件常數被當成參數傳給一個函式（`gql(PATROL_BOOKS_QUERY, …)`，文件常數的請求 `via` 是 `gql`，同一個文件傳給好幾個函式時取第一個）。請求本身寫在 `fetch` 呼叫裡的不寫 `via`。core 接請求時把 `via` 記在 `LinkedRequests.senders_by_edge`（key 是請求邊的兩端），相依地圖算引用時，有 `via` 的請求改由 `via` 所在的單元連到後端。影響圖、路線、MR 頁照舊由寫請求的地方算，才追得到是哪個頁面打的。
+
+**為什麼**　使用者看 IMS develop 的相依地圖，問為什麼還有循環、為什麼 `Ims.Api` 連到 `MesRedo`、為什麼 `eform` 和 `platform` 直接連到 `Ims.Api`。逐一對照原始碼，6 個循環有 3 個是真的，另外 3 個和這幾條線都是 digua 算錯：
+
+- `Ims.Api` 和 `.claude/skills/mes-record-redo` 的 `MesRedo` 各有一個 top-level statements 的 `Program`，兩個都叫 `cs:Program`，被併成一張放在 `Ims.Api` 底下，`MesRedo` 的 `Program` 呼叫自己的 `ConsoleRecorder`、`ConsoleSink`，就變成 `Ims.Api` 用到 `MesRedo`。
+- `OperationLogListener.MarkOnDispose`、`ProcessStepsDisplay.StepProgress` 是巢狀類別，跟外層互相呼叫，被畫成兩個單元之間的循環。巢狀類別本來就是外層的一部分，9.44 當初把它當成 namespace 的一段，是因為 symbol id 分不出兩者；`type_declarations`（9.105）出來之後就分得出來了。
+- `mock/electric/electricDemoBackend.ts` 第 63 行把 eform 的 `listChangedElectricCellKeys` 填進 mock 自己的 `MemoryFormDefinition.changedKeys`。eform 的正式程式沒有 import mock，可是這筆實作被算成 eform 用到 mock，多出 `eform ↔ mock` 的循環。
+- `platform/session/fetchSession.ts` 用 `api/client.ts` 的 `apiFetch`，eform 的 GraphQL 文件交給 `api/graphql/client.ts` 的 `gql` 送。請求記在寫網址、寫文件的地方（9.25），相依地圖照這個畫，看起來像 eform、platform 繞過 api 層直接打後端。分層要看的是誰真的送出請求，所以相依地圖改照 `via`；追影響要知道是哪個頁面打的，所以影響圖照舊。
+
+**代價**
+
+- 只有沒有 namespace 的型別補組件名。兩個專案各有一個同 namespace、同名的型別時，還是會併成一張；沒有 namespace 的巢狀型別（`Program.Inner`）在 MR 頁也一樣。
+- 之前存下來的筆記、`focus.json` 如果指到 `cs:Program` 這種 key，對不到新的卡。
+- 巢狀型別只在架構圖上併進外層，MR 頁的巢狀類別照舊自己一張卡，兩邊的卡對不起來時，從 MR 頁定位到架構圖會找不到。
+- 判斷巢狀型別要靠 `type_declarations`，舊版 C# extractor 做的快照沒有這份資料，巢狀型別還是自己一個單元。
+- `via` 只認三種寫法。GraphQL 文件先存進變數、物件，再傳給送出的函式，或經過兩層函式才送出時，`via` 是第一個接到文件的函式，不一定是真正送出的那一層。舊快照沒有 `via`，相依地圖照舊由寫請求的地方出發。
+- 填進介面的那一行只看檔案，不看那個檔案有沒有被畫成單元；寫在專案根目錄、測試這類不畫的檔案時，這筆引用就不畫了。
+
+**落點**　`crates/core/src/view/card_identity.rs` 的 `compute_csharp_class_key`、`split_csharp_id`；`crates/core/src/view/architecture/type_index.rs` 的 `TypeIndex`（`new`、`find_outermost`）；`member_placement.rs` 的 `MemberPlacement::locate`、`describe_nested_member`；`system_graph.rs` 的 `map_declarations`；`member_changes.rs`、`crates/core/src/view/unplaced_db_sets.rs`；`class_reference.rs` 的 `find_source`、`find_foreign_writer`、`create_plugged_reference`；`crates/core/src/link.rs` 的 `push_request_edge`，`link/linked_requests.rs` 的 `senders_by_edge`；`crates/core/src/schema/outbound_request.rs` 的 `via`，`schemas/snapshot.schema.json`；`extractors/typescript/src/collectors/request-senders.ts` 的 `findForwarderId`、`findLiteralSender`、`recordDocumentSenders`，`request-origin.ts` 的 `RequestOrigin`、`describeSender`，`snapshot/snapshot-builder.ts` 的 `addRequestSender`；`crates/core/tests/dependency_types.rs`，`extractors/typescript/test/request-senders.test.ts`
