@@ -28,7 +28,7 @@ test.describe('English', () => {
 
     await page.goto(server.url);
     await expect(page.getByRole('heading', { name: 'Add a project' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: /./ }).first()).toContainText('C: drive');
+    await expect(page.getByRole('navigation', { name: /./ }).first()).toContainText('Home');
     await addByPath(page, workspace.home);
     await expect(page.getByText(/is not inside a git repository/)).toBeVisible();
     expect(await listChineseLines(page)).toEqual([]);

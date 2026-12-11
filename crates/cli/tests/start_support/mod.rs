@@ -31,7 +31,8 @@ pub struct StartPageFixture {
 impl StartPageFixture {
     pub fn new() -> TestResult<Self> {
         let root = tempfile::tempdir()?;
-        let repository = root.path().join("shop");
+        let root_folder = std::fs::canonicalize(root.path())?;
+        let repository = root_folder.join("shop");
 
         std::fs::create_dir_all(repository.join("src"))?;
         run_git(&repository, &["init", "--quiet", "--initial-branch=main"])?;

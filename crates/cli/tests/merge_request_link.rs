@@ -142,9 +142,8 @@ fn a_pasted_link_finds_the_project_and_analyses_the_merge_request_ref() {
 
     let (lookup, analysis) = analyze_link(&server, &fixture.repository).unwrap();
     let source = read_report_source(&fixture).unwrap();
-    let repository_root = std::fs::canonicalize(&fixture.repository).unwrap();
 
-    assert_eq!(lookup["repository"], json!(repository_root), "{lookup}");
+    assert_eq!(lookup["repository"], json!(fixture.repository), "{lookup}");
     assert_eq!(lookup["remote_ref"], "refs/merge-requests/7/head");
     assert_eq!(lookup["head"], "refs/digua/merge-requests/7/head");
     assert_eq!(analysis["state"], "finished", "{analysis}");

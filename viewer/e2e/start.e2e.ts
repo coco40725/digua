@@ -23,12 +23,12 @@ async function addByPath(page: Page, repository: string): Promise<void> {
 }
 
 test.describe('起始頁', () => {
-  test('第一次打開沒有專案，直接打開加入專案，有家目錄、C 槽、D 槽捷徑，也列出分析環境', async ({ page, workspace }) => {
+  test('第一次打開沒有專案，直接打開加入專案，有家目錄捷徑，也列出分析環境', async ({ page, workspace }) => {
     const server = await workspace.start();
 
     await page.goto(server.url);
     await expect(page.getByRole('heading', { name: '加入專案' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: '跳到' })).toContainText('C 槽');
+    await expect(page.getByRole('navigation', { name: '跳到' })).toContainText('家目錄');
     await expect(page.getByRole('region', { name: '分析環境' })).toContainText('TypeScript');
     server.stop();
   });
