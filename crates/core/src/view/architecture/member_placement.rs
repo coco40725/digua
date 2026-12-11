@@ -1,11 +1,10 @@
 use crate::schema::Symbol;
-use crate::view::architecture::ProjectLookup;
-use crate::view::strip_extension_block;
+use crate::view::architecture::{ProjectLookup, TypeIndex};
+use crate::view::{compute_csharp_class_key, strip_extension_block};
 
 const CSHARP_PREFIX: &str = "cs:";
 const TYPESCRIPT_PREFIX: &str = "ts:";
 const MEMBER_PREFIXES: [&str; 2] = ["M:", "P:"];
-const CLASS_KEY_PREFIX: &str = "cs:";
 const GLOBAL_NAMESPACE: &str = "(global)";
 const PROJECT_ROOT_FOLDER: &str = ".";
 const CONSTRUCTOR_SEGMENT: &str = "#ctor";
@@ -23,11 +22,15 @@ pub struct MemberPlacement {
 
 impl MemberPlacement {
     #[must_use]
-    pub fn locate(id: &str, symbol: Option<&Symbol>, projects: &[ProjectLookup]) -> Option<Self> {
+    pub fn locate(
+        id: &str,
+        symbol: Option<&Symbol>,
+        (projects, types): (&[ProjectLookup], &TypeIndex),
+    ) -> Option<Self> {
         let project_index = find_owner_project(id, projects)?;
 
         if id.starts_with(CSHARP_PREFIX) {
-            return locate_csharp_member(id, symbol, project_index);
+            return locate_csharp_member(id, symbol, (project_index, types));
         }
 
         locate_typescript_member(id, symbol, &projects[project_index], project_index)
@@ -46,31 +49,45 @@ fn find_owner_project(id: &str, projects: &[ProjectLookup]) -> Option<usize> {
 fn locate_csharp_member(
     id: &str,
     symbol: Option<&Symbol>,
-    project_index: usize,
+    (project_index, types): (usize, &TypeIndex),
 ) -> Option<MemberPlacement> {
-    let (_, documentation_id) = id.strip_prefix(CSHARP_PREFIX)?.split_once(':')?;
+    let (assembly, documentation_id) = id.strip_prefix(CSHARP_PREFIX)?.split_once(':')?;
     let member_path = MEMBER_PREFIXES
         .iter()
         .find_map(|prefix| documentation_id.strip_prefix(prefix))?;
     let signature = member_path.split('(').next().unwrap_or(member_path);
     let (member_owner, member_segment) = signature.rsplit_once('.')?;
     let type_path = strip_extension_block(member_owner);
-    let (module, type_segment) = type_path
+    let outer_path = types.find_outermost(assembly, type_path);
+    let (module, type_segment) = outer_path
         .rsplit_once('.')
-        .unwrap_or((GLOBAL_NAMESPACE, type_path));
+        .unwrap_or((GLOBAL_NAMESPACE, outer_path));
     let class_name = remove_generic_arity(type_segment);
     let member = symbol.map_or_else(
-        || describe_member_segment(member_segment),
+        || describe_nested_member(type_path, outer_path, member_segment),
         |symbol| strip_class_prefix(&symbol.name, &class_name),
     );
 
     Some(MemberPlacement {
         project_index,
         module: module.to_owned(),
-        class_key: format!("{CLASS_KEY_PREFIX}{type_path}"),
+        class_key: compute_csharp_class_key(assembly, outer_path),
         class_name,
         member,
     })
+}
+
+fn describe_nested_member(type_path: &str, outer_path: &str, member_segment: &str) -> String {
+    let member = describe_member_segment(member_segment);
+    let nested_path = type_path
+        .strip_prefix(outer_path)
+        .map_or("", |rest| rest.trim_start_matches('.'));
+
+    if nested_path.is_empty() {
+        return member;
+    }
+
+    format!("{}.{member}", remove_generic_arity(nested_path))
 }
 
 fn locate_typescript_member(

@@ -25,11 +25,14 @@ pub fn build_dependency_map(
 ) -> DependencyMap {
     let graph = SystemGraph::new(head, linked_requests);
     let tree = UnitTree::new(map, layers);
-    let references: Vec<ClassReference> =
-        ClassReference::list(view_edges, &graph.placements, &head.edges)
-            .into_iter()
-            .filter(|reference| is_mapped(reference, &tree))
-            .collect();
+    let references: Vec<ClassReference> = ClassReference::list(
+        view_edges,
+        &graph.placements,
+        (&head.edges, &linked_requests.senders_by_edge),
+    )
+    .into_iter()
+    .filter(|reference| is_mapped(reference, &tree))
+    .collect();
     let externals = ExternalGroupIndex::new(&references, external_calls);
     let sources = LevelSources {
         children_by_scope: group_children(&tree.units),

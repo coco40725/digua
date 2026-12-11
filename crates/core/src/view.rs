@@ -24,7 +24,9 @@ mod view_graph;
 mod view_node;
 mod view_region;
 
-pub use card_identity::{CardIdentity, strip_csharp_head};
+pub use card_identity::{
+    CardIdentity, compute_csharp_class_key, split_csharp_id, strip_csharp_head,
+};
 pub use card_kind::CardKind;
 pub use column_access::ColumnAccess;
 pub use coverage::Coverage;

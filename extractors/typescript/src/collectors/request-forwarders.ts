@@ -141,7 +141,7 @@ function readLastNameSegment(name: string): string {
   return name.split('.').pop() ?? name;
 }
 
-function resolveCalleeId(call: ts.CallExpression, context: SourceContext): string | undefined {
+export function resolveCalleeId(call: ts.CallExpression, context: SourceContext): string | undefined {
   const callee = call.expression;
   const isNamedCallee = ts.isIdentifier(callee) || ts.isPropertyAccessExpression(callee);
   const directResolution = isNamedCallee ? resolveReference(callee, context) : undefined;

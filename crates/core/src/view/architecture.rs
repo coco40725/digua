@@ -57,6 +57,7 @@ mod system_region;
 mod system_use;
 mod system_use_kind;
 mod test_location;
+mod type_index;
 mod unit_tree;
 mod weighted_arc;
 
@@ -115,4 +116,5 @@ pub(crate) use project_lookup::ProjectLookup;
 use reference_target::ReferenceTarget;
 use scoped_edges::ScopedEdges;
 use system_graph::SystemGraph;
+pub(crate) use type_index::TypeIndex;
 use unit_tree::UnitTree;

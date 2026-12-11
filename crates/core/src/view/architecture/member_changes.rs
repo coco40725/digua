@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::schema::{Snapshot, Symbol};
-use crate::view::architecture::{MemberPlacement, ProjectLookup, SystemMap};
+use crate::view::architecture::{MemberPlacement, ProjectLookup, SystemMap, TypeIndex};
 use crate::view::review::{ReviewChange, ReviewChangeKind};
 
 /// 系統地圖上每張卡這次改到的成員：key 是類別 key，值是卡上的成員名稱對改動種類。
@@ -12,6 +12,7 @@ pub fn map_member_changes(
     review_changes: &[ReviewChange],
 ) -> BTreeMap<String, BTreeMap<String, ReviewChangeKind>> {
     let projects: Vec<ProjectLookup> = head.projects.iter().map(ProjectLookup::new).collect();
+    let types = TypeIndex::new(&head.type_declarations);
     let symbols_by_id: BTreeMap<&str, &Symbol> = head
         .symbols
         .iter()
@@ -21,7 +22,7 @@ pub fn map_member_changes(
     let locate_member = |id: &String| {
         let symbol = symbols_by_id.get(id.as_str()).copied();
 
-        MemberPlacement::locate(id, symbol, &projects)
+        MemberPlacement::locate(id, symbol, (&projects, &types))
     };
     let mut member_changes: BTreeMap<String, BTreeMap<String, ReviewChangeKind>> = BTreeMap::new();
 

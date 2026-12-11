@@ -190,6 +190,7 @@ fn unmatched_frontend_requests_are_listed_in_the_coverage() {
         },
         speculative: false,
         evidence: None,
+        via: None,
     }];
 
     let mut head = base.clone();

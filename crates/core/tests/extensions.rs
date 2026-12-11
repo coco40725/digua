@@ -67,6 +67,7 @@ fn build_request(from: &str, method: &str, path: &str) -> OutboundRequest {
         },
         speculative: false,
         evidence: None,
+        via: None,
     }
 }
 

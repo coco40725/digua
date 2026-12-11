@@ -130,6 +130,7 @@ fn trace_backend_change(
         },
         speculative: false,
         evidence: None,
+        via: None,
     }];
 
     let mut head = base.clone();

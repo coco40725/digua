@@ -3,11 +3,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::link::LinkedRequests;
 use crate::schema::{Edge, EdgeKind, EntrypointKind, Snapshot, Symbol, TypeDeclaration};
 use crate::view::architecture::{
-    MemberPlacement, ProjectLookup, SystemEntrypoint, SystemMemberRef,
+    MemberPlacement, ProjectLookup, SystemEntrypoint, SystemMemberRef, TypeIndex,
 };
-use crate::view::strip_csharp_head;
-
-const CSHARP_PREFIX: &str = "cs:";
+use crate::view::{compute_csharp_class_key, split_csharp_id};
 
 /// 系統地圖讀的圖：head 的 symbol、邊（含接上的前端請求），以及每個 id 在地圖上的位置。
 pub struct SystemGraph<'snapshot> {
@@ -21,6 +19,7 @@ pub struct SystemGraph<'snapshot> {
 impl<'snapshot> SystemGraph<'snapshot> {
     pub fn new(head: &'snapshot Snapshot, linked_requests: &'snapshot LinkedRequests) -> Self {
         let projects: Vec<ProjectLookup> = head.projects.iter().map(ProjectLookup::new).collect();
+        let types = TypeIndex::new(&head.type_declarations);
         let symbols_by_id: BTreeMap<&str, &Symbol> = head
             .symbols
             .iter()
@@ -41,8 +40,11 @@ impl<'snapshot> SystemGraph<'snapshot> {
             .chain(db_set_ids)
             .filter(|id| !is_page_route(symbols_by_id.get(id).copied()))
             .filter_map(|id| {
-                let placement =
-                    MemberPlacement::locate(id, symbols_by_id.get(id).copied(), &projects)?;
+                let placement = MemberPlacement::locate(
+                    id,
+                    symbols_by_id.get(id).copied(),
+                    (&projects, &types),
+                )?;
 
                 Some((id.to_owned(), placement))
             })
@@ -53,7 +55,7 @@ impl<'snapshot> SystemGraph<'snapshot> {
             symbols_by_id,
             edges,
             placements,
-            declarations_by_class_key: map_declarations(&head.type_declarations),
+            declarations_by_class_key: map_declarations(&head.type_declarations, &types),
         }
     }
 
@@ -127,13 +129,17 @@ fn to_member_ref(placement: &MemberPlacement) -> SystemMemberRef {
     }
 }
 
-fn map_declarations(declarations: &[TypeDeclaration]) -> BTreeMap<String, &TypeDeclaration> {
+fn map_declarations<'snapshot>(
+    declarations: &'snapshot [TypeDeclaration],
+    types: &TypeIndex,
+) -> BTreeMap<String, &'snapshot TypeDeclaration> {
     declarations
         .iter()
         .filter_map(|declaration| {
-            let type_path = strip_csharp_head(&declaration.id)?;
+            let (assembly, type_path) = split_csharp_id(&declaration.id)?;
+            let is_outermost = types.find_outermost(assembly, type_path) == type_path;
 
-            Some((format!("{CSHARP_PREFIX}{type_path}"), declaration))
+            is_outermost.then(|| (compute_csharp_class_key(assembly, type_path), declaration))
         })
         .collect()
 }

@@ -19,6 +19,7 @@ export class SnapshotBuilder {
   readonly #edgesByKey = new Map<string, EdgeEntry>();
   readonly #unresolved: UnresolvedEntry[] = [];
   readonly #requests: OutboundRequest[] = [];
+  readonly #sendersBySource = new Map<string, string>();
   readonly #externalCallsByKey = new Map<string, ExternalCall>();
 
   addProject(project: ProjectEntry): void {
@@ -77,6 +78,12 @@ export class SnapshotBuilder {
     this.#requests.push(request);
   }
 
+  addRequestSender(sourceId: string, senderId: string): void {
+    if (!this.#sendersBySource.has(sourceId)) {
+      this.#sendersBySource.set(sourceId, senderId);
+    }
+  }
+
   addExternalCall(call: ExternalCall): void {
     const key = [call.from, call.service, call.kind, call.target].join('\u0000');
 
@@ -100,7 +107,11 @@ export class SnapshotBuilder {
   }
 
   listRequests(): OutboundRequest[] {
-    return [...this.#requests];
+    return this.#requests.map((request) => {
+      const senderId = request.via ?? this.#sendersBySource.get(request.from);
+
+      return senderId === undefined || senderId === request.from ? request : { ...request, via: senderId };
+    });
   }
 
   listExternalCalls(): ExternalCall[] {

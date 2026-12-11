@@ -21,6 +21,7 @@ fn build_graphql_request(operation: GraphqlOperation, root_fields: &[&str]) -> O
         },
         speculative: false,
         evidence: None,
+        via: None,
     }
 }
 
@@ -33,6 +34,7 @@ fn build_http_request(method: &str, path: &str) -> OutboundRequest {
         },
         speculative: false,
         evidence: None,
+        via: None,
     }
 }
 

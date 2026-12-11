@@ -3,6 +3,7 @@ import { unwrapExpression } from './declared-symbol.ts';
 import type { SourceContext } from './source-context.ts';
 import { findObjectPropertyValue, findParameterMarker, renderValueText, renderValueTexts, resolveLiteral, WILDCARD_SEGMENT, type ValueScope } from './static-values.ts';
 import { findExternalUrl, normalizeUrlPath } from './url-text.ts';
+import { describeSender, type RequestOrigin } from './request-origin.ts';
 
 export interface HttpTemplate {
   method: string;
@@ -40,7 +41,8 @@ export function findHttpTemplate(call: ts.CallExpression, scope: ValueScope): Ht
   return receiverBaseUrl === undefined ? undefined : readAxiosMethodTemplate(callee.name.text, call.arguments, receiverBaseUrl, scope);
 }
 
-export function emitHttpRequest(fromId: string, call: ts.CallExpression, template: HttpTemplate, context: SourceContext): void {
+export function emitHttpRequest(origin: RequestOrigin, call: ts.CallExpression, template: HttpTemplate, context: SourceContext): void {
+  const { fromId } = origin;
   const evidence = context.createEvidence(call);
   const externalUrls = template.urlTexts.map(findExternalUrl).filter((candidate) => candidate !== undefined);
 
@@ -59,7 +61,7 @@ export function emitHttpRequest(fromId: string, call: ts.CallExpression, templat
   const speculative = paths.length > 1 ? { speculative: true as const } : {};
 
   for (const path of paths) {
-    context.builder.addRequest({ from: fromId, protocol: 'http', method: template.method.toUpperCase(), path, ...speculative, evidence });
+    context.builder.addRequest({ from: fromId, protocol: 'http', method: template.method.toUpperCase(), path, ...speculative, evidence, ...describeSender(origin) });
   }
 }
 

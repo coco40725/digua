@@ -221,6 +221,7 @@ fn build_shop(load_id: &str, extra_symbols: Vec<Symbol>, form_hash: &str) -> Sna
         },
         speculative: false,
         evidence: None,
+        via: None,
     }];
     snapshot.external_calls = vec![
         build_external_call(

@@ -7,8 +7,11 @@ use crate::view::architecture::{MemberPlacement, ReferenceSite, ReferenceTarget,
 
 const TABLE_PREFIX: &str = "table:";
 const EXTERNAL_PREFIX: &str = "external:";
+const FILE_KEY_PREFIX: &str = "ts:";
 
-/// 一筆引用：`ViewData.edges` 裡 head 的一條邊，兩端換成卡片；實作與覆寫反過來，由實作的一方指向被實作的一方。
+type SendersByEdge = BTreeMap<(String, String), String>;
+
+/// 一筆引用：head 的一條邊換成卡片；實作與覆寫由實作的一方指向被實作的一方，前端把別的檔案的函式填進介面時改由填的檔案引用它。
 /// `site` 是快照裡這條邊寫在哪一行，快照沒記位置時是 `None`。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClassReference {
@@ -22,7 +25,7 @@ impl ClassReference {
     pub fn list(
         view_edges: &[ViewEdge],
         placements: &BTreeMap<String, MemberPlacement>,
-        head_edges: &[Edge],
+        (head_edges, senders_by_edge): (&[Edge], &SendersByEdge),
     ) -> Vec<Self> {
         let evidence_by_edge = map_evidence(head_edges);
 
@@ -33,18 +36,18 @@ impl ClassReference {
                 let site = evidence_by_edge
                     .get(edge.id.as_str())
                     .map(|evidence| create_site(evidence, edge));
+                let source = find_source(edge, placements, senders_by_edge)?;
 
-                Self::locate(edge, placements, site)
+                Self::locate(edge, (source, placements), site)
             })
             .collect()
     }
 
     fn locate(
         edge: &ViewEdge,
-        placements: &BTreeMap<String, MemberPlacement>,
+        (source, placements): (&MemberPlacement, &BTreeMap<String, MemberPlacement>),
         site: Option<ReferenceSite>,
     ) -> Option<Self> {
-        let source = placements.get(&edge.from)?;
         let kind = SystemUseKind::from(edge.kind);
         let Some(destination) = placements.get(&edge.to) else {
             return locate_outside_target(&edge.to).map(|to| Self {
@@ -59,6 +62,10 @@ impl ClassReference {
             return None;
         }
 
+        if let Some(writer_key) = find_foreign_writer(kind, site.as_ref(), destination) {
+            return Some(create_plugged_reference(writer_key, destination, site));
+        }
+
         let (from, to) = if is_dispatch(kind) {
             (&destination.class_key, &source.class_key)
         } else {
@@ -71,6 +78,49 @@ impl ClassReference {
             kind,
             site,
         })
+    }
+}
+
+fn find_source<'placement>(
+    edge: &ViewEdge,
+    placements: &'placement BTreeMap<String, MemberPlacement>,
+    senders_by_edge: &SendersByEdge,
+) -> Option<&'placement MemberPlacement> {
+    let edge_ends = (edge.from.clone(), edge.to.clone());
+    let sender = senders_by_edge
+        .get(&edge_ends)
+        .and_then(|sender_id| placements.get(sender_id));
+
+    sender.or_else(|| placements.get(&edge.from))
+}
+
+fn find_foreign_writer(
+    kind: SystemUseKind,
+    site: Option<&ReferenceSite>,
+    implementation: &MemberPlacement,
+) -> Option<String> {
+    let writer_key = format!("{FILE_KEY_PREFIX}{}", site?.path);
+    let is_frontend = implementation.class_key.starts_with(FILE_KEY_PREFIX);
+
+    (is_dispatch(kind) && is_frontend && writer_key != implementation.class_key)
+        .then_some(writer_key)
+}
+
+fn create_plugged_reference(
+    writer_key: String,
+    implementation: &MemberPlacement,
+    site: Option<ReferenceSite>,
+) -> ClassReference {
+    let plugged_site = site.map(|written_site| ReferenceSite {
+        kind: SystemUseKind::References,
+        ..written_site
+    });
+
+    ClassReference {
+        from: writer_key,
+        to: ReferenceTarget::Class(implementation.class_key.clone()),
+        kind: SystemUseKind::References,
+        site: plugged_site,
     }
 }
 

@@ -223,6 +223,13 @@ fn add_matches(
 }
 
 fn push_request_edge(linked: &mut LinkedRequests, request: &OutboundRequest, entrypoint_id: &str) {
+    if let Some(sender_id) = &request.via {
+        linked.senders_by_edge.insert(
+            (request.from.clone(), entrypoint_id.to_owned()),
+            sender_id.clone(),
+        );
+    }
+
     linked.edges.push(Edge {
         from: request.from.clone(),
         to: entrypoint_id.to_owned(),

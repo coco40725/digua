@@ -56,7 +56,8 @@ fn resolve_file_card(symbol_id: &str) -> CardIdentity {
 }
 
 fn resolve_csharp_card(symbol_id: &str) -> Option<CardIdentity> {
-    let type_name = strip_extension_block(find_csharp_type(symbol_id)?);
+    let (assembly, member_path) = split_csharp_id(symbol_id)?;
+    let type_name = strip_extension_block(find_csharp_type(member_path)?);
     let title = type_name.rsplit('.').next().unwrap_or(type_name);
     let kind = if is_interface_name(title) {
         CardKind::Interface
@@ -65,14 +66,23 @@ fn resolve_csharp_card(symbol_id: &str) -> Option<CardIdentity> {
     };
 
     Some(CardIdentity::create(
-        &format!("{CSHARP_PREFIX}{type_name}"),
+        &compute_csharp_class_key(assembly, type_name),
         kind,
         title,
     ))
 }
 
-fn find_csharp_type(symbol_id: &str) -> Option<&str> {
-    let member_path = strip_csharp_head(symbol_id)?;
+/// C# 型別的卡片 key：`cs:<namespace>.<型別>`；沒有 namespace 的型別前面補組件名。
+#[must_use]
+pub fn compute_csharp_class_key(assembly: &str, type_path: &str) -> String {
+    if type_path.contains('.') {
+        return format!("{CSHARP_PREFIX}{type_path}");
+    }
+
+    format!("{CSHARP_PREFIX}{assembly}.{type_path}")
+}
+
+fn find_csharp_type(member_path: &str) -> Option<&str> {
     let cut = member_path.find(['(', '#']).unwrap_or(member_path.len());
     let (prefix, rest) = member_path.split_at(cut);
 
@@ -93,6 +103,12 @@ fn is_constructor_tail(rest: &str) -> bool {
 /// 把 `cs:<assembly>:<字母>:` 開頭去掉，剩下成員的完整路徑；格式不對時是 `None`。
 #[must_use]
 pub fn strip_csharp_head(symbol_id: &str) -> Option<&str> {
+    split_csharp_id(symbol_id).map(|(_, member_path)| member_path)
+}
+
+/// 從 `cs:<assembly>:<字母>:<路徑>` 切出組件名和完整路徑；格式不對時是 `None`。
+#[must_use]
+pub fn split_csharp_id(symbol_id: &str) -> Option<(&str, &str)> {
     let rest = symbol_id.strip_prefix(CSHARP_PREFIX)?;
     let (assembly, rest) = rest.split_once(':')?;
     let (letter, member_path) = rest.split_once(':')?;
@@ -101,7 +117,8 @@ pub fn strip_csharp_head(symbol_id: &str) -> Option<&str> {
             .chars()
             .all(|character| character.is_ascii_uppercase());
 
-    (!assembly.is_empty() && is_letter && !member_path.is_empty()).then_some(member_path)
+    (!assembly.is_empty() && is_letter && !member_path.is_empty())
+        .then_some((assembly, member_path))
 }
 
 fn is_interface_name(title: &str) -> bool {

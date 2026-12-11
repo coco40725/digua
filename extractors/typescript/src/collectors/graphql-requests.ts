@@ -1,6 +1,7 @@
 import { Kind, type DocumentNode, type FragmentDefinitionNode, type SelectionSetNode } from 'graphql';
 import ts from 'typescript';
 import { findGraphqlLiteral, parseGraphqlDocument } from './graphql-tags.ts';
+import { describeSender, type RequestOrigin } from './request-origin.ts';
 import type { SourceContext } from './source-context.ts';
 import { hasParameterMarker, renderValueTexts, replaceParameterMarkers, WILDCARD_SEGMENT, type ValueScope } from './static-values.ts';
 
@@ -20,7 +21,8 @@ export function findGraphqlTexts(node: ts.Node, scope: ValueScope): string[] | u
   return literal === undefined ? undefined : renderValueTexts(literal, scope);
 }
 
-export function emitGraphqlRequests(fromId: string, node: ts.Node, texts: readonly string[], context: SourceContext): void {
+export function emitGraphqlRequests(origin: RequestOrigin, node: ts.Node, texts: readonly string[], context: SourceContext): void {
+  const { fromId } = origin;
   const evidence = context.createEvidence(node);
   const documents = texts.map(parseLenientDocument).filter((document) => document !== undefined);
 
@@ -41,7 +43,7 @@ export function emitGraphqlRequests(fromId: string, node: ts.Node, texts: readon
         seenTargets.add(targetKey);
         const nestedFields = target.nestedFields.length === 0 ? {} : { nested_fields: target.nestedFields };
 
-        context.builder.addRequest({ from: fromId, protocol: 'graphql', operation: target.operation, root_fields: target.rootFields, ...nestedFields, ...speculative, evidence });
+        context.builder.addRequest({ from: fromId, protocol: 'graphql', operation: target.operation, root_fields: target.rootFields, ...nestedFields, ...speculative, evidence, ...describeSender(origin) });
       }
     }
   }

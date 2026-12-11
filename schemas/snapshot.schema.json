@@ -416,6 +416,10 @@
           "type": "string",
           "description": "算不出來的段寫成 *"
         },
+        "via": {
+          "type": "string",
+          "description": "請求實際經過哪個函式送出去（包裝函式或接 GraphQL 文件的函式）的 symbol id；請求就寫在送出的地方時沒有這個欄位"
+        },
         "speculative": {
           "const": true,
           "description": "從多個候選值展開出來的請求；接不上後端時不算對不上"
