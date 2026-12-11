@@ -1,4 +1,4 @@
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
 use crate::program_search::list_program_candidates;
@@ -42,6 +42,13 @@ impl ExtractorRuntime {
         let search_path = std::env::var_os("PATH");
 
         self.find_program(configured, search_path, &install_folders)
+    }
+
+    pub fn find_broken_setting(self) -> Option<PathBuf> {
+        let configured_value = std::env::var_os(self.variable())?;
+        let configured_program = PathBuf::from(configured_value);
+
+        (!is_present(&configured_program)).then_some(configured_program)
     }
 
     pub fn variable(self) -> &'static str {
@@ -98,8 +105,10 @@ impl ExtractorRuntime {
         search_path: Option<OsString>,
         install_folders: &[PathBuf],
     ) -> Option<PathBuf> {
-        if let Some(configured_program) = configured {
-            return Some(PathBuf::from(configured_program));
+        if let Some(configured_value) = configured {
+            let configured_program = PathBuf::from(configured_value);
+
+            return is_present(&configured_program).then_some(configured_program);
         }
 
         let path_folders: Vec<PathBuf> = search_path.map_or_else(Vec::new, |path_value| {
@@ -112,6 +121,18 @@ impl ExtractorRuntime {
             .flat_map(|folder| list_program_candidates(folder, self.program_name()))
             .find(|candidate| candidate.is_file())
     }
+}
+
+fn is_present(program: &Path) -> bool {
+    let folder = program.parent().unwrap_or_else(|| Path::new(""));
+    let program_name = program
+        .file_name()
+        .and_then(OsStr::to_str)
+        .unwrap_or_default();
+
+    list_program_candidates(folder, program_name)
+        .iter()
+        .any(|candidate| candidate.is_file())
 }
 
 #[cfg(test)]
@@ -168,16 +189,21 @@ mod tests {
     #[test]
     fn the_variable_wins_and_node_has_no_install_folders() {
         let root = tempfile::tempdir().unwrap();
-        let configured = Some(OsString::from("/opt/dotnet/dotnet"));
+        let configured_program = create_program(&root.path().join("opt/dotnet"), "dotnet");
 
+        create_program(&root.path().join("bin"), "dotnet");
         create_program(&root.path().join("home/.dotnet"), "node");
 
         let node_folders = ExtractorRuntime::Node
             .list_install_folders(Some(root.path().join("home").into()), None);
 
         assert_eq!(
-            ExtractorRuntime::Dotnet.find_program(configured, None, &[]),
-            Some(PathBuf::from("/opt/dotnet/dotnet"))
+            ExtractorRuntime::Dotnet.find_program(
+                Some(configured_program.clone().into()),
+                Some(root.path().join("bin").into()),
+                &[]
+            ),
+            Some(configured_program)
         );
         assert_eq!(
             ExtractorRuntime::Node.find_program(None, None, &node_folders),
@@ -186,6 +212,31 @@ mod tests {
         assert_eq!(
             ExtractorRuntime::Node.find_root(Path::new("/usr/bin/node")),
             None
+        );
+    }
+
+    #[test]
+    fn a_variable_naming_no_file_finds_nothing_even_with_dotnet_installed() {
+        let root = tempfile::tempdir().unwrap();
+        let on_path = create_program(&root.path().join("bin"), "dotnet");
+        let install_folders = vec![root.path().join("home/.dotnet")];
+        let missing_program = root.path().join("missing/dotnet");
+
+        create_program(&root.path().join("home/.dotnet"), "dotnet");
+
+        let search_path: Option<OsString> = Some(root.path().join("bin").into());
+
+        assert_eq!(
+            ExtractorRuntime::Dotnet.find_program(
+                Some(missing_program.into()),
+                search_path.clone(),
+                &install_folders
+            ),
+            None
+        );
+        assert_eq!(
+            ExtractorRuntime::Dotnet.find_program(None, search_path, &install_folders),
+            Some(on_path)
         );
     }
 }

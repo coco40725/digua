@@ -109,16 +109,18 @@ impl StartPageFixture {
         std::fs::create_dir_all(&home)?;
 
         let extractor = self.extractor_file();
+        let missing_dotnet = self.root.path().join("missing/dotnet");
         let mut command = self.create_server_command(
             &[
                 ("PATH", &tools),
                 ("HOME", &home),
                 ("DIGUA_CSHARP_EXTRACTOR", &extractor),
+                ("DIGUA_DOTNET", &missing_dotnet),
             ],
             &[],
         )?;
 
-        command.env_remove("DIGUA_DOTNET").env_remove("DOTNET_ROOT");
+        command.env_remove("DOTNET_ROOT");
 
         spawn_server(command)
     }

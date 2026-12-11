@@ -210,7 +210,7 @@ fn select_runnable_extractors(
     select_extractors(
         given_extractors,
         &tracked_paths,
-        &is_located,
+        (&is_located, &ExtractorRuntime::find_broken_setting),
         (HostPlatform::detect(), language),
     )
 }

@@ -53,10 +53,12 @@ impl RuntimeNeed {
     }
 }
 
+pub type BrokenSettingFinder = dyn Fn(ExtractorRuntime) -> Option<PathBuf>;
+
 pub fn select_extractors(
     extractors: Vec<(ExtractorRuntime, PathBuf)>,
     tracked_paths: &[String],
-    is_located: &dyn Fn(ExtractorRuntime) -> bool,
+    (is_located, find_broken_setting): (&dyn Fn(ExtractorRuntime) -> bool, &BrokenSettingFinder),
     host: (HostPlatform, UiLanguage),
 ) -> Result<Vec<(ExtractorRuntime, PathBuf)>, String> {
     let (runnable, unrunnable): (Vec<_>, Vec<_>) = extractors
@@ -68,20 +70,28 @@ pub fn select_extractors(
         .collect();
 
     if !missing_needs.is_empty() {
-        return Err(describe_all(&missing_needs, host));
+        return Err(describe_all(&missing_needs, find_broken_setting, host));
     }
 
     if runnable.is_empty() {
-        return Err(describe_unrunnable(&unrunnable, host));
+        return Err(describe_unrunnable(&unrunnable, find_broken_setting, host));
     }
 
     Ok(runnable)
 }
 
-fn describe_all(missing_needs: &[RuntimeNeed], host: (HostPlatform, UiLanguage)) -> String {
+fn describe_all(
+    missing_needs: &[RuntimeNeed],
+    find_broken_setting: &BrokenSettingFinder,
+    host: (HostPlatform, UiLanguage),
+) -> String {
     let messages: Vec<String> = missing_needs
         .iter()
-        .map(|need| need.describe_missing(host))
+        .map(|need| {
+            let message = need.describe_missing(host);
+
+            add_broken_setting(message, need.runtime, find_broken_setting, host.1)
+        })
         .collect();
 
     messages.join("\n\n")
@@ -89,6 +99,7 @@ fn describe_all(missing_needs: &[RuntimeNeed], host: (HostPlatform, UiLanguage))
 
 fn describe_unrunnable(
     unrunnable: &[(ExtractorRuntime, PathBuf)],
+    find_broken_setting: &BrokenSettingFinder,
     (platform, language): (HostPlatform, UiLanguage),
 ) -> String {
     let messages: Vec<String> = unrunnable
@@ -99,14 +110,35 @@ fn describe_unrunnable(
             let purpose = item.describe_purpose(language);
             let hint = item.describe_hint(platform, language);
 
-            language.select(
+            let message = language.select(
                 format!("{name} was not found. {purpose}\n{hint}"),
                 format!("找不到 {name}。{purpose}\n{hint}"),
-            )
+            );
+
+            add_broken_setting(message, *runtime, find_broken_setting, language)
         })
         .collect();
 
     messages.join("\n\n")
+}
+
+fn add_broken_setting(
+    message: String,
+    runtime: ExtractorRuntime,
+    find_broken_setting: &BrokenSettingFinder,
+    language: UiLanguage,
+) -> String {
+    let Some(configured_program) = find_broken_setting(runtime) else {
+        return message;
+    };
+    let variable = runtime.variable();
+    let shown_program = configured_program.display();
+    let explanation = language.select(
+        format!("{variable} is set to {shown_program}, but there is no such file."),
+        format!("{variable} 設成 {shown_program}，但那裡沒有這個檔案。"),
+    );
+
+    format!("{message}\n{explanation}")
 }
 
 const fn to_setup_item(runtime: ExtractorRuntime) -> SetupItem {
@@ -160,6 +192,10 @@ mod tests {
         paths.iter().map(|path| (*path).to_owned()).collect()
     }
 
+    fn find_no_broken_setting(_runtime: ExtractorRuntime) -> Option<PathBuf> {
+        None
+    }
+
     fn create_extractors() -> Vec<(ExtractorRuntime, PathBuf)> {
         vec![
             (ExtractorRuntime::Dotnet, PathBuf::from("csharp.dll")),
@@ -203,7 +239,7 @@ mod tests {
         let message = select_extractors(
             create_extractors(),
             &tracked_paths,
-            &only_node,
+            (&only_node, &find_no_broken_setting),
             ENGLISH_LINUX,
         )
         .unwrap_err();
@@ -222,7 +258,7 @@ mod tests {
         let selected = select_extractors(
             create_extractors(),
             &tracked_paths,
-            &only_node,
+            (&only_node, &find_no_broken_setting),
             ENGLISH_LINUX,
         )
         .unwrap();
@@ -241,7 +277,7 @@ mod tests {
         let selected = select_extractors(
             create_extractors(),
             &tracked_paths,
-            &every_runtime,
+            (&every_runtime, &find_no_broken_setting),
             ENGLISH_LINUX,
         )
         .unwrap();
@@ -256,7 +292,7 @@ mod tests {
         let message = select_extractors(
             create_extractors(),
             &list_paths(&["src/order.ts"]),
-            &no_runtime,
+            (&no_runtime, &find_no_broken_setting),
             (HostPlatform::Linux, UiLanguage::Chinese),
         )
         .unwrap_err();
@@ -268,5 +304,31 @@ mod tests {
             "{message}"
         );
         assert!(message.contains("\n\n找不到 Node.js。"), "{message}");
+    }
+
+    #[test]
+    fn a_variable_naming_no_file_is_called_out_under_the_install_hint() {
+        let tracked_paths = list_paths(&["src/Shop/Shop.csproj"]);
+        let only_node = |runtime| runtime == ExtractorRuntime::Node;
+        let find_broken_dotnet = |runtime| {
+            (runtime == ExtractorRuntime::Dotnet).then(|| PathBuf::from("/opt/dotnet/dotnet"))
+        };
+
+        let message = select_extractors(
+            create_extractors(),
+            &tracked_paths,
+            (&only_node, &find_broken_dotnet),
+            (HostPlatform::Linux, UiLanguage::Chinese),
+        )
+        .unwrap_err();
+
+        assert!(
+            message.starts_with("找不到 .NET SDK，這個 repo 需要它："),
+            "{message}"
+        );
+        assert!(
+            message.ends_with("\nDIGUA_DOTNET 設成 /opt/dotnet/dotnet，但那裡沒有這個檔案。"),
+            "{message}"
+        );
     }
 }

@@ -36,6 +36,7 @@ fn run_analyze_lacking_dotnet(root: &Path, locale: &str) -> TestResult<Output> {
         .env_clear()
         .env("PATH", &tools)
         .env("HOME", root.join("home"))
+        .env("DIGUA_DOTNET", root.join("missing/dotnet"))
         .env("LANG", locale)
         .arg("analyze")
         .arg("--repo")
