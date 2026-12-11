@@ -135,7 +135,7 @@ jobs:
         run: cargo test --package digua-cli --test monorepo -- --ignored
 
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 

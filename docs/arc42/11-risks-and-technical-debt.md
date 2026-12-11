@@ -315,3 +315,9 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 起始頁分析時，同一個 MR 或 branch 的 base、head 都沒變，而且是同一版 digua 做的，就直接打開快取的報告，不重跑分析，`summary.md` 留在第一次分析時的語言（9.78）。畫面不讀 `summary.md`，只有直接打開它的人或 agent 才會發現。要換語言，把畫面切到想要的語言再按「重新分析」（9.93），或在終端機用想要的 `LANG` 跑一次 `digua analyze`。
 
 **落點**　`crates/cli/src/analysis_job.rs` 的 `AnalysisJob::run`（`ReportSource::is_reusable`）
+
+### 11.46 瀏覽器測試的 CI 固定跑在 Ubuntu 24.04
+
+GitHub 的 `ubuntu-latest` 換成 Ubuntu 26.04 之後，viewer 用的 Playwright 1.58.2 不支援它，`npx playwright install --with-deps chromium` 直接失敗。browser 這個 job 先固定在 `ubuntu-24.04`，其他 job 照舊用 `ubuntu-latest`。GitHub 收掉 24.04 的 runner 時這個 job 會跑不起來，到時候要先把 Playwright 升到支援新版 Ubuntu 的版本，再拿掉這個固定。
+
+**落點**　`.github/workflows/ci.yml` 的 `browser` job（`runs-on`），`viewer/package.json` 的 `@playwright/test`
