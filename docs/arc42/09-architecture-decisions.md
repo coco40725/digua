@@ -1130,6 +1130,8 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 ## 9.88 相依地圖的線走卡片之間的空隙，一律從終點卡的頂邊進去
 
 > 出入口怎麼選、跨區的線從哪邊進去、同一列的線怎麼走，9.89 改掉了；「只走空隙、在格線上找路、同一條空隙錯開」照舊。
+>
+> 同一張卡同一邊出去的線不再沿邊分開，改成共用一個出口、先合成一條再分開，見 9.110。
 
 **決定**　相依地圖的線不再是兩端之間的一條曲線，改成走卡片之間空隙的折線（轉角 12px 圓角）。規則只有一套：
 
@@ -1756,3 +1758,24 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 填進介面的那一行只看檔案，不看那個檔案有沒有被畫成單元；寫在專案根目錄、測試這類不畫的檔案時，這筆引用就不畫了。
 
 **落點**　`crates/core/src/view/card_identity.rs` 的 `compute_csharp_class_key`、`split_csharp_id`；`crates/core/src/view/architecture/type_index.rs` 的 `TypeIndex`（`new`、`find_outermost`）；`member_placement.rs` 的 `MemberPlacement::locate`、`describe_nested_member`；`system_graph.rs` 的 `map_declarations`；`member_changes.rs`、`crates/core/src/view/unplaced_db_sets.rs`；`class_reference.rs` 的 `find_source`、`find_foreign_writer`、`create_plugged_reference`；`crates/core/src/link.rs` 的 `push_request_edge`，`link/linked_requests.rs` 的 `senders_by_edge`；`crates/core/src/schema/outbound_request.rs` 的 `via`，`schemas/snapshot.schema.json`；`extractors/typescript/src/collectors/request-senders.ts` 的 `findForwarderId`、`findLiteralSender`、`recordDocumentSenders`，`request-origin.ts` 的 `RequestOrigin`、`describeSender`，`snapshot/snapshot-builder.ts` 的 `addRequestSender`；`crates/core/tests/dependency_types.rs`，`extractors/typescript/test/request-senders.test.ts`
+
+## 9.110 相依地圖從同一張卡出去的線合成一條，好幾條疊在一起的那段畫成粗線
+
+**決定**
+
+- **共用出口**：找路時每條線多帶一個出口 key（`exit:<卡>|<邊>`）。同一個出口第一條要轉彎的線找好之後，它的起點就固定下來，後面同一個出口的線都從這一點出去；直直連到正下方那張卡的線（只有一段）不決定出口，免得出口落在下面那張卡的入口通道上。
+- **出口那一段一起走**：同一個出口的線走過、第一個轉彎之前的格線段記在出口的 trunk 裡，後面的線走這些段比照 9.89 的入口只算四分之一長度，所以會先沿同一段往外走，轉彎之後才各走各的。只記第一個轉彎之前的段，是因為整條都打折時，後面的線會一路跟著前面那條走到很遠，中間的通道擠成一大束。
+- **錯開時一段一段看是哪一組**：9.88 的錯開原本一條線整條算同一組（終點的入口）。現在一段一段分：從起點開始、還跟同一個出口的另一條線疊在一起的段（最後一段除外）算出口那一組，其餘照舊算入口那一組（`classifySegments`）。同一組的段一起移動、不互相錯開，畫出來就是一條。
+- **疊在一起的段加粗**：錯開之後，同一組裡有兩條以上的線疊在一起的那幾段（`listTrunkRuns`），另外畫一條 `DependencyTrunk`：一般的線 1.5px，兩條疊在一起 2.5px，每多一條加 1px，最多 4.5px。粗線不接收點擊，點擊和 Tab 照舊落在底下每一條線上。停在卡上時，粗線裡只要有一條線是那張卡的就加亮，否則一起變淡。違反分層、連到外部群組的線不加粗。
+
+**為什麼**　使用者在 IMS develop 的 `Ims.Core` 那一層看到 `MesSync/` 底下並排拉出好幾條線，問能不能合成一條粗的。這幾條線找路時走的是同一條通道，可是每條線從底邊不同的點出發，錯開那一步又因為終點不同，把它們各自推開 6px，看起來像好幾條不相干的線。進同一張卡的線（9.89）早就是先合成一條再進去，出去的線比照辦理，看圖的人才分得出「這是同一張卡用到的好幾個東西」。只合成一條細線時，看不出底下其實有幾條，所以疊在一起的段照條數加粗。
+
+**代價**
+
+- 同一個出口的線都從同一點出去，原本照另一端位置沿邊分開的出口（9.88）沒有了，往左和往右的線會先一起往下再分開。
+- 出口那一段一起走，可能讓某條線多轉一個彎才回到自己的方向。
+- 粗線是另外蓋上去的直線段，轉角處靠圓端點接起來，不是真正的圓角。
+- 只有一般的線會加粗，違反分層的線疊在一起時看不出有幾條。
+- 粗線的寬度只分到 5 條，再多也是 4.5px。
+
+**落點**　`viewer/src/layout/dependency-edges.ts` 的 `routeEdge`、`rememberEnds`、`markCrowd`、`mergeTrunks`、`listTrunks`、`showDependencyEdges`；`viewer/src/layout/trunk-runs.ts` 的 `classifySegments`、`listTrunkRuns`；`gutter-spread.ts` 的 `splitSharedLanes`（每一段一組）；`dependency-canvas.ts` 的 `PlacedDependencyTrunk`；`viewer/src/components/DependencyTrunk.vue`、`DependencyCanvas.vue` 的 `toTrunkEdge`、`describeTrunkState`；`viewer/src/layout/dependency-edges.test.ts`、`dependency-canvas.test.ts`；DESIGN.md 的 Dependency map
