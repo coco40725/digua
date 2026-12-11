@@ -10,6 +10,7 @@ import { countFocusItems, selectCanvasTab } from '../filter/canvas-tabs';
 import { describeTraceStart } from '../filter/edge-trace';
 import CanvasLegend from './CanvasLegend.vue';
 import DependencyCanvas from './DependencyCanvas.vue';
+import DependencyTrail from './DependencyTrail.vue';
 import FlowCanvas from './FlowCanvas.vue';
 import { findRouteDetailTarget, ROUTE_VIA_PREFIX } from '../layout/route-columns';
 import FocusPane from './FocusPane.vue';
@@ -248,6 +249,7 @@ function toggleCardTable(cardId: string): void {
 </script>
 
 <template>
+  <DependencyTrail v-if="isArchitecture" />
   <div v-if="showTabs" class="canvas-tabs" role="tablist" :aria-label="t('canvas.main.tabs')">
     <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="showMapTab">{{ t('canvas.main.dependencies') }}</button>
     <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="t('canvas.focus.title', { title: focusTitle })" @click="showFocusTab">

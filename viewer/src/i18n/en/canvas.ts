@@ -186,6 +186,10 @@ export default {
     clearRoutes: 'Clear checked routes',
     close: 'Close Focus (Esc)',
     closeTitle: 'Close Focus and clear the selection (Esc)',
+    originsLabel: 'Where each starting point sits on the dependency map',
+    origin: '{name} is in {place}',
+    originMissing: '{name} is not listed on the dependency map',
+    originOpen: 'Open {place} on the dependency map and point out {name}',
   },
   agentFocus: {
     chip: 'Agent focus: {name}',

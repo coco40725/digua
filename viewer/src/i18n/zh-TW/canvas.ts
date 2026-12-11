@@ -187,6 +187,10 @@ export default {
     clearRoutes: '清掉勾選的路線',
     close: '關閉局部圖（Esc）',
     closeTitle: '關閉局部圖，取消所有選取（Esc）',
+    originsLabel: '起點在相依地圖的哪一層',
+    origin: '{name}：在 {place}',
+    originMissing: '{name}：相依地圖上沒有列這張卡',
+    originOpen: '在相依地圖上打開 {place}，標出 {name}',
   },
   agentFocus: {
     chip: 'agent 聚焦：{name}',

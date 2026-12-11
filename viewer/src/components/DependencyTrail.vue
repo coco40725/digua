@@ -84,18 +84,10 @@ function selectLayout(layout: DependencyLayout): void {
 
 <style scoped>
 .dep-trail {
-  position: relative;
-  z-index: 5;
   flex: none;
-  align-self: flex-start;
-  box-sizing: border-box;
-  max-width: min(720px, calc(100% - 2 * var(--space-4)));
-  margin: var(--space-4) var(--space-4) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: 0 8px 24px var(--shadow);
 }
 
 .trail-row {

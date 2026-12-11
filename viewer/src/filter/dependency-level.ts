@@ -40,7 +40,7 @@ function findLevel(map: DependencyMap, scope: string | null): DependencyLevel | 
   return map.levels.find((level) => (level.scope ?? null) === scope);
 }
 
-function listTrail(unitsById: ReadonlyMap<string, DependencyUnit>, unitId: string | undefined): DependencyUnit[] {
+export function listTrail(unitsById: ReadonlyMap<string, DependencyUnit>, unitId: string | undefined): DependencyUnit[] {
   const unit = unitId === undefined ? undefined : unitsById.get(unitId);
 
   return unit === undefined ? [] : [...listTrail(unitsById, unit.parent), unit];

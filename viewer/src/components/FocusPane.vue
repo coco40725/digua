@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import AgentFocusBar from './AgentFocusBar.vue';
 import CanvasLegend from './CanvasLegend.vue';
+import FocusOrigins from './FocusOrigins.vue';
 import FlowCanvas from './FlowCanvas.vue';
 import UiIcon from './UiIcon.vue';
 
@@ -13,7 +14,7 @@ const state = useReviewContext();
 const { t } = useI18n();
 const fitKey = computed(() => (state.isRouteView.value ? `routes:${state.architecturePathKeys.value.size}` : `${[...state.traceStarts.value.keys()][0] ?? ''}|${state.agentRestriction.value?.focus.created_at ?? ''}`));
 const isAgentView = computed(() => !state.isRouteView.value && state.latestAgentFocus.value !== undefined);
-
+const showOrigins = computed(() => !state.isRouteView.value && state.agentRestriction.value === undefined);
 function removeDrawnPaths(): void {
   state.architecturePathKeys.value = new Set();
 }
@@ -40,6 +41,7 @@ function emitDetails(targetId: string, cardId: string): void {
         <p v-if="state.isRouteView.value">{{ t('canvas.focus.routesHint') }}</p>
         <p v-else-if="state.agentRestriction.value">{{ t('canvas.agentFocus.hint') }}</p>
         <p v-else>{{ t('canvas.focus.focusHint') }}</p>
+        <FocusOrigins v-if="showOrigins" />
       </div>
       <span v-if="state.focusPending.value" class="focus-pending">{{ t('canvas.layoutPending') }}</span>
       <button v-if="state.isRouteView.value" type="button" class="focus-close" :aria-label="t('canvas.focus.clearRoutes')" :title="t('canvas.focus.clearRoutes')" @click="removeDrawnPaths"><UiIcon name="close" /></button>

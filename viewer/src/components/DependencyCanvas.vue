@@ -23,7 +23,6 @@ import DependencyEdgeDetail from './DependencyEdgeDetail.vue';
 import DependencyExternalNode from './DependencyExternalNode.vue';
 import DependencyFrameNode from './DependencyFrameNode.vue';
 import DependencyMatrixView from './DependencyMatrixView.vue';
-import DependencyTrail from './DependencyTrail.vue';
 import DependencyUnitNode from './DependencyUnitNode.vue';
 
 const props = defineProps<{ selectedIds: ReadonlySet<string> }>();
@@ -270,7 +269,6 @@ function fitLevelView(): void {
 
 <template>
   <div class="dependency-canvas" :class="{ matrix: isMatrix }">
-    <DependencyTrail />
     <VueFlow
       v-if="!isMatrix"
       :id="FLOW_ID"
