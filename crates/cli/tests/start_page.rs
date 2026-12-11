@@ -58,12 +58,13 @@ fn a_project_is_checked_and_remembered() {
 fn folders_are_browsed_from_a_given_folder_and_a_relative_one_is_refused() {
     let fixture = StartPageFixture::new().unwrap();
     let server = fixture.start_server().unwrap();
+    let root_folder = fixture.repository.parent().unwrap();
 
     let (listed, listed_body) = send_request(
         &server.address,
         "POST",
         "/api/folders",
-        Some(&json!({ "path": fixture.root.path() })),
+        Some(&json!({ "path": root_folder })),
     )
     .unwrap();
     let (refused, _) = send_request(
@@ -82,7 +83,7 @@ fn folders_are_browsed_from_a_given_folder_and_a_relative_one_is_refused() {
         .unwrap();
 
     assert_eq!(listed, 200, "{listed_body}");
-    assert_eq!(listing["path"], json!(fixture.root.path()));
+    assert_eq!(listing["path"], json!(root_folder));
     assert_eq!(shop["is_repository"], true);
     assert_eq!(shop["path"], json!(fixture.repository));
     assert_eq!(refused, 400);
