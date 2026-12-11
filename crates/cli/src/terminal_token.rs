@@ -1,7 +1,3 @@
-use std::fs::File;
-use std::io::Read;
-
-const RANDOM_SOURCE: &str = "/dev/urandom";
 const TOKEN_BYTES: usize = 32;
 const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
 
@@ -15,9 +11,8 @@ impl TerminalToken {
     pub fn generate() -> Result<Self, String> {
         let mut random_bytes = [0_u8; TOKEN_BYTES];
 
-        File::open(RANDOM_SOURCE)
-            .and_then(|mut source| source.read_exact(&mut random_bytes))
-            .map_err(|error| format!("{RANDOM_SOURCE} could not be read: {error}"))?;
+        getrandom::fill(&mut random_bytes)
+            .map_err(|error| format!("the system gave no random bytes: {error}"))?;
 
         Ok(Self::new(&random_bytes))
     }
