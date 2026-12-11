@@ -1,10 +1,11 @@
 import type { DependencyLevelView } from '../filter/dependency-level';
 import type { DependencyEdge } from '../view-data/architecture';
-import { placeDependencyNodes, type DependencyCanvas, type DependencyTone, type PlacedDependencyEdge, type PlacedDependencyNode } from './dependency-canvas';
+import { placeDependencyNodes, type DependencyCanvas, type DependencyTone, type PlacedDependencyNode, type PlacedDependencyTrunk } from './dependency-canvas';
 import { isVerticalSide, listTerminalChoices, measureCenterLine, measureOverlapLine, measureStubLine, measureTerminalSide, selectSides, type TerminalChoice, type TerminalSide } from './dependency-terminals';
 import { buildGutterGrid, expandBox, listGridLines, type Box, type GutterGrid } from './gutter-grid';
 import { findGutterPath, listPathSegments } from './gutter-search';
 import { splitSharedLanes, type RoutePoint } from './gutter-spread';
+import { classifySegments, listTrunkRuns } from './trunk-runs';
 import { formatRoutePath } from './route-path';
 
 export interface RoutedDependencyEdge {
@@ -12,6 +13,7 @@ export interface RoutedDependencyEdge {
   edge: DependencyEdge;
   tone: DependencyTone;
   bundle: string;
+  exit: string;
   points: RoutePoint[];
 }
 
@@ -22,6 +24,7 @@ interface DrawnEdge {
   target: PlacedDependencyNode;
   ends: [TerminalSide, TerminalSide];
   bundle: string;
+  exit: string;
   areas: ReadonlySet<number>;
 }
 
@@ -30,6 +33,7 @@ interface RoutingState {
   crowd: Map<number, number>;
   trunks: Map<string, Map<number, number>>;
   goals: Map<string, TerminalChoice>;
+  starts: Map<string, TerminalChoice>;
 }
 
 const CLEARANCE = 14;
@@ -89,7 +93,7 @@ function listDrawnEdges(level: DependencyLevelView, nodes: readonly PlacedDepend
     const [sourceSide, targetSide] = selectSides(source, target, cards);
     const ends: [TerminalSide, TerminalSide] = [measureTerminalSide(source, sourceSide, boxes), measureTerminalSide(target, targetSide, boxes)];
 
-    return { edge, source, target, ends, id, bundle: `${target.id}|${targetSide}`, areas: findAreas(regions, [source, target]) };
+    return { edge, source, target, ends, id, bundle: `${target.id}|${targetSide}`, exit: `exit:${source.id}|${sourceSide}`, areas: findAreas(regions, [source, target]) };
   });
 }
 
@@ -123,7 +127,7 @@ function buildEdgeGrid(drawn: readonly DrawnEdge[], obstacles: { cards: Box[]; l
   return buildGutterGrid(lines, { obstacles: blocked, margins: obstacles.cards.map((box) => expandBox(box, CLEARANCE + NEAR_MARGIN)), areas: regions });
 }
 
-function markCrowd(segments: readonly number[], crowd: Map<number, number>, trunk: Map<number, number>): void {
+function markCrowd(segments: readonly number[], crowd: Map<number, number>, [trunk, exitTrunk]: readonly [Map<number, number>, Map<number, number>]): void {
   const readAxis = (segment: number | undefined) => (segment ?? 0) & 1;
   const firstTurn = segments.findIndex((segment) => readAxis(segment) !== readAxis(segments[0]));
   const lastTurn = segments.length - 1 - [...segments].reverse().findIndex((segment) => readAxis(segment) !== readAxis(segments.at(-1)));
@@ -133,6 +137,10 @@ function markCrowd(segments: readonly number[], crowd: Map<number, number>, trun
 
     crowd.set(segment, (crowd.get(segment) ?? 0) + weight);
     trunk.set(segment, (trunk.get(segment) ?? 0) + weight);
+
+    if (firstTurn === -1 || index < firstTurn) {
+      exitTrunk.set(segment, (exitTrunk.get(segment) ?? 0) + weight);
+    }
   });
 }
 
@@ -159,12 +167,31 @@ function findRoute(state: RoutingState, drawn: DrawnEdge, choices: [TerminalChoi
   return findGutterPath(state.grid, ends, { crowd: state.crowd, trunk, areas: drawn.areas, forbidden });
 }
 
+function mergeTrunks(trunks: readonly ReadonlyMap<number, number>[]): Map<number, number> {
+  const merged = new Map<number, number>();
+
+  trunks.forEach((trunk) => trunk.forEach((weight, segment) => merged.set(segment, (merged.get(segment) ?? 0) + weight)));
+
+  return merged;
+}
+
+function rememberEnds(state: RoutingState, drawn: DrawnEdge, ends: { start: TerminalChoice; goal: TerminalChoice; trunks: [Map<number, number>, Map<number, number>]; isStraight: boolean }): void {
+  state.trunks.set(drawn.bundle, ends.trunks[0]);
+  state.trunks.set(drawn.exit, ends.trunks[1]);
+  state.goals.set(drawn.bundle, ends.goal);
+
+  if (!ends.isStraight && !state.starts.has(drawn.exit)) {
+    state.starts.set(drawn.exit, ends.start);
+  }
+}
+
 function routeEdge(state: RoutingState, drawn: DrawnEdge): RoutePoint[] {
   const { grid } = state;
-  const starts = listTerminalChoices(grid, drawn.ends[0]);
+  const starts = [state.starts.get(drawn.exit) ?? listTerminalChoices(grid, drawn.ends[0])].flat();
   const goals = [state.goals.get(drawn.bundle) ?? listTerminalChoices(grid, drawn.ends[1])].flat();
   const trunk = state.trunks.get(drawn.bundle) ?? new Map<number, number>();
-  const nodes = findRoute(state, drawn, [starts, goals], trunk);
+  const exitTrunk = state.trunks.get(drawn.exit) ?? new Map<number, number>();
+  const nodes = findRoute(state, drawn, [starts, goals], mergeTrunks([trunk, exitTrunk]));
   const start = starts.find((choice) => choice.gridNode === nodes?.[0]);
   const goal = goals.find((choice) => choice.gridNode === nodes?.at(-1));
 
@@ -172,11 +199,12 @@ function routeEdge(state: RoutingState, drawn: DrawnEdge): RoutePoint[] {
     return [];
   }
 
-  markCrowd(listPathSegments(grid, nodes), state.crowd, trunk);
-  state.trunks.set(drawn.bundle, trunk);
-  state.goals.set(drawn.bundle, goal);
+  const points = compactRoute([start.port, ...nodes.map((node) => readGridPoint(grid, node)), goal.port]);
 
-  return compactRoute([start.port, ...nodes.map((node) => readGridPoint(grid, node)), goal.port]);
+  markCrowd(listPathSegments(grid, nodes), state.crowd, [trunk, exitTrunk]);
+  rememberEnds(state, drawn, { start, goal, trunks: [trunk, exitTrunk], isStraight: points.length <= 2 });
+
+  return points;
 }
 
 function sortRoutingOrder(drawn: readonly DrawnEdge[]): number[] {
@@ -186,26 +214,37 @@ function sortRoutingOrder(drawn: readonly DrawnEdge[]): number[] {
 export function routeDependencyEdges(level: DependencyLevelView, nodes: readonly PlacedDependencyNode[]): RoutedDependencyEdge[] {
   const regions = nodes.filter((node) => node.kind === 'region').map(toBox);
   const drawn = listDrawnEdges(level, nodes, regions);
-  const state: RoutingState = { grid: buildEdgeGrid(drawn, listDependencyObstacles(nodes), regions), crowd: new Map(), trunks: new Map(), goals: new Map() };
+  const state: RoutingState = { grid: buildEdgeGrid(drawn, listDependencyObstacles(nodes), regions), crowd: new Map(), trunks: new Map(), goals: new Map(), starts: new Map() };
   const externalIds = new Set(level.externals.map((group) => group.id));
   const routes = new Map(sortRoutingOrder(drawn).map((index) => [index, routeEdge(state, drawn[index] as DrawnEdge)]));
 
-  return drawn.map(({ id, edge, bundle }, index) => ({ id, edge, bundle, tone: describeTone(edge, externalIds), points: routes.get(index) ?? [] }));
+  return drawn.map(({ id, edge, bundle, exit }, index) => ({ id, edge, bundle, exit, tone: describeTone(edge, externalIds), points: routes.get(index) ?? [] }));
 }
 
-export function showDependencyEdges(routed: readonly RoutedDependencyEdge[], nodes: readonly PlacedDependencyNode[]): PlacedDependencyEdge[] {
-  const { cards, labels } = listDependencyObstacles(nodes);
-  const spread = splitSharedLanes(routed.map(({ points }) => points), [...cards, ...labels], routed.map(({ bundle }) => bundle));
+function listTrunks(routed: readonly RoutedDependencyEdge[], spread: readonly RoutePoint[][], labels: readonly string[][]): PlacedDependencyTrunk[] {
+  return listTrunkRuns(spread, labels).flatMap(({ start, end, routes }) => {
+    const members = routes.map((route) => routed[route] as RoutedDependencyEdge);
 
-  return routed.map(({ id, edge, tone }, index) => {
+    return members.every((member) => member.tone === 'plain') ? [{ id: `trunk:${members.map((member) => member.id).join('+')}:${start.x},${start.y}`, edgeIds: members.map((member) => member.id), count: members.length, path: formatRoutePath([start, end]) }] : [];
+  });
+}
+
+export function showDependencyEdges(routed: readonly RoutedDependencyEdge[], nodes: readonly PlacedDependencyNode[]): Pick<DependencyCanvas, 'edges' | 'trunks'> {
+  const { cards, labels } = listDependencyObstacles(nodes);
+  const routes = routed.map(({ points }) => points);
+  const segmentLabels = classifySegments(routes, routed.map(({ exit }) => exit), routed.map(({ bundle }) => bundle));
+  const spread = splitSharedLanes(routes, [...cards, ...labels], segmentLabels);
+  const edges = routed.map(({ id, edge, tone }, index) => {
     const points = spread[index] ?? [];
 
     return { id, edge, tone, points, path: formatRoutePath(points) };
   });
+
+  return { edges, trunks: listTrunks(routed, spread, segmentLabels) };
 }
 
 export function placeDependencyCanvas(level: DependencyLevelView): DependencyCanvas {
   const nodes = placeDependencyNodes(level);
 
-  return { nodes, edges: showDependencyEdges(routeDependencyEdges(level, nodes), nodes) };
+  return { nodes, ...showDependencyEdges(routeDependencyEdges(level, nodes), nodes) };
 }

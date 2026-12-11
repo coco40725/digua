@@ -64,7 +64,7 @@ function createRealShapedLevel(): DependencyLevelView {
 function placeEdges(level: DependencyLevelView): { nodes: PlacedDependencyNode[]; edges: PlacedDependencyEdge[] } {
   const nodes = placeDependencyNodes(level);
 
-  return { nodes, edges: showDependencyEdges(routeDependencyEdges(level, nodes), nodes) };
+  return { nodes, edges: showDependencyEdges(routeDependencyEdges(level, nodes), nodes).edges };
 }
 
 const listCards = (nodes: readonly PlacedDependencyNode[]) => nodes.filter((node) => node.kind !== 'region' && node.kind !== 'cycle');
@@ -162,6 +162,38 @@ describe('相依地圖的線走卡片之間的空隙', () => {
     expect(findEdge('frontend:i18n->frontend:hooks')?.points).toHaveLength(2);
     expect(findEdge('frontend:hooks->frontend:lib')?.points).toHaveLength(2);
     expect(findEdge('backend:Ims.Infrastructure->backend:Ims.Core')?.points).toHaveLength(2);
+  });
+
+  it('同一張卡從底邊出去、會轉彎的線，到第一個轉彎前都疊在一起', () => {
+    const stemsByExit = new Map<string, Set<string>>();
+
+    for (const { edge, points } of edges) {
+      const source = findNode(edge.from);
+      const isBottomExit = points[0]?.y === source.y + source.height;
+
+      if (points.length > 2 && isBottomExit) {
+        stemsByExit.set(edge.from, new Set([...(stemsByExit.get(edge.from) ?? []), JSON.stringify(points.slice(0, 2))]));
+      }
+    }
+
+    expect([...stemsByExit].filter(([, stems]) => stems.size > 1).map(([from]) => from)).toEqual([]);
+  });
+
+  it('同一張卡從底邊出去、會轉彎的線都從同一點出去', () => {
+    const startsByExit = new Map<string, Set<string>>();
+
+    for (const { edge, points } of edges) {
+      const source = findNode(edge.from);
+      const start = points[0];
+      const isBottomExit = start !== undefined && start.y === source.y + source.height;
+
+      if (points.length > 2 && isBottomExit) {
+        startsByExit.set(edge.from, new Set([...(startsByExit.get(edge.from) ?? []), JSON.stringify(start)]));
+      }
+    }
+
+    expect([...startsByExit].filter(([, starts]) => starts.size > 1).map(([from]) => from)).toEqual([]);
+    expect(startsByExit.size).toBeGreaterThan(0);
   });
 
   it('每條線最多轉四次彎', () => {

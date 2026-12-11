@@ -6,7 +6,7 @@ import { useDependencyText } from '../composables/useDependencyText';
 import { useReviewContext } from '../composables/useReviewState';
 import type { BoundaryItem } from '../filter/dependency-boundary';
 import { placeBoundedNodes, splitBoundedLevel } from '../layout/bounded-canvas';
-import { placeDependencyNodes, type PlacedDependencyEdge, type PlacedDependencyNode } from '../layout/dependency-canvas';
+import { placeDependencyNodes, type PlacedDependencyEdge, type PlacedDependencyNode, type PlacedDependencyTrunk } from '../layout/dependency-canvas';
 import { routeDependencyEdges, showDependencyEdges } from '../layout/dependency-edges';
 import { findDependencyLine } from '../layout/dependency-edge-style';
 import { formatOutsideKey } from '../layout/outside-names';
@@ -19,6 +19,7 @@ import CanvasZoom from './CanvasZoom.vue';
 import DependencyBoundaryStrip from './DependencyBoundaryStrip.vue';
 import DependencyCycleMatrix from './DependencyCycleMatrix.vue';
 import DependencyEdge from './DependencyEdge.vue';
+import DependencyTrunk from './DependencyTrunk.vue';
 import DependencyEdgeDetail from './DependencyEdgeDetail.vue';
 import DependencyExternalNode from './DependencyExternalNode.vue';
 import DependencyFrameNode from './DependencyFrameNode.vue';
@@ -57,7 +58,8 @@ const pinnedItem = ref<BoundaryItem>();
 const activeItem = computed(() => hoveredItem.value ?? pinnedItem.value);
 const expandedIds = ref<ReadonlySet<string>>(new Set());
 const routedEdges = computed(() => (drawnLevel.value === undefined || isMatrix.value ? [] : routeDependencyEdges(drawnLevel.value, placedNodes.value)));
-const placedEdges = computed(() => showDependencyEdges(routedEdges.value, placedNodes.value));
+const placedLines = computed(() => showDependencyEdges(routedEdges.value, placedNodes.value));
+const placedEdges = computed(() => placedLines.value.edges);
 
 const neighborIds = computed((): ReadonlySet<string> => {
   const hovered = hoveredId.value;
@@ -109,7 +111,37 @@ function measureEdgeWidth(placedEdge: PlacedDependencyEdge, edgeState: 'lit' | '
   return edgeState === 'lit' ? width + 1 : width;
 }
 
-const edges = computed<Edge[]>(() => placedEdges.value.map((placedEdge) => {
+const TRUNK_EXTRA_WIDTH = 1;
+const TRUNK_MAX_EXTRA = 3;
+
+function describeTrunkState(trunk: PlacedDependencyTrunk, edgesById: ReadonlyMap<string, PlacedDependencyEdge>): 'lit' | 'faded' | 'rest' {
+  const states = trunk.edgeIds.flatMap((edgeId) => {
+    const member = edgesById.get(edgeId);
+
+    return member === undefined ? [] : [describeEdgeState(member)];
+  });
+
+  return states.find((edgeState) => edgeState !== 'faded') ?? 'faded';
+}
+
+function toTrunkEdge(trunk: PlacedDependencyTrunk, edgesById: ReadonlyMap<string, PlacedDependencyEdge>): Edge[] {
+  const first = edgesById.get(trunk.edgeIds[0] ?? '');
+  const line = findDependencyLine('plain');
+  const trunkState = describeTrunkState(trunk, edgesById);
+  const width = line.width + TRUNK_EXTRA_WIDTH * Math.min(trunk.count - 1, TRUNK_MAX_EXTRA) + (trunkState === 'lit' ? 1 : 0);
+
+  return first === undefined
+    ? []
+    : [{ id: trunk.id, source: first.edge.from, target: first.edge.to, type: 'trunk', zIndex: 0, 'data': { path: trunk.path }, style: { stroke: line.color, strokeWidth: String(width), opacity: EDGE_OPACITY[trunkState] } }];
+}
+
+const trunkEdges = computed<Edge[]>(() => {
+  const edgesById = new Map(placedEdges.value.map((placedEdge) => [placedEdge.id, placedEdge]));
+
+  return placedLines.value.trunks.flatMap((trunk) => toTrunkEdge(trunk, edgesById));
+});
+
+const lineEdges = computed<Edge[]>(() => placedEdges.value.map((placedEdge) => {
   const line = findDependencyLine(placedEdge.tone);
   const edgeState = describeEdgeState(placedEdge);
 
@@ -120,6 +152,8 @@ const edges = computed<Edge[]>(() => placedEdges.value.map((placedEdge) => {
     markerEnd: { type: MarkerType.ArrowClosed, color: line.color, width: 14, height: 14 },
   };
 }));
+
+const edges = computed<Edge[]>(() => [...lineEdges.value, ...trunkEdges.value]);
 
 const findParentName = (unit: DependencyUnit | undefined) => (unit?.parent === undefined ? undefined : allUnits.get(unit.parent)?.name);
 const listCycleNames = (cycle: number | undefined) => (cycle === undefined ? '' : (level.value?.cycles[cycle] ?? []).map((unitId) => allUnits.get(unitId)?.name ?? unitId).join(t('canvas.listSeparator')));
@@ -313,6 +347,9 @@ function fitLevelView(): void {
       </template>
       <template #node-external="{ data }">
         <DependencyExternalNode :node="data" :lit="neighborIds.has(data.id)" :located="data.id === state.dependencyCard.value" @press="openAllTables" />
+      </template>
+      <template #edge-trunk="trunkProps">
+        <DependencyTrunk :id="trunkProps.id" :style="trunkProps.style" :path="trunkProps.data.path" />
       </template>
       <template #edge-dependency="edgeProps">
         <DependencyEdge

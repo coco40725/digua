@@ -34,9 +34,17 @@ export interface PlacedDependencyEdge {
   path: string;
 }
 
+export interface PlacedDependencyTrunk {
+  id: string;
+  edgeIds: string[];
+  count: number;
+  path: string;
+}
+
 export interface DependencyCanvas {
   nodes: PlacedDependencyNode[];
   edges: PlacedDependencyEdge[];
+  trunks: PlacedDependencyTrunk[];
 }
 
 type CardNode = Omit<PlacedDependencyNode, 'x' | 'y'>;

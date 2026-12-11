@@ -36,8 +36,8 @@ function describeSegment(points: readonly RoutePoint[], route: number, index: nu
   return { route, bundle, index, vertical, low, high, coordinate: vertical ? start.x : start.y, fixed: index === points.length - 2, order: vertical ? before.x + after.x : before.y + after.y };
 }
 
-function listSegments(routes: readonly (readonly RoutePoint[])[], bundles: readonly string[]): Segment[] {
-  return routes.flatMap((points, route) => points.slice(1).map((_, index) => describeSegment(points, route, index, bundles[route] ?? String(route))));
+function listSegments(routes: readonly (readonly RoutePoint[])[], bundles: readonly (readonly string[])[]): Segment[] {
+  return routes.flatMap((points, route) => points.slice(1).map((_, index) => describeSegment(points, route, index, bundles[route]?.[index] ?? String(route))));
 }
 
 function splitOverlaps(segments: readonly Segment[]): Segment[][] {
@@ -128,7 +128,7 @@ function moveSegment(points: RoutePoint[], segment: Segment, offset: number): vo
   }
 }
 
-function splitLanesOnce(routes: readonly (readonly RoutePoint[])[], boxes: readonly Box[], bundles: readonly string[]): RoutePoint[][] {
+function splitLanesOnce(routes: readonly (readonly RoutePoint[])[], boxes: readonly Box[], bundles: readonly (readonly string[])[]): RoutePoint[][] {
   const spread = routes.map((points) => [...points]);
   const segments = listSegments(routes, bundles);
   const clusters = groupSharedLanes(segments);
@@ -144,6 +144,6 @@ function splitLanesOnce(routes: readonly (readonly RoutePoint[])[], boxes: reado
   return spread;
 }
 
-export function splitSharedLanes(routes: readonly (readonly RoutePoint[])[], boxes: readonly Box[], bundles: readonly string[] = []): RoutePoint[][] {
+export function splitSharedLanes(routes: readonly (readonly RoutePoint[])[], boxes: readonly Box[], bundles: readonly (readonly string[])[] = []): RoutePoint[][] {
   return Array.from({ length: SPREAD_ROUNDS }).reduce<RoutePoint[][]>((spread) => splitLanesOnce(spread, boxes, bundles), routes.map((points) => [...points]));
 }

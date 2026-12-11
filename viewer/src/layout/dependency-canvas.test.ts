@@ -152,21 +152,34 @@ describe('placeDependencyCanvas', () => {
     expect(Math.min(...canvas.nodes.map((node) => node.x))).toBe(0);
   });
 
-  it('一張卡連出好幾條線時，起點沿著底邊分開，不擠在同一點', () => {
+  it('一張卡往下連到好幾張卡時，要轉彎的線從同一點出去，先合成一條粗線再分開', () => {
     const canvas = placeDependencyCanvas(createLevel(
       { Api: 0, One: 1, Two: 1, Three: 1 },
       ['One', 'Two', 'Three'].map((to) => ({ from: 'Api', to, count: 1, kinds: { calls: 1 } })),
     ));
-    const starts = canvas.edges.map((edge) => edge.path.split(' ')[1]);
+    const bent = canvas.edges.filter((edge) => edge.points.length > 2);
+    const starts = new Set(bent.map((edge) => JSON.stringify(edge.points[0])));
+    const sharedTrunk = canvas.trunks.find((trunk) => bent.every((edge) => trunk.edgeIds.includes(edge.id)));
 
-    expect(new Set(starts).size).toBe(3);
+    expect(bent).toHaveLength(2);
+    expect(starts.size).toBe(1);
+    expect(sharedTrunk?.count).toBe(2);
+  });
+
+  it('不同卡出去的線不合成粗線', () => {
+    const canvas = placeDependencyCanvas(createLevel(
+      { One: 0, Two: 0, Target: 1, Other: 1 },
+      [{ from: 'One', to: 'Target', count: 1, kinds: { calls: 1 } }, { from: 'Two', to: 'Other', count: 1, kinds: { calls: 1 } }],
+    ));
+
+    expect(canvas.trunks).toEqual([]);
   });
 
   it('示範資料的最上層：前端在左、後端在右各自一框，資料庫和外部服務在兩框下面', () => {
     const map = parseViewData(demoText).architecture?.dependencies;
     const level = map && selectDependencyLevel(map, null);
     const canvas = level && placeDependencyCanvas(level);
-    const empty: DependencyCanvas = { nodes: [], edges: [] };
+    const empty: DependencyCanvas = { nodes: [], edges: [], trunks: [] };
     const frontendFrame = findNode(canvas ?? empty, 'frame:region:frontend');
     const backendFrame = findNode(canvas ?? empty, 'frame:region:backend');
 
