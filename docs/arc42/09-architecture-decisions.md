@@ -1693,7 +1693,7 @@ IMS 報告展開的層數從 87 層變成 366 層；超過 15 個單元的從 39
   - 選取清單的方向（下游、上游、全部、隱藏）在按鈕下面寫目前方向的說明。
   - 有 hover 處理的元素補上 click 或 focus：選取清單和長條項目改用 `@focusin`、`@focusout`；Vue Flow 的卡片補 `@node-click`；類別搜尋的結果改成點了才打開。
 - **名字寬度用量的**：`card-width.ts` 多一個 `provideTextMeasurer`，`main.ts` 開頁時裝上用 canvas `measureText` 量的版本（字型照 `--font-ui`、`--font-code`）。卡上外面的名字（9.106）用 `measureRenderedWidth`，其他地方照舊用估的；測試環境沒有 canvas，退回估的。
-- **路徑面板不浮在圖上**：相依地圖的路徑面板改成固定放在畫布上方，不再蓋住上面那條長條的第一項，矩陣和圖都一樣。
+- **路徑面板不浮在圖上**：相依地圖的路徑面板改成固定放在畫布上方，不再蓋住上面那條長條的第一項，矩陣和圖都一樣。（9.108 再往上搬到整個畫布區的最上面。）
 
 **為什麼**　使用者在局部圖看到「project eform/productionRecord › frontend/src/eform/prod…」，看不出是哪裡；`FormInstanceAggreg…`、「3 inte…」也一樣。被切掉的通常是最有用的那一段（路徑的最後、名字的結尾），而且多半是因為前面寫了重複的東西。另一半的問題是平板：沒辦法停滑鼠，`title` 和 hover 才出現的說明、引用數在平板上等於不存在。這兩條都擋得住，所以交給測試，改畫面的人不用記。
 
@@ -1707,3 +1707,25 @@ IMS 報告展開的層數從 87 層變成 366 層；超過 15 個單元的從 39
 - 規則用正規表示式掃，寫法太特別（例如把截斷包在共用 class、用 JavaScript 算寬度再切字）時抓不到。`title` 有沒有帶著別處看不到的資訊也擋不住，只能靠 review。
 
 **落點**　`viewer/src/test/designRules.test.ts` 的 `listTruncatedText`、`listEllipsisStrings`、`listListEllipsisTranslations`、`listHoverOnlyTags`、`listHoverOnlyReveals`；`viewer/src/layout/focus-canvas.ts` 的 `describeFrameLabel`、`describeCardLocation`；`elk-graph.ts` 的 `measureGroupHeadingWidth`；`card-width.ts` 的 `countWrappedLines`、`provideTextMeasurer`、`measureRenderedWidth`；`unit-card-text.ts`；`matrix-names.ts` 的 `placeMatrixNames`；`cycle-matrix.ts` 的 `captionHeight`；`table-edges.ts` 的 `describeTableSummary`；`bounded-canvas.ts`、`dependency-canvas.ts`、`outside-names.ts`；`viewer/src/text-measurer.ts`、`main.ts`；`viewer/src/components/DetailToggle.vue`、`DependencyEdgeDetail.vue`、`DependencyEdge.vue`、`DependencyCanvas.vue`、`DependencyTrail.vue`、`DependencyUnitNode.vue`、`DependencyExternalNode.vue`、`DependencyCardNames.vue`、`DependencyBoundaryStrip.vue`、`DependencyCycleMatrix.vue`、`DependencyMatrixView.vue`、`CanvasLegend.vue`、`PickItem.vue`、`StatusBar.vue`、`TerminalPanel.vue`、`FreshnessStatus.vue`；`DESIGN.md` 的 Dependency map、Do's and Don'ts；測試 `viewer/src/layout/unit-card-text.test.ts`、`focus-canvas.test.ts`、`elk-graph.test.ts`、`matrix-names.test.ts`、`table-edges.test.ts`
+
+## 9.108 畫面上只有一條麵包屑：相依地圖的路徑橫跨整個畫布區，局部圖改寫「起點在哪一層」，檔案路徑用 `/`
+
+**決定**
+
+- **路徑面板搬到畫布區最上面**：`DependencyTrail` 從 `DependencyCanvas` 搬到 `MainCanvas`，放在並排的相依地圖和局部圖上面，橫跨整個寬度；樣式從浮著的小框改成一條橫條（`surface` 底、下緣 1px 線）。內容照舊：相依地圖 › 專案 › 資料夾，圖／矩陣切換，循環數、違反數、沒畫的、分層設定。
+- **局部圖不接在麵包屑後面**：局部圖標題列多一個 `FocusOrigins`，每個起點一行「名字：在 位置」。位置由 `listFocusOrigins` 算：用 9.94 的 `findDependencySpot` 找出起點列在哪一層，再用路徑面板同一個 `listTrail` 寫出從最上層到那一層的每一段。點位置呼叫 `locateCanvasCard`，跟選取清單、筆記的「定位」一樣；分頁模式先切回地圖分頁。勾選路線和 agent 聚焦的局部圖不列。
+- **檔案路徑不像麵包屑**：詳情面板的 `PathCrumbs` 把「›」圖示換成 `/` 字元，讀起來就是一個檔案路徑。
+- **返回交給瀏覽器**：畫面上不另做上一頁、下一頁按鈕。往上一層點麵包屑，退回剛剛的狀態用瀏覽器（9.94 每換一層推一筆歷史）。
+
+**為什麼**　使用者點一張卡打開局部圖之後，問畫面有沒有自己的麵包屑，只能靠瀏覽器上一頁。麵包屑其實有，但放在左半邊的相依地圖裡，並排時那一半只剩三、四百 px，「相依地圖」「› composables」「圖／矩陣」「沒有 .digua/architecture.yml…」全部直排疊在一起，看不出是一條路徑。右半邊的局部圖只有「Focus: useLogMarks.ts」和關閉鈕，看不出是從哪一層哪張卡點進來的。另外詳情面板的檔案路徑也用「›」，跟可以點的麵包屑長得一樣，點了卻沒反應。
+
+ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置（`breadcrumb-web`），目前所在要看得出來（`nav-state-active`），不同性質的導覽要分開（`nav-hierarchy`），返回要可以預期（`back-behavior`）。照這幾條，只有相依地圖的層是真正的階層，所以只有它用麵包屑；局部圖是並排開的另一個面板，起點可以好幾個，也可能是路線或 agent 給的焦點，接在麵包屑後面會讓人以為它是更深的一層，所以改寫成「在哪一層」。上一頁按鈕不做，因為它跟瀏覽器的按鈕重複，也一樣看不出自己在哪裡。
+
+**代價**
+
+- 路徑面板放在相依地圖和局部圖上面，分頁模式切到局部圖分頁時也看得到；它講的是左邊地圖的位置，不是局部圖。
+- 畫布區上面多一條固定的橫條，相依地圖和局部圖的高度都少了這一截。
+- 局部圖的起點多時一個起點一行，標題列會變高。
+- 起點列在哪一層用 `parent` 查表，跟路徑面板一樣不走圖；地圖上沒列的起點（測試類別）只寫沒有列。
+
+**落點**　`viewer/src/components/MainCanvas.vue`、`DependencyTrail.vue`、`DependencyCanvas.vue`、`FocusPane.vue` 的 `showOrigins`、`FocusOrigins.vue` 的 `showOriginOnMap`、`PathCrumbs.vue`；`viewer/src/filter/focus-origins.ts` 的 `listFocusOrigins`、`dependency-level.ts` 的 `listTrail`；`DESIGN.md` 的 Navigation、Dependency map
