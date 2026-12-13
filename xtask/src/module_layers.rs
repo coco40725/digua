@@ -92,6 +92,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "start_state",
                 "merge_request_lookup",
                 "terminal_session",
+                "terminal_session_tests",
                 "doctor_command",
                 "self_update_command",
             ],

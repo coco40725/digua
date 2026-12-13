@@ -105,9 +105,7 @@ fn classify_file(
     sources: &mut BTreeSet<GuardSource>,
 ) {
     if DEPCRUISE_NAMES.contains(&name) {
-        let parsed = read_small_file(path)
-            .map(|text| parse_depcruise_rules(&text))
-            .unwrap_or_default();
+        let parsed = read_small_file(path).map_or_default(|text| parse_depcruise_rules(&text));
 
         insert_source(
             sources,
@@ -116,9 +114,8 @@ fn classify_file(
             parsed,
         );
     } else if relative_path == ".digua/architecture.yml" {
-        let parsed = read_small_file(path)
-            .map(|text| parse_architecture_yaml_rules(&text))
-            .unwrap_or_default();
+        let parsed =
+            read_small_file(path).map_or_default(|text| parse_architecture_yaml_rules(&text));
 
         insert_source(
             sources,
@@ -127,9 +124,7 @@ fn classify_file(
             parsed,
         );
     } else if relative_path.ends_with("xtask/src/module_layers.rs") {
-        let parsed = read_small_file(path)
-            .map(|text| parse_module_layers_rules(&text))
-            .unwrap_or_default();
+        let parsed = read_small_file(path).map_or_default(|text| parse_module_layers_rules(&text));
 
         insert_source(
             sources,
@@ -232,7 +227,10 @@ fn inspect_test_file(
         .iter()
         .any(|keyword| lowered_name.contains(keyword));
 
-    if lowered_name.ends_with(".cs") {
+    if std::path::Path::new(&lowered_name)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("cs"))
+    {
         inspect_csharp_arch_test(path, relative_path, is_named_arch, sources);
 
         return;
@@ -242,9 +240,7 @@ fn inspect_test_file(
         return;
     }
 
-    let parsed = read_small_file(path)
-        .map(|text| parse_test_rules(&text))
-        .unwrap_or_default();
+    let parsed = read_small_file(path).map_or_default(|text| parse_test_rules(&text));
 
     insert_source(
         sources,
