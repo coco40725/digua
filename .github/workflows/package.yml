@@ -115,11 +115,6 @@ jobs:
         if: runner.os != 'Windows'
         run: tar -czf "digua-${{ matrix.platform }}.tar.gz" -C dist .
 
-      - name: 打包 zip
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: Compress-Archive -Path dist/* -DestinationPath "digua-${{ matrix.platform }}.zip"
-
       - name: 確認執行檔跑得起來
         env:
           TARGET: ${{ matrix.target }}
@@ -131,7 +126,15 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@v4
+        if: runner.os != 'Windows'
         with:
           name: archive-${{ matrix.platform }}
-          path: digua-${{ matrix.platform }}.*
+          path: digua-${{ matrix.platform }}.tar.gz
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: digua-${{ matrix.platform }}
+          path: dist
           retention-days: 7

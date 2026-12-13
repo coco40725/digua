@@ -818,7 +818,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.68 起始頁用伺服器列資料夾讓人點選 repo，不用自己打路徑
 
-**決定**　起始頁加入新專案時，畫面列出一層資料夾讓人往下點，有 `.git` 的資料夾標成 repo、旁邊有「選這個」，點了照舊走 `POST /api/projects`。資料夾清單由伺服器的 `POST /api/folders` 給：帶 `path` 就列那一層，`path` 是 `null` 就從 `$HOME` 開始（沒有 `HOME` 就從 `/`）；名字開頭是 `.` 或 `$`（Windows 的 `$Recycle.Bin` 這類）的資料夾不列，依名字排序，不分大小寫。清單上方有一排捷徑：家目錄，加上 `/mnt` 底下名字只有一個英文字母的資料夾，標成「C 槽」「D 槽」，WSL 掛 Windows 磁碟就在那裡。還沒記住任何專案時直接攤開，有記住的專案時收在「加入其他專案」後面。貼路徑的輸入框留著，收在「直接貼路徑」裡。
+**決定**　起始頁加入新專案時，畫面列出一層資料夾讓人往下點，有 `.git` 的資料夾標成 repo、旁邊有「選這個」，點了照舊走 `POST /api/projects`。資料夾清單由伺服器的 `POST /api/folders` 給：帶 `path` 就列那一層，`path` 是 `null` 就從 `$HOME` 開始（沒有 `HOME` 就從 `/`）；名字開頭是 `.` 或 `$`（Windows 的 `$Recycle.Bin` 這類）的資料夾不列，依名字排序，不分大小寫。清單上方有一排捷徑：家目錄，加上 `/mnt` 底下名字只有一個英文字母的資料夾（WSL 掛 Windows 磁碟就在那裡），標成「C 槽」「D 槽」；在 Windows 原生執行時則列出本機磁碟機代號（`C:\`、`D:\`…）與已安裝的 WSL 發行版（透過 `wsl.exe --list --quiet` 組成 `\\wsl.localhost\<distro>\`），前端麵包屑與所在捷徑比對同步支援 Windows 磁碟與 UNC 路徑。還沒記住任何專案時直接攤開，有記住的專案時收在「加入其他專案」後面。貼路徑的輸入框留著，收在「直接貼路徑」裡。
 
 **為什麼**　瀏覽器的資料夾挑選（`<input webkitdirectory>`、File System Access API）只給相對路徑或一個 handle，拿不到伺服器要的完整路徑，所以只能由本機伺服器自己列。伺服器只聽 `127.0.0.1`、會擋外來的 Host（9.55），列出的只有資料夾名稱，不讀檔案內容。
 
@@ -826,7 +826,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 **代價**　任何能連到這個 port 的本機程式都看得到使用者資料夾的名稱。Windows 磁碟上的 repo 要使用者按一次信任才加得進來；digua 不自動略過 git 的這道檢查，因為信不信任這個 repo 是使用者的決定。按下去改的是使用者的全域 git 設定，不只影響 digua；digua 不會替使用者拿掉這一行。藏起來的資料夾點不進去，repo 放在 `.` 開頭的資料夾底下時要用貼路徑。一層底下的資料夾很多時一次全列，沒有分頁。
 
-**落點**　`crates/cli/src/folder_listing.rs` 的 `FolderListing::load`，`FolderListing` 的 `load_places`、`describe_drive`，`start_session.rs` 的 `StartSession::list_folders`、`trust_project`、`respond_repository_failure`，`repository_failure.rs` 的 `RepositoryFailure`、`trust_repository`，`git.rs` 的 `add_safe_directory`，`user_dirs.rs` 的 `UserDirs::home`；`viewer/src/start/folder-picker.ts` 的 `parseFolderListing`、`listFolderCrumbs`、`isInsidePlace`，`parseUntrustedRepository`（`start-page.ts`），`composables/useFolderPicker.ts`、`useStartPage.ts` 的 `trustRepository`，`components/StartFolderPicker.vue`、`StartAddProject.vue`、`StartTrustDialog.vue`
+**落點**　`crates/cli/src/folder_listing.rs` 的 `FolderListing::load`、`load_system_places`、`load_mount_places`、`load_windows_drives`、`load_wsl_places`、`describe_drive`、`parse_wsl_distributions`、`build_wsl_place`，`start_session.rs` 的 `StartSession::list_folders`、`trust_project`、`respond_repository_failure`，`repository_failure.rs` 的 `RepositoryFailure`、`trust_repository`，`git.rs` 的 `add_safe_directory`，`user_dirs.rs` 的 `UserDirs::home`；`viewer/src/start/folder-picker.ts` 的 `parseFolderListing`、`listFolderCrumbs`、`isInsidePlace`，`parseUntrustedRepository`（`start-page.ts`），`composables/useFolderPicker.ts`、`useStartPage.ts` 的 `trustRepository`，`components/StartFolderPicker.vue`、`StartAddProject.vue`、`StartTrustDialog.vue`
 
 ## 9.69 起始頁可以貼 MR 連結，head 從 origin 上 MR 的 ref 抓，已合併的 MR 拿合併前的 base 比
 

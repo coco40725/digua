@@ -42,4 +42,41 @@ describe('挑資料夾', () => {
     expect(isInsidePlace('/mnt/c/Users', drive)).toBe(true);
     expect(isInsidePlace('/mnt/cache', drive)).toBe(false);
   });
+
+  it('Windows 磁碟和 WSL UNC 路徑也能拆出點得回去的麵包屑', () => {
+    expect(listFolderCrumbs('D:\\')).toEqual([{ name: 'D:\\', path: 'D:\\' }]);
+    expect(listFolderCrumbs('C:\\Users\\me\\shop')).toEqual([
+      { name: 'C:\\', path: 'C:\\' },
+      { name: 'Users', path: 'C:\\Users' },
+      { name: 'me', path: 'C:\\Users\\me' },
+      { name: 'shop', path: 'C:\\Users\\me\\shop' },
+    ]);
+    expect(listFolderCrumbs('\\\\wsl.localhost\\Ubuntu\\')).toEqual([
+      { name: '\\\\wsl.localhost\\Ubuntu', path: '\\\\wsl.localhost\\Ubuntu\\' },
+    ]);
+    expect(listFolderCrumbs('\\\\wsl.localhost\\Ubuntu\\home\\me\\shop')).toEqual([
+      { name: '\\\\wsl.localhost\\Ubuntu', path: '\\\\wsl.localhost\\Ubuntu\\' },
+      { name: 'home', path: '\\\\wsl.localhost\\Ubuntu\\home' },
+      { name: 'me', path: '\\\\wsl.localhost\\Ubuntu\\home\\me' },
+      { name: 'shop', path: '\\\\wsl.localhost\\Ubuntu\\home\\me\\shop' },
+    ]);
+  });
+
+  it('Windows 磁碟、家目錄和 WSL UNC 捷徑的所在位置判斷正確，鄰居不算', () => {
+    const drive = { label: 'C 槽', path: 'C:\\' };
+    const home = { label: '家目錄', path: 'C:\\Users\\me' };
+    const wsl = { label: 'WSL: Ubuntu', path: '\\\\wsl.localhost\\Ubuntu\\' };
+
+    expect(isInsidePlace('C:\\', drive)).toBe(true);
+    expect(isInsidePlace('C:\\Users', drive)).toBe(true);
+    expect(isInsidePlace('D:\\', drive)).toBe(false);
+
+    expect(isInsidePlace('C:\\Users\\me', home)).toBe(true);
+    expect(isInsidePlace('C:\\Users\\me\\shop', home)).toBe(true);
+    expect(isInsidePlace('C:\\Users\\me2', home)).toBe(false);
+
+    expect(isInsidePlace('\\\\wsl.localhost\\Ubuntu\\', wsl)).toBe(true);
+    expect(isInsidePlace('\\\\wsl.localhost\\Ubuntu\\home', wsl)).toBe(true);
+    expect(isInsidePlace('\\\\wsl.localhost\\Ubuntu-22.04\\', wsl)).toBe(false);
+  });
 });

@@ -40,6 +40,15 @@ jobs:
           path: assets
           merge-multiple: true
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: digua-windows-x64
+          path: windows-x64
+
+      - name: 打包 Windows zip
+        working-directory: windows-x64
+        run: zip -rq ../assets/digua-windows-x64.zip .
+
       - name: 寫 SHA256SUMS 和 VERSION
         working-directory: assets
         env:
