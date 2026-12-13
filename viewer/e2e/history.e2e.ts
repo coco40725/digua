@@ -92,12 +92,15 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
     await expect(page).toHaveURL(/card=\d+/);
 
     await page.goBack();
-    await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
     await expect(page).not.toHaveURL(/card=/);
+    await expect(page).toHaveURL(/schema=/);
+    await expect(schemaTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.schema-pane')).toBeVisible();
     await page.goBack();
     await expect(page).not.toHaveURL(/schema=/);
     await expect(schemaTab).toHaveAttribute('aria-selected', 'false');
     await expect(page.locator('.schema-pane')).toHaveCount(0);
+    await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
   });
 
   test('舊的系統地圖網址換成相依地圖的最上層，不多一筆', async ({ page, demo }) => {
