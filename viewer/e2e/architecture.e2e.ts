@@ -59,7 +59,8 @@ test.describe('系統架構', () => {
     await expect(backend).toBeVisible();
     await expect(page.getByRole('group', { name: '地圖' })).toHaveCount(0);
     expect((await orders.boundingBox())?.x ?? Number.POSITIVE_INFINITY).toBeLessThan((await backend.boundingBox())?.x ?? 0);
-    await expect(map.locator('.dep-frame', { hasText: '前端' })).toBeVisible();
+    await expect(map.locator('.dep-frame.frontend')).toBeVisible();
+    await expect(map.locator('.region-strip .lane', { hasText: '前端' })).toBeVisible();
     await expect(map.locator('.dep-count')).toHaveCount(0);
     await expect(page.getByRole('tab', { name: /檢核/ })).toBeVisible();
     await expect(page.locator('.health-pill')).toBeVisible();

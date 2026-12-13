@@ -78,13 +78,14 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
 
   test('打開資料表結構、定位一張卡各算一步，上一頁依序退回去', async ({ page, demo }) => {
     const trail = page.getByRole('navigation', { name: '相依地圖的位置' });
-    const schemaTab = page.getByRole('button', { name: '結構圖' }).or(page.getByRole('tab', { name: '結構圖' }));
+    const schemaTab = page.getByRole('tab', { name: /^資料庫/ });
 
     await page.goto(demo.server.url);
     await page.getByRole('tab', { name: '系統架構' }).click();
     await page.locator('.dependency-canvas').getByRole('button', { name: '看資料表結構', exact: true }).first().click();
     await expect(page).toHaveURL(/schema=/);
-    await expect(schemaTab.first()).toBeVisible();
+    await expect(schemaTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.schema-pane')).toBeVisible();
     await page.getByPlaceholder('找檔案或類別…').fill('OrderService');
     await page.keyboard.press('Enter');
     await expect(trail.locator('[aria-current]')).toHaveText('Orders');
@@ -95,7 +96,8 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
     await expect(page).not.toHaveURL(/card=/);
     await page.goBack();
     await expect(page).not.toHaveURL(/schema=/);
-    await expect(schemaTab).toHaveCount(0);
+    await expect(schemaTab).toHaveAttribute('aria-selected', 'false');
+    await expect(page.locator('.schema-pane')).toHaveCount(0);
   });
 
   test('舊的系統地圖網址換成相依地圖的最上層，不多一筆', async ({ page, demo }) => {

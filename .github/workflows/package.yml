@@ -25,14 +25,18 @@ jobs:
       - name: publish C# extractor
         run: dotnet publish extractors/csharp/src/Digua.Extractor.CSharp/Digua.Extractor.CSharp.csproj --configuration Release --output dist/extractor
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.17.0
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
 
       - name: bundle TypeScript extractor
         run: |
-          npm ci --prefix extractors/typescript
-          npm run build --prefix extractors/typescript
+          pnpm --dir extractors/typescript install --frozen-lockfile
+          pnpm --dir extractors/typescript run build
           cp extractors/typescript/dist/digua-extractor-typescript.cjs dist/extractor/
 
       - uses: actions/upload-artifact@v4

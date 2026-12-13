@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { createShopRepository } from './support/git';
+import { attachGitLabOrigin, createShopRepository, MERGE_REQUEST_LINK } from './support/git';
 
 test.use({ locale: 'en-US' });
 
@@ -37,13 +37,16 @@ test.describe('English', () => {
 
   test('an analysis opens an English report with no Chinese left in the interface', async ({ page, workspace }) => {
     const repository = createShopRepository(workspace.root);
+
+    attachGitLabOrigin(workspace.root, repository);
+
     const server = await workspace.start();
 
     await page.goto(server.url);
     await addByPath(page, repository);
-    await page.getByLabel('base: the branch to merge into').fill('main');
-    await page.getByLabel('head: the branch to review').fill('feature/order-audit');
-    await page.locator('form', { has: page.getByLabel('head: the branch to review') }).getByRole('button', { name: 'Analyze' }).click();
+    await page.getByPlaceholder('Paste an MR link (merged ones work too)').fill(MERGE_REQUEST_LINK);
+    await page.getByRole('button', { name: 'Load' }).click();
+    await page.getByRole('button', { name: 'Analyze this MR' }).click();
     await expect(page.getByRole('tab', { name: 'MR review' })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole('button', { name: 'Changes only' })).toBeVisible();
     expect(await listChineseLines(page)).toEqual([]);

@@ -51,23 +51,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.17.0
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: extractors/typescript/package-lock.json
+          cache: pnpm
+          cache-dependency-path: extractors/typescript/pnpm-lock.yaml
 
       - name: 安裝套件
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: 型別檢查
-        run: npm run check
+        run: pnpm run check
 
       - name: test extractor
-        run: npm test
+        run: pnpm test
 
       - name: 打包
-        run: npm run build
+        run: pnpm run build
 
   viewer:
     runs-on: ubuntu-latest
@@ -77,29 +81,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.17.0
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: viewer/package-lock.json
+          cache: pnpm
+          cache-dependency-path: viewer/pnpm-lock.yaml
 
       - name: 安裝套件
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: 型別檢查
-        run: npm run check
+        run: pnpm run check
 
       - name: lint
         run: |
-          npm run lint
-          npm run lint:deps
+          pnpm run lint
+          pnpm run lint:deps
 
       - name: 測試
-        run: npm test
+        run: pnpm test
 
       - name: 確認 report-template.html 跟原始碼一致
         run: |
-          npm run build
+          pnpm run build
           git diff --exit-code ../crates/cli/assets/report-template.html
 
   e2e:
@@ -116,17 +124,21 @@ jobs:
         with:
           global-json-file: extractors/csharp/global.json
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.17.0
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: extractors/typescript/package-lock.json
+          cache: pnpm
+          cache-dependency-path: extractors/typescript/pnpm-lock.yaml
 
       - name: build extractors
         run: |
           dotnet build extractors/csharp/src/Digua.Extractor.CSharp/Digua.Extractor.CSharp.csproj --configuration Release --output extractors-out/csharp
-          npm ci --prefix extractors/typescript
-          npm run build --prefix extractors/typescript
+          pnpm --dir extractors/typescript install --frozen-lockfile
+          pnpm --dir extractors/typescript run build
 
       - name: 前後端同一個 repo 的端對端測試
         env:
@@ -147,21 +159,25 @@ jobs:
       - name: build digua
         run: cargo build --package digua-cli
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.17.0
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: viewer/package-lock.json
+          cache: pnpm
+          cache-dependency-path: viewer/pnpm-lock.yaml
 
       - name: 安裝套件和瀏覽器
         working-directory: viewer
         run: |
-          npm ci
-          npx playwright install --with-deps chromium
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
 
       - name: 瀏覽器端到端測試
         working-directory: viewer
-        run: npm run e2e
+        run: pnpm run e2e
 
       - uses: actions/upload-artifact@v4
         if: failure()

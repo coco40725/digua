@@ -76,14 +76,13 @@ test.describe('起始頁', () => {
 
     await page.goto(server.url);
     await addByPath(page, repository);
-    await page.getByLabel('base：要合進去的 branch').fill('main');
-    await page.getByLabel('head：要審的 branch').fill('feature/order-audit');
-    await page.locator('form', { has: page.getByLabel('head：要審的 branch') }).getByRole('button', { name: '分析' }).click();
-    await expect(page.locator('.canvas-header .caption')).toHaveText(ORDER_CAPTION, { timeout: 60_000 });
+    await page.getByLabel('要看哪個 branch').fill('feature/order-audit');
+    await page.getByRole('button', { name: '打開架構' }).click();
+    await expect(page.getByPlaceholder('找入口，或輸入表名')).toBeVisible({ timeout: 60_000 });
     await page.getByRole('link', { name: /回起始頁/ }).click();
     await expect(page.getByRole('heading', { name: '最近開過的報告' })).toBeVisible();
-    await page.locator('.recent-item', { hasText: 'main → feature/order-audit' }).click();
-    await expect(page.locator('.canvas-header .caption')).toHaveText(ORDER_CAPTION);
+    await page.locator('.recent-item', { hasText: '系統架構：feature/order-audit' }).click();
+    await expect(page.getByPlaceholder('找入口，或輸入表名')).toBeVisible();
     server.stop();
   });
 
@@ -174,9 +173,8 @@ test.describe('起始頁', () => {
 
     await page.goto(server.url);
     await addByPath(page, repository);
-    await page.getByLabel('base：要合進去的 branch').fill('main');
-    await page.getByLabel('head：要審的 branch').fill('feature/does-not-exist');
-    await page.locator('form', { has: page.getByLabel('head：要審的 branch') }).getByRole('button', { name: '分析' }).click();
+    await page.getByLabel('要看哪個 branch').fill('feature/does-not-exist');
+    await page.getByRole('button', { name: '打開架構' }).click();
     await expect(page.getByRole('heading', { name: /分析失敗/ })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.tool-message')).toContainText('feature/does-not-exist');
     server.stop();

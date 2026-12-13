@@ -5,7 +5,6 @@ import { expect, test } from './support/fixtures';
 import { attachGitLabOrigin, createShopRepository, runGit } from './support/git';
 import type { Page } from '@playwright/test';
 
-const ORDER_CAPTION = '/orders/:id/edit 會走到 6 個改動，寫入 3 張表';
 const HEAD = 'origin/feature/order-audit';
 
 function pushNewCommits(root: string, count: number): void {
@@ -28,10 +27,9 @@ async function analyzeBranches(page: Page, repository: string): Promise<void> {
   await page.getByText('直接貼路徑').click();
   await page.getByPlaceholder('例如 /home/me/shop').fill(repository);
   await page.getByRole('button', { name: '加入', exact: true }).click();
-  await page.getByLabel('base：要合進去的 branch').fill('origin/main');
-  await page.getByLabel('head：要審的 branch').fill(HEAD);
-  await page.locator('form', { has: page.getByLabel('head：要審的 branch') }).getByRole('button', { name: '分析' }).click();
-  await expect(page.locator('.canvas-header .caption')).toHaveText(ORDER_CAPTION, { timeout: 60_000 });
+  await page.getByLabel('要看哪個 branch').fill(HEAD);
+  await page.getByRole('button', { name: '打開架構' }).click();
+  await expect(page.getByPlaceholder('找入口，或輸入表名')).toBeVisible({ timeout: 60_000 });
 }
 
 test.describe('報告跟 origin 比對', () => {
@@ -53,13 +51,13 @@ test.describe('報告跟 origin 比對', () => {
     await expect(freshness).toContainText(`${HEAD} 有 2 個新的 commit`, { timeout: 20_000 });
     await freshness.getByRole('button', { name: '重新分析' }).click();
     await expect(freshness).not.toContainText('新的 commit', { timeout: 60_000 });
-    await expect(page.locator('.canvas-header .caption')).toHaveText(ORDER_CAPTION);
+    await expect(page.getByPlaceholder('找入口，或輸入表名')).toBeVisible();
     await expect(freshness.getByRole('button', { name: '重新分析' })).toBeVisible();
     expect(runGit(repository, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('main');
 
     await page.getByRole('link', { name: /回起始頁/ }).click();
-    await page.getByRole('button', { name: `重新分析「origin/main → ${HEAD}」` }).click();
-    await expect(page.locator('.canvas-header .caption')).toHaveText(ORDER_CAPTION, { timeout: 60_000 });
+    await page.getByRole('button', { name: `重新分析「系統架構：${HEAD}」` }).click();
+    await expect(page.getByPlaceholder('找入口，或輸入表名')).toBeVisible({ timeout: 60_000 });
     server.stop();
   });
 });
