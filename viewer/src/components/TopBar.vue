@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ReportMode } from '../composables/useCanvasNavigation';
 import { useReviewContext } from '../composables/useReviewState';
 import { countCountedUnits, type UnitKind } from '../view-data/review-units';
 import LanguageSwitch from './LanguageSwitch.vue';
+import StartPageLink from './StartPageLink.vue';
 
-defineProps<{ detached: boolean }>();
+const props = defineProps<{ detached: boolean; startPage?: boolean; projectName?: string }>();
 const emit = defineEmits<{ help: []; dock: [] }>();
 const { t } = useI18n();
 const state = useReviewContext();
@@ -16,7 +17,31 @@ const kinds: { kind: UnitKind; label: string }[] = [{ kind: 'page', label: t('sh
 const formatSha = (sha: string) => sha.slice(0, 7);
 const isArchitectureOnly = state.report.base === state.report.head;
 
+function parseProjectName(sourceUrl: string | undefined): string | undefined {
+  if (sourceUrl === undefined) return undefined;
+
+  const matched = /\/([^/]+?)(?:\/-\/blob|\/blob|\/src)\//.exec(sourceUrl);
+
+  return matched?.[1];
+}
+
+const resolvedProject = computed(() => {
+  if (props.projectName !== undefined && props.projectName !== '') return props.projectName;
+
+  const fromUrl = parseProjectName(state.report.source_url);
+
+  if (fromUrl !== undefined) return fromUrl;
+
+  const projects = state.report.architecture?.map.projects ?? [];
+
+  return projects.length === 1 ? projects[0]?.name : undefined;
+});
+
 function selectMode(mode: ReportMode): void {
+  if (mode === 'review') {
+    return;
+  }
+
   state.mode.value = mode;
   state.select(undefined);
 }
@@ -33,7 +58,16 @@ function runShortcut(event: KeyboardEvent): void {
   const actions: Record<string, () => void> = {
     '/': () => searchInput.value?.focus(),
     f: () => { state.layout.toggleFullCanvas(); state.select(undefined); },
-    Escape: () => (state.drawerOpen.value ? state.closeDrawerTab() : state.removeTraceStarts()),
+    Escape: () => {
+      if (state.drawerOpen.value) {
+        state.closeDrawerTab();
+      } else if (state.activeCanvasView.value === 'level' && state.dependencyPinnedIds.value.size > 0) {
+        state.removeAllDependencyUnits();
+        state.dependencyCard.value = undefined;
+      } else {
+        state.removeTraceStarts();
+      }
+    },
   };
   const action = actions[event.key];
 
@@ -43,7 +77,13 @@ function runShortcut(event: KeyboardEvent): void {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', runShortcut));
+onMounted(() => {
+  window.addEventListener('keydown', runShortcut);
+
+  if (resolvedProject.value !== undefined) {
+    document.title = `${resolvedProject.value} · digua`;
+  }
+});
 onBeforeUnmount(() => window.removeEventListener('keydown', runShortcut));
 
 function selectUnitKind(kind: UnitKind): void {
@@ -66,13 +106,15 @@ function emitHelp(): void {
 
 <template>
   <header class="top-bar">
+    <StartPageLink v-if="startPage" />
     <span class="logo" aria-hidden="true">D</span>
     <h1>digua</h1>
+    <span v-if="resolvedProject" class="project-name" :title="resolvedProject">{{ resolvedProject }}</span>
     <span v-if="isArchitectureOnly" class="revision">{{ t('shell.topBar.architecture') }} <span class="code">{{ formatSha(state.report.head) }}</span></span>
     <span v-else class="revision"><span class="code">{{ formatSha(state.report.base) }}</span> → <span class="code">{{ formatSha(state.report.head) }}</span></span>
     <div v-if="!isArchitectureOnly" class="segmented" role="tablist" :aria-label="t('shell.topBar.modes')">
-      <button v-for="option in modes" :key="option.mode" role="tab" :aria-selected="state.mode.value === option.mode" :class="{ active: state.mode.value === option.mode }" @click="selectMode(option.mode)">
-        {{ option.label }}
+      <button v-for="option in modes" :key="option.mode" role="tab" :disabled="option.mode === 'review'" :aria-selected="state.mode.value === option.mode" :class="{ active: state.mode.value === option.mode }" @click="selectMode(option.mode)">
+        {{ option.label }}<span v-if="option.mode === 'review'" class="wip-tag">{{ t('shell.topBar.wip') }}</span>
       </button>
     </div>
     <div v-if="state.mode.value === 'review'" class="segmented" role="tablist" :aria-label="t('shell.topBar.units')">

@@ -14,6 +14,7 @@ export default {
   analysisPanel: {
     reading: '正在讀 {title}',
     analyzing: '正在分析 {title}',
+    stepCount: '步驟 {current} / {total}',
     inProgress: '（進行中）',
     hint: 'C# 專案要先 build，第一次分析可能要幾分鐘。做好之後會直接打開報告。',
     failed: '{title} 分析失敗',
@@ -27,6 +28,7 @@ export default {
     unreadable: '讀不到 {name}：{error}',
     branchLabel: '要看哪個 branch',
     open: '打開架構',
+    opening: '分析中…',
   },
   folderPicker: {
     places: '跳到',
@@ -53,6 +55,7 @@ export default {
   page: {
     currentReport: '目前開著的報告：{title}',
     back: '回去看',
+    analyzingLocked: '分析進行中，完成後會自動打開報告',
   },
   pageLink: {
     title: '回到起始頁，換專案、MR 或改看架構',
@@ -82,13 +85,16 @@ export default {
     views: '要看什麼',
     review: 'MR 審核',
     architecture: '系統架構',
+    wip: '施工中',
   },
   recentReports: {
     title: '最近開過的報告',
+    currentLabel: '目前開著',
     opening: '打開中…',
     empty: '這個專案還沒開過報告。做好的報告會列在這裡，點了直接打開，不用重跑。',
   },
   reviewPanel: {
+    wipNotice: 'MR 審核功能施工中，畫面與流程可能持續調整。',
     openRequests: '開著的 {kind}',
     loading: '正在讀 {name} 的 MR 和 branch…',
     unreadable: '讀不到 {name}：{error}',
@@ -99,19 +105,19 @@ export default {
     headLabel: 'head：要審的 branch',
   },
   setupPanel: {
-    title: '這台電腦的環境（digua doctor）',
-    missing: '找不到：{names}',
-    separator: '、',
+    title: '環境診斷（digua doctor）',
+    details: '詳情',
+    missingCount: '缺少 {count} 項 | 缺少 {count} 項',
     notFound: '找不到',
+    ready: '就緒',
+    close: '關閉環境診斷',
+    sectionCore: '必要環境',
+    sectionLanguages: '語言支援',
   },
   runtimeStatus: {
     title: '分析環境',
     noExtractor: '沒有 extractor',
     runtimeMissing: '找不到 {runtime}',
-    extractorMissing: '找不到 extractor',
-    executableMissing: '找不到執行程式',
-    missingRuntime: '找不到 {runtime}，{language} 專案沒辦法分析。請先裝 {install}，或用環境變數 {variable} 指定它的完整路徑。',
-    noExtractors: '兩個 extractor 都找不到，沒辦法分析。請先 build extractor，或用環境變數 DIGUA_CSHARP_EXTRACTOR、DIGUA_TYPESCRIPT_EXTRACTOR 指定檔案位置。',
   },
   trustDialog: {
     title: '要信任這個 repo 嗎？',

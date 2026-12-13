@@ -2,13 +2,12 @@
 import { useI18n } from 'vue-i18n';
 import { Handle, Position } from '@vue-flow/core';
 import { computed } from 'vue';
+import { hasSelectedText } from '../composables/text-selection';
 import { useCanvasContext } from '../composables/useCanvasContext';
 import { ICON_LABELS, resolveCardIcon, resolveRowIcon } from '../view-data/card-icons';
 import { readCardWidth } from '../layout/card-width';
 import type { CardRow } from '../view-data/card-model';
 import { isRouteText } from '../layout/code-text';
-import { listCardNotes } from '../filter/note-cards';
-import { useReviewContext } from '../composables/useReviewState';
 import DetailsButton from './DetailsButton.vue';
 import KindIcon from './KindIcon.vue';
 import UiIcon from './UiIcon.vue';
@@ -21,8 +20,6 @@ const selected = computed(() => context.selectedId.value);
 const holdsSelection = computed(() => card.value?.members.some((row) => row.id === selected.value) ?? false);
 const isTraceStart = computed(() => card.value !== undefined && (context.tracedIds.value.has(card.value.id) || card.value.members.some((row) => context.tracedIds.value.has(row.id))));
 const subline = computed(() => card.value?.location ?? (card.value?.detail === card.value?.title ? '' : card.value?.detail) ?? '');
-const review = useReviewContext();
-const cardNotes = computed(() => (card.value ? listCardNotes(review.notePlacement.value, card.value.id, card.value.members.map((row) => row.id)) : []));
 const cardClasses = computed(() => {
   const shown = card.value;
 
@@ -54,7 +51,15 @@ const structureTitle = computed(() => t(isStructureOpen.value ? 'canvas.card.hid
 const structureLabel = computed(() => t(isStructureOpen.value ? 'canvas.card.collapse' : 'canvas.card.fullStructure'));
 
 function forwardCardPress(): void {
+  if (hasSelectedText()) return;
+
   context.pressCard(props.cardId);
+}
+
+function forwardRowPress(rowId: string): void {
+  if (hasSelectedText()) return;
+
+  context.pressRow(rowId, props.cardId);
 }
 
 function openCardDetails(): void {
@@ -105,12 +110,6 @@ function openAllBelow(): void {
   (depthToggle.openKeys ?? [depthToggle.key]).forEach((key) => context.applyCardDepth(key, true));
 }
 
-function openNotes(): void {
-  review.layout.leftTab.value = 'notes';
-  review.layout.listCollapsed.value = false;
-}
-
-const notePreview = computed(() => cardNotes.value.map((note) => t('canvas.card.notePreview', { author: note.author, text: note.text })).join('\n\n'));
 const findRowIcon = (icon: Parameters<typeof resolveRowIcon>[2]) => (card.value ? resolveRowIcon(card.value.kind, card.value.region, icon) : 'method');
 
 const GENERIC_TAGS = new Set([t('canvas.tag.file'), t('canvas.tag.class'), t('canvas.tag.interface'), t('canvas.tag.page'), t('canvas.tag.frontend'), t('canvas.tag.backend'), t('canvas.tag.folder'), t('canvas.tag.namespace'), t('canvas.tag.project')]);
@@ -137,18 +136,17 @@ function describeRowClasses(row: CardRow) {
         <span v-if="context.traceNumbers.value.has(card.id)" class="pick-number" :title="t('canvas.card.pickNumber', { number: context.traceNumbers.value.get(card.id) })">{{ context.traceNumbers.value.get(card.id) }}</span>
         <span class="kind" :title="card.tag"><KindIcon v-if="card.kindIcon !== null" :name="card.kindIcon ?? resolveCardIcon(card.kind, card.region)" :size="13" /><span :class="{ 'sr-only': GENERIC_TAGS.has(card.tag) }">{{ card.tag }}</span></span>
         <button v-if="card.skipped" type="button" class="skipped-tag" :title="t('canvas.card.skippedTitle', { label: card.skipped.label })" :aria-label="t('canvas.card.skippedLabel', { label: card.skipped.label })" @click.stop="openSkipped"><UiIcon name="more" :size="12" />{{ card.skipped.count }}</button>
-        <button v-if="cardNotes.length > 0" class="note-count" :title="notePreview" :aria-label="t('canvas.card.notesLabel', { count: cardNotes.length }, cardNotes.length)" @click.stop="openNotes">{{ t('canvas.card.notes', { count: cardNotes.length }) }}</button>
         <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="`${card.depthToggle.label}：${card.depthToggle.hint}`" :aria-label="card.depthToggle.label" @click.stop="closeDepth"><UiIcon name="chevron-up" :size="12" /></button>
         <button v-if="card.structure === 'panel'" class="close" :title="t('canvas.card.close')" :aria-label="t('canvas.card.closeStructure')" @click.stop="toggleCardStructure"><UiIcon name="close" :size="12" /></button>
       </div>
       <div class="title-row" :class="{ focused: selected === card.id }">
-        <span class="title" :class="{ code: isRouteText(card.title) }" :title="card.titleHint ?? card.title">{{ card.title }}</span>
+        <span class="title nodrag nopan" :class="{ code: isRouteText(card.title) }" :title="card.titleHint ?? card.title">{{ card.title }}</span>
         <DetailsButton v-if="context.hasDetails(card.id, card.id)" @press="openCardDetails" />
         <button v-if="card.structure === 'closed' || card.structure === 'open'" class="structure-toggle" :title="structureTitle" @click.stop="toggleCardStructure">
           {{ structureLabel }}<UiIcon v-if="card.structure !== 'open'" name="arrow-right" :size="12" />
         </button>
       </div>
-      <div class="subline" :class="{ code: isRouteText(subline) }" :title="subline"><KindIcon v-if="card.detailKind && subline" class="subline-kind" :name="card.detailKind" />{{ subline }}<span v-if="card.lineage" class="lineage code"><template v-if="subline"> · </template>{{ card.lineage }}</span></div>
+      <div class="subline nodrag nopan" :class="{ code: isRouteText(subline) }" :title="subline"><KindIcon v-if="card.detailKind && subline" class="subline-kind" :name="card.detailKind" />{{ subline }}<span v-if="card.lineage" class="lineage code"><template v-if="subline"> · </template>{{ card.lineage }}</span></div>
     </header>
     <ul v-if="card.members.length > 0" class="members">
       <li
@@ -156,13 +154,13 @@ function describeRowClasses(row: CardRow) {
         :key="row.id"
         :class="describeRowClasses(row)"
         :title="row.hint"
-        @click="context.pressRow(row.id, card.id)"
+        @click="forwardRowPress(row.id)"
       >
         <Handle :id="`in:${row.id}`" type="target" :position="Position.Left" :connectable="false" />
         <span v-if="context.traceNumbers.value.has(row.id)" class="pick-number" :title="t('canvas.card.pickNumber', { number: context.traceNumbers.value.get(row.id) })">{{ context.traceNumbers.value.get(row.id) }}</span>
         <span class="row-icon" :title="ICON_LABELS[findRowIcon(row.icon)]"><KindIcon :name="findRowIcon(row.icon)" /></span>
-        <span class="label">{{ row.label }}</span>
-        <span v-if="row.signature" class="signature code">{{ row.signature }}</span>
+        <span class="label nodrag nopan">{{ row.label }}</span>
+        <span v-if="row.signature" class="signature code nodrag nopan">{{ row.signature }}</span>
         <span v-if="row.note && CHANGE_MARKS[row.tone]" class="change-mark" :class="row.tone" :title="t('canvas.card.changedNote', { note: row.note })" :aria-label="row.note">{{ CHANGE_MARKS[row.tone] }}</span>
         <span v-else-if="row.note" class="note">{{ row.note }}</span>
         <DetailsButton v-if="context.hasDetails(row.id, card.id)" @press="context.pressDetails(row.id, card.id)" />
@@ -180,9 +178,9 @@ function describeRowClasses(row: CardRow) {
       >
         <UiIcon name="chevron-down" :size="12" />{{ card.depthToggle.label }}
       </button>
-      <button type="button" class="depth-step" :title="t('canvas.card.openNextLevel')" :aria-label="t('canvas.card.openNextLevel')" @click.stop="openNextDepth"><UiIcon name="level-down" :size="13" /></button>
+      <button v-if="card.depthToggle.openKeys === undefined || card.depthToggle.openKeys.length > 1" type="button" class="depth-step" :title="t('canvas.card.openNextLevel')" :aria-label="t('canvas.card.openNextLevel')" @click.stop="openNextDepth"><UiIcon name="level-down" :size="13" /></button>
     </div>
-    <ul v-if="card.footer.length > 0" class="footer">
+    <ul v-if="card.footer.length > 0" class="footer nodrag nopan">
       <li v-for="line in card.footer" :key="line" :title="line">{{ line }}</li>
     </ul>
     <Handle id="out" type="source" :position="Position.Right" :connectable="false" class="card-handle" />

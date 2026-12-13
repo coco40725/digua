@@ -23,6 +23,8 @@ mod freshness_check;
 mod freshness_status;
 mod freshness_watch;
 mod git;
+mod guard_rules;
+mod guard_sources;
 mod host_platform;
 mod http_exchange;
 mod http_request;
@@ -31,7 +33,6 @@ mod install_swap;
 mod merge_request;
 mod merge_request_link;
 mod merge_request_lookup;
-mod note_command;
 mod opened_report;
 mod plain_text;
 mod program_search;
@@ -59,6 +60,7 @@ mod setup_check;
 mod setup_item;
 mod setup_probe;
 mod skill_command;
+mod source_snippet;
 mod start_session;
 mod start_state;
 mod terminal_attachment;
@@ -68,6 +70,7 @@ mod terminal_endpoint;
 mod terminal_event;
 mod terminal_exit;
 mod terminal_input;
+mod terminal_preset;
 mod terminal_process;
 mod terminal_session;
 mod terminal_token;
@@ -87,7 +90,6 @@ use context_command::ContextCommand;
 use digua_core::ui_language::UiLanguage;
 use doctor_command::DoctorCommand;
 use focus_command::FocusCommand;
-use note_command::NoteCommand;
 use query_command::QueryCommand;
 use self_update_command::SelfUpdateCommand;
 use serve_command::ServeCommand;
@@ -109,18 +111,15 @@ enum DiguaCommand {
     Analyze(AnalyzeArguments),
     /// Answer a question from a report folder: symbol, impact, table, route or search.
     Query(QueryCommand),
-    /// Add, list or remove notes shown in the viewer.
-    #[command(subcommand)]
-    Note(NoteCommand),
     /// Show what the viewer is looking at right now.
     Context(ContextCommand),
     /// Focus the viewer's architecture map: expand seeds up and down, show cards, select members.
     Focus(FocusCommand),
-    /// Open the viewer locally, sharing notes and the current selection with the agent.
+    /// Open the viewer locally, sharing the current selection and focus with the agent.
     Serve(ServeCommand),
     /// Print the guide for agents: commands, output formats, exit codes.
     Guide,
-    /// Show or install the Claude Code skill that teaches an agent to use digua.
+    /// Show or install the agent skill (SKILL.md) that teaches any AI agent to use digua.
     #[command(subcommand)]
     Skill(SkillCommand),
     /// List what this computer has for git, .NET SDK, Node, gh, glab, the cache folder, the port and the extractors.
@@ -136,7 +135,6 @@ fn main() -> ExitCode {
         DiguaCommand::Analyze(arguments) => run_analyze(&arguments, language, &|_| ())
             .map(|summary_path| (summary_path.display().to_string(), 0)),
         DiguaCommand::Query(query) => query.run(language),
-        DiguaCommand::Note(note) => note.run(language),
         DiguaCommand::Context(context) => context.run(language),
         DiguaCommand::Focus(focus) => focus.run(),
         DiguaCommand::Serve(serve) => serve.run(language),

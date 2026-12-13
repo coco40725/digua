@@ -23,6 +23,21 @@ describe('parseViewData', () => {
     expect(parseViewData('{"version":1,"base":"a"}').base).toBe('a');
   });
 
+  it('泛型類別的顯示名稱自動補上型別參數，與非泛型區分', () => {
+    const parsed = parseViewData(JSON.stringify({
+      version: 1,
+      cards: [{ key: 'cs:App.MinJsonResult`1', kind: 'class', title: 'MinJsonResult`1', region: 'backend' }],
+      architecture: {
+        map: { projects: [{ name: 'App', path: 'App', region: 'backend', modules: [{ name: 'App', classes: [{ key: 'cs:App.MinJsonResult`1', name: 'MinJsonResult', path: 'MinJsonResult.cs', kind: 'class', members: [] }] }] }], entrypoints: [] },
+        dependencies: { units: [{ id: 'cs:App.MinJsonResult', name: 'MinJsonResult', kind: 'class', region: 'backend', class_count: 0 }, { id: 'cs:App.MinJsonResult`1', name: 'MinJsonResult', kind: 'class', region: 'backend', class_count: 0 }], externals: [], levels: [] },
+      },
+    }));
+
+    expect(parsed.cards[0]?.title).toBe('MinJsonResult<T>');
+    expect(parsed.architecture?.dependencies?.units.map((unit) => unit.name)).toEqual(['MinJsonResult', 'MinJsonResult<T>']);
+    expect(parsed.architecture?.map.projects[0]?.modules[0]?.classes[0]?.name).toBe('MinJsonResult<T>');
+  });
+
   it('舊格式沒有 version、或版本不同，就請使用者重新分析', () => {
     expect(() => parseViewData('{"base":"a","graph":{}}')).toThrow('digua analyze');
     expect(() => parseViewData('{"version":2}')).toThrow('digua analyze');

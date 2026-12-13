@@ -12,6 +12,7 @@ export default {
   analysisPanel: {
     reading: 'Reading {title}',
     analyzing: 'Analyzing {title}',
+    stepCount: 'Step {current} of {total}',
     inProgress: '(in progress)',
     hint: "C# projects need a build first, so the first analysis can take a few minutes. The report opens as soon as it's ready.",
     failed: 'Analysis of {title} failed',
@@ -25,6 +26,7 @@ export default {
     unreadable: "Couldn't read {name}: {error}",
     branchLabel: 'Branch to open',
     open: 'Open architecture',
+    opening: 'Analyzing…',
   },
   folderPicker: {
     places: 'Jump to',
@@ -51,6 +53,7 @@ export default {
   page: {
     currentReport: 'Open report: {title}',
     back: 'Back to it',
+    analyzingLocked: 'Analysis is running; the report will open automatically when finished',
   },
   pageLink: {
     title: 'Back to the start page to switch project or MR, or to view the architecture',
@@ -80,13 +83,16 @@ export default {
     views: 'View',
     review: 'MR review',
     architecture: 'Architecture',
+    wip: 'WIP',
   },
   recentReports: {
     title: 'Recent reports',
+    currentLabel: 'Currently open',
     opening: 'Opening…',
     empty: 'No reports for this project yet. Finished reports are listed here; click one to open it without rerunning.',
   },
   reviewPanel: {
+    wipNotice: 'MR review is under construction; layout and flows may still change.',
     openRequests: 'Open {kind}s',
     loading: 'Reading MRs and branches in {name}…',
     unreadable: "Couldn't read {name}: {error}",
@@ -97,19 +103,19 @@ export default {
     headLabel: 'head: the branch to review',
   },
   setupPanel: {
-    title: 'This computer (digua doctor)',
-    missing: 'not found: {names}',
-    separator: ', ',
+    title: 'Environment diagnostics (digua doctor)',
+    details: 'Details',
+    missingCount: '{count} missing | {count} missing',
     notFound: 'Not found',
+    ready: 'Ready',
+    close: 'Close environment diagnostics',
+    sectionCore: 'Core',
+    sectionLanguages: 'Languages',
   },
   runtimeStatus: {
     title: 'Analysis environment',
     noExtractor: 'No extractor',
     runtimeMissing: '{runtime} not found',
-    extractorMissing: 'Extractor not found',
-    executableMissing: 'Runtime not found',
-    missingRuntime: "{runtime} not found, so {language} projects can't be analyzed. Install {install}, or set {variable} to its full path.",
-    noExtractors: "Neither extractor was found, so nothing can be analyzed. Build the extractors first, or set DIGUA_CSHARP_EXTRACTOR and DIGUA_TYPESCRIPT_EXTRACTOR to where they are.",
   },
   trustDialog: {
     title: 'Trust this repo?',

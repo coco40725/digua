@@ -121,9 +121,9 @@ describe('示範資料的相依地圖', () => {
 describe('一層預設怎麼畫', () => {
   const createLevel = (count: number, scope?: string) => ({ scope, units: Array.from({ length: count }, (_, index) => ({ id: `u${index}`, rank: 0 })) });
 
-  it('展開的一層超過門檻才預設畫成矩陣，最上層一律是圖', () => {
+  it('展開的一層超過門檻才預設用探索模式，最上層一律是圖', () => {
     expect(selectDefaultLayout(createLevel(MATRIX_UNIT_THRESHOLD, 'frontend:eform'))).toBe('graph');
-    expect(selectDefaultLayout(createLevel(MATRIX_UNIT_THRESHOLD + 1, 'frontend:eform'))).toBe('matrix');
+    expect(selectDefaultLayout(createLevel(MATRIX_UNIT_THRESHOLD + 1, 'frontend:eform'))).toBe('explorer');
     expect(selectDefaultLayout(createLevel(MATRIX_UNIT_THRESHOLD + 1))).toBe('graph');
   });
 });

@@ -17,6 +17,12 @@ export function useCardReveals() {
     cardPins.value = new Map([...cardPins.value, ...cardIds.map((cardId) => [cardId, ownerId] as const)]);
   }
 
+  function removeCardPinIds(cardIds: readonly string[]): void {
+    const removed = new Set(cardIds);
+
+    cardPins.value = new Map([...cardPins.value].filter(([cardId]) => !removed.has(cardId)));
+  }
+
   function removeCardPins(ownerId: string): void {
     cardPins.value = new Map([...cardPins.value].filter(([, owner]) => owner !== ownerId));
   }
@@ -25,5 +31,5 @@ export function useCardReveals() {
     cardPins.value = new Map();
   }
 
-  return { cardPins, toggleCardPin, addCardPins, removeCardPins, removeAllCardPins };
+  return { cardPins, toggleCardPin, addCardPins, removeCardPinIds, removeCardPins, removeAllCardPins };
 }

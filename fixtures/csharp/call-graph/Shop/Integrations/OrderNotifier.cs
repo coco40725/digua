@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using Azure.Storage.Blobs;
 using Confluent.Kafka;
 using Google.Cloud.Storage.V1;
@@ -20,6 +21,20 @@ public sealed class OrderNotifier(
     public Task<HttpResponseMessage> PingAsync() => http.SendAsync(new HttpRequestMessage(HttpMethod.Head, "https://status.example.com/ping"));
 
     public Task ForgetAsync(int id) => cache.KeyDeleteAsync($"order:{id}");
+
+    public async Task RememberOrderAsync(int id, Shop.Orders.Order order)
+    {
+        var key = $"order:{id}";
+
+        await cache.StringSetAsync(key, JsonSerializer.Serialize(order));
+    }
+
+    public async Task<Shop.Orders.Order?> RecallOrderAsync(int id)
+    {
+        var key = $"order:{id}";
+
+        return JsonSerializer.Deserialize<Shop.Orders.Order>(await cache.StringGetAsync(key) ?? "{}");
+    }
 
     public Task ArchiveAsync(int id, Stream content) => storage.UploadObjectAsync("shop-audit-archive", $"orders/{id}.json", "application/json", content);
 

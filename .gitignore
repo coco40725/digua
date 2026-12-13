@@ -8,3 +8,6 @@
 /viewer/node_modules/
 /.impeccable/
 /docs/design/sketches/
+node_modules/
+/.agents/
+/.claude/worktrees/

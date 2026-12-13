@@ -5,7 +5,7 @@ const RELOAD_HINT_ATTEMPT = 3;
 
 type TerminalTone = 'live' | 'waiting' | 'ended';
 
-type TerminalPhrase = 'idle' | 'connecting' | 'running' | 'reconnecting' | 'exited' | 'exitedCode' | 'exitedSignal' | 'failed';
+type TerminalPhrase = 'idle' | 'connecting' | 'choosing' | 'running' | 'reconnecting' | 'exited' | 'exitedCode' | 'exitedSignal' | 'failed';
 
 export interface TerminalStatusView {
   tone: TerminalTone;
@@ -33,6 +33,8 @@ export function describeTerminalStatus(state: TerminalState): TerminalStatusView
       return { tone: 'live', phrase: 'running', values: {} };
     case 'connecting':
       return { tone: 'waiting', phrase: 'connecting', values: {} };
+    case 'choosing':
+      return { tone: 'waiting', phrase: 'choosing', values: {} };
     case 'reconnecting':
       return { tone: 'waiting', phrase: 'reconnecting', values: {} };
     case 'exited':

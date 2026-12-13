@@ -27,7 +27,7 @@ const REPORT_KEY = 'report';
 
 const LAYOUT_KEY = 'matrix';
 
-const LAYOUT_NUMBERS: Readonly<Record<DependencyLayout, string>> = { graph: '0', matrix: '1' };
+const LAYOUT_NUMBERS: Readonly<Record<DependencyLayout, string>> = { graph: '0', explorer: '2' };
 
 function listValues(value: RouteQueryValue): string[] {
   if (value === undefined || value === null) {

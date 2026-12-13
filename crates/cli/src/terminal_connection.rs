@@ -62,11 +62,8 @@ fn apply_input(session: &TerminalSession, input: TerminalInput) -> Result<(), St
     match input {
         TerminalInput::Input { data } => session.write_input(data.as_bytes()),
         TerminalInput::Resize { cols, rows } => session.resize(rows, cols),
-        TerminalInput::Restart => {
-            session.restart();
-
-            Ok(())
-        }
+        TerminalInput::Start { command } => session.start(&command),
+        TerminalInput::Restart => session.restart(),
     }
 }
 

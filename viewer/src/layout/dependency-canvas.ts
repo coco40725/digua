@@ -1,11 +1,10 @@
 import type { BoundaryDirection, BoundaryItem } from '../filter/dependency-boundary';
 import type { CycleLinks, DependencyCard, DependencyLevelView } from '../filter/dependency-level';
-import type { CycleBreak, DependencyEdge, DependencyUnit, ExternalGroup } from '../view-data/architecture';
+import type { DependencyEdge, DependencyUnit, ExternalGroup } from '../view-data/architecture';
 import { REGION_ORDER, type Region } from '../view-data/regions';
-import { MATRIX_GAP, buildCycleMatrix, measureMatrixSize, type CycleMatrix } from './cycle-matrix';
 import { measureExternalExtraHeight, measureUnitsExtraHeight } from './unit-card-text';
 
-type DependencyNodeKind = 'unit' | 'outside' | 'external' | 'region' | 'cycle' | 'shelf' | 'matrix' | 'strip';
+type DependencyNodeKind = 'unit' | 'outside' | 'external' | 'region' | 'cycle' | 'shelf' | 'strip';
 export type DependencyTone = 'violation' | 'external' | 'plain';
 
 export interface PlacedDependencyNode {
@@ -21,7 +20,6 @@ export interface PlacedDependencyNode {
   cycle?: number;
   cycleSize?: number;
   cycleLinks?: CycleLinks;
-  matrix?: CycleMatrix;
   strip?: { direction: BoundaryDirection; entries: BoundaryItem[] };
   expandable: boolean;
 }
@@ -34,17 +32,9 @@ export interface PlacedDependencyEdge {
   path: string;
 }
 
-export interface PlacedDependencyTrunk {
-  id: string;
-  edgeIds: string[];
-  count: number;
-  path: string;
-}
-
 export interface DependencyCanvas {
   nodes: PlacedDependencyNode[];
   edges: PlacedDependencyEdge[];
-  trunks: PlacedDependencyTrunk[];
 }
 
 type CardNode = Omit<PlacedDependencyNode, 'x' | 'y'>;
@@ -149,8 +139,6 @@ interface PlacedBlock {
 
 interface LineSink {
   cardHeight: number;
-  edges: readonly DependencyEdge[];
-  cycleBreaks: readonly CycleBreak[];
   placed: Map<string, PlacedDependencyNode>;
   blocks: PlacedBlock[];
 }
@@ -173,28 +161,18 @@ function placePlainSegment(segment: readonly DependencyCard[], top: number, sink
 }
 
 function placeCycleSegment(segment: readonly DependencyCard[], top: number, sink: LineSink): number {
-  const cycle = segment[0]?.cycle ?? 0;
   const lines = splitLines(segment);
-  const cardsWidth = measureLineWidth(lines[0]?.length ?? 0);
-  const cycleBreak = sink.cycleBreaks[cycle];
-  const cycleMatrix = buildCycleMatrix(segment.map((card) => card.unit), sink.edges, cycleBreak);
-  const size = measureMatrixSize(cycleMatrix);
-  const matrixFirst = segment[0]?.unit.region === 'frontend';
   const cardsTop = top + DEPENDENCY_CYCLE_TOP;
-  const cardsLeft = matrixFirst ? size.width + MATRIX_GAP : 0;
-  const nodeIds = lines.flatMap((line, index) => placeLine(line, { left: cardsLeft, top: cardsTop + index * measureLinePitch(sink) }, sink));
-  const matrix: PlacedDependencyNode = { id: `matrix:cycle:${cycle}`, kind: 'matrix', cycle, matrix: cycleMatrix, x: matrixFirst ? 0 : cardsWidth + MATRIX_GAP, y: cardsTop, ...size, expandable: false };
 
-  sink.placed.set(matrix.id, matrix);
-  sink.blocks.push({ nodeIds: [...nodeIds, matrix.id], width: cardsWidth + MATRIX_GAP + size.width });
+  lines.forEach((line, index) => sink.blocks.push({ nodeIds: placeLine(line, { left: 0, top: cardsTop + index * measureLinePitch(sink) }, sink), width: measureLineWidth(line.length) }));
 
-  return Math.max(cardsTop + lines.length * measureLinePitch(sink), cardsTop + size.height + LINE_GAP);
+  return cardsTop + lines.length * measureLinePitch(sink);
 }
 
-function placeRankedLines(region: Region, cards: readonly DependencyCard[], level: Pick<DependencyLevelView, 'edges' | 'cycleBreaks'>, cardHeight: number): ColumnLayout {
+function placeRankedLines(region: Region, cards: readonly DependencyCard[], level: Pick<DependencyLevelView, 'edges'>, cardHeight: number): ColumnLayout {
   const edges = level.edges;
   const bands = [...new Set(cards.map((card) => card.rank))].sort((one, other) => one - other);
-  const sink: LineSink = { cardHeight, edges, cycleBreaks: level.cycleBreaks, placed: new Map(), blocks: [] };
+  const sink: LineSink = { cardHeight, placed: new Map(), blocks: [] };
   let top = 0;
 
   for (const band of bands) {
@@ -235,7 +213,7 @@ function addShelf(ranked: ColumnLayout, shelved: readonly DependencyCard[], card
   return { region: ranked.region, width: ranked.width + SHELF.space + shelf.width, height: Math.max(ranked.height, shelf.height), nodes: [...moveNodes(ranked.nodes, rankedLeft), ...moveNodes(shelf.nodes, shelfLeft)] };
 }
 
-export function placeColumnLines(region: Region, cards: readonly DependencyCard[], level: Pick<DependencyLevelView, 'edges' | 'cycleBreaks'>, cardHeight = DEPENDENCY_CARD_HEIGHT): ColumnLayout {
+export function placeColumnLines(region: Region, cards: readonly DependencyCard[], level: Pick<DependencyLevelView, 'edges'>, cardHeight = DEPENDENCY_CARD_HEIGHT): ColumnLayout {
   const linked = cards.filter((card) => !card.isolated);
   const shelved = linked.length === 0 ? [] : cards.filter((card) => card.isolated);
   const ranked = placeRankedLines(region, linked.length === 0 ? cards : linked, level, cardHeight);

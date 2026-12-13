@@ -6,6 +6,16 @@
   background: var(--card);
   color: var(--text);
   box-shadow: 0 1px 3px var(--shadow);
+  user-select: text;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--card-region-bar, transparent);
+  pointer-events: none;
 }
 
 .card.changed {
@@ -108,19 +118,6 @@ header + .footer {
   cursor: pointer;
 }
 
-.note-count {
-  flex-shrink: 0;
-  margin-left: auto;
-  padding: 0 6px;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 12px;
-  line-height: 18px;
-  cursor: pointer;
-}
-
 .skipped-tag {
   flex-shrink: 0;
   margin-left: auto;
@@ -137,10 +134,6 @@ header + .footer {
 .skipped-tag:hover {
   border-color: var(--accent);
   color: var(--ink);
-}
-
-.skipped-tag + .note-count {
-  margin-left: 0;
 }
 
 .depth-back:hover {
@@ -487,6 +480,22 @@ ul {
 
 .card-handle {
   top: 42px;
+}
+
+.card.frontend {
+  --card-region-bar: color-mix(in srgb, var(--frontend-ink) 70%, var(--frontend-line));
+}
+
+.card.backend {
+  --card-region-bar: color-mix(in srgb, var(--backend-ink) 70%, var(--backend-line));
+}
+
+.card.database {
+  --card-region-bar: color-mix(in srgb, var(--database-ink) 70%, var(--database-line));
+}
+
+.card.external {
+  --card-region-bar: color-mix(in srgb, var(--external-ink) 70%, var(--external-line));
 }
 
 .frontend .kind {

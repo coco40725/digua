@@ -39,9 +39,22 @@ public static class ReferenceCollector
             case MemberAccessExpressionSyntax memberAccess:
                 EfCoreAccessCollector.CollectMemberAccess(ownerId, memberAccess, context);
                 break;
-            case SimpleNameSyntax name when IsMethodGroup(name):
-                AddEdge(ownerId, FindMethod(name, context), EdgeResolution.Delegate, name, context);
+            case ElementAccessExpressionSyntax elementAccess:
+                PropertyReferences.CollectElementAccess(ownerId, elementAccess, context);
                 break;
+            case SimpleNameSyntax name:
+                CollectName(ownerId, name, context);
+                break;
+        }
+    }
+
+    private static void CollectName(string ownerId, SimpleNameSyntax name, SourceContext context)
+    {
+        PropertyReferences.CollectNameAccess(ownerId, name, context);
+
+        if (IsMethodGroup(name))
+        {
+            AddEdge(ownerId, FindMethod(name, context), EdgeResolution.Delegate, name, context);
         }
     }
 

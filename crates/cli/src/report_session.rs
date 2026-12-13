@@ -34,7 +34,7 @@ impl ReportSession {
         match (request.method.as_str(), is_freshness) {
             ("GET", true) => self.describe_freshness(request.language, false),
             ("POST", true) => self.schedule_freshness_check(request),
-            _ => route_request(request, &self.folder, now, &self.page_token),
+            _ => route_request(request, &self.folder, None, now, &self.page_token),
         }
     }
 

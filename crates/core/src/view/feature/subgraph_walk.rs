@@ -10,13 +10,18 @@ use crate::view::feature::{FeatureDirection, FeatureSubgraph};
 pub const FEATURE_NODE_LIMIT: usize = 300;
 
 /// 從起點往下走到資料表和外部服務、往上走到入口（經過後端入口時只沿前端的請求繼續），
-/// 交出走到的節點；不在這份 `ViewData` 裡的起點不走。
+/// 交出走到的節點；不在這份 `ViewData` 裡的起點不走，有給 `max_depth` 時每方向最多走該層數。
 #[must_use]
-pub fn walk_feature_subgraph(source: &ViewData, seed_nodes: &[String]) -> FeatureSubgraph {
+pub fn walk_feature_subgraph(
+    source: &ViewData,
+    seed_nodes: &[String],
+    max_depth: Option<usize>,
+) -> FeatureSubgraph {
     let graph = FeatureGraph::new(source);
     let known_seeds = list_known_seeds(source, seed_nodes);
-    let (up, up_cut_at) = walk_direction(&known_seeds, FeatureDirection::Up, &graph);
-    let (down, down_cut_at) = walk_direction(&known_seeds, FeatureDirection::Down, &graph);
+    let (up, up_cut_at) = walk_direction(&known_seeds, FeatureDirection::Up, &graph, max_depth);
+    let (down, down_cut_at) =
+        walk_direction(&known_seeds, FeatureDirection::Down, &graph, max_depth);
     let entrypoints = collect_entrypoints(&up, &graph);
     let cut_at: BTreeSet<String> = up_cut_at.into_iter().chain(down_cut_at).collect();
 
@@ -43,11 +48,12 @@ fn walk_direction(
     seed_nodes: &[String],
     direction: FeatureDirection,
     graph: &FeatureGraph,
+    max_depth: Option<usize>,
 ) -> (Vec<SeedReach>, BTreeSet<String>) {
     let mut budget = WalkBudget::new(FEATURE_NODE_LIMIT, seed_nodes);
     let reaches = seed_nodes
         .iter()
-        .map(|seed| SeedReach::walk(seed, direction, graph, &mut budget))
+        .map(|seed| SeedReach::walk(seed, direction, graph, &mut budget, max_depth))
         .collect();
 
     (reaches, budget.cut_at)

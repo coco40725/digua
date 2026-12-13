@@ -199,3 +199,32 @@ fn query_search_offers_seeds_that_digua_focus_accepts() {
     assert!(card_seed.starts_with("card:"), "{card_seed}");
     assert_eq!(output.status.code(), Some(0));
 }
+
+#[test]
+fn depth_flag_limits_seed_hops_and_records_depth_in_request() {
+    let report = tempfile::tempdir().unwrap();
+
+    write_report(report.path()).unwrap();
+
+    let output = run_digua(
+        report.path(),
+        &[
+            "focus",
+            "--seed",
+            "OrderService.Load",
+            "--depth",
+            "1",
+            "--name",
+            "shallow",
+        ],
+    )
+    .unwrap();
+    let saved = read_saved_focus(report.path());
+
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(saved["request"]["depth"], 1);
+    assert_eq!(
+        saved["members"],
+        json!([UPDATE_API, ORDER_SAVE, ORDER_LOAD])
+    );
+}

@@ -1,0 +1,229 @@
+use std::path::{Path, PathBuf};
+
+use serde::Serialize;
+
+use crate::git::load_file_at_commit;
+use crate::report_source::ReportSource;
+
+const MAX_SOURCE_BYTES: usize = 1_048_576;
+const MAX_SNIPPET_LINES: usize = 800;
+
+/// 從報告對應的 repo 讀出一段唯讀原始碼（1-based 行號），給 viewer 的細節抽屜預覽。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SourceSnippet {
+    pub path: String,
+    pub start_line: usize,
+    pub end_line: usize,
+    pub total_lines: usize,
+    pub truncated: bool,
+    pub lines: Vec<String>,
+}
+
+impl SourceSnippet {
+    pub fn load(
+        report_directory: &Path,
+        opened_repository: Option<&Path>,
+        relative_path: &str,
+        requested_range: Option<(usize, usize)>,
+    ) -> Result<Self, (u16, String)> {
+        if !is_safe_relative_path(relative_path) {
+            return Err((400, "invalid source file path".to_owned()));
+        }
+
+        let (repository, head_sha) = resolve_source_origin(report_directory, opened_repository)?;
+        let content = load_source_text(&repository, head_sha.as_deref(), relative_path)?;
+
+        slice_source_text(relative_path, &content, requested_range)
+    }
+}
+
+fn is_safe_relative_path(relative_path: &str) -> bool {
+    let has_forbidden = relative_path.is_empty()
+        || relative_path.starts_with('/')
+        || relative_path.contains(['\\', '\0', ':']);
+
+    if has_forbidden {
+        return false;
+    }
+
+    relative_path
+        .split('/')
+        .all(|segment| !segment.is_empty() && segment != "." && segment != "..")
+}
+
+fn resolve_source_origin(
+    report_directory: &Path,
+    opened_repository: Option<&Path>,
+) -> Result<(PathBuf, Option<String>), (u16, String)> {
+    let source = ReportSource::find(report_directory).map_err(|message| (500, message))?;
+    let source_repository = source.as_ref().and_then(|known| known.repository.clone());
+    let repository = opened_repository
+        .map(Path::to_path_buf)
+        .or(source_repository)
+        .ok_or_else(|| {
+            (
+                404,
+                "this report does not record its repository path".to_owned(),
+            )
+        })?;
+    let head_sha = source
+        .map(|known| known.head_sha)
+        .filter(|sha| !sha.is_empty());
+
+    Ok((repository, head_sha))
+}
+
+fn load_source_text(
+    repository: &Path,
+    head_sha: Option<&str>,
+    relative_path: &str,
+) -> Result<String, (u16, String)> {
+    if let Some(revision) = head_sha {
+        let from_commit =
+            load_file_at_commit(repository, revision, relative_path).map_err(|msg| (500, msg))?;
+
+        if let Some(content) = from_commit {
+            return Ok(content);
+        }
+    }
+
+    load_working_file(repository, relative_path)
+}
+
+fn load_working_file(repository: &Path, relative_path: &str) -> Result<String, (u16, String)> {
+    let canonical_repo = std::fs::canonicalize(repository)
+        .map_err(|error| (404, format!("repository could not be opened: {error}")))?;
+    let target = repository.join(relative_path);
+    let canonical_file = std::fs::canonicalize(&target)
+        .map_err(|_| (404, format!("{relative_path} was not found")))?;
+
+    if !canonical_file.starts_with(&canonical_repo) {
+        return Err((403, "path escapes the repository".to_owned()));
+    }
+
+    let bytes = std::fs::read(&canonical_file)
+        .map_err(|error| (500, format!("{relative_path} could not be read: {error}")))?;
+
+    if bytes.len() > MAX_SOURCE_BYTES {
+        return Err((413, "file is too large to preview".to_owned()));
+    }
+
+    if bytes.contains(&0) {
+        return Err((415, "binary files cannot be previewed".to_owned()));
+    }
+
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+fn slice_source_text(
+    relative_path: &str,
+    content: &str,
+    requested_range: Option<(usize, usize)>,
+) -> Result<SourceSnippet, (u16, String)> {
+    if content.len() > MAX_SOURCE_BYTES {
+        return Err((413, "file is too large to preview".to_owned()));
+    }
+
+    if content.contains('\0') {
+        return Err((415, "binary files cannot be previewed".to_owned()));
+    }
+
+    let all_lines: Vec<&str> = content.lines().collect();
+    let total_lines = all_lines.len();
+    let (start_line, end_line, truncated) = compute_line_bounds(total_lines, requested_range);
+    let lines = if total_lines == 0 {
+        Vec::new()
+    } else {
+        all_lines[(start_line - 1)..end_line]
+            .iter()
+            .map(|line| (*line).to_owned())
+            .collect()
+    };
+
+    Ok(SourceSnippet {
+        path: relative_path.to_owned(),
+        start_line,
+        end_line,
+        total_lines,
+        truncated,
+        lines,
+    })
+}
+
+fn compute_line_bounds(
+    total_lines: usize,
+    requested_range: Option<(usize, usize)>,
+) -> (usize, usize, bool) {
+    if total_lines == 0 {
+        return (1, 0, false);
+    }
+
+    let (raw_start, raw_end) = requested_range.unwrap_or((1, total_lines));
+    let start_line = raw_start.clamp(1, total_lines);
+    let desired_end = raw_end.clamp(start_line, total_lines);
+    let capped_end = desired_end.min(start_line + MAX_SNIPPET_LINES - 1);
+
+    (start_line, capped_end, capped_end < desired_end)
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unsafe_paths_are_rejected_before_touching_disk() {
+        let report = tempfile::tempdir().unwrap();
+        let repo = tempfile::tempdir().unwrap();
+
+        for bad_path in [
+            "",
+            "/etc/passwd",
+            "../secret.txt",
+            "a/../b.cs",
+            "HEAD:a.cs",
+            "a\\b.cs",
+        ] {
+            let outcome = SourceSnippet::load(report.path(), Some(repo.path()), bad_path, None);
+
+            assert_eq!(outcome.unwrap_err().0, 400, "{bad_path}");
+        }
+    }
+
+    #[test]
+    fn requested_range_slices_one_based_lines_and_reports_total() {
+        let report = tempfile::tempdir().unwrap();
+        let repo = tempfile::tempdir().unwrap();
+        let source_path = repo.path().join("src/App.ts");
+
+        std::fs::create_dir_all(source_path.parent().unwrap()).unwrap();
+        std::fs::write(&source_path, "one\ntwo\nthree\nfour\nfive\n").unwrap();
+
+        let snippet =
+            SourceSnippet::load(report.path(), Some(repo.path()), "src/App.ts", Some((2, 4)))
+                .unwrap();
+
+        assert_eq!(snippet.start_line, 2);
+        assert_eq!(snippet.end_line, 4);
+        assert_eq!(snippet.total_lines, 5);
+        assert!(!snippet.truncated);
+        assert_eq!(snippet.lines, ["two", "three", "four"]);
+    }
+
+    #[test]
+    fn files_longer_than_the_limit_are_marked_truncated_and_binaries_are_refused() {
+        let long_text = (1..=900)
+            .map(|line| format!("line {line}"))
+            .collect::<Vec<String>>()
+            .join("\n");
+        let snippet = slice_source_text("big.cs", &long_text, None).unwrap();
+        let binary = slice_source_text("icon.png", "abc\0def", None);
+
+        assert_eq!(
+            (snippet.start_line, snippet.end_line, snippet.total_lines),
+            (1, 800, 900)
+        );
+        assert!(snippet.truncated);
+        assert_eq!(binary.unwrap_err().0, 415);
+    }
+}

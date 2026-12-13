@@ -3,6 +3,7 @@ import { translate, translatePlural } from '../i18n/translate';
 export interface ServeSession {
   startPage: boolean;
   reportTitle: string | null;
+  projectName: string | null;
 }
 
 export type ServedView = 'start' | 'viewer';
@@ -102,9 +103,13 @@ const REMOTE_PREFIX = 'origin/';
 const asText = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
 export function parseServeSession(text: string): ServeSession {
-  const fields = JSON.parse(text) as { start_page?: boolean; report?: { title?: string } | null };
+  const fields = JSON.parse(text) as { start_page?: boolean; report?: { title?: string; project?: string } | null };
 
-  return { startPage: fields.start_page === true, reportTitle: asText(fields.report?.title) };
+  return { startPage: fields.start_page === true, reportTitle: asText(fields.report?.title), projectName: asText(fields.report?.project) };
+}
+
+export function isStartPath(pathname: string): boolean {
+  return (pathname.replace(/\/+$/, '') || '/') === START_PATH;
 }
 
 export function selectServedView(session: ServeSession, pathname: string): ServedView {
@@ -112,7 +117,7 @@ export function selectServedView(session: ServeSession, pathname: string): Serve
     return 'viewer';
   }
 
-  return pathname === START_PATH || session.reportTitle === null ? 'start' : 'viewer';
+  return isStartPath(pathname) || session.reportTitle === null ? 'start' : 'viewer';
 }
 
 export function parseChangeListing(text: string): ChangeListing {

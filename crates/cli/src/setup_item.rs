@@ -12,8 +12,6 @@ pub enum SetupItem {
     Git,
     DotnetSdk,
     Node,
-    GitHubCli,
-    GitLabCli,
     CacheFolder,
     Port,
     CsharpExtractor,
@@ -21,12 +19,10 @@ pub enum SetupItem {
 }
 
 impl SetupItem {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 7] = [
         Self::Git,
         Self::DotnetSdk,
         Self::Node,
-        Self::GitHubCli,
-        Self::GitLabCli,
         Self::CacheFolder,
         Self::Port,
         Self::CsharpExtractor,
@@ -38,8 +34,6 @@ impl SetupItem {
             Self::Git => "git",
             Self::DotnetSdk => "dotnet",
             Self::Node => "node",
-            Self::GitHubCli => "gh",
-            Self::GitLabCli => "glab",
             Self::CacheFolder => "cache",
             Self::Port => "port",
             Self::CsharpExtractor => "csharp-extractor",
@@ -52,8 +46,6 @@ impl SetupItem {
             Self::Git => "git",
             Self::DotnetSdk => ".NET SDK",
             Self::Node => "Node.js",
-            Self::GitHubCli => "GitHub CLI (gh)",
-            Self::GitLabCli => "GitLab CLI (glab)",
             Self::CacheFolder => language.select("cache folder", "快取資料夾"),
             Self::Port => language.select("port", "port"),
             Self::CsharpExtractor => "C# extractor",
@@ -76,14 +68,6 @@ impl SetupItem {
             Self::Node => language.select(
                 format!("Needed to analyze TypeScript and JavaScript projects ({MINIMUM_NODE} or newer)."),
                 format!("分析 TypeScript、JavaScript 專案要用（{MINIMUM_NODE} 以上）。"),
-            ),
-            Self::GitHubCli => language.select(
-                "Used when you paste a GitHub MR link or list a GitHub repo's MRs.".to_owned(),
-                "貼 GitHub 的 MR 連結、列出 GitHub repo 的 MR 時會用到。".to_owned(),
-            ),
-            Self::GitLabCli => language.select(
-                "Used when you paste a GitLab MR link or list a GitLab repo's MRs.".to_owned(),
-                "貼 GitLab 的 MR 連結、列出 GitLab repo 的 MR 時會用到。".to_owned(),
             ),
             Self::CacheFolder => language.select(
                 "Reports are saved here.".to_owned(),
@@ -109,12 +93,6 @@ impl SetupItem {
             Self::Git => describe_install(language, "git", find_git_install(platform)),
             Self::DotnetSdk => describe_dotnet_hint(platform, language),
             Self::Node => describe_node_hint(platform, language),
-            Self::GitHubCli => {
-                describe_install(language, "GitHub CLI", find_github_install(platform))
-            }
-            Self::GitLabCli => {
-                describe_install(language, "GitLab CLI", find_gitlab_install(platform))
-            }
             Self::CacheFolder => language.select(
                 "Make it writable, or set XDG_CACHE_HOME to a folder you can write.".to_owned(),
                 "讓它可以寫入，或把 XDG_CACHE_HOME 設成一個可以寫的資料夾。".to_owned(),
@@ -191,22 +169,6 @@ const fn find_node_install(platform: HostPlatform) -> &'static str {
         HostPlatform::Linux => "https://nodejs.org/en/download",
         HostPlatform::Macos => "brew install node, or https://nodejs.org/en/download",
         HostPlatform::Windows => "winget install OpenJS.NodeJS.LTS",
-    }
-}
-
-const fn find_github_install(platform: HostPlatform) -> &'static str {
-    match platform {
-        HostPlatform::Linux => "https://github.com/cli/cli#installation",
-        HostPlatform::Macos => "brew install gh",
-        HostPlatform::Windows => "winget install --id GitHub.cli",
-    }
-}
-
-const fn find_gitlab_install(platform: HostPlatform) -> &'static str {
-    match platform {
-        HostPlatform::Linux => "https://gitlab.com/gitlab-org/cli#installation",
-        HostPlatform::Macos => "brew install glab",
-        HostPlatform::Windows => "winget install glab.glab",
     }
 }
 

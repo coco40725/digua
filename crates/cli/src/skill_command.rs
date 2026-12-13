@@ -1,5 +1,5 @@
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
 
@@ -7,19 +7,22 @@ use crate::agent_docs::{SKILL_TEXT, write_skill};
 use crate::user_dirs::UserDirs;
 
 const CLAUDE_CONFIG_VARIABLE: &str = "CLAUDE_CONFIG_DIR";
-const CLAUDE_FOLDER: &str = ".claude";
 const SKILLS_FOLDER: &str = "skills";
+const KNOWN_AGENTS: [&str; 3] = ["agy", "claude", "agents"];
 
-/// `digua skill`: the Claude Code skill that teaches an agent the digua commands.
+/// `digua skill`: the agent skill (`SKILL.md`) that teaches agy or claude the digua commands.
 #[derive(Subcommand)]
 pub enum SkillCommand {
     /// Print the skill.
     Show,
-    /// Write the skill to <dir>/digua/SKILL.md; <dir> defaults to the skills folder of your Claude Code config.
+    /// Write the skill to <dir>/digua/SKILL.md; defaults to ~/.agents/skills or the folder for --agent.
     Install {
-        /// A skills folder, e.g. .claude/skills in a project.
+        /// A skills folder, e.g. .agents/skills, ~/.gemini/config/skills or ~/.claude/skills.
         #[arg(long)]
         dir: Option<PathBuf>,
+        /// Target agent skills folder (agy, claude, agents).
+        #[arg(long, value_parser = KNOWN_AGENTS, conflicts_with = "dir")]
+        agent: Option<String>,
     },
 }
 
@@ -27,10 +30,11 @@ impl SkillCommand {
     pub fn run(&self) -> Result<(String, u8), String> {
         match self {
             Self::Show => Ok((SKILL_TEXT.trim_end().to_owned(), 0)),
-            Self::Install { dir } => {
+            Self::Install { dir, agent } => {
                 let skills_folder = match dir {
                     Some(folder) => folder.clone(),
                     None => resolve_skills_folder(
+                        agent.as_deref().unwrap_or("agents"),
                         std::env::var_os(CLAUDE_CONFIG_VARIABLE),
                         UserDirs::load_home(),
                     )?,
@@ -44,21 +48,36 @@ impl SkillCommand {
 }
 
 fn resolve_skills_folder(
+    agent: &str,
     claude_config: Option<OsString>,
     home: Option<OsString>,
 ) -> Result<PathBuf, String> {
-    let config_folder = claude_config
-        .map(PathBuf::from)
-        .filter(|folder| folder.is_absolute());
-    let home_folder = home
-        .map(PathBuf::from)
-        .filter(|folder| folder.is_absolute())
-        .map(|folder| folder.join(CLAUDE_FOLDER));
+    let config_override = if agent == "claude" {
+        parse_absolute_folder(claude_config)
+    } else {
+        None
+    };
+    let home_folder =
+        parse_absolute_folder(home).map(|folder| resolve_agent_folder(&folder, agent));
 
-    config_folder
+    config_override
         .or(home_folder)
         .map(|folder| folder.join(SKILLS_FOLDER))
-        .ok_or_else(|| "set HOME or CLAUDE_CONFIG_DIR, or pass --dir".to_owned())
+        .ok_or_else(|| "set HOME, or pass --dir".to_owned())
+}
+
+fn parse_absolute_folder(value: Option<OsString>) -> Option<PathBuf> {
+    value
+        .map(PathBuf::from)
+        .filter(|folder| folder.is_absolute())
+}
+
+fn resolve_agent_folder(home: &Path, agent: &str) -> PathBuf {
+    match agent {
+        "agy" => home.join(".gemini").join("config"),
+        "claude" => home.join(".claude"),
+        _ => home.join(".agents"),
+    }
 }
 
 #[cfg(test)]
@@ -67,22 +86,39 @@ mod tests {
     use crate::test_paths::{create_absolute_path, create_absolute_variable};
 
     #[test]
-    fn the_claude_config_folder_wins_over_home() {
+    fn each_agent_resolves_to_its_own_skills_folder() {
+        let home = Some(create_absolute_variable("home/coco"));
+
         assert_eq!(
-            resolve_skills_folder(
-                Some(create_absolute_variable("claude")),
-                Some(create_absolute_variable("home/coco"))
-            ),
-            Ok(create_absolute_path("claude/skills"))
+            resolve_skills_folder("agy", None, home.clone()),
+            Ok(create_absolute_path("home/coco/.gemini/config/skills"))
         );
         assert_eq!(
-            resolve_skills_folder(None, Some(create_absolute_variable("home/coco"))),
+            resolve_skills_folder("claude", None, home.clone()),
             Ok(create_absolute_path("home/coco/.claude/skills"))
+        );
+        assert_eq!(
+            resolve_skills_folder("agents", None, home),
+            Ok(create_absolute_path("home/coco/.agents/skills"))
+        );
+    }
+
+    #[test]
+    fn claude_config_environment_variable_wins_over_home() {
+        let home = Some(create_absolute_variable("home/coco"));
+
+        assert_eq!(
+            resolve_skills_folder(
+                "claude",
+                Some(create_absolute_variable("custom-claude")),
+                home,
+            ),
+            Ok(create_absolute_path("custom-claude/skills"))
         );
     }
 
     #[test]
     fn without_any_folder_it_asks_for_dir() {
-        assert!(resolve_skills_folder(Some("relative".into()), None).is_err());
+        assert!(resolve_skills_folder("agy", None, Some("relative".into())).is_err());
     }
 }

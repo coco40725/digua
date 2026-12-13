@@ -13,7 +13,7 @@ import { createViewData } from '../test/view-data-fixtures';
 const ORDER_AUDIT = 'class:cs:Shop.Api.Orders.OrderAudit';
 const CREATED_AT: Readonly<Record<string, string>> = { first: '2026-12-10T08:00:01Z', second: '2026-12-10T08:00:02Z', nothing: '2026-12-10T08:00:03Z', 'order-audit': '2026-12-10T08:00:04Z' };
 const focusNamed = (name: string) => ({ name, created_at: CREATED_AT[name] ?? name }) as AgentFocus;
-const plan: AgentFocusPlan = { starts: new Map([[ORDER_AUDIT, 'both']]), expandedCards: new Set([ORDER_AUDIT]), shown: new Set([ORDER_AUDIT, 'table:shop.orders']) };
+const plan: AgentFocusPlan = { starts: new Map([[ORDER_AUDIT, 'both']]), expandedCards: new Set([ORDER_AUDIT]), shown: new Set([ORDER_AUDIT, 'table:shop.orders']), primaryCardId: ORDER_AUDIT };
 
 function createRules(mode: ReportMode): PlaceRules {
   return {
@@ -32,8 +32,15 @@ function setUp(mode: ReportMode = 'architecture') {
     const place = usePlace(createRules(mode));
     const navigation = useCanvasNavigation(place);
     const canvasTab = ref<CanvasTab>('map');
+    const appliedCardIds: (string | undefined)[] = [];
 
-    return { place, navigation, canvasTab, agent: useAgentRestriction({ ...navigation, place, canvasTab }) };
+    return {
+      place,
+      navigation,
+      canvasTab,
+      appliedCardIds,
+      agent: useAgentRestriction({ ...navigation, place, canvasTab, onApplied: (cardId) => appliedCardIds.push(cardId) }),
+    };
   });
 
   if (set === undefined) {
@@ -44,15 +51,18 @@ function setUp(mode: ReportMode = 'architecture') {
 }
 
 describe('agent 寫的聚焦怎麼放進局部圖', () => {
-  it('聚焦一到就換起點、只畫列出的卡、切到局部圖分頁', () => {
-    const { navigation, canvasTab, agent } = setUp();
+  it('聚焦一到就換起點、只畫列出的卡、關掉資料庫頁並自動對焦主卡片', () => {
+    const { navigation, canvasTab, appliedCardIds, agent } = setUp();
 
+    navigation.openSchema('shop.orders');
     agent.applyAgentFocus(focusNamed('order-audit'), plan);
 
     expect([...navigation.traceStarts.value]).toEqual([[ORDER_AUDIT, 'both']]);
     expect(agent.agentShown.value).toBe(plan.shown);
     expect(agent.focusExpandedCards.value).toBe(plan.expandedCards);
+    expect(navigation.schemaOpen.value).toBe(false);
     expect(canvasTab.value).toBe('focus');
+    expect(appliedCardIds).toEqual([ORDER_AUDIT]);
   });
 
   it('在 MR 審核模式也會切到系統架構，起點寫在系統架構那一邊', () => {

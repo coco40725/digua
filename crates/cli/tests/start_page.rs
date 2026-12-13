@@ -477,8 +477,6 @@ fn the_start_page_lists_what_was_found_without_the_port_it_already_holds() {
             "git",
             "dotnet",
             "node",
-            "gh",
-            "glab",
             "cache",
             "csharp-extractor",
             "typescript-extractor"

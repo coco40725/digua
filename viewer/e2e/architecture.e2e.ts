@@ -61,8 +61,27 @@ test.describe('系統架構', () => {
     expect((await orders.boundingBox())?.x ?? Number.POSITIVE_INFINITY).toBeLessThan((await backend.boundingBox())?.x ?? 0);
     await expect(map.locator('.dep-frame', { hasText: '前端' })).toBeVisible();
     await expect(map.locator('.dep-count')).toHaveCount(0);
-    await expect(page.getByText('沒畫：1 個測試、1 個根目錄檔案')).toBeVisible();
-    await expect(page.getByText('沒有 .digua/architecture.yml，不檢查分層')).toBeVisible();
+    await expect(page.getByRole('tab', { name: /檢核/ })).toBeVisible();
+    await expect(page.locator('.health-pill')).toBeVisible();
+  });
+
+  test('點卡片固定亮起它的連線，再點一次取消；點卡片右側按鈕才往下一層', async ({ page }) => {
+    const map = page.locator('.dependency-canvas');
+    const trail = page.getByRole('navigation', { name: '相依地圖的位置' });
+    const apiCard = map.getByRole('button', { name: '標出 Shop.Api 的連線', exact: true });
+
+    await apiCard.click();
+    await page.mouse.move(0, 0);
+    await expect(apiCard).toHaveAttribute('aria-pressed', 'true');
+    await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
+    await expect(map.locator('.dep-card.lit')).not.toHaveCount(0);
+    await expect(map.locator('.dep-node.dimmed, .dep-card.dimmed')).not.toHaveCount(0);
+
+    await apiCard.click();
+    await page.mouse.move(0, 0);
+    await expect(apiCard).toHaveAttribute('aria-pressed', 'false');
+    await expect(map.locator('.dep-card.lit')).toHaveCount(0);
+    await expect(map.locator('.dep-node.dimmed, .dep-card.dimmed')).toHaveCount(0);
   });
 
   test('點專案往下一層、點 namespace 再一層，點類別打開局部圖，路徑可以回到最上層', async ({ page }) => {
@@ -86,7 +105,7 @@ test.describe('系統架構', () => {
     await expect(map.locator('.dep-card .kinds')).toHaveCount(0);
     await map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true }).click();
 
-    const orders = map.getByRole('button', { name: '打開 Orders 的下一層', exact: true });
+    const orders = map.getByRole('button', { name: '標出 Orders 的連線', exact: true });
 
     await expect(orders.locator('.title')).toHaveText('Orders/');
     await expect(orders.locator('.kinds')).toHaveText('6 class · 1 interface');
@@ -110,17 +129,10 @@ test.describe('系統架構', () => {
     await page.mouse.move(0, 0);
     await expect(map.locator('.dep-node .name.lit')).not.toHaveCount(0);
 
-    await layouts.getByRole('button', { name: '矩陣' }).click();
-    await expect(page).toHaveURL(/matrix=1/);
-    await expect(map.locator('.matrix-scroll .cell')).not.toHaveCount(0);
-    await map.locator('.matrix-scroll .cell').first().focus();
-    await expect(map.locator('.matrix-scroll .row-band')).toHaveCount(1);
-    await expect(map.locator('.matrix-info')).not.toContainText('用到第');
-    await map.locator('.matrix-scroll .cell').first().press('Enter');
-    await expect(map.getByRole('region', { name: '引用細節' })).toBeVisible();
+    await layouts.getByRole('button', { name: '探索' }).click();
+    await expect(page).toHaveURL(/matrix=2/);
 
     await page.goBack();
-    await expect(map.locator('.matrix-scroll')).toHaveCount(0);
     await expect(layouts.getByRole('button', { name: '圖' })).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -131,7 +143,7 @@ test.describe('系統架構', () => {
     await page.getByPlaceholder('找檔案或類別…').fill('OrderRepository');
     await page.keyboard.press('Enter');
     await expect(trail.locator('[aria-current]')).toHaveText('Orders');
-    await expect(map.locator('.dep-card.located')).toHaveAccessibleName('在局部圖打開 OrderRepository');
+    await expect(map.locator('.dep-card.located')).toHaveAccessibleName('標出 OrderRepository 的連線');
     await expect(page).toHaveURL(/#\/architecture\/dependencies\/\d+\?card=\d+&report=[0-9a-z]{7}$/);
     await expect(page.getByRole('button', { name: '全部展開' })).toHaveCount(0);
   });
@@ -147,12 +159,12 @@ test.describe('系統架構', () => {
     await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
     await page.getByRole('button', { name: '第 1 個選取：OrderAudit，移到畫布上' }).click();
     await expect(trail.locator('[aria-current]')).toHaveText('Orders');
-    await expect(map.locator('.dep-card.located')).toHaveAccessibleName('在局部圖打開 OrderAudit');
+    await expect(map.locator('.dep-card.located')).toHaveAccessibleName('標出 OrderAudit 的連線');
 
     await page.goBack();
     await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
     await expect(map.locator('.dep-card.located')).toHaveCount(0);
     await page.goForward();
-    await expect(map.locator('.dep-card.located')).toHaveAccessibleName('在局部圖打開 OrderAudit');
+    await expect(map.locator('.dep-card.located')).toHaveAccessibleName('標出 OrderAudit 的連線');
   });
 });

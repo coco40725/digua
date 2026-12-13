@@ -37,12 +37,14 @@ describe('哪個畫面', () => {
 
   it('起始頁模式：還沒有報告，或網址是 /start，就顯示起始頁', () => {
     const empty = parseServeSession('{"start_page":true,"report":null}');
-    const opened = parseServeSession('{"start_page":true,"report":{"title":"#12 Add login"}}');
+    const opened = parseServeSession('{"start_page":true,"report":{"title":"#12 Add login","project":"shop"}}');
 
     expect(selectServedView(empty, '/')).toBe('start');
     expect(selectServedView(opened, '/')).toBe('viewer');
     expect(selectServedView(opened, '/start')).toBe('start');
+    expect(selectServedView(opened, '/start/')).toBe('start');
     expect(opened.reportTitle).toBe('#12 Add login');
+    expect(opened.projectName).toBe('shop');
   });
 });
 

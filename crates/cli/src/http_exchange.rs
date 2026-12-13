@@ -1,14 +1,23 @@
 use std::path::Path;
 
 use digua_core::query::ViewContext;
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::http_request::HttpRequest;
 use crate::http_response::HttpResponse;
 use crate::report::render_serve_page;
 use crate::report_folder::{FOCUS_FILE, load_report_text, save_context};
 use crate::report_summary::VIEW_DATA_FILE;
+use crate::source_snippet::SourceSnippet;
+
+#[derive(Deserialize)]
+struct SourceRequest {
+    path: String,
+    start_line: Option<usize>,
+    end_line: Option<usize>,
+}
 
 pub const HTML: &str = "text/html; charset=utf-8";
 pub const JSON: &str = "application/json";
@@ -18,6 +27,7 @@ pub const LOCAL_HOSTS: [&str; 2] = ["127.0.0.1", "localhost"];
 pub fn route_request(
     request: &HttpRequest,
     report_directory: &Path,
+    repository: Option<&Path>,
     now: &str,
     page_token: &str,
 ) -> HttpResponse {
@@ -31,8 +41,8 @@ pub fn route_request(
         }
         ("GET", "/api/session") => Ok(HttpResponse::new(200, JSON, r#"{"start_page":false}"#)),
         ("GET", "/api/report") => serve_report_file(report_directory, VIEW_DATA_FILE, None),
-        ("GET", "/api/notes") => serve_report_file(report_directory, "notes.json", Some("[]")),
         ("POST", "/api/context") => save_posted_context(request, report_directory, now),
+        ("POST", "/api/source") => Ok(load_posted_source(request, report_directory, repository)),
         ("GET", "/api/focus") => serve_report_file(report_directory, FOCUS_FILE, Some("null")),
         _ => Ok(HttpResponse::new(404, TEXT, "not found")),
     };
@@ -112,6 +122,26 @@ fn save_posted_context(
     Ok(HttpResponse::new(204, TEXT, ""))
 }
 
+fn load_posted_source(
+    request: &HttpRequest,
+    report_directory: &Path,
+    repository: Option<&Path>,
+) -> HttpResponse {
+    let source_request: SourceRequest = match parse_json_body(request) {
+        Ok(parsed) => parsed,
+        Err(response) => return response,
+    };
+    let range = source_request
+        .start_line
+        .zip(source_request.end_line)
+        .or_else(|| source_request.start_line.map(|line| (line, line)));
+
+    match SourceSnippet::load(report_directory, repository, &source_request.path, range) {
+        Ok(snippet) => respond_json(200, &json!(snippet)),
+        Err((status, message)) => HttpResponse::new(status, TEXT, message),
+    }
+}
+
 fn parse_context_update(body: &[u8], now: &str) -> Option<ViewContext> {
     let mut fields: serde_json::Map<String, Value> = serde_json::from_slice(body).ok()?;
 
@@ -138,18 +168,19 @@ mod tests {
     }
 
     #[test]
-    fn notes_default_to_an_empty_list() {
+    fn focus_defaults_to_null() {
         let report = tempfile::tempdir().unwrap();
         let response = route_request(
-            &build_request("GET", "/api/notes"),
+            &build_request("GET", "/api/focus"),
             report.path(),
+            None,
             NOW,
             PAGE_TOKEN,
         );
 
         assert_eq!(
             (response.status, response.body.as_slice()),
-            (200, b"[]".as_slice())
+            (200, b"null".as_slice())
         );
     }
 
@@ -161,7 +192,7 @@ mod tests {
             body: br#"{"mode":"review","unit":null,"selected":["cs:A"]}"#.to_vec(),
             ..build_request("POST", "/api/context")
         };
-        let response = route_request(&request, report.path(), NOW, PAGE_TOKEN);
+        let response = route_request(&request, report.path(), None, NOW, PAGE_TOKEN);
         let saved = std::fs::read_to_string(report.path().join("context.json")).unwrap();
         let context: ViewContext = serde_json::from_str(&saved).unwrap();
 
@@ -175,19 +206,19 @@ mod tests {
         let report = tempfile::tempdir().unwrap();
         let foreign = HttpRequest {
             host: "attacker.example:5310".to_owned(),
-            ..build_request("GET", "/api/notes")
+            ..build_request("GET", "/api/focus")
         };
         let local = HttpRequest {
             host: "localhost:5310".to_owned(),
-            ..build_request("GET", "/api/notes")
+            ..build_request("GET", "/api/focus")
         };
 
         assert_eq!(
-            route_request(&foreign, report.path(), NOW, PAGE_TOKEN).status,
+            route_request(&foreign, report.path(), None, NOW, PAGE_TOKEN).status,
             403
         );
         assert_eq!(
-            route_request(&local, report.path(), NOW, PAGE_TOKEN).status,
+            route_request(&local, report.path(), None, NOW, PAGE_TOKEN).status,
             200
         );
     }
@@ -202,7 +233,7 @@ mod tests {
                 ..build_request("POST", "/api/context")
             };
 
-            route_request(&request, report.path(), NOW, PAGE_TOKEN);
+            route_request(&request, report.path(), None, NOW, PAGE_TOKEN);
 
             std::fs::read_to_string(report.path().join("context.json")).unwrap()
         };
@@ -227,7 +258,7 @@ mod tests {
         };
 
         assert_eq!(
-            route_request(&request, report.path(), NOW, PAGE_TOKEN).status,
+            route_request(&request, report.path(), None, NOW, PAGE_TOKEN).status,
             415
         );
         assert!(!report.path().join("context.json").exists());
@@ -239,6 +270,7 @@ mod tests {
         let response = route_request(
             &build_request("GET", "/api/session"),
             report.path(),
+            None,
             NOW,
             PAGE_TOKEN,
         );
@@ -249,7 +281,13 @@ mod tests {
     #[test]
     fn page_is_the_viewer_waiting_for_the_server() {
         let report = tempfile::tempdir().unwrap();
-        let response = route_request(&build_request("GET", "/"), report.path(), NOW, PAGE_TOKEN);
+        let response = route_request(
+            &build_request("GET", "/"),
+            report.path(),
+            None,
+            NOW,
+            PAGE_TOKEN,
+        );
         let page = String::from_utf8(response.body).unwrap();
 
         assert!(page.contains("__DIGUA_SERVE__"));

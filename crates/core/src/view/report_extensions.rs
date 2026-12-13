@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use crate::schema::{ExternalCall, SchemaTable, SymbolDoc};
 use crate::view::ColumnAccess;
-use crate::view::architecture::ArchitectureConfigFile;
+use crate::view::architecture::{ArchitectureConfigFile, GuardSource};
 
 /// viewer 補充用的資料：說明、資料表結構、資料庫種類與每張表在哪種資料庫、碰到的欄位、外部呼叫、diff、改動碰到的下游、原始碼連結、
 /// 影響路徑經過的 symbol、架構設定檔；沒有資料的欄位不輸出。
@@ -32,4 +32,6 @@ pub struct ReportExtensions {
     pub traced_symbols: BTreeSet<String>,
     #[serde(skip)]
     pub architecture_config: ArchitectureConfigFile,
+    #[serde(skip)]
+    pub guard_sources: Vec<GuardSource>,
 }

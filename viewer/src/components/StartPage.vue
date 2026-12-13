@@ -7,7 +7,6 @@ import StartAddProject from './StartAddProject.vue';
 import StartAnalysisPanel from './StartAnalysisPanel.vue';
 import StartProjectRail from './StartProjectRail.vue';
 import StartProjectWorkspace from './StartProjectWorkspace.vue';
-import StartSetupPanel from './StartSetupPanel.vue';
 import StartTrustDialog from './StartTrustDialog.vue';
 import StartWelcome from './StartWelcome.vue';
 
@@ -19,29 +18,43 @@ const addingRequested = ref(false);
 const hasProjects = computed(() => state.projects.value.length > 0);
 const isAdding = computed(() => addingRequested.value || (state.extractors.value !== undefined && !hasProjects.value));
 const hasExtractor = computed(() => Boolean(state.extractors.value?.csharp ?? state.extractors.value?.typescript));
-const isLocked = computed(() => state.analysis.value?.state === 'running' || !hasExtractor.value);
+const isAnalyzing = computed(() => state.analysisStarting.value || state.analysis.value?.state === 'running');
+const isLocked = computed(() => isAnalyzing.value || !hasExtractor.value);
+const hasWorkspace = computed(() => !isAdding.value && state.project.value !== undefined);
 
 watch(state.project, () => (addingRequested.value = false));
 
 function selectProject(project: ProjectEntry): void {
+  if (isAnalyzing.value) {
+    return;
+  }
+
   addingRequested.value = false;
   void page.selectProject(project);
 }
 
 function startAdding(): void {
-  addingRequested.value = true;
+  if (!isAnalyzing.value) {
+    addingRequested.value = true;
+  }
 }
 
 function stopAdding(): void {
-  addingRequested.value = false;
+  if (!isAnalyzing.value) {
+    addingRequested.value = false;
+  }
 }
 
 function selectView(view: StartView): void {
-  state.view.value = view;
+  if (!isAnalyzing.value) {
+    state.view.value = view;
+  }
 }
 
 function removeLinkTarget(): void {
-  state.linkTarget.value = undefined;
+  if (!isAnalyzing.value) {
+    state.linkTarget.value = undefined;
+  }
 }
 </script>
 
@@ -51,17 +64,19 @@ function removeLinkTarget(): void {
       :projects="state.projects.value"
       :selected="state.project.value?.path"
       :adding="isAdding"
+      :locked="isAnalyzing"
       :extractors="state.extractors.value"
       :runtimes="state.runtimes.value"
       @select="selectProject"
       @add="startAdding"
     />
     <main class="workspace">
-      <p v-if="props.reportTitle" class="current-report">
-        <span>{{ t('start.page.currentReport', { title: props.reportTitle }) }}</span><a href="/">{{ t('start.page.back') }}</a>
+      <p v-if="props.reportTitle && !hasWorkspace" class="current-report">
+        <span>{{ t('start.page.currentReport', { title: props.reportTitle }) }}</span>
+        <span v-if="isAnalyzing" class="current-report-locked" aria-disabled="true" :title="t('start.page.analyzingLocked')">{{ t('start.page.back') }}</span>
+        <a v-else href="/">{{ t('start.page.back') }}</a>
       </p>
-      <StartSetupPanel />
-      <StartAnalysisPanel :analysis="state.analysis.value" :error="state.analysisError.value" />
+      <StartAnalysisPanel v-if="!hasWorkspace" :analysis="state.analysis.value" :error="state.analysisError.value" />
       <Transition name="workspace-swap" mode="out-in">
       <StartAddProject v-if="isAdding" :error="state.projectError.value" :can-cancel="hasProjects" @add="page.addProject" @cancel="stopAdding" />
       <StartProjectWorkspace
@@ -72,6 +87,10 @@ function removeLinkTarget(): void {
         :busy="state.listingBusy.value"
         :error="state.listingError.value"
         :locked="isLocked"
+        :analyzing="isAnalyzing"
+        :analysis="state.analysis.value"
+        :analysis-error="state.analysisError.value"
+        :current-report-title="props.reportTitle"
         :link-target="state.linkTarget.value"
         :link-busy="state.linkBusy.value"
         :link-error="state.linkError.value"
@@ -81,7 +100,7 @@ function removeLinkTarget(): void {
         @resolve-link="page.loadLinkTarget"
         @dismiss-link="removeLinkTarget"
       />
-      <StartWelcome v-else-if="hasProjects" :link-busy="state.linkBusy.value" :link-error="state.linkError.value" @resolve-link="page.loadLinkTarget" />
+      <StartWelcome v-else-if="hasProjects" :locked="isAnalyzing" :link-busy="state.linkBusy.value" :link-error="state.linkError.value" @resolve-link="page.loadLinkTarget" />
       </Transition>
     </main>
     <StartTrustDialog :untrusted="state.untrusted.value" :busy="state.trustBusy.value" :error="state.trustError.value" @trust="page.trustRepository" @dismiss="page.dismissTrust" />

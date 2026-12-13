@@ -37,6 +37,7 @@ export interface StartPageState {
   linkError: Ref<string>;
   linkBusy: Ref<boolean>;
   analysis: Ref<AnalysisStatus | undefined>;
+  analysisStarting: Ref<boolean>;
   analysisError: Ref<string>;
 }
 
@@ -55,7 +56,7 @@ const sendJson = (path: string, body: unknown) => fetch(path, { method: 'POST', 
 const describeError = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 function loadView(): StartView {
-  return localStorage.getItem(VIEW_STORAGE_KEY) === 'architecture' ? 'architecture' : 'review';
+  return 'architecture';
 }
 
 function createState(): StartPageState {
@@ -76,9 +77,12 @@ function createState(): StartPageState {
     linkError: ref(''),
     linkBusy: ref(false),
     analysis: ref(),
+    analysisStarting: ref(false),
     analysisError: ref(''),
   };
 }
+
+const isAnalyzing = (state: StartPageState): boolean => state.analysisStarting.value || state.analysis.value?.state === 'running';
 
 async function loadProjects(state: StartPageState): Promise<void> {
   const text = await readText(await fetch('/api/projects', { cache: 'no-store' }));
@@ -105,6 +109,10 @@ async function loadListing(state: StartPageState, project: ProjectEntry): Promis
 }
 
 function selectProject(state: StartPageState, project: ProjectEntry): Promise<void> {
+  if (isAnalyzing(state) && state.project.value !== undefined) {
+    return Promise.resolve();
+  }
+
   if (state.linkTarget.value?.repository !== project.path) {
     state.linkTarget.value = undefined;
   }
@@ -119,6 +127,10 @@ function selectLatestProject(state: StartPageState): Promise<void> | undefined {
 }
 
 async function loadLinkTarget(state: StartPageState, link: string): Promise<void> {
+  if (isAnalyzing(state)) {
+    return;
+  }
+
   state.linkError.value = '';
   state.linkBusy.value = true;
 
@@ -142,6 +154,10 @@ async function openAddedProject(state: StartPageState, response: Response): Prom
 }
 
 async function addProject(state: StartPageState, path: string): Promise<void> {
+  if (isAnalyzing(state)) {
+    return;
+  }
+
   state.projectError.value = '';
 
   try {
@@ -209,13 +225,20 @@ export function useStartPage(openReport: () => void) {
   }
 
   async function startAnalysis(job: AnalysisJob): Promise<void> {
+    if (isAnalyzing(state)) {
+      return;
+    }
+
     state.analysisError.value = '';
+    state.analysisStarting.value = true;
 
     try {
       state.analysis.value = parseAnalysisStatus(await readText(await sendJson('/api/analysis', job)));
       void readAnalysisProgress();
     } catch (error) {
       state.analysisError.value = describeError(error);
+    } finally {
+      state.analysisStarting.value = false;
     }
   }
 

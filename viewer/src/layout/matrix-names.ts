@@ -1,24 +1,9 @@
-import { countWrappedLines, measureTextWidth } from './card-width';
 import { splitAtWordBreaks } from './code-text';
 
 export interface MatrixName {
   full: string;
   body: string;
   suffix: string;
-}
-
-export interface MatrixNames {
-  prefix: string;
-  namesById: ReadonlyMap<string, MatrixName>;
-  width: number;
-  lines: 1 | 2;
-}
-
-export interface MatrixNameFit {
-  font: number;
-  padding: number;
-  minWidth: number;
-  maxWidth: number;
 }
 
 const EXTENSION = /\.(?:tsx?|jsx?|mjs|cjs|vue|cs|json|s?css)$/i;
@@ -79,24 +64,4 @@ export function shortenMatrixName(name: string, prefix: string): MatrixName {
   const body = remainder.length >= MIN_REMAINDER ? remainder : stem;
 
   return { full: name, body, suffix: extension };
-}
-
-const WIDTH_STEP = 4;
-
-function measureTwoLineWidth(name: MatrixName, fit: MatrixNameFit): number {
-  const text = `${name.body}${name.suffix}`;
-  const natural = Math.ceil(measureTextWidth(text, fit.font, 'ui') + fit.padding);
-  const candidates = Array.from({ length: Math.max(1, Math.ceil((natural - fit.maxWidth) / WIDTH_STEP) + 1) }, (_, index) => fit.maxWidth + index * WIDTH_STEP);
-
-  return candidates.find((width) => countWrappedLines(text, width - fit.padding, fit.font, 'ui') <= 2) ?? natural;
-}
-
-export function placeMatrixNames(entries: readonly { id: string; name: string }[], fit: MatrixNameFit, strippable = entries.length): MatrixNames {
-  const prefix = findCommonPrefix(entries.slice(0, strippable).map((entry) => entry.name));
-  const namesById = new Map(entries.map((entry, position) => [entry.id, shortenMatrixName(entry.name, position < strippable ? prefix : '')]));
-  const widest = Math.max(0, ...[...namesById.values()].map((name) => measureTextWidth(`${name.body}${name.suffix}`, fit.font, 'ui')));
-  const natural = Math.ceil(widest + fit.padding);
-  const twoLines = Math.max(fit.maxWidth, ...[...namesById.values()].map((name) => measureTwoLineWidth(name, fit)));
-
-  return { prefix, namesById, width: Math.max(fit.minWidth, Math.min(natural, twoLines)), lines: natural > twoLines ? 2 : 1 };
 }

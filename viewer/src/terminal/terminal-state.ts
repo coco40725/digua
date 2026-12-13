@@ -1,4 +1,4 @@
-import type { ServerControl, TerminalExit, TerminalLaunch } from './terminal-protocol';
+import type { ServerControl, TerminalExit, TerminalLaunch, TerminalPreset } from './terminal-protocol';
 
 const FIRST_RETRY_MS = 500;
 const LONGEST_RETRY_MS = 10_000;
@@ -7,9 +7,10 @@ export type TerminalState =
   | { status: 'unavailable' }
   | { status: 'idle' }
   | { status: 'connecting'; attempt: number }
-  | ({ status: 'connected' } & TerminalLaunch)
+  | { status: 'choosing'; presets: readonly TerminalPreset[] }
+  | ({ status: 'connected'; presets: readonly TerminalPreset[] } & TerminalLaunch)
   | { status: 'reconnecting'; attempt: number; delayMs: number }
-  | ({ status: 'exited'; exit: TerminalExit } & TerminalLaunch);
+  | ({ status: 'exited'; exit: TerminalExit; presets: readonly TerminalPreset[] } & TerminalLaunch);
 
 export type TerminalChange =
   | { kind: 'open' }
@@ -26,14 +27,30 @@ export function createTerminalState(hasToken: boolean): TerminalState {
   return hasToken ? { status: 'idle' } : { status: 'unavailable' };
 }
 
+function readStatePresets(state: TerminalState): readonly TerminalPreset[] {
+  if (state.status === 'choosing' || state.status === 'connected' || state.status === 'exited') {
+    return state.presets;
+  }
+
+  return [];
+}
+
+function applyAttached(control: Extract<ServerControl, { type: 'attached' }>): TerminalState {
+  if (control.command === '' && control.exit === null) {
+    return { status: 'choosing', presets: control.presets };
+  }
+
+  return control.exit === null
+    ? { status: 'connected', command: control.command, directory: control.directory, presets: control.presets }
+    : { status: 'exited', command: control.command, directory: control.directory, exit: control.exit, presets: control.presets };
+}
+
 function applyControl(state: TerminalState, control: ServerControl): TerminalState {
   switch (control.type) {
     case 'attached':
-      return control.exit === null
-        ? { status: 'connected', command: control.command, directory: control.directory }
-        : { status: 'exited', command: control.command, directory: control.directory, exit: control.exit };
+      return applyAttached(control);
     case 'started':
-      return { status: 'connected', command: control.command, directory: control.directory };
+      return { status: 'connected', command: control.command, directory: control.directory, presets: readStatePresets(state) };
     case 'exited':
       return state.status === 'connected' ? { ...state, status: 'exited', exit: control.exit } : state;
     case 'error':
@@ -48,7 +65,7 @@ function scheduleRetry(state: TerminalState): TerminalState {
 }
 
 function isLive(state: TerminalState): boolean {
-  return state.status === 'connecting' || state.status === 'connected' || state.status === 'exited';
+  return state.status === 'connecting' || state.status === 'choosing' || state.status === 'connected' || state.status === 'exited';
 }
 
 export function advanceTerminalState(state: TerminalState, change: TerminalChange): TerminalState {
@@ -71,5 +88,5 @@ export function advanceTerminalState(state: TerminalState, change: TerminalChang
 }
 
 export function needsReset(control: ServerControl): boolean {
-  return control.type === 'attached' || control.type === 'started';
+  return control.type === 'started' || (control.type === 'attached' && control.command !== '');
 }

@@ -15,6 +15,7 @@ use digua_core::view::{
 use crate::analysis_stage::AnalysisStage;
 use crate::architecture_config::load_architecture_config;
 use crate::git;
+use crate::guard_sources::load_guard_sources;
 use crate::host_platform::HostPlatform;
 use crate::report;
 use crate::runner::{self, ExtractorRuntime};
@@ -153,6 +154,7 @@ fn compose_extensions(
     }
 
     let architecture_config = load_architecture_config(head_tree);
+    let guard_sources = load_guard_sources(head_tree);
 
     if let ArchitectureConfigFile::Invalid(message) = &architecture_config {
         eprintln!("digua: ignored the declared layers: {message}");
@@ -160,6 +162,7 @@ fn compose_extensions(
 
     let inputs = ReportInputs {
         architecture_config,
+        guard_sources,
         schema_tables: merged_schema.tables,
         repository_diff: git::load_repository_diff(&arguments.repo, base, head)?,
         source_url: arguments.source_url.clone(),

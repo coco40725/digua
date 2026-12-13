@@ -1,11 +1,11 @@
 import type { DependencyLevelView } from '../filter/dependency-level';
 import type { DependencyEdge } from '../view-data/architecture';
-import { placeDependencyNodes, type DependencyCanvas, type DependencyTone, type PlacedDependencyNode, type PlacedDependencyTrunk } from './dependency-canvas';
+import { placeDependencyNodes, type DependencyCanvas, type DependencyTone, type PlacedDependencyEdge, type PlacedDependencyNode } from './dependency-canvas';
 import { isVerticalSide, listTerminalChoices, measureCenterLine, measureOverlapLine, measureStubLine, measureTerminalSide, selectSides, type TerminalChoice, type TerminalSide } from './dependency-terminals';
 import { buildGutterGrid, expandBox, listGridLines, type Box, type GutterGrid } from './gutter-grid';
 import { findGutterPath, listPathSegments } from './gutter-search';
 import { splitSharedLanes, type RoutePoint } from './gutter-spread';
-import { classifySegments, listTrunkRuns } from './trunk-runs';
+import { classifySegments } from './trunk-runs';
 import { formatRoutePath } from './route-path';
 
 export interface RoutedDependencyEdge {
@@ -45,7 +45,7 @@ const LABEL_MARGIN = 4;
 const FRAME_KINDS: ReadonlySet<PlacedDependencyNode['kind']> = new Set(['region', 'cycle', 'shelf']);
 
 const toBox = (node: Pick<PlacedDependencyNode, 'x' | 'y' | 'width' | 'height'>): Box => ({ left: node.x, top: node.y, right: node.x + node.width, bottom: node.y + node.height });
-const isMatrixPair = (source: PlacedDependencyNode, target: PlacedDependencyNode) => source.kind === 'unit' && target.kind === 'unit' && source.cycle !== undefined && source.cycle === target.cycle;
+const isSameCyclePair = (source: PlacedDependencyNode, target: PlacedDependencyNode) => source.kind === 'unit' && target.kind === 'unit' && source.cycle !== undefined && source.cycle === target.cycle;
 const measureDistance = (drawn: DrawnEdge) => Math.abs(drawn.source.x - drawn.target.x) + Math.abs(drawn.source.y - drawn.target.y);
 
 function describeTone(edge: DependencyEdge, externalIds: ReadonlySet<string>): DependencyTone {
@@ -81,7 +81,7 @@ function listEdgeEnds(level: DependencyLevelView, nodes: readonly PlacedDependen
     const source = nodesById.get(edge.from);
     const target = nodesById.get(edge.to);
 
-    return source === undefined || target === undefined || source === target || isMatrixPair(source, target) ? [] : [{ edge, source, target, id: `${edge.from}->${edge.to}` }];
+    return source === undefined || target === undefined || source === target || isSameCyclePair(source, target) ? [] : [{ edge, source, target, id: `${edge.from}->${edge.to}` }];
   });
 }
 
@@ -221,30 +221,21 @@ export function routeDependencyEdges(level: DependencyLevelView, nodes: readonly
   return drawn.map(({ id, edge, bundle, exit }, index) => ({ id, edge, bundle, exit, tone: describeTone(edge, externalIds), points: routes.get(index) ?? [] }));
 }
 
-function listTrunks(routed: readonly RoutedDependencyEdge[], spread: readonly RoutePoint[][], labels: readonly string[][]): PlacedDependencyTrunk[] {
-  return listTrunkRuns(spread, labels).flatMap(({ start, end, routes }) => {
-    const members = routes.map((route) => routed[route] as RoutedDependencyEdge);
-
-    return members.every((member) => member.tone === 'plain') ? [{ id: `trunk:${members.map((member) => member.id).join('+')}:${start.x},${start.y}`, edgeIds: members.map((member) => member.id), count: members.length, path: formatRoutePath([start, end]) }] : [];
-  });
-}
-
-export function showDependencyEdges(routed: readonly RoutedDependencyEdge[], nodes: readonly PlacedDependencyNode[]): Pick<DependencyCanvas, 'edges' | 'trunks'> {
+export function showDependencyEdges(routed: readonly RoutedDependencyEdge[], nodes: readonly PlacedDependencyNode[]): PlacedDependencyEdge[] {
   const { cards, labels } = listDependencyObstacles(nodes);
   const routes = routed.map(({ points }) => points);
   const segmentLabels = classifySegments(routes, routed.map(({ exit }) => exit), routed.map(({ bundle }) => bundle));
   const spread = splitSharedLanes(routes, [...cards, ...labels], segmentLabels);
-  const edges = routed.map(({ id, edge, tone }, index) => {
+
+  return routed.map(({ id, edge, tone }, index) => {
     const points = spread[index] ?? [];
 
     return { id, edge, tone, points, path: formatRoutePath(points) };
   });
-
-  return { edges, trunks: listTrunks(routed, spread, segmentLabels) };
 }
 
 export function placeDependencyCanvas(level: DependencyLevelView): DependencyCanvas {
   const nodes = placeDependencyNodes(level);
 
-  return { nodes, ...showDependencyEdges(routeDependencyEdges(level, nodes), nodes) };
+  return { nodes, edges: showDependencyEdges(routeDependencyEdges(level, nodes), nodes) };
 }

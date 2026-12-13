@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { ServerControl } from './terminal-protocol';
 import { advanceTerminalState, computeRetryDelay, createTerminalState, type TerminalChange, type TerminalState } from './terminal-state';
 
-const ATTACHED: ServerControl = { type: 'attached', command: 'claude', directory: '/repo', exit: null };
+const PRESETS = [{ id: 'codex', label: 'Codex CLI', command: 'codex', installed: true }];
+const ATTACHED: ServerControl = { type: 'attached', command: 'claude', directory: '/repo', exit: null, presets: PRESETS };
+const WAITING: ServerControl = { type: 'attached', command: '', directory: null, exit: null, presets: PRESETS };
 const EXIT = { code: 3, signal: null, failure: null };
 
 const replay = (start: TerminalState, changes: TerminalChange[]) => changes.reduce(advanceTerminalState, start);
@@ -20,14 +22,22 @@ describe('終端機連線的狀態', () => {
     const connecting = replay(createTerminalState(true), [{ kind: 'open' }]);
 
     expect(connecting).toEqual({ status: 'connecting', attempt: 0 });
-    expect(advanceTerminalState(connecting, control(ATTACHED))).toEqual({ status: 'connected', command: 'claude', directory: '/repo' });
+    expect(advanceTerminalState(connecting, control(ATTACHED))).toEqual({ status: 'connected', command: 'claude', directory: '/repo', presets: PRESETS });
+  });
+
+  it('沒有預設指令時會先進入 choosing，收到 started 才變成 connected 並保留 presets', () => {
+    const choosing = replay(createTerminalState(true), [{ kind: 'open' }, control(WAITING)]);
+    const started = advanceTerminalState(choosing, control({ type: 'started', command: 'codex', directory: '/repo' }));
+
+    expect(choosing).toEqual({ status: 'choosing', presets: PRESETS });
+    expect(started).toEqual({ status: 'connected', command: 'codex', directory: '/repo', presets: PRESETS });
   });
 
   it('接上時程式已經結束，直接是 exited，帶結束碼', () => {
     const attachedExited: ServerControl = { ...ATTACHED, exit: EXIT } as ServerControl;
 
     expect(replay(createTerminalState(true), [{ kind: 'open' }, control(attachedExited)])).toEqual({
-      status: 'exited', command: 'claude', directory: '/repo', exit: EXIT,
+      status: 'exited', command: 'claude', directory: '/repo', exit: EXIT, presets: PRESETS,
     });
   });
 
@@ -36,7 +46,7 @@ describe('終端機連線的狀態', () => {
     const started = advanceTerminalState(exited, control({ type: 'started', command: 'claude', directory: '/other' }));
 
     expect(exited).toMatchObject({ status: 'exited', exit: EXIT });
-    expect(started).toEqual({ status: 'connected', command: 'claude', directory: '/other' });
+    expect(started).toEqual({ status: 'connected', command: 'claude', directory: '/other', presets: PRESETS });
   });
 
   it('連線斷掉就排重連，每次失敗等兩倍久，最多 10 秒', () => {

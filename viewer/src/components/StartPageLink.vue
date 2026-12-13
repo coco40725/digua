@@ -1,23 +1,33 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { START_PATH } from '../start/start-page';
+import { isStartPath, START_PATH } from '../start/start-page';
 
 const { t } = useI18n();
+
+function openStartPage(event: MouseEvent): void {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+    return;
+  }
+
+  if (isStartPath(window.location.pathname)) {
+    event.preventDefault();
+    window.history.replaceState(null, '', START_PATH);
+    window.location.reload();
+  }
+}
 </script>
 
 <template>
-  <Teleport defer to=".top-bar">
-    <a class="start-link" :href="START_PATH" :title="t('start.pageLink.title')">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
-      {{ t('start.pageLink.label') }}
-    </a>
-  </Teleport>
+  <a class="start-link" :href="START_PATH" :title="t('start.pageLink.title')" @click="openStartPage">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+    {{ t('start.pageLink.label') }}
+  </a>
 </template>
 
 <style scoped>
 .start-link {
   display: flex;
-  order: -1;
+  flex-shrink: 0;
   align-items: center;
   gap: 4px;
   height: 32px;

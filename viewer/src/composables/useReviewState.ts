@@ -1,9 +1,12 @@
 import { computed, inject, provide, ref, watch, type ComputedRef, type InjectionKey } from 'vue';
 import type { ImpactPath, ReviewUnits } from '../view-data/review-units';
 import type { ViewData } from '../view-data/view-data';
+import { buildArchitectureGuards, type GuardFinding } from '../filter/architecture-guards';
+import { buildSchemaSummaries } from '../filter/schema-browser';
+import { formatCycleSelectionId } from '../view-data/dependency-edge-details';
 import { listReviewChanges } from '../view-data/review-changes';
 import { buildReviewUnits } from '../view-data/review-units';
-import { buildSchemaCanvas } from '../layout/schema-canvas';
+import { isSameTableName } from '../view-data/schema-tables';
 import { buildPlaceRules } from '../place/place-rules';
 import { useCanvasModel } from './useCanvasModel';
 import { useFocusCanvas } from './useFocusCanvas';
@@ -14,7 +17,6 @@ import { useDependencyMap } from './useDependencyMap';
 import { useEntryCatalog } from './useEntryCatalog';
 import { useFileTree } from './useFileTree';
 import { useLayoutPrefs } from './useLayoutPrefs';
-import { useNotes } from './useNotes';
 import { usePathChoice } from './usePathChoice';
 import { usePlace, type PlaceStore } from './usePlace';
 import { usePlaceHistory } from './usePlaceHistory';
@@ -24,11 +26,71 @@ export type ReviewState = ReturnType<typeof createReviewState>;
 
 const REVIEW_STATE: InjectionKey<ReviewState> = Symbol('review-state');
 
-function useAgentFocusCanvas(report: ViewData, navigation: ReturnType<typeof useCanvasNavigation> & { place: PlaceStore }, layout: ReturnType<typeof useLayoutPrefs>, catalogPaths: ComputedRef<ImpactPath[]>) {
-  const agent = useAgentRestriction({ ...navigation, canvasTab: layout.canvasTab });
-  const focus = useFocusCanvas({ report, mode: navigation.mode, traceStarts: navigation.traceStarts, expandedCards: agent.focusExpandedCards, catalogPaths, architecturePathKeys: navigation.architecturePathKeys, shown: agent.agentShown });
+function useSchemaBrowserState(report: ViewData, navigation: ReturnType<typeof useCanvasNavigation>, layout: ReturnType<typeof useLayoutPrefs>) {
+  const schemaSummaries = computed(() => buildSchemaSummaries(report));
+  const activeSchemaTable = computed(() => {
+    const requested = navigation.schemaFocus.value;
 
-  return { ...agent, ...focus };
+    if (requested === undefined) return schemaSummaries.value[0]?.name;
+
+    return schemaSummaries.value.find((entry) => isSameTableName(entry.name, requested))?.name ?? schemaSummaries.value[0]?.name;
+  });
+
+  watch(navigation.schemaOpen, (open) => {
+    if (open) {
+      layout.leftTab.value = 'canvas';
+      layout.listCollapsed.value = false;
+    }
+  });
+
+  function openFocusOnly(targetId: string): void {
+    navigation.selectOnlyStart(targetId);
+    navigation.closeSchema();
+    layout.canvasTab.value = 'focus';
+    layout.canvasPanelView.value = 'focus';
+    layout.leftTab.value = 'canvas';
+    layout.listCollapsed.value = false;
+  }
+
+  return { schemaSummaries, activeSchemaTable, openFocusOnly };
+}
+
+function useAgentFocusCanvas(report: ViewData, navigation: ReturnType<typeof useCanvasNavigation> & { place: PlaceStore }, layout: ReturnType<typeof useLayoutPrefs>, catalogPaths: ComputedRef<ImpactPath[]>) {
+  const agent = useAgentRestriction({
+    ...navigation,
+    canvasTab: layout.canvasTab,
+    onApplied: (primaryCardId) => {
+      layout.canvasPanelView.value = 'focus';
+      if (primaryCardId !== undefined) {
+        navigation.showReviewCard(primaryCardId);
+      }
+    },
+  });
+  const focus = useFocusCanvas({ report, mode: navigation.mode, traceStarts: navigation.traceStarts, expandedCards: agent.focusExpandedCards, catalogPaths, architecturePathKeys: navigation.architecturePathKeys, shown: agent.agentShown });
+  const showFocus = computed(() => navigation.mode.value === 'architecture' && (navigation.traceStarts.value.size > 0 || focus.isRouteView.value));
+  const isFocusTabActive = computed(() => showFocus.value && layout.focusLayout.value === 'tabs' && layout.canvasTab.value === 'focus');
+  const isSplitFocus = computed(() => showFocus.value && layout.focusLayout.value === 'split');
+  const activeCanvasView = computed<'level' | 'focus' | 'schema'>(() => {
+    if (navigation.schemaOpen.value) return 'schema';
+    if (navigation.mode.value !== 'architecture') return 'focus';
+    if (!showFocus.value) return 'level';
+    if (layout.focusLayout.value === 'tabs') return layout.canvasTab.value === 'focus' ? 'focus' : 'level';
+
+    return layout.canvasPanelView.value;
+  });
+
+  watch(
+    () => [navigation.mode.value, navigation.place.dependencyScope.value, navigation.place.dependencyLayout.value] as const,
+    ([mode, scope, currentLayout]) => {
+      if (mode === 'architecture' && !navigation.schemaOpen.value && scope !== null && currentLayout === 'explorer' && layout.leftTab.value !== 'files') {
+        layout.leftTab.value = 'canvas';
+        layout.canvasPanelView.value = 'level';
+      }
+    },
+    { immediate: true },
+  );
+
+  return { ...agent, ...focus, showFocus, isFocusTabActive, isSplitFocus, activeCanvasView };
 }
 
 function useUnitView(units: ReviewUnits, place: PlaceStore, navigation: ReturnType<typeof useCanvasNavigation>) {
@@ -51,6 +113,48 @@ function useUnitView(units: ReviewUnits, place: PlaceStore, navigation: ReturnTy
   return { ...unitSelection, ...pathChoice, enabledPaths, selectUnit };
 }
 
+function useGuardsState(
+  report: ViewData,
+  navigation: ReturnType<typeof useCanvasNavigation>,
+  layout: ReturnType<typeof useLayoutPrefs>,
+  dependencyMap: ReturnType<typeof useDependencyMap>,
+) {
+  const guards = computed(() => buildArchitectureGuards(report));
+  const checksOpen = ref(false);
+  const showBoundaryGuards = ref(false);
+
+  watch(navigation.schemaOpen, (open) => {
+    if (open) checksOpen.value = false;
+  });
+
+  function openChecks(): void {
+    navigation.closeSchema();
+    checksOpen.value = true;
+  }
+
+  function closeChecks(): void {
+    checksOpen.value = false;
+  }
+
+  function locateGuardFinding(finding: GuardFinding): void {
+    checksOpen.value = false;
+    navigation.closeSchema();
+    layout.canvasTab.value = 'map';
+
+    if (finding.scope !== undefined && finding.unitId !== undefined) {
+      dependencyMap.showDependencyCard({ scope: finding.scope, card: finding.unitId });
+    }
+
+    if (finding.cycleIndex !== undefined) {
+      navigation.select({ kind: 'dependency', id: formatCycleSelectionId(finding.cycleIndex) });
+    } else if (finding.classKey !== undefined) {
+      navigation.select({ kind: 'class', id: finding.classKey });
+    }
+  }
+
+  return { guards, checksOpen, showBoundaryGuards, openChecks, closeChecks, locateGuardFinding };
+}
+
 function createReviewState(report: ViewData) {
   const changes = listReviewChanges(report);
   const units = buildReviewUnits(report);
@@ -58,15 +162,16 @@ function createReviewState(report: ViewData) {
   const navigation = useCanvasNavigation(place);
   const unitView = useUnitView(units, place, navigation);
   const entryCatalog = useEntryCatalog(report);
-  const schemaCanvas = computed(() => (navigation.schemaOpen.value ? buildSchemaCanvas(report, navigation.schemaFocus.value) : undefined));
   const layoutPending = ref(false);
   const layout = useLayoutPrefs();
+  const schema = useSchemaBrowserState(report, navigation, layout);
   const canvas = useCanvasModel({ report, changes, layoutPending, ...navigation, ...unitView, changesOnly: layout.changesOnly });
   const focus = useAgentFocusCanvas(report, { ...navigation, place }, layout, entryCatalog.catalogPaths);
   const dependencyMap = useDependencyMap(report, place);
+  const guardState = useGuardsState(report, navigation, layout, dependencyMap);
   const locator = useCardLocator({ ...navigation, ...dependencyMap });
 
-  return { report, place, changes, units, ...unitView, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout, canvas, ...focus, ...dependencyMap, ...locator, schemaCanvas, layoutPending, ...useNotes(report) };
+  return { report, place, changes, units, ...unitView, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout, canvas, ...focus, ...dependencyMap, ...guardState, ...locator, ...schema, layoutPending, served: ref(false), serveOnline: ref(true) };
 }
 
 export function useReviewState(report: ViewData): ReviewState {

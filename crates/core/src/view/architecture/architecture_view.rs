@@ -2,7 +2,9 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::view::architecture::{CatalogEntry, ClassLineage, DependencyMap, MapProject, SystemMap};
+use crate::view::architecture::{
+    CatalogEntry, ClassLineage, DependencyMap, MapProject, SystemMap, TestCoverage,
+};
 use crate::view::review::ReviewChangeKind;
 
 /// 系統架構畫面的資料：專案與類別（`map`）、類別的繼承關係、入口清單和它們的路線、專案與模組分組、
@@ -20,4 +22,6 @@ pub struct ArchitectureView {
     pub member_changes: BTreeMap<String, BTreeMap<String, ReviewChangeKind>>,
     #[serde(default, skip_serializing_if = "DependencyMap::is_empty")]
     pub dependencies: DependencyMap,
+    #[serde(default, skip_serializing_if = "TestCoverage::is_empty")]
+    pub test_coverage: TestCoverage,
 }

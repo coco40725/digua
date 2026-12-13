@@ -28,12 +28,12 @@ export interface DependencyLevelView {
   skippedRootFiles: number;
 }
 
-export type DependencyLayout = 'graph' | 'matrix';
+export type DependencyLayout = 'graph' | 'explorer';
 
 export const MATRIX_UNIT_THRESHOLD = 15;
 
 export function selectDefaultLayout(level: Pick<DependencyLevel, 'scope' | 'units'>): DependencyLayout {
-  return level.scope !== undefined && level.scope !== null && level.units.length > MATRIX_UNIT_THRESHOLD ? 'matrix' : 'graph';
+  return level.scope !== undefined && level.scope !== null && level.units.length > MATRIX_UNIT_THRESHOLD ? 'explorer' : 'graph';
 }
 
 function findLevel(map: DependencyMap, scope: string | null): DependencyLevel | undefined {

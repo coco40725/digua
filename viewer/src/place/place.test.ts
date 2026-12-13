@@ -226,33 +226,34 @@ describe('從報告編號', () => {
   });
 });
 
-describe('一層畫成圖還是矩陣', () => {
+describe('一層畫成圖還是探索', () => {
   const DENSE = 'backend:Shop.Api/Orders';
   const rules: PlaceRules = { ...RULES, denseScopes: new Set([DENSE]) };
 
-  it('跟這一層的預設一樣就不寫進網址；不一樣才寫 matrix=0 或 1，讀回來一樣', () => {
+  it('跟這一層的預設一樣就不寫進網址；不一樣才寫 matrix=0 或 2，讀回來一樣', () => {
     const graphOnDense = normalizePlace(placeAt({ scope: DENSE, layout: 'graph' }), rules);
-    const matrixOnSparse = normalizePlace(placeAt({ scope: 'backend:Shop.Api', layout: 'matrix' }), rules);
+    const explorerOnSparse = normalizePlace(placeAt({ scope: 'backend:Shop.Api', layout: 'explorer' }), rules);
 
-    expect(normalizePlace(placeAt({ scope: DENSE, layout: 'matrix' }), rules).architecture.layout).toBeUndefined();
+    expect(normalizePlace(placeAt({ scope: DENSE, layout: 'explorer' }), rules).architecture.layout).toBeUndefined();
     expect(encodePlace(graphOnDense, NUMBERS).query.matrix).toBe('0');
-    expect(encodePlace(matrixOnSparse, NUMBERS).query.matrix).toBe('1');
+    expect(encodePlace(explorerOnSparse, NUMBERS).query.matrix).toBe('2');
     expect(roundTrip(graphOnDense).architecture.layout).toBe('graph');
-    expect(roundTrip(matrixOnSparse).architecture.layout).toBe('matrix');
+    expect(roundTrip(explorerOnSparse).architecture.layout).toBe('explorer');
   });
 
-  it('最上層一律畫成圖，網址裡的 matrix 不算', () => {
-    expect(normalizePlace(placeAt({ scope: null, layout: 'matrix' }), rules).architecture.layout).toBeUndefined();
+  it('最上層一律畫成圖，網址裡的 layout 不算', () => {
+    expect(normalizePlace(placeAt({ scope: null, layout: 'explorer' }), rules).architecture.layout).toBeUndefined();
   });
 
   it('不認得的值丟掉', () => {
-    expect(decodeAt('/architecture/dependencies', { matrix: '2' }).architecture.layout).toBeUndefined();
+    expect(decodeAt('/architecture/dependencies', { matrix: '9' }).architecture.layout).toBeUndefined();
+    expect(decodeAt('/architecture/dependencies', { matrix: '1' }).architecture.layout).toBeUndefined();
   });
 
   it('同一層換畫法就是不同位置', () => {
     const graph = normalizePlace(placeAt({ scope: 'backend:Shop.Api' }), rules);
-    const matrix = normalizePlace(placeAt({ scope: 'backend:Shop.Api', layout: 'matrix' }), rules);
+    const explorer = normalizePlace(placeAt({ scope: 'backend:Shop.Api', layout: 'explorer' }), rules);
 
-    expect(isSamePlace(graph, matrix, NUMBERS)).toBe(false);
+    expect(isSamePlace(graph, explorer, NUMBERS)).toBe(false);
   });
 });

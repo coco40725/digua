@@ -15,6 +15,8 @@ public static class ExternalSdkCalls
         new("Azure.Storage.Blobs", "BlobClient", ExternalCallKind.Storage, "Azure Blob", null, null),
         new("StackExchange.Redis", "IDatabase", ExternalCallKind.Cache, "Redis", null, "key"),
         new("StackExchange.Redis", "IDatabaseAsync", ExternalCallKind.Cache, "Redis", null, "key"),
+        new("StackExchange.Redis", "ISubscriber", ExternalCallKind.Cache, "Redis", null, "channel"),
+        new("Microsoft.Extensions.Caching.Distributed", "IDistributedCache", ExternalCallKind.Cache, "DistributedCache", null, "key"),
         new("Confluent.Kafka", "IProducer", ExternalCallKind.Queue, "Kafka", "topic", "topic"),
         new("Elastic.Clients.Elasticsearch", "ElasticsearchClient", ExternalCallKind.Search, "Elasticsearch", null, null),
         new("Elastic.Clients.Elasticsearch", "NamespacedClientProxy", ExternalCallKind.Search, "Elasticsearch", null, null),
@@ -42,14 +44,18 @@ public static class ExternalSdkCalls
         var qualifiers = sdk.Kind == ExternalCallKind.Search
             ? SearchIndexNames.ReadQualifiers(operation, sdk.Namespace, context)
             : [ReadParameterQualifiers(operation, sdk, context.Model)];
+        var valueSuffix = sdk.Kind == ExternalCallKind.Cache
+            ? CacheValueTypes.FindValueTypeSuffix(invocation, operation, context.Model)
+            : null;
 
-        return qualifiers.Select(qualifier => CreateTarget(sdk, method, qualifier)).ToList();
+        return qualifiers.Select(qualifier => CreateTarget(sdk, method, qualifier, valueSuffix)).ToList();
     }
 
-    private static ExternalTarget CreateTarget(ExternalSdk sdk, IMethodSymbol method, ExternalQualifiers qualifiers)
+    private static ExternalTarget CreateTarget(ExternalSdk sdk, IMethodSymbol method, ExternalQualifiers qualifiers, string? valueSuffix)
     {
         var service = qualifiers.Service is null ? sdk.Service : $"{sdk.Service} {qualifiers.Service}";
-        var target = qualifiers.Target is null ? method.Name : $"{method.Name} {qualifiers.Target}";
+        var baseTarget = qualifiers.Target is null ? method.Name : $"{method.Name} {qualifiers.Target}";
+        var target = valueSuffix is null ? baseTarget : $"{baseTarget}{valueSuffix}";
 
         return new ExternalTarget(service, sdk.Kind, target, qualifiers.IsServiceGuessed);
     }

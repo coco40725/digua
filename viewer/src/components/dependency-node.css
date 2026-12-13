@@ -1,4 +1,6 @@
 .dep-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -12,21 +14,50 @@
   font: inherit;
   text-align: left;
   box-shadow: 0 1px 3px var(--shadow);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-button.dep-card {
   cursor: pointer;
+  user-select: text;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
-button.dep-card:hover,
+.dep-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--dep-region-bar, transparent);
+  pointer-events: none;
+}
+
+.dep-card:hover,
 .dep-node:hover > .dep-card,
 .dep-card.lit {
   background: var(--card-hover);
 }
 
+.dep-card.pinned {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--card-hover);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.dep-card:focus {
+  outline: none;
+}
+
+.dep-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .dep-node {
   position: relative;
+  transition: opacity 0.15s ease;
+}
+
+.dep-node.dimmed,
+.dep-card.dimmed {
+  opacity: 0.25;
 }
 
 .dep-card.expanded {
@@ -90,6 +121,22 @@ button.dep-card:hover,
   letter-spacing: 0;
 }
 
+.dep-card.frontend {
+  --dep-region-bar: color-mix(in srgb, var(--frontend-ink) 70%, var(--frontend-line));
+}
+
+.dep-card.backend {
+  --dep-region-bar: color-mix(in srgb, var(--backend-ink) 70%, var(--backend-line));
+}
+
+.dep-card.database {
+  --dep-region-bar: color-mix(in srgb, var(--database-ink) 70%, var(--database-line));
+}
+
+.dep-card.external {
+  --dep-region-bar: color-mix(in srgb, var(--external-ink) 70%, var(--external-line));
+}
+
 .frontend .kind {
   color: var(--frontend-ink);
 }
@@ -136,13 +183,33 @@ button.dep-card:hover,
   color: var(--ink-strong);
 }
 
-.go {
+.open-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
   margin-left: auto;
-  color: var(--faint);
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-button.dep-card:hover .go,
-.dep-node:hover > .dep-card .go {
+.open-button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.open-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
   color: var(--accent);
 }
 
@@ -176,7 +243,9 @@ button.dep-card:hover .go,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dep-card {
+  .dep-node,
+  .dep-card,
+  .open-button {
     transition: none;
   }
 }

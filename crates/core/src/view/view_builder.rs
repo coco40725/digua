@@ -37,6 +37,7 @@ pub fn build_view_data(
             &extensions.architecture_config,
             dependencies,
         ),
+        guard_sources: extensions.guard_sources,
         ..build_coverage(report)
     };
 
@@ -120,6 +121,7 @@ fn build_coverage(report: &ImpactReport) -> Coverage {
         unmatched_request_targets: report.unmatched_request_targets.clone(),
         unreached: report.unreached.clone(),
         architecture_config: None,
+        guard_sources: Vec::new(),
     }
 }
 

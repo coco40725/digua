@@ -61,7 +61,7 @@ function normalizeReview(review: ReviewPlace, rules: PlaceRules): ReviewPlace {
 }
 
 export function selectScopeLayout(scope: string | null, rules: Pick<PlaceRules, 'denseScopes'>): DependencyLayout {
-  return scope !== null && rules.denseScopes.has(scope) ? 'matrix' : 'graph';
+  return scope !== null && rules.denseScopes.has(scope) ? 'explorer' : 'graph';
 }
 
 function normalizeLayout(scope: string | null, layout: DependencyLayout | undefined, rules: PlaceRules): DependencyLayout | undefined {

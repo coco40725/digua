@@ -7,6 +7,7 @@ export interface AgentFocusPlan {
   starts: Map<string, TraceDirection>;
   expandedCards: Set<string>;
   shown: Set<string>;
+  primaryCardId?: string;
 }
 
 export interface AgentRestriction {
@@ -90,5 +91,5 @@ export function buildAgentFocusPlan(report: ViewData, focus: AgentFocus): AgentF
   const startSpots = pickSpots.length > 0 ? pickSpots : cardSpots.slice(0, 1);
   const starts = new Map(startSpots.map((spot): [string, TraceDirection] => [spot.rowId ?? spot.cardId, 'both']));
 
-  return { starts, expandedCards: listWholeCards(cardSpots, allSpots), shown };
+  return { starts, expandedCards: listWholeCards(cardSpots, allSpots), shown, primaryCardId: startSpots[0]?.cardId };
 }

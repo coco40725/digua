@@ -17,8 +17,9 @@ const { t } = useI18n();
 const schema = computed(() => findSchemaTable(state.report.schema, props.table));
 const use = computed(() => collectColumnUses(state.report).get(props.table));
 const accesses = computed(() => (state.report.column_access ?? []).filter((access) => access.table === props.table));
+const accessesTitle = computed(() => t(state.mode.value === 'architecture' ? 'details.table.accessesArchitecture' : 'details.table.accesses'));
 const sourceLabels = { dump: t('details.table.sourceDump'), migration: 'SQL migration', 'ef-core': 'EF Core model', 'entity-attribute': t('details.table.sourceEntityAttribute'), 'sql-only': t('details.table.sourceSqlOnly') };
-const isSingle = computed(() => state.schemaOpen.value && state.schemaFocus.value === props.table);
+const canFocusOnly = computed(() => state.mode.value === 'architecture' && !(state.traceStarts.value.size === 1 && state.traceStarts.value.has(`table:${props.table}`)));
 const tags = computed<DetailTag[]>(() => [...(use.value?.operations ?? [])].map((operation) => ({ label: operation, tone: isWriteOperation(operation) ? 'write' : 'plain' })));
 const hasSourceFile = computed(() => (schema.value?.source_path ?? '') !== '');
 const sourceUrl = computed(() => (schema.value && hasSourceFile.value && schema.value.source !== 'dump' ? formatSourceUrl(state.report, { path: schema.value.source_path, start_line: 1, end_line: 1 }) : undefined));
@@ -43,12 +44,12 @@ const missingSummary = computed(() => {
 const formatColumnType = (column: { type: string; nullable: boolean }) => (column.nullable ? `${column.type}?` : column.type);
 const describeIndexUse = (index: { unique: boolean }) => (index.unique ? t('details.table.unique') : '');
 
-function openTableRelations(): void {
+function openTableSchema(): void {
   state.openSchema(props.table);
 }
 
-function openAllTables(): void {
-  state.openSchema();
+function openTableInFocus(): void {
+  state.openFocusOnly(`table:${props.table}`);
 }
 </script>
 
@@ -56,8 +57,8 @@ function openAllTables(): void {
   <article class="details">
     <DetailHeader :trail="[t('canvas.tag.table')]" :title="table" :tags="tags" :summary="missingSummary" :source-url="sourceUrl">
       <template #actions>
-        <button v-if="!isSingle" type="button" @click="openTableRelations">{{ t('details.table.onlyRelations') }}</button>
-        <button type="button" @click="openAllTables">{{ t('details.table.allTables') }}</button>
+        <button type="button" @click="openTableSchema">{{ t('details.table.openSchema') }}</button>
+        <button v-if="canFocusOnly" type="button" @click="openTableInFocus">{{ t('details.schemaPane.openInFocus') }}</button>
       </template>
     </DetailHeader>
     <DetailSection v-if="schema" id="table.columns" :title="t('details.table.columns')" :count="schema.columns.length">
@@ -69,7 +70,7 @@ function openAllTables(): void {
         </tr>
       </table>
     </DetailSection>
-    <DetailSection v-if="accesses.length > 0" id="table.accesses" :title="t('details.table.accesses')" :count="accesses.length">
+    <DetailSection v-if="accesses.length > 0" id="table.accesses" :title="accessesTitle" :count="accesses.length">
       <ul class="entries">
         <li v-for="(access, index) in accesses" :key="index" class="entry">
           <p class="entry-head">

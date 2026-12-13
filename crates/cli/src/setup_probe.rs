@@ -14,7 +14,7 @@ use crate::version_number::VersionNumber;
 
 const LISTEN_HOST: &str = "127.0.0.1";
 
-/// 實際去找這台電腦的 git、.NET SDK、Node、gh、glab、快取資料夾、port 和 extractor，交出每一項找到什麼。
+/// 實際去找這台電腦的 git、.NET SDK、Node、快取資料夾、port 和 extractor，交出每一項找到什麼。
 pub struct SetupProbe {
     platform: HostPlatform,
     language: UiLanguage,
@@ -46,8 +46,6 @@ impl SetupProbe {
     fn inspect(&self, item: SetupItem) -> SetupCheck {
         let finding = match item {
             SetupItem::Git => find_program_version("git"),
-            SetupItem::GitHubCli => find_program_version("gh"),
-            SetupItem::GitLabCli => find_program_version("glab"),
             SetupItem::DotnetSdk => self.inspect_dotnet(),
             SetupItem::Node => self.inspect_node(),
             SetupItem::CacheFolder => inspect_cache(),

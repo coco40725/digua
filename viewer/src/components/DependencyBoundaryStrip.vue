@@ -7,7 +7,7 @@ import type { PlacedDependencyNode } from '../layout/dependency-canvas';
 import { describeBoundaryName, formatOutsideKey } from '../layout/outside-names';
 import UiIcon from './UiIcon.vue';
 
-const props = defineProps<{ node: PlacedDependencyNode; litKeys: ReadonlySet<string>; pinnedKey?: string; prefix?: string }>();
+const props = defineProps<{ node: PlacedDependencyNode; litKeys: ReadonlySet<string>; dimmed: boolean; pinnedKey?: string; prefix?: string }>();
 const emit = defineEmits<{ hover: [item: BoundaryItem | undefined]; pin: [item: BoundaryItem]; press: [item: BoundaryItem] }>();
 const { t } = useI18n();
 const strip = computed(() => props.node.strip);
@@ -39,7 +39,9 @@ const pinnedItem = computed(() => strip.value?.entries.find(isPinned));
 const pinnedText = computed(() => (pinnedItem.value === undefined ? '' : describeItemLabel(pinnedItem.value)));
 
 function describeItemClasses(item: BoundaryItem): Record<string, boolean> {
-  return { [describeBoundaryTone(item)]: true, lit: props.litKeys.has(formatOutsideKey(item)), pinned: isPinned(item) };
+  const isLit = props.litKeys.has(formatOutsideKey(item));
+
+  return { [describeBoundaryTone(item)]: true, lit: isLit, dimmed: props.dimmed && !isLit, pinned: isPinned(item) };
 }
 
 function emitHover(item: BoundaryItem | undefined): void {
@@ -136,7 +138,11 @@ ul {
   border-radius: var(--radius-md);
   background: var(--card);
   color: var(--ink);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.item.dimmed {
+  opacity: 0.25;
 }
 
 .pick,

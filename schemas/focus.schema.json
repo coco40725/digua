@@ -50,6 +50,10 @@
         },
         "select": {
           "$ref": "#/$defs/targets"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

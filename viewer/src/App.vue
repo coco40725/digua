@@ -8,7 +8,6 @@ import LeftPanel from './components/LeftPanel.vue';
 import MainCanvas from './components/MainCanvas.vue';
 import SideDrawer from './components/SideDrawer.vue';
 import SplitDivider from './components/SplitDivider.vue';
-import StartPageLink from './components/StartPageLink.vue';
 import StatusBar from './components/StatusBar.vue';
 import TerminalDock from './components/TerminalDock.vue';
 import TopBar from './components/TopBar.vue';
@@ -18,7 +17,7 @@ import { useTerminalDock } from './composables/useTerminalDock';
 import { useWindowSync, type WindowRole } from './composables/useWindowSync';
 import type { ViewData } from './view-data/view-data';
 
-const props = defineProps<{ report: ViewData; role: WindowRole; served?: boolean; startPage?: boolean }>();
+const props = defineProps<{ report: ViewData; role: WindowRole; served?: boolean; startPage?: boolean; projectName?: string }>();
 const state = useReviewState(props.report);
 
 useServeBridge(state, props.served === true && props.role === 'main');
@@ -42,8 +41,7 @@ function closeHelp(): void {
     <SideDrawer standalone @dock="windows.closeDrawerWindow" />
   </div>
   <div v-else class="app">
-    <TopBar :detached="windows.detached.value" @help="openHelp" @dock="windows.closeDrawerWindow" />
-    <StartPageLink v-if="startPage" />
+    <TopBar :detached="windows.detached.value" :start-page="startPage === true" :project-name="projectName" @help="openHelp" @dock="windows.closeDrawerWindow" />
     <div class="body">
       <ActivityRail />
       <LeftPanel :style="{ width: `${state.layout.listWidth.value}px` }" />

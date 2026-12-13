@@ -62,7 +62,7 @@ pub fn build_focus(view: &ViewData, name: &str, request: FocusRequest, created_a
         (&request.select, FocusRole::Select),
         &mut unresolved,
     );
-    let subgraph = walk_feature_subgraph(view, &list_nodes(&seeds));
+    let subgraph = walk_feature_subgraph(view, &list_nodes(&seeds), request.depth);
     let members: BTreeSet<String> = subgraph
         .nodes
         .into_iter()

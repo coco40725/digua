@@ -1,11 +1,12 @@
 use serde::Deserialize;
 
-/// 畫面透過 WebSocket 送來的一則文字訊息：鍵盤輸入、視窗大小、重新啟動。
+/// 畫面透過 WebSocket 送來的一則文字訊息：鍵盤輸入、視窗大小、啟動指定指令或重新啟動。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum TerminalInput {
     Input { data: String },
     Resize { cols: u16, rows: u16 },
+    Start { command: String },
     Restart,
 }
 
@@ -16,6 +17,12 @@ impl TerminalInput {
 
         if let Self::Resize { cols: 0, .. } | Self::Resize { rows: 0, .. } = input {
             return Err("the terminal size must be at least 1 × 1".to_owned());
+        }
+
+        if let Self::Start { ref command } = input
+            && command.trim().is_empty()
+        {
+            return Err("the terminal command cannot be empty".to_owned());
         }
 
         Ok(input)
@@ -42,15 +49,22 @@ mod tests {
             }
         );
         assert_eq!(
+            TerminalInput::parse(r#"{"type":"start","command":"codex"}"#).unwrap(),
+            TerminalInput::Start {
+                command: "codex".to_owned()
+            }
+        );
+        assert_eq!(
             TerminalInput::parse(r#"{"type":"restart"}"#).unwrap(),
             TerminalInput::Restart
         );
     }
 
     #[test]
-    fn an_empty_size_or_an_unknown_type_is_refused() {
+    fn an_empty_size_or_command_or_unknown_type_is_refused() {
         assert!(TerminalInput::parse(r#"{"type":"resize","cols":0,"rows":40}"#).is_err());
         assert!(TerminalInput::parse(r#"{"type":"resize","cols":80,"rows":0}"#).is_err());
+        assert!(TerminalInput::parse(r#"{"type":"start","command":"   "}"#).is_err());
         assert!(TerminalInput::parse(r#"{"type":"kill"}"#).is_err());
     }
 }

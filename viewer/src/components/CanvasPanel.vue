@@ -26,12 +26,24 @@ function toggleOpen(targetId: string): void {
 }
 
 function locateStart(targetId: string): void {
-  const cardId = isArchitecture.value ? targetId : locateTraceStart(cards.value, targetId)?.cardId;
+  const focusCardId = locateTraceStart(cards.value, targetId)?.cardId;
 
   openId.value = targetId;
 
-  if (cardId !== undefined) {
-    state.locateCanvasCard(cardId);
+  if (isArchitecture.value) {
+    if (focusCardId !== undefined) {
+      state.showReviewCard(focusCardId);
+    }
+
+    if (state.isSplitFocus.value && !targetId.startsWith('table:')) {
+      state.locateCanvasCard(targetId);
+    }
+
+    return;
+  }
+
+  if (focusCardId !== undefined) {
+    state.locateCanvasCard(focusCardId);
   }
 }
 </script>

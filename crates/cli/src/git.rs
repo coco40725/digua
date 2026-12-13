@@ -3,6 +3,7 @@ use std::process::{Command, Stdio};
 
 const WHOLE_FILE_CONTEXT_LINES: u32 = 1_000_000;
 const MISSING_EXIT_CODE: i32 = 1;
+const MISSING_OBJECT_EXIT_CODE: i32 = 128;
 
 pub fn resolve_commit(repository: &Path, revision: &str) -> Result<String, String> {
     let commit_revision = format!("{revision}^{{commit}}");
@@ -56,6 +57,31 @@ pub fn list_tracked_paths(repository: &Path, revision: &str) -> Result<Vec<Strin
         .filter(|tracked_path| !tracked_path.is_empty())
         .map(str::to_owned)
         .collect())
+}
+
+pub fn load_file_at_commit(
+    repository: &Path,
+    revision: &str,
+    relative_path: &str,
+) -> Result<Option<String>, String> {
+    let spec = format!("{revision}:{relative_path}");
+    let output = Command::new("git")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .arg("-C")
+        .arg(repository)
+        .args(["show", &spec])
+        .output()
+        .map_err(|error| format!("git could not start: {error}"))?;
+
+    if output.status.code() == Some(MISSING_OBJECT_EXIT_CODE) {
+        return Ok(None);
+    }
+
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+    }
+
+    Ok(Some(String::from_utf8_lossy(&output.stdout).into_owned()))
 }
 
 pub fn export_tree(repository: &Path, revision: &str, destination: &Path) -> Result<(), String> {

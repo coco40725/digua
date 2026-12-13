@@ -62,10 +62,11 @@ fn locate_csharp_member(
     let (module, type_segment) = outer_path
         .rsplit_once('.')
         .unwrap_or((GLOBAL_NAMESPACE, outer_path));
-    let class_name = remove_generic_arity(type_segment);
+    let base_name = remove_generic_arity(type_segment);
+    let class_name = format_generic_name(type_segment);
     let member = symbol.map_or_else(
         || describe_nested_member(type_path, outer_path, member_segment),
-        |symbol| strip_class_prefix(&symbol.name, &class_name),
+        |symbol| strip_class_prefix(&symbol.name, &base_name),
     );
 
     Some(MemberPlacement {
@@ -135,4 +136,26 @@ fn describe_member_segment(member_segment: &str) -> String {
 
 fn remove_generic_arity(name: &str) -> String {
     name.split('`').next().unwrap_or(name).to_owned()
+}
+
+fn format_generic_name(name: &str) -> String {
+    let Some((base, arity_text)) = name.split_once('`') else {
+        return name.to_owned();
+    };
+    let Ok(arity) = arity_text.parse::<usize>() else {
+        return base.to_owned();
+    };
+
+    match arity {
+        0 => base.to_owned(),
+        1 => format!("{base}<T>"),
+        count => {
+            let params = (1..=count)
+                .map(|index| format!("T{index}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+
+            format!("{base}<{params}>")
+        }
+    }
 }

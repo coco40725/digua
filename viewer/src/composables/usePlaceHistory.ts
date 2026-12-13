@@ -2,6 +2,7 @@ import { defineComponent, inject, onScopeDispose, watch } from 'vue';
 import { createRouter, createWebHashHistory, routerKey, type RouteLocationNormalizedLoaded, type Router, type RouterHistory } from 'vue-router';
 import { normalizePlace, type Place, type PlaceNumbers } from '../place/place';
 import { decodePlace, encodePlace, formatPlaceRoute, PLACE_ROUTE_PATHS } from '../place/place-route';
+import { isStartPath } from '../start/start-page';
 import type { PlaceStore } from './usePlace';
 
 const PlaceView = defineComponent({ name: 'PlaceView', render: () => null });
@@ -40,6 +41,13 @@ export function linkPlaceRouter(store: PlaceStore, router: Router): void {
   const removeHook = router.afterEach((to) => {
     if (browserMove) {
       browserMove = false;
+
+      if (isStartPath(window.location.pathname) && window.location.hash === '') {
+        window.location.reload();
+
+        return;
+      }
+
       applyRoute(to);
     }
   });

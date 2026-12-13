@@ -55,28 +55,10 @@ header {
   border-bottom: 1px solid var(--border);
 }
 
-.tabs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.tabs button {
-  height: 28px;
-  padding: 0 var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--muted);
+.drawer-title {
+  color: var(--ink-strong);
   font-size: var(--text-base);
-  cursor: pointer;
-}
-
-.tabs .active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .window-button {
@@ -126,17 +108,4 @@ header {
   flex: 1;
   overflow-y: auto;
   padding: var(--space-4) var(--space-5) var(--space-5);
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-bottom: var(--space-3);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font-size: var(--text-sm);
-  cursor: pointer;
 }

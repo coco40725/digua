@@ -2,8 +2,8 @@ import type * as Raw from './raw/architecture';
 
 export type {
    BreakEdge, CatalogSectionKind, ClassKind, ClassLineage, CycleBreak, DependencyEdge, DependencyLevel, DependencyMap, DependencyUnit,
-   ExternalGroup,   MapProjectData, PathHop,   RouteEnd, RouteEndKind,
-     SystemUse, SystemUseKind,
+   ExternalGroup, GuardSource, MapProjectData, PathHop, RouteEnd, RouteEndKind,
+   SystemUse, SystemUseKind, TestCoverage, TestReference,
 } from './raw/architecture';
 
 export type SystemClass = Omit<Raw.SystemClass, 'uses'>;

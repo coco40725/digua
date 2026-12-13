@@ -10,7 +10,9 @@ import { describeEdgeClass, describeEdgeStyle, findEdgeColor } from '../layout/e
 import { mergeCardEdges } from '../layout/edge-merge';
 import { collectTracedEdges, locateTraceStart, type TraceDirection } from '../filter/edge-trace';
 import { computeAnchoredViewport, createAnchor, findPlacement, type ScreenAnchor } from '../layout/viewport-anchor';
-import type { Region } from '../view-data/regions';
+import type { RegionExtent } from '../layout/region-lanes';
+import { REGION_LABELS, type Region } from '../view-data/regions';
+import CanvasRegionStrip from './CanvasRegionStrip.vue';
 import CardNode from './CardNode.vue';
 import RegionNode from './RegionNode.vue';
 import RoutedEdge from './RoutedEdge.vue';
@@ -79,6 +81,9 @@ const litIds = computed((): ReadonlySet<string> => {
 });
 
 const regionsById = computed(() => new Map((props.canvas?.regions ?? []).map((box) => [`region:${box.key ?? box.region}`, box])));
+const regionExtents = computed((): RegionExtent[] => (props.canvas?.regions ?? [])
+  .filter((box) => (box.level ?? 0) === 0 && !box.empty)
+  .map((box) => ({ key: box.key ?? box.region, region: box.region, label: box.label ?? REGION_LABELS[box.region], x: box.x, y: box.y, width: box.width, height: box.height })));
 
 provideCanvasContext({
   canvas: computed(() => props.canvas),
@@ -136,9 +141,10 @@ function isPaneFitting(zoom: number): boolean {
 
 function findStartCorner(zoom: number): ViewportCorner {
   const cards = props.canvas?.cards ?? [];
+  const tracedCard = cards.find((card) => tracedIds.value.has(card.id) || card.members.some((row) => tracedIds.value.has(row.id)));
   const [firstChange] = props.startAtChange ? cards.filter((card) => card.changed).sort((one, other) => one.x + one.y - (other.x + other.y)) : [];
 
-  return computeStartCorner(cards, props.canvas?.regions ?? [], firstChange, zoom);
+  return computeStartCorner(cards, props.canvas?.regions ?? [], tracedCard ?? firstChange, zoom);
 }
 
 function saveZoom(zoom: number): void {
@@ -156,7 +162,9 @@ async function focusCard(cardId: string | undefined): Promise<void> {
   const card = props.canvas?.cards.find((candidate) => candidate.id === cardId);
 
   if (card) {
-    await setCenter(card.x + readCardWidth(card) / 2, card.y + Math.min(card.height, 320) / 2, { zoom: Math.max(getViewport().zoom, 0.9), duration: 300 });
+    const targetZoom = Math.min(Math.max(getViewport().zoom, 0.9), 1.1);
+
+    await setCenter(card.x + readCardWidth(card) / 2, card.y + Math.min(card.height, 320) / 2, { zoom: targetZoom, duration: 300 });
   }
 }
 
@@ -197,6 +205,7 @@ onNodesInitialized(() => {
   }
 });
 const revealedKey = ref<string>();
+const pendingFit = ref(false);
 
 watch([() => props.revealCardId, () => props.revealTick, cardsById], ([cardId, tick, cards]) => {
   const key = `${cardId ?? ''}|${tick ?? ''}`;
@@ -205,12 +214,30 @@ watch([() => props.revealCardId, () => props.revealTick, cardsById], ([cardId, t
     revealedKey.value = undefined;
   } else if (revealedKey.value !== key && cards.has(cardId)) {
     revealedKey.value = key;
+    pendingFit.value = false;
     void focusCard(cardId);
   }
 });
-watch(() => props.fitKey, () => void placeView());
+watch(() => props.fitKey, () => {
+  pendingFit.value = true;
+  void placeView();
+});
 
 async function applyAnchor(canvas: CanvasModel | undefined): Promise<void> {
+  if (pendingFit.value && canvas !== undefined && canvas.cards.length > 0) {
+    pendingFit.value = false;
+
+    const revealTarget = props.revealCardId;
+
+    if (revealTarget !== undefined && canvas.cards.some((card) => card.id === revealTarget)) {
+      await focusCard(revealTarget);
+    } else {
+      await placeView();
+    }
+
+    return;
+  }
+
   const current = anchor.value;
   const placement = current && Date.now() < current.expiresAt ? findPlacement(canvas, current.targetId) : undefined;
 
@@ -260,6 +287,7 @@ function fitWholeCanvas(): void {
         <RoutedEdge :id="edgeProps.id" :marker-end="edgeProps.markerEnd" :route="edgeProps.data?.route" :style="edgeProps.style" :label="readEdgeLabel(edgeProps.label)" />
       </template>
     </VueFlow>
+    <CanvasRegionStrip :flow-id="flowId" :extents="regionExtents" />
     <slot />
     <CanvasZoom :flow-id="flowId" :default-zoom="DEFAULT_ZOOM" @zoom="saveZoom" @fit="fitWholeCanvas" />
   </div>
@@ -279,22 +307,6 @@ function fitWholeCanvas(): void {
 :deep(.vue-flow__edge-path) {
   stroke: var(--line);
   stroke-width: 1.5;
-}
-
-:deep(.vue-flow__edge.animated .vue-flow__edge-path) {
-  animation: edge-flow 32s linear infinite;
-}
-
-@keyframes edge-flow {
-  to {
-    stroke-dashoffset: -360;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :deep(.vue-flow__edge.animated .vue-flow__edge-path) {
-    animation: none;
-  }
 }
 
 :deep(.is-dimmed) {

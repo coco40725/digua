@@ -14,7 +14,6 @@ const PANEL_SETTLE_MS = 200;
 const { t } = useI18n();
 const state = useReviewContext();
 const view = computed(() => readAgentView(state));
-const latestNote = computed(() => state.notes.value.at(-1));
 const agentFocusName = computed(() => state.latestAgentFocus.value?.name);
 const isAgentFocusShown = computed(() => state.agentRestriction.value !== undefined && state.mode.value === 'architecture');
 
@@ -45,7 +44,6 @@ const picked = computed(() => {
 
   return total > 1 ? t('shell.statusBar.pickedMany', { name: describeSelection(first), total }) : t('shell.statusBar.pickedOne', { name: describeSelection(first) });
 });
-const canvasCardIds = computed(() => new Set(state.canvas.value?.cards.map((card) => card.id) ?? []));
 
 function locateView(): void {
   const [first] = view.value.selected;
@@ -63,36 +61,10 @@ function locateView(): void {
   [first, resolveCard(state.report, first).key, `table:${first}`].some((candidate) => state.locateCanvasCard(candidate));
 }
 
-function findNoteCard(noteId: string): string | undefined {
-  const placed = [...state.notePlacement.value.byCard.entries()].find(([, notes]) => notes.some((note) => note.id === noteId))?.[0];
-
-  if (placed === undefined || state.mode.value === 'architecture') {
-    return placed;
-  }
-
-  return [placed, `${ARCHITECTURE_CLASS_PREFIX}${placed}`].find((cardId) => canvasCardIds.value.has(cardId));
-}
-
-function openNotes(): void {
-  const cardId = latestNote.value && findNoteCard(latestNote.value.id);
-
-  state.layout.leftTab.value = 'notes';
-  state.layout.listCollapsed.value = false;
-
-  if (cardId !== undefined) {
-    state.locateCanvasCard(cardId);
-  }
-}
-
 watch(() => state.layout.listCollapsed.value, () => void nextTick(() => window.setTimeout(locateView, PANEL_SETTLE_MS)));
 
 const agentViewTitle = computed(() => (view.value.selected.length === 0 ? t('shell.statusBar.agentIdle') : t('shell.statusBar.agentLocate')));
 const connectionLabel = computed(() => (state.serveOnline.value ? t('shell.statusBar.connected') : t('shell.statusBar.offline')));
-const noteLabel = computed(() => {
-  const unread = state.unreadNoteCount.value;
-
-  return unread > 0 ? t('shell.notes.unread', { count: unread }, unread) : t('shell.notes.latest');
-});
 </script>
 
 <template>
@@ -113,10 +85,6 @@ const noteLabel = computed(() => {
       <span v-else-if="isAgentFocusShown" class="agent-focus">{{ t('shell.statusBar.agentFocus', { name: agentFocusName }) }}</span>
       <button v-else-if="agentFocusName" type="button" class="agent-focus" :title="t('shell.statusBar.agentFocusReturnTitle')" @click="state.applyLatestAgentFocus">
         <span class="text">{{ t('shell.statusBar.agentFocusReturn', { name: agentFocusName }) }}</span>
-      </button>
-      <button v-if="latestNote" type="button" class="latest" :class="{ unread: state.unreadNoteCount.value > 0 }" :title="t('shell.notes.open')" @click="openNotes">
-        <span class="label">{{ noteLabel }}</span>
-        <span class="text">{{ latestNote.text }}</span>
       </button>
     </template>
     <i18n-t v-else keypath="shell.statusBar.staticReport" tag="span" class="static">
@@ -223,17 +191,6 @@ span.agent-focus {
 
 .agent-focus.problem {
   color: var(--change);
-}
-
-.latest {
-  flex: 0 1 auto;
-  max-width: 44%;
-  margin-left: auto;
-}
-
-.latest.unread .label {
-  color: var(--accent);
-  font-weight: 600;
 }
 
 .static {

@@ -19,6 +19,7 @@ const name = computed(() => describeTraceStart(cards.value, props.entry.targetId
 const parts = computed(() => findTraceStartParts(cards.value, props.entry.targetId));
 const direction = computed(() => state.traceStarts.value.get(props.entry.targetId) ?? 'both');
 const isHovered = computed(() => props.entry.cardId !== undefined && state.hoveredCardId.value === props.entry.cardId);
+const canSoloPick = computed(() => state.mode.value === 'architecture' && state.traceStarts.value.size > 1);
 
 function markHover(hovered: boolean): void {
   state.hoveredCardId.value = hovered ? props.entry.cardId : undefined;
@@ -46,6 +47,10 @@ function emitToggle(): void {
 
 function removePick(): void {
   state.removeTraceStart(props.entry.targetId);
+}
+
+function selectOnlyPick(): void {
+  state.selectOnlyStart(props.entry.targetId);
 }
 </script>
 
@@ -77,7 +82,10 @@ function removePick(): void {
           {{ TRACE_LABELS[option] }}
         </button>
       </div>
-      <p class="direction-hint">{{ TRACE_HINTS[direction] }}</p>
+      <div class="hint-row">
+        <p class="direction-hint">{{ TRACE_HINTS[direction] }}</p>
+        <button v-if="canSoloPick" type="button" class="only-pick" @click="selectOnlyPick">{{ t('details.pick.onlyThis') }}</button>
+      </div>
       <PickNeighbors :target-id="entry.targetId" />
     </template>
   </li>
@@ -159,10 +167,34 @@ function removePick(): void {
   overflow-wrap: anywhere;
 }
 
+.hint-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 0 2px;
+}
+
 .direction-hint {
-  margin: 6px 2px 0;
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-xs);
+}
+
+.only-pick {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.only-pick:hover {
+  text-decoration: underline;
 }
 
 .direction {

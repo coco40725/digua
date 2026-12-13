@@ -185,6 +185,31 @@ export interface DependencyMap {
   skipped_root_files?: number;
 }
 
+type GuardSourceKind = 'dependency_boundary' | 'architecture_test' | 'framework_guard';
+
+export interface GuardSource {
+  kind: GuardSourceKind;
+  tool: string;
+  path: string;
+  rules?: string[];
+  governed_units?: string[];
+}
+
+export interface TestReference {
+  key: string;
+  name: string;
+  path: string;
+}
+
+export interface TestCoverage {
+  test_class_count: number;
+  testable_class_count: number;
+  tested_class_count: number;
+  tests_by_class?: Record<string, TestReference[]>;
+  high_risk_uncovered?: string[];
+  orphan_classes?: string[];
+}
+
 export interface ArchitectureConfigCoverage {
   path: string;
   error?: string;
@@ -198,4 +223,5 @@ export interface ArchitectureView {
   groups?: MapProjectData[];
   member_changes?: Record<string, Record<string, ReviewChangeKind>>;
   dependencies?: DependencyMap;
+  test_coverage?: TestCoverage;
 }

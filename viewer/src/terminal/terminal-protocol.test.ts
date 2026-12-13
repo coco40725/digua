@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { buildTerminalUrl, encodeInput, encodeResize, encodeRestart, parseServerControl, readTerminalToken } from './terminal-protocol';
+import { buildTerminalUrl, encodeInput, encodeResize, encodeRestart, encodeStart, parseServerControl, readTerminalToken } from './terminal-protocol';
 
 const parseFrame = (frame: string): unknown => JSON.parse(frame);
 
 describe('終端機的訊息格式', () => {
   it('讀得出伺服器的四種控制訊息', () => {
-    expect(parseServerControl('{"type":"attached","command":"claude","directory":"/repo","exit":null}')).toEqual({
+    expect(parseServerControl('{"type":"attached","command":"claude","directory":"/repo","exit":null,"presets":[{"id":"codex","label":"Codex CLI","command":"codex","installed":true}]}')).toEqual({
       type: 'attached', command: 'claude', directory: '/repo', exit: null,
+      presets: [{ id: 'codex', label: 'Codex CLI', command: 'codex', installed: true }],
     });
     expect(parseServerControl('{"type":"attached","command":"sh","directory":null,"exit":{"code":0,"signal":null,"failure":null}}')).toEqual({
-      type: 'attached', command: 'sh', directory: null, exit: { code: 0, signal: null, failure: null },
+      type: 'attached', command: 'sh', directory: null, exit: { code: 0, signal: null, failure: null }, presets: [],
     });
     expect(parseServerControl('{"type":"started","command":"sh","directory":"/x"}')).toEqual({ type: 'started', command: 'sh', directory: '/x' });
     expect(parseServerControl('{"type":"exited","code":null,"signal":9,"failure":null}')).toEqual({
@@ -27,6 +28,7 @@ describe('終端機的訊息格式', () => {
   it('送出去的訊息照伺服器認得的欄位名稱寫，大小至少 1 而且是整數', () => {
     expect(parseFrame(encodeInput('ls\r'))).toEqual({ type: 'input', 'data': 'ls\r' });
     expect(parseFrame(encodeResize(80.7, 0))).toEqual({ type: 'resize', cols: 80, 'rows': 1 });
+    expect(parseFrame(encodeStart('codex'))).toEqual({ type: 'start', command: 'codex' });
     expect(parseFrame(encodeRestart())).toEqual({ type: 'restart' });
   });
 

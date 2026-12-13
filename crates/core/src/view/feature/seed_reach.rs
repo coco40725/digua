@@ -17,24 +17,43 @@ impl SeedReach {
         direction: FeatureDirection,
         graph: &FeatureGraph,
         budget: &mut WalkBudget,
+        max_depth: Option<usize>,
     ) -> Self {
         let mut reach = Self {
             seed: seed.to_owned(),
             reached: BTreeSet::from([seed.to_owned()]),
         };
-        let mut queue = VecDeque::from([seed.to_owned()]);
+        let mut queue = VecDeque::from([(seed.to_owned(), 0usize)]);
 
-        while let Some(current) = queue.pop_front() {
-            let steps = graph.list_steps(&current, seed, direction);
-            let entered: Vec<String> = steps
-                .iter()
-                .filter_map(|step| reach.walk_step(&current, step, budget))
-                .collect();
+        while let Some((current, depth)) = queue.pop_front() {
+            let entered =
+                reach.expand_layer(&current, (depth, max_depth), direction, graph, budget);
 
             queue.extend(entered);
         }
 
         reach
+    }
+
+    fn expand_layer(
+        &mut self,
+        current: &str,
+        (depth, max_depth): (usize, Option<usize>),
+        direction: FeatureDirection,
+        graph: &FeatureGraph,
+        budget: &mut WalkBudget,
+    ) -> Vec<(String, usize)> {
+        if max_depth.is_some_and(|limit| depth >= limit) {
+            return Vec::new();
+        }
+
+        let steps = graph.list_steps(current, &self.seed, direction);
+
+        steps
+            .iter()
+            .filter_map(|step| self.walk_step(current, step, budget))
+            .map(|next| (next, depth + 1))
+            .collect()
     }
 
     fn walk_step(

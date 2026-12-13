@@ -18,7 +18,7 @@ export interface UnitCardText {
 }
 
 const CARD_INNER = 232 - 2 * 14 - 2;
-const GO_ICON = 14 + 8;
+const GO_ICON = 26 + 8;
 const TITLE = { size: 16, line: 22.4 };
 const NOTE = { size: 13, line: 19.5 };
 const KINDS = { size: 11, line: 14 };

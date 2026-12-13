@@ -133,39 +133,9 @@ digua context
 
 結束碼 1，stderr 會說找不到什麼。報告資料夾裡沒有 `view-data.json`、或是舊版 digua 產生的時，會提醒先跑 `digua analyze`。
 
-## 5. 把結論留在畫面上
+## 5. 看一個功能的架構
 
-```bash
-digua note add --target <目標> --text "<內容>"
-```
-
-`--target` 可以是：
-
-| 寫法 | 掛在哪 |
-|---|---|
-| `OrderRepository.SaveAsync` 或完整 id | 那個方法所在的類別卡 |
-| `table:orders` | 資料表卡 |
-| `card:cs:Shop.Api.Orders.OrderService` | 指定的卡片 |
-| `PUT /orders/{id}` | 那個頁面或 API |
-
-目標對到好幾個 symbol 時，跟 `query impact` 一樣回結束碼 2 和候選清單。`--author` 可以寫上是誰留的，預設是 `agent`。
-
-```json
-{"id":"n1","target":{"symbol":"cs:Shop.Api:M:Shop.Api.Orders.OrderRepository.SaveAsync(Shop.Api.Orders.Order)"},"text":"這裡同時 UPDATE orders、DELETE order_items，沒有包在 transaction 裡。","author":"agent","created_at":"2026-12-08T13:46:56Z"}
-```
-
-畫面每 2 秒讀一次筆記：卡片右上角會出現「筆記 n」，左邊圖示列的「筆記」按鈕掛上未讀數，底部狀態列顯示最新一則。內容照純文字顯示，換行會保留。
-
-其他指令：
-
-```bash
-digua note list [--format text]
-digua note remove n1
-```
-
-## 6. 看一個功能的架構
-
-使用者說「我想看報表相關的架構」時，你負責挑起點，要看哪些卡由 digua 算，你不自己畫。digua 把結果寫成報告資料夾的 `focus.json`，畫面讀到之後，在原本的系統架構圖上把那幾張卡挑出來、展開該看的成員、選好起點。`focus.json` 只放卡片的 key 和節點 id，不放線，線一律照 `view-data.json` 畫。
+使用者說「我想看報表相關的架構」時，你負責挑起點或精選卡片，要看哪些卡由 digua 算，你不自己畫。digua 把結果寫成報告資料夾的 `focus.json`，畫面讀到之後，在原本的系統架構圖上把那幾張卡挑出來、展開該看的成員、選好起點。`focus.json` 只放卡片的 key 和節點 id，不放線，線一律照 `view-data.json` 畫。
 
 先要有一份只看架構的報告：`--base` 和 `--head` 給同一個 branch，只跑一次 extractor、不做比對，跟起始頁的「只看架構」一樣。MR 的報告也能用，看的是 head 那一版。
 
@@ -182,15 +152,18 @@ digua query search order
 
 回傳四類：`symbols`、`entrypoints`（頁面和 API 的 route）、`tables`、`cards`（類別、介面、前端檔案、頁面）。每類最多 20 個，`total` 是總共對到幾個；候選的 `seed` 欄位可以原樣交給 `--seed` 或 `--show`。名稱、route、id、檔案路徑含有關鍵字（不分大小寫）就算對到。
 
-挑好就下 `digua focus`。四種參數都可以給好幾次，也可以混著用，寫法都跟筆記的 `--target` 一樣：
+挑好就下 `digua focus`。四種目標參數都可以給好幾次，也可以混著用，目標字串支援方法名／完整 id、`table:<表名>`、`card:<卡片 id>` 或頁面／API route：
 
 | 參數 | 做什麼 |
 |---|---|
-| `--seed <目標>` | 起點。digua 從它往下走到資料表和外部服務，往上走到會用到它的頁面、API、排程，走到的成員都展開、所在的卡都顯示 |
-| `--show <目標>` | 直接顯示這張卡，通常寫 `card:<卡片 key>`；不展開成員，整張卡照原樣放 |
+| `--seed <目標>` | 起點。digua 從它往下走到資料表和外部服務，往上走到會用到它的頁面、API、排程，走到的成員都展開、所在的卡都顯示；建議搭配 `--depth 1` 或 `--depth 2` 避免展開過大 |
+| `--depth <層數>` | 限制每個 `--seed` 往上下游各展開幾層；不給時會走到入口／資料表或 `node_limit` 上限 |
+| `--show <目標>` | 直接顯示這張卡，通常寫 `card:<卡片 key>`；不展開成員，整張卡照原樣放（適合精選 6～12 張主幹卡） |
 | `--expand <目標>` | 顯示這個成員和它所在的卡 |
 | `--select <目標>` | 選取這張卡或這個成員；沒給 `--select` 時選起點 |
 | `--name <名稱>` | 畫面上顯示的名字，預設 `focus` |
+
+回傳卡片超過 16 張時會帶 `too_large: true` 與 `hint`，建議改用 `--show`／`--expand`／`--select` 精選 6～12 張主幹卡，或加上 `--depth 1` 縮減範圍。
 
 ```bash
 digua focus --name order-audit \

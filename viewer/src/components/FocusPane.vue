@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
+import { findFocusGroupKey } from '../filter/focus-collapse';
 import AgentFocusBar from './AgentFocusBar.vue';
 import CanvasLegend from './CanvasLegend.vue';
 import FocusOrigins from './FocusOrigins.vue';
@@ -15,11 +16,20 @@ const { t } = useI18n();
 const fitKey = computed(() => (state.isRouteView.value ? `routes:${state.architecturePathKeys.value.size}` : `${[...state.traceStarts.value.keys()][0] ?? ''}|${state.agentRestriction.value?.focus.created_at ?? ''}`));
 const isAgentView = computed(() => !state.isRouteView.value && state.latestAgentFocus.value !== undefined);
 const showOrigins = computed(() => !state.isRouteView.value && state.agentRestriction.value === undefined);
+
 function removeDrawnPaths(): void {
   state.architecturePathKeys.value = new Set();
 }
 
 function emitCard(cardId: string): void {
+  const groupKey = findFocusGroupKey(cardId);
+
+  if (groupKey !== undefined) {
+    state.applyFocusGroupOpen(groupKey, true);
+
+    return;
+  }
+
   emit('card', cardId);
 }
 
@@ -54,12 +64,15 @@ function emitDetails(targetId: string, cardId: string): void {
       :fit-key="fitKey"
       :zoom="undefined"
       :selected-id="selectedId"
+      :reveal-card-id="state.cardFocus.value?.cardId"
+      :reveal-tick="state.cardFocus.value?.tick"
       :details-for="detailsFor"
       :trace-starts="[...state.traceStarts.value]"
       @card="emitCard"
       @row="emitRow"
       @details="emitDetails"
       @toggle="state.toggleFocusExpansion"
+      @card-depth="state.applyFocusGroupOpen"
     >
       <CanvasLegend view="architecture" />
     </FlowCanvas>
@@ -127,5 +140,4 @@ function emitDetails(targetId: string, cardId: string): void {
 .focus-close:hover {
   background: var(--card-hover);
 }
-
 </style>

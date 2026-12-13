@@ -7,7 +7,7 @@ use std::time::Duration;
 use clap::Args;
 use digua_core::ui_language::UiLanguage;
 
-use crate::agent_docs::write_claude_plugin;
+use crate::agent_docs::{write_agy_skill_dir, write_claude_plugin};
 use crate::analysis_job::lock_state;
 use crate::analyzer_fingerprint::AnalyzerFingerprint;
 use crate::browser_launch::BrowserLaunch;
@@ -23,6 +23,7 @@ use crate::serve_registration::ServeRegistration;
 use crate::start_session::StartSession;
 use crate::terminal_command::TerminalCommand;
 use crate::terminal_endpoint::TerminalEndpoint;
+use crate::terminal_preset::TerminalPreset;
 use crate::terminal_session::TerminalSession;
 use crate::terminal_token::TerminalToken;
 use crate::user_dirs::UserDirs;
@@ -41,7 +42,7 @@ const NEEDS_DISPLAY: bool = cfg!(not(any(target_os = "macos", windows)));
 type Responder = dyn Fn(&HttpRequest) -> HttpResponse;
 type RepositoryLocator = dyn Fn() -> Option<PathBuf> + Send + Sync;
 
-/// `digua serve`: open the viewer locally to read the report and notes, and save the selection back.
+/// `digua serve`: open the viewer locally to read the report, focus the map, and save the selection back.
 #[derive(Args)]
 pub struct ServeCommand {
     /// The output folder of `digua analyze`; without it, a start page lets you pick a repo and MR.
@@ -50,7 +51,7 @@ pub struct ServeCommand {
     /// Port to listen on; 0 lets the system pick a free one.
     #[arg(long, default_value_t = 5310)]
     port: u16,
-    /// Program and arguments for the viewer's terminal; defaults to `claude` on PATH, then $SHELL.
+    /// Program and arguments for the viewer's terminal; without it, the viewer lets you choose an installed agent or your shell.
     #[arg(long, env = "DIGUA_TERMINAL_COMMAND")]
     terminal_command: Option<String>,
     /// Seconds between background checks of origin for new commits on the open report; 0 turns them off.
@@ -82,8 +83,8 @@ impl ServeCommand {
 
         let (respond, locate_repository) =
             self.create_responder(token.as_str(), registration.clone())?;
-        let session = TerminalSession::new(
-            self.resolve_terminal_command(registration.as_deref()),
+        let session = self.create_terminal_session(
+            registration.as_deref(),
             create_directory_locator(locate_repository),
         );
         let terminal = TerminalEndpoint::new(token, address.port(), session);
@@ -162,25 +163,59 @@ impl ServeCommand {
         Ok((respond, locate_repository))
     }
 
-    fn resolve_terminal_command(
+    fn create_terminal_session(
         &self,
         registration: Option<&ServeRegistration>,
-    ) -> TerminalCommand {
+        locate_directory: Box<dyn Fn() -> PathBuf + Send + Sync>,
+    ) -> TerminalSession {
         let search_path = std::env::var_os("PATH");
         let user_shell = std::env::var_os(SHELL_VARIABLE);
-        let mut command = TerminalCommand::resolve(
-            self.terminal_command.as_deref(),
-            search_path.as_deref(),
-            user_shell.as_deref(),
-        );
+        let presets = TerminalPreset::list_available(search_path.as_deref(), user_shell.as_deref());
+        let plugin_folder = registration.map(ServeRegistration::plugin_folder);
+        let agy_dirs = list_agy_directories(registration);
+        let environment = registration
+            .map_or_default(|registered| registered.list_terminal_variables(search_path.as_ref()));
+        let initial_command = self.terminal_command.as_deref().and_then(|line| {
+            TerminalCommand::build_runtime(line, plugin_folder.as_deref(), &agy_dirs, &environment)
+                .ok()
+        });
+        let resolve_command = move |line: &str| {
+            TerminalCommand::build_runtime(line, plugin_folder.as_deref(), &agy_dirs, &environment)
+        };
 
-        if let Some(registered) = registration {
-            command.add_claude_plugin(&registered.plugin_folder());
-            command.environment = registered.list_terminal_variables(search_path.as_ref());
-        }
-
-        command
+        TerminalSession::new(
+            initial_command,
+            presets,
+            Box::new(resolve_command),
+            locate_directory,
+        )
     }
+}
+
+fn list_agy_directories(registration: Option<&ServeRegistration>) -> Vec<PathBuf> {
+    let mut folders = Vec::new();
+
+    if let Some(registered) = registration {
+        folders.push(registered.agy_folder());
+    }
+
+    if let Ok(user_dirs) = UserDirs::load()
+        && !folders.contains(&user_dirs.cache)
+    {
+        folders.push(user_dirs.cache);
+    }
+
+    if let Ok(executable) = std::env::current_exe()
+        && let Some(parent) = executable.parent()
+    {
+        let exe_dir = parent.to_path_buf();
+
+        if !folders.contains(&exe_dir) {
+            folders.push(exe_dir);
+        }
+    }
+
+    folders
 }
 
 fn show_launcher_notice(language: UiLanguage) {
@@ -213,6 +248,7 @@ fn create_registration(report: Option<&Path>, port: u16) -> Result<ServeRegistra
     )?;
 
     write_claude_plugin(&registration.plugin_folder())?;
+    write_agy_skill_dir(&registration.agy_folder())?;
 
     Ok(registration)
 }
@@ -302,10 +338,18 @@ fn serve_connection(
         return terminal.open(upgrade, stream, buffered_bytes);
     }
 
+    let should_refresh = request
+        .as_ref()
+        .is_ok_and(|parsed| parsed.path == "/api/reports/open" || parsed.path == "/api/report");
     let response = request.map_or_else(
         |(status, message)| HttpResponse::new(status, "text/plain; charset=utf-8", message),
         |request| respond(&request),
     );
+
+    if should_refresh && response.status == 200 {
+        terminal.refresh_directory();
+    }
+
     let mut writer = &stream;
 
     writer

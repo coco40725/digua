@@ -73,10 +73,12 @@ const regionClasses = computed(() => {
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
     </div>
-    <button v-else-if="clickable" class="heading clickable" @click="forwardRegionPress">
-      {{ box.label ?? REGION_LABELS[box.region] }} <span>{{ t('canvas.regionNode.seeStructure') }} <UiIcon name="arrow-right" :size="12" /></span>
-    </button>
-    <div v-else class="heading-row">
+    <div v-else-if="clickable" class="heading-row action-only">
+      <button type="button" class="heading clickable" @click="forwardRegionPress">
+        <span>{{ t('canvas.regionNode.seeStructure') }} <UiIcon name="arrow-right" :size="12" /></span>
+      </button>
+    </div>
+    <div v-else-if="box.empty" class="heading-row">
       <h3 class="heading">{{ box.label ?? REGION_LABELS[box.region] }}</h3>
     </div>
     <p v-if="box.empty" class="empty">{{ emptyNotes[box.region] }}</p>
@@ -100,10 +102,26 @@ const regionClasses = computed(() => {
   font-weight: 600;
 }
 
+.region.level-0 > .heading-row .heading,
+.region.level-0 > .heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid color-mix(in srgb, var(--region-line) 65%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--region-line) 20%, var(--bg));
+  font-size: var(--text-sm);
+}
+
 .heading-row {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
+}
+
+.heading-row.action-only {
+  justify-content: flex-end;
 }
 
 

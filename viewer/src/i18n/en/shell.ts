@@ -9,6 +9,7 @@ export default {
     modes: 'Mode',
     modeReview: 'MR review',
     modeArchitecture: 'Architecture',
+    wip: 'WIP',
     units: 'View by',
     unitPage: 'Pages',
     unitApi: 'APIs',
@@ -27,12 +28,9 @@ export default {
     paths: 'Routes',
     files: 'Files',
     canvas: 'Canvas',
-    notes: 'Notes',
-  },
-  notes: {
-    unread: '{count} new note | {count} new notes',
-    latest: 'Latest note',
-    open: 'Open notes',
+    level: 'This level',
+    picked: 'Picked',
+    schema: 'Database',
   },
   activityRail: {
     label: 'Sidebar',
@@ -42,6 +40,7 @@ export default {
     affectedPages: 'Affected pages {count}',
     affectedApis: 'Affected APIs {count}',
     sortHint: 'Sorted by how many changes each one reaches',
+    canvasSwitch: 'Switch between this level and picked items',
     collapse: 'Hide sidebar',
   },
   entryCatalog: {
@@ -77,6 +76,7 @@ export default {
   fileFolder: {
     notOnArchitecture: 'This file isn’t on the architecture map',
     notOnUnit: 'This file isn’t on this map',
+    openLevel: 'Open {name} on the dependency map',
   },
   pathCrumbs: {
     copyLabel: 'Copy path {path}',
@@ -136,7 +136,7 @@ export default {
     agentLocate: 'Move the canvas back to this selection',
     agentSees: 'Agent sees',
     connected: 'Connected',
-    offline: 'Can’t reach digua serve; notes and selection aren’t syncing',
+    offline: 'Can’t reach digua serve; view state isn’t syncing',
     agentFocus: 'Agent focus: {name}',
     agentFocusReturn: 'Back to agent focus: {name}',
     agentFocusReturnTitle: 'You’ve left this focus. Click to go back to the Focus view the agent drew.',
@@ -144,7 +144,7 @@ export default {
     agentFocusUnreadableTitle: '{detail}. Ask the agent to run digua focus again.',
     agentFocusMissesAll: 'None of the cards in agent focus “{name}” were found',
     agentFocusMissesAllTitle: 'This report has none of the cards focus.json lists. Ask the agent to find the right names with digua query search and focus again.',
-    staticReport: 'This is a static report. Open it with {command} so the agent can see your selection and put notes on the canvas.',
+    staticReport: 'This is a static report. Open it with {command} so the agent can see your selection and focus the canvas.',
   },
   help: {
     title: 'How to read this report',

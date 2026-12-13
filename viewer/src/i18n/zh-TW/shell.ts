@@ -11,6 +11,7 @@ export default {
     modes: '模式',
     modeReview: 'MR 審核',
     modeArchitecture: '系統架構',
+    wip: '施工中',
     units: '檢視單位',
     unitPage: '頁面',
     unitApi: 'API',
@@ -29,12 +30,9 @@ export default {
     paths: '路徑',
     files: '檔案',
     canvas: '畫布',
-    notes: '筆記',
-  },
-  notes: {
-    unread: '{count} 則新筆記 | {count} 則新筆記',
-    latest: '最新筆記',
-    open: '打開筆記',
+    level: '本層導覽',
+    picked: '局部圖已選',
+    schema: '資料庫',
   },
   activityRail: {
     label: '側欄',
@@ -44,6 +42,7 @@ export default {
     affectedPages: '受影響的頁面 {count}',
     affectedApis: '受影響的 API {count}',
     sortHint: '依走到的改動數排序',
+    canvasSwitch: '切換本層導覽或局部圖已選',
     collapse: '收起側欄',
   },
   entryCatalog: {
@@ -79,6 +78,7 @@ export default {
   fileFolder: {
     notOnArchitecture: '架構圖上沒有這個檔案',
     notOnUnit: '這個單位的圖上沒有這個檔案',
+    openLevel: '在相依地圖打開 {name}',
   },
   pathCrumbs: {
     copyLabel: '複製路徑 {path}',
@@ -138,7 +138,7 @@ export default {
     agentLocate: '把畫布移回這個選取',
     agentSees: 'agent 看得到',
     connected: '已連線',
-    offline: '連不上 digua serve，筆記和選取暫停同步',
+    offline: '連不上 digua serve，畫面狀態暫停同步',
     agentFocus: 'agent 聚焦：{name}',
     agentFocusReturn: '回到 agent 聚焦：{name}',
     agentFocusReturnTitle: '畫面已經離開這個聚焦，按一下回到 agent 畫的局部圖',
@@ -146,7 +146,7 @@ export default {
     agentFocusUnreadableTitle: '{detail}。請 agent 重新跑一次 digua focus',
     agentFocusMissesAll: 'agent 聚焦「{name}」一張卡都對不到',
     agentFocusMissesAllTitle: '這份報告找不到 focus.json 列的卡，請 agent 用 digua query search 找到對的寫法再聚焦一次',
-    staticReport: '這是靜態報告。用 {command} 打開，agent 才看得到你的選取，也能把筆記放到畫面上。',
+    staticReport: '這是靜態報告。用 {command} 打開，agent 才看得到你的選取，也能直接聚焦畫面。',
   },
   help: {
     title: '怎麼看這份報告',

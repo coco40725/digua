@@ -13,8 +13,15 @@ export interface TerminalLaunch {
   directory: string | null;
 }
 
+export interface TerminalPreset {
+  id: string;
+  label: string;
+  command: string;
+  installed: boolean;
+}
+
 export type ServerControl =
-  | ({ type: 'attached'; exit: TerminalExit | null } & TerminalLaunch)
+  | ({ type: 'attached'; exit: TerminalExit | null; presets: TerminalPreset[] } & TerminalLaunch)
   | ({ type: 'started' } & TerminalLaunch)
   | { type: 'exited'; exit: TerminalExit }
   | { type: 'error'; message: string };
@@ -41,6 +48,31 @@ function readAttachedExit(value: unknown): TerminalExit | null {
   return typeof value === 'object' && value !== null ? readExit(value as Fields) : null;
 }
 
+function readPreset(value: unknown): TerminalPreset | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+
+  const fields = value as Fields;
+  const id = asText(fields.id);
+  const label = asText(fields.label);
+  const command = asText(fields.command);
+
+  if (id === null || label === null || command === null) {
+    return null;
+  }
+
+  return { id, label, command, installed: fields.installed === true };
+}
+
+function readPresets(value: unknown): TerminalPreset[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.map(readPreset).filter((preset): preset is TerminalPreset => preset !== null);
+}
+
 function parseFields(text: string): Fields | null {
   try {
     const parsed: unknown = JSON.parse(text);
@@ -56,7 +88,7 @@ export function parseServerControl(text: string): ServerControl | null {
 
   switch (fields?.type) {
     case 'attached':
-      return { type: 'attached', ...readLaunch(fields), exit: readAttachedExit(fields.exit) };
+      return { type: 'attached', ...readLaunch(fields), exit: readAttachedExit(fields.exit), presets: readPresets(fields.presets) };
     case 'started':
       return { type: 'started', ...readLaunch(fields) };
     case 'exited':
@@ -74,6 +106,10 @@ export function encodeInput(keystrokes: string): string {
 
 export function encodeResize(columns: number, lines: number): string {
   return JSON.stringify({ type: 'resize', cols: Math.max(1, Math.floor(columns)), 'rows': Math.max(1, Math.floor(lines)) });
+}
+
+export function encodeStart(command: string): string {
+  return JSON.stringify({ type: 'start', command });
 }
 
 export function encodeRestart(): string {

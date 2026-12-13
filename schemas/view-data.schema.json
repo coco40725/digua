@@ -152,6 +152,12 @@
         },
         "architecture_config": {
           "$ref": "#/$defs/architecture_config_coverage"
+        },
+        "guard_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/guard_source"
+          }
         }
       }
     },
@@ -691,6 +697,9 @@
         },
         "dependencies": {
           "$ref": "#/$defs/dependency_map"
+        },
+        "test_coverage": {
+          "$ref": "#/$defs/test_coverage"
         }
       }
     },
@@ -1563,6 +1572,118 @@
         "function",
         "operation"
       ]
+    },
+    "guard_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "tool",
+        "path"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "dependency_boundary",
+            "architecture_test",
+            "framework_guard"
+          ]
+        },
+        "tool": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "governed_units": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "test_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "name",
+        "path"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "governed_units": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "test_coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "test_class_count",
+        "testable_class_count",
+        "tested_class_count"
+      ],
+      "properties": {
+        "test_class_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "testable_class_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tested_class_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tests_by_class": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/test_reference"
+            }
+          }
+        },
+        "high_risk_uncovered": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "orphan_classes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

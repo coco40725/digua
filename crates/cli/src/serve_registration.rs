@@ -7,6 +7,7 @@ use crate::serve_record::{SERVE_STATE_VARIABLE, STATE_FILE, ServeRecord};
 
 const BIN_FOLDER: &str = "bin";
 const PLUGIN_FOLDER: &str = "claude-plugin";
+const AGY_FOLDER: &str = "agy-workspace";
 const EXECUTABLE_STEM: &str = "digua";
 const PATH_VARIABLE: &str = "PATH";
 
@@ -67,6 +68,10 @@ impl ServeRegistration {
 
     pub fn plugin_folder(&self) -> PathBuf {
         self.folder.join(PLUGIN_FOLDER)
+    }
+
+    pub fn agy_folder(&self) -> PathBuf {
+        self.folder.join(AGY_FOLDER)
     }
 
     pub fn list_terminal_variables(

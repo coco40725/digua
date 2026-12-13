@@ -8,7 +8,7 @@ import StartPage from './components/StartPage.vue';
 import { DRAWER_HASH } from './composables/useWindowSync';
 import { createPlaceRouter } from './composables/usePlaceHistory';
 import { decodeReportText, parseViewData } from './view-data/parse-view-data';
-import { selectServedView, parseServeSession, type ServeSession } from './start/start-page';
+import { isStartPath, selectServedView, parseServeSession, START_PATH, type ServeSession } from './start/start-page';
 import './styles/theme.css';
 import { provideCanvasTextMeasurer } from './text-measurer';
 
@@ -69,27 +69,64 @@ if (role === 'drawer') {
   document.title = translate('shell.main.drawerTitle');
 }
 
+const SESSION_RETRIES = 3;
+const SESSION_RETRY_DELAY_MS = 150;
+
+function waitSessionRetry(delayMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, delayMs);
+  });
+}
+
 async function readServeSession(): Promise<ServeSession> {
   if (!isServed()) {
-    return { startPage: false, reportTitle: null };
+    return { startPage: false, reportTitle: null, projectName: null };
   }
 
-  const response = await fetch('/api/session', { cache: 'no-store' });
+  let lastStatus: number | undefined;
 
-  return response.ok ? parseServeSession(await response.text()) : { startPage: false, reportTitle: null };
+  for (let attempt = 0; attempt < SESSION_RETRIES; attempt += 1) {
+    const response = await fetch('/api/session', { cache: 'no-store' });
+
+    if (response.ok) {
+      return parseServeSession(await response.text());
+    }
+
+    if (response.status === 404) {
+      return { startPage: false, reportTitle: null, projectName: null };
+    }
+
+    lastStatus = response.status;
+    await waitSessionRetry(SESSION_RETRY_DELAY_MS);
+  }
+
+  throw new Error(translate('shell.main.reportUnreadable', { detail: `HTTP ${lastStatus ?? 'error'}` }));
+}
+
+function normalizeStartUrl(): void {
+  const target = isStartPath(location.pathname) ? START_PATH : '/';
+
+  if (location.hash !== '' || location.pathname !== target) {
+    history.replaceState(null, '', target);
+  }
 }
 
 async function startApp(): Promise<void> {
   const session = await readServeSession();
 
   if (role === 'main' && selectServedView(session, location.pathname) === 'start') {
+    normalizeStartUrl();
     document.title = 'digua';
     createApp(StartPage, { reportTitle: session.reportTitle }).use(i18n).mount('#app');
     return;
   }
 
+  if (role === 'main' && session.startPage && isStartPath(location.pathname)) {
+    history.replaceState(null, '', `/${location.hash}`);
+  }
+
   const text = await readReportText();
-  const app = createApp(App, { report: parseViewData(text), role, served: isServed(), startPage: session.startPage }).use(i18n);
+  const app = createApp(App, { report: parseViewData(text), role, served: isServed(), startPage: session.startPage, projectName: session.projectName ?? undefined }).use(i18n);
 
   if (role === 'main') {
     const router = createPlaceRouter();

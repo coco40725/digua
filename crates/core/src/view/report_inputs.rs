@@ -1,10 +1,10 @@
 use std::collections::BTreeSet;
 
 use crate::schema::SchemaTable;
-use crate::view::architecture::ArchitectureConfigFile;
+use crate::view::architecture::{ArchitectureConfigFile, GuardSource};
 
 /// 組 viewer 補充資料時，快照以外要從 cli 拿的東西：合併好的資料表、整個 repo 的 diff、原始碼連結樣板、
-/// 影響路徑經過的 symbol、被分析的 repo 的架構設定檔。
+/// 影響路徑經過的 symbol、被分析的 repo 的架構設定檔與防線來源。
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ReportInputs {
     pub schema_tables: Vec<SchemaTable>,
@@ -12,4 +12,5 @@ pub struct ReportInputs {
     pub source_url: Option<String>,
     pub traced_symbols: BTreeSet<String>,
     pub architecture_config: ArchitectureConfigFile,
+    pub guard_sources: Vec<GuardSource>,
 }

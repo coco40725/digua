@@ -1051,7 +1051,7 @@ WebSocket 上的訊息：
 
 **代價**　系統架構一打開就排兩張圖，系統地圖的 ELK 排版照樣在背景跑。同一列卡太多時折行，折出來的那幾行之間沒有線，看起來像不同層，要看 rank 相同才知道是同一層。定位卡片會把使用者從相依地圖切走，要自己按「相依地圖」切回來。
 
-**落點**　`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyNodes`，`dependency-edges.ts` 的 `placeDependencyCanvas`、`describeTone`，`dependency-edge-style.ts` 的 `findDependencyLine`；`viewer/src/composables/useDependencyMap.ts` 的 `useDependencyMap`、`openDependencyScope`；`viewer/src/components/DependencyCanvas.vue`、`DependencyUnitNode.vue`、`DependencyExternalNode.vue`、`DependencyEdge.vue`、`CanvasZoom.vue`，`MainCanvas.vue` 的 `showDependencies` 和 `cardFocus` 的 watch，`CanvasHeader.vue` 的 `MAP_OPTIONS`；`viewer/src/filter/legend-entries.ts` 的 `listLegendGroups`；`viewer/src/styles/theme.css` 的 `--problem`；`viewer/e2e/architecture.e2e.ts`
+**落點**　`viewer/src/layout/dependency-canvas.ts` 的 `placeDependencyNodes`，`dependency-edges.ts` 的 `placeDependencyCanvas`、`describeTone`，`edge-style.ts` 的 `describeDependencyEdgeVisual`、`findLegendLine`、`findTraceColor`；`viewer/src/composables/useDependencyMap.ts` 的 `useDependencyMap`、`openDependencyScope`；`viewer/src/components/DependencyCanvas.vue`、`DependencyUnitNode.vue`、`DependencyExternalNode.vue`、`DependencyEdge.vue`、`CanvasZoom.vue`，`MainCanvas.vue` 的 `showDependencies` 和 `cardFocus` 的 watch，`CanvasHeader.vue` 的 `MAP_OPTIONS`；`viewer/src/filter/legend-entries.ts` 的 `listLegendGroups`；`viewer/src/styles/theme.css` 的 `--problem`、`@keyframes edge-flow`、`.edge-flow`；`viewer/e2e/architecture.e2e.ts`
 
 ## 9.85 viewer 的 template 只放名字，DESIGN.md 擋得住的規則交給測試，警告一律算失敗
 
@@ -1495,21 +1495,20 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 
 ## 9.101 `digua doctor` 只列出這台電腦有什麼；缺了要用的東西，由分析一開始就停下來說
 
-**決定**　`digua doctor` 列九樣東西，每樣第一行寫「名字：找到的版本或路徑」，找不到就寫「找不到」；第二行寫它拿來做什麼；找不到的再多一行怎麼裝。它不判斷過或不過，沒有「必要」「選用」的標記，也沒有最後一行總結；只要 doctor 自己跑得完，結束碼就是 0。
+**決定**　`digua doctor` 列七樣東西，每樣第一行寫「名字：找到的版本或路徑」，找不到就寫「找不到」；第二行寫它拿來做什麼；找不到的再多一行怎麼裝。它不判斷過或不過，沒有「必要」「選用」的標記，也沒有最後一行總結；只要 doctor 自己跑得完，結束碼就是 0。`gh`、`glab` 不是分析 git repo 的必要條件，不列入 doctor，改由未來真的要列遠端 MR 或貼連結時再就近提示。
 
 | 項目 | 怎麼找 | 「拿來做什麼」寫什麼 |
 |---|---|---|
 | git | 跑 `git --version` | 讀 repo、匯出每個版本 |
 | .NET SDK | 用 9.70 的順序找到 dotnet，跑 `dotnet --list-sdks`，列最新的一版；只有 runtime、沒有 SDK 時算找不到 | 分析 C# 專案要用（8.0.100 以上） |
 | Node.js | 用 9.70 的順序找到 node，跑 `node --version` | 分析 TypeScript、JavaScript 專案要用（20.0.0 以上） |
-| gh、glab | 跑 `--version` | 貼 MR 連結、列出 MR 時會用到 |
 | 快取資料夾 | 建得出來、寫得進暫存檔 | 報告存在這裡 |
 | port | `127.0.0.1` 上的 `--port`（預設 5310）綁得起來 | `digua serve` 在這裡開起始頁 |
 | C#、TypeScript extractor | `ExtractorPaths::locate` 找到的檔案真的存在 | 讀哪一種專案、靠什麼執行 |
 
 版本比門檻舊時照樣列出找到的版本，門檻寫在「拿來做什麼」那一行，自己對。怎麼裝照平台給：Windows 寫 `winget` 指令，macOS 寫 `brew` 指令，Linux 給官方安裝頁或套件管理員的指令；dotnet、node 另外提醒可以設 `DIGUA_DOTNET`、`DIGUA_NODE`。文字照終端機的 locale（9.78），中文的「名字：結果」用全形冒號。
 
-起始頁打開時打 `GET /api/doctor`，拿同一份清單（不查 port，因為 serve 自己正占著）。工作區最上面一直有一個收起來的「這台電腦的環境（digua doctor）」，有找不到的項目時，同一行後面點名是哪些；展開才看到每一項的結果、用途和怎麼裝。沒有紅框，也不會自己展開。說明文字由伺服器照這次請求的語言（9.77 的 cookie）寫好，畫面換語言時重新要一次。
+起始頁打開時打 `GET /api/doctor`，拿同一份清單（不查 port，因為 serve 自己正占著）。環境狀態整合進左側 rail 底部的單一「分析環境」區塊，平常只列 `git`、`C#`、`TypeScript` 三行精簡版本狀態；點右上角「詳情」（有缺件時顯示「缺少 N 項」）才打開原生 `<dialog>` 彈窗，依「必要環境／語言支援」分組列出各項版本與路徑，只對缺少的項目展開用途說明與安裝指令。主工作區最上方不再另外擺一條 doctor。說明文字由伺服器照這次請求的語言（9.77 的 cookie）寫好，畫面換語言時重新要一次。
 
 真的缺東西時，由分析本身擋下來。`run_analyze` 解析完 base 和 head 之後、匯出任何版本之前，先用 `git ls-tree` 列出兩個版本追蹤的檔案，判斷這個 repo 用到哪一種執行程式：有 `.csproj`（不算 `bin`、`obj`、`node_modules` 底下的）就要 .NET SDK；有 `package.json`、`tsconfig.json` 或 `jsconfig.json`（不算點開頭的資料夾和 `node_modules`、`dist`、`build`、`out`、`coverage`、`bin`、`obj`、`target` 底下的）就要 Node.js，規則跟兩個 extractor 自己找專案的規則對齊。接著對每個給了的 extractor：
 
@@ -1531,9 +1530,9 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 
 **為什麼**　原本的 doctor 會說「缺少 4 項必要的東西」、結束碼 1，可是什麼算必要要看分析哪一種 repo：只做 TypeScript 的人永遠被 .NET SDK 判不及格，沒用 GitLab 的人每次都看到 glab 缺著。判斷「缺了會不會怎樣」最準的時機是真的要分析某個 repo 的時候，那時候知道 repo 裡有什麼。原本在那個時候反而只有一句「dotnet could not start, so …dll cannot run: No such file or directory」，而且是匯出完整個版本之後才出現。所以 doctor 退回「列出來」，判斷搬到分析開頭；起始頁的清單也跟著不再用紅框催人，收成一行，要看再展開。用 `git ls-tree` 而不是看工作目錄，是因為要分析的是指定的版本，而且它只列追蹤的檔案，不會掃到 `node_modules`；兩個版本都列，是因為只有 base 有的專案也要抽。repo 用不到的執行程式缺著就略過，原本起始頁一律把兩個找得到的 extractor 都交出去，只做 TypeScript 的人沒裝 .NET SDK 也會失敗。
 
-**代價**　判斷用到哪一種執行程式的規則在 Rust（`runtime_need.rs`）和兩個 extractor 各有一份，extractor 改了找專案的規則要一起改。只看檔名：全是測試專案的 C# repo、或 `package.json` 只是拿來裝工具的 repo，也會被當成需要對應的執行程式。只擋「找不到」：版本太舊、dotnet 只有 runtime 沒有 SDK，還是要等 extractor 跑起來才會失敗。`DIGUA_DOTNET`、`DIGUA_NODE` 只檢查檔案在不在，不檢查能不能執行。doctor 不再用結束碼表示缺東西，原本拿結束碼判斷的腳本要改成看分析本身。版本門檻（8.0.100、20.0.0）寫在 `setup_item.rs`，跟第 2 章、`extractors/csharp/global.json` 是各自的一份，要一起改。每開一次起始頁、每換一次語言，伺服器都跑一輪 `git`、`dotnet`、`node`、`gh`、`glab`，要幾百毫秒；結果不快取。起始頁原本列 dotnet、node 的「分析環境」區塊留著，兩邊有一部分重疊。
+**代價**　判斷用到哪一種執行程式的規則在 Rust（`runtime_need.rs`）和兩個 extractor 各有一份，extractor 改了找專案的規則要一起改。只看檔名：全是測試專案的 C# repo、或 `package.json` 只是拿來裝工具的 repo，也會被當成需要對應的執行程式。只擋「找不到」：版本太舊、dotnet 只有 runtime 沒有 SDK，還是要等 extractor 跑起來才會失敗。`DIGUA_DOTNET`、`DIGUA_NODE` 只檢查檔案在不在，不檢查能不能執行。doctor 不再用結束碼表示缺東西，原本拿結束碼判斷的腳本要改成看分析本身。版本門檻（8.0.100、20.0.0）寫在 `setup_item.rs`，跟第 2 章、`extractors/csharp/global.json` 是各自的一份，要一起改。每開一次起始頁、每換一次語言，伺服器都跑一輪 `git`、`dotnet`、`node`，要幾百毫秒；結果不快取。
 
-**落點**　`crates/cli/src/doctor_command.rs` 的 `DoctorCommand`、`render_setup_report`；`setup_probe.rs` 的 `SetupProbe`（`run`、`inspect`）、`find_newest_sdk`、`describe_sdk`、`describe_program`；`setup_item.rs` 的 `SetupItem`（`describe_purpose`、`describe_hint`）、`MINIMUM_DOTNET_SDK`、`MINIMUM_NODE`；`setup_check.rs` 的 `SetupCheck`；`runtime_need.rs` 的 `RuntimeNeed`（`find`、`describe_missing`）、`select_extractors`、`add_broken_setting`；`analyze_arguments.rs` 的 `select_runnable_extractors`；`git.rs` 的 `list_tracked_paths`；`version_number.rs` 的 `VersionNumber`；`host_platform.rs` 的 `HostPlatform`；`start_session.rs` 的 `describe_setup`；`crates/cli/tests/start_page.rs` 的 `the_start_page_lists_what_was_found_without_the_port_it_already_holds`、`a_repo_without_csharp_projects_is_analyzed_when_dotnet_is_missing`、`a_csharp_repo_fails_before_extracting_and_says_how_to_install_dotnet`；`crates/cli/tests/missing_runtime.rs` 的 `analyze_stops_before_extracting_when_a_csharp_repo_has_no_dotnet`；`viewer/src/start/setup-checks.ts` 的 `parseSetupChecks`、`listMissingNames`，`viewer/src/composables/useSetupChecks.ts`，`viewer/src/components/StartSetupPanel.vue`
+**落點**　`crates/cli/src/doctor_command.rs` 的 `DoctorCommand`、`render_setup_report`；`setup_probe.rs` 的 `SetupProbe`（`run`、`inspect`）、`find_newest_sdk`、`describe_sdk`、`describe_program`；`setup_item.rs` 的 `SetupItem`（`describe_purpose`、`describe_hint`）、`MINIMUM_DOTNET_SDK`、`MINIMUM_NODE`；`setup_check.rs` 的 `SetupCheck`；`runtime_need.rs` 的 `RuntimeNeed`（`find`、`describe_missing`）、`select_extractors`、`add_broken_setting`；`analyze_arguments.rs` 的 `select_runnable_extractors`；`git.rs` 的 `list_tracked_paths`；`version_number.rs` 的 `VersionNumber`；`host_platform.rs` 的 `HostPlatform`；`start_session.rs` 的 `describe_setup`；`crates/cli/tests/start_page.rs` 的 `the_start_page_lists_what_was_found_without_the_port_it_already_holds`、`a_repo_without_csharp_projects_is_analyzed_when_dotnet_is_missing`、`a_csharp_repo_fails_before_extracting_and_says_how_to_install_dotnet`；`crates/cli/tests/missing_runtime.rs` 的 `analyze_stops_before_extracting_when_a_csharp_repo_has_no_dotnet`；`viewer/src/start/setup-checks.ts` 的 `parseSetupChecks`、`extractShortVersion`、`splitFoundDetail`、`countMissingChecks`、`groupSetupChecks`、`buildEnvironmentRows`，`viewer/src/composables/useSetupChecks.ts`，`viewer/src/components/StartRuntimeStatus.vue`，`viewer/src/components/StartSetupPanel.vue`
 
 ## 9.102 `digua self-update` 換成最新版：先比對 SHA-256，舊檔改名留著，失敗就換回去
 
@@ -1759,23 +1758,60 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **落點**　`crates/core/src/view/card_identity.rs` 的 `compute_csharp_class_key`、`split_csharp_id`；`crates/core/src/view/architecture/type_index.rs` 的 `TypeIndex`（`new`、`find_outermost`）；`member_placement.rs` 的 `MemberPlacement::locate`、`describe_nested_member`；`system_graph.rs` 的 `map_declarations`；`member_changes.rs`、`crates/core/src/view/unplaced_db_sets.rs`；`class_reference.rs` 的 `find_source`、`find_foreign_writer`、`create_plugged_reference`；`crates/core/src/link.rs` 的 `push_request_edge`，`link/linked_requests.rs` 的 `senders_by_edge`；`crates/core/src/schema/outbound_request.rs` 的 `via`，`schemas/snapshot.schema.json`；`extractors/typescript/src/collectors/request-senders.ts` 的 `findForwarderId`、`findLiteralSender`、`recordDocumentSenders`，`request-origin.ts` 的 `RequestOrigin`、`describeSender`，`snapshot/snapshot-builder.ts` 的 `addRequestSender`；`crates/core/tests/dependency_types.rs`，`extractors/typescript/test/request-senders.test.ts`
 
-## 9.110 相依地圖從同一張卡出去的線合成一條，好幾條疊在一起的那段畫成粗線
+## 9.110 相依地圖從同一張卡出去的線合成一條，維持原本線寬
 
 **決定**
 
 - **共用出口**：找路時每條線多帶一個出口 key（`exit:<卡>|<邊>`）。同一個出口第一條要轉彎的線找好之後，它的起點就固定下來，後面同一個出口的線都從這一點出去；直直連到正下方那張卡的線（只有一段）不決定出口，免得出口落在下面那張卡的入口通道上。
 - **出口那一段一起走**：同一個出口的線走過、第一個轉彎之前的格線段記在出口的 trunk 裡，後面的線走這些段比照 9.89 的入口只算四分之一長度，所以會先沿同一段往外走，轉彎之後才各走各的。只記第一個轉彎之前的段，是因為整條都打折時，後面的線會一路跟著前面那條走到很遠，中間的通道擠成一大束。
 - **錯開時一段一段看是哪一組**：9.88 的錯開原本一條線整條算同一組（終點的入口）。現在一段一段分：從起點開始、還跟同一個出口的另一條線疊在一起的段（最後一段除外）算出口那一組，其餘照舊算入口那一組（`classifySegments`）。同一組的段一起移動、不互相錯開，畫出來就是一條。
-- **疊在一起的段加粗**：錯開之後，同一組裡有兩條以上的線疊在一起的那幾段（`listTrunkRuns`），另外畫一條 `DependencyTrunk`：一般的線 1.5px，兩條疊在一起 2.5px，每多一條加 1px，最多 4.5px。粗線不接收點擊，點擊和 Tab 照舊落在底下每一條線上。停在卡上時，粗線裡只要有一條線是那張卡的就加亮，否則一起變淡。違反分層、連到外部群組的線不加粗。
+- **不另蓋粗線**：疊在一起的線段維持 1.5px 原本線寬（加亮時 2.5px 並提高 `zIndex` 蓋在淡化的線上），不額外疊一層直線粗段，避免在 12px 圓角轉彎處或箭頭前出現突出的粗線頭。
 
-**為什麼**　使用者在 IMS develop 的 `Ims.Core` 那一層看到 `MesSync/` 底下並排拉出好幾條線，問能不能合成一條粗的。這幾條線找路時走的是同一條通道，可是每條線從底邊不同的點出發，錯開那一步又因為終點不同，把它們各自推開 6px，看起來像好幾條不相干的線。進同一張卡的線（9.89）早就是先合成一條再進去，出去的線比照辦理，看圖的人才分得出「這是同一張卡用到的好幾個東西」。只合成一條細線時，看不出底下其實有幾條，所以疊在一起的段照條數加粗。
+**為什麼**　使用者在 IMS develop 的 `Ims.Core` 那一層看到 `MesSync/` 底下並排拉出好幾條線，希望合併出口不要變成一排平行細線。最初嘗試疊畫粗線（2.5px–4.5px 直線段），但粗線沒有圓角且直接壓到箭頭上，在圖上很突兀，因此保留出口合併與分段錯開，拿掉加粗疊層。
 
 **代價**
 
 - 同一個出口的線都從同一點出去，原本照另一端位置沿邊分開的出口（9.88）沒有了，往左和往右的線會先一起往下再分開。
 - 出口那一段一起走，可能讓某條線多轉一個彎才回到自己的方向。
-- 粗線是另外蓋上去的直線段，轉角處靠圓端點接起來，不是真正的圓角。
-- 只有一般的線會加粗，違反分層的線疊在一起時看不出有幾條。
-- 粗線的寬度只分到 5 條，再多也是 4.5px。
+- 多條線重疊時視覺上只看得到一條線，要 hover 或點擊卡片才看得出它連到哪些目標。
 
-**落點**　`viewer/src/layout/dependency-edges.ts` 的 `routeEdge`、`rememberEnds`、`markCrowd`、`mergeTrunks`、`listTrunks`、`showDependencyEdges`；`viewer/src/layout/trunk-runs.ts` 的 `classifySegments`、`listTrunkRuns`；`gutter-spread.ts` 的 `splitSharedLanes`（每一段一組）；`dependency-canvas.ts` 的 `PlacedDependencyTrunk`；`viewer/src/components/DependencyTrunk.vue`、`DependencyCanvas.vue` 的 `toTrunkEdge`、`describeTrunkState`；`viewer/src/layout/dependency-edges.test.ts`、`dependency-canvas.test.ts`；DESIGN.md 的 Dependency map
+**落點**　`viewer/src/layout/dependency-edges.ts` 的 `routeEdge`、`rememberEnds`、`markCrowd`、`mergeTrunks`、`showDependencyEdges`；`viewer/src/layout/trunk-runs.ts` 的 `classifySegments`；`gutter-spread.ts` 的 `splitSharedLanes`（每一段一組）；`viewer/src/components/DependencyCanvas.vue` 的 `describeEdgeLayer`；`viewer/src/layout/dependency-edges.test.ts`、`dependency-canvas.test.ts`；DESIGN.md 的 Dependency map
+
+## 9.111 相依地圖點擊卡片固定亮起連線，由卡片按鈕進入下一層或局部圖
+
+**決定**　相依地圖的單元卡與外部群組卡改為「hover 暫時亮起、點擊固定亮起（再點一次或點畫布空白處取消）」，跟 9.104 邊界長條（`DependencyBoundaryStrip`）的操作一致；進入下一層、打開局部圖或看資料表結構改由卡片右側的獨立按鈕觸發。
+
+**為什麼**　原本整張卡點下去就直接跳進下一層，想停在這一層對照某張卡的上下游連線時，滑鼠一移開亮起就消失、沒辦法邊看邊移到別處點細節。把選取亮起和進入下一層拆成兩個動作，看圖和鑽進下一層不會互相打架。
+
+**代價**
+
+- 進入下一層時要點卡片右側的按鈕，多了一點瞄準成本。
+- 卡片右側多了 26×26px 按鈕，標題可用寬度略減（`unit-card-text.ts` 的 `GO_ICON` 同步加大，長標題會早一點折行）。
+
+**落點**　`viewer/src/components/DependencyCanvas.vue` 的 `pinnedId`、`activeId`、`togglePinned`、`removePinned`；`viewer/src/components/DependencyUnitNode.vue`、`DependencyExternalNode.vue`、`DependencyCardNames.vue`、`dependency-node.css`；`viewer/src/layout/unit-card-text.ts` 的 `GO_ICON`；`viewer/e2e/architecture.e2e.ts`、`history.e2e.ts`；DESIGN.md 的 Dependency map
+
+## 9.112 超過 15 個單元的大層預設改用「探索」視圖（循環置頂帶 ＋ 左側分層清單 ＋ 右側三欄聚焦圖）
+
+**決定**　展開的一層超過 `MATRIX_UNIT_THRESHOLD`（15）個單元時，預設版面從 `matrix` 改為 `explorer`（網址查詢參數 `matrix=2`，保留 `matrix=0` 圖、`matrix=1` 矩陣相容）；路徑面板提供「圖／探索／矩陣」三段切換。探索視圖分三塊：有循環時最上方固定展開循環摘要與建議切斷邊；左側依 core 的 `rank` 與 `isolated` 分層列清單並支援搜尋與條件篩選；右側一次只畫單一焦點單元的直接上游與下游（三欄卡片加 SVG 貝茲曲線箭頭），點任一內部相鄰卡、左側項目或循環成員時同步寫入網址 `card` 參數，直接交由瀏覽器上一頁／下一頁切換焦點（符合 9.94）。
+
+**為什麼**　在 37 個類別（如 `Ims.Service/MesSync`）到 221 個檔案的大資料夾裡，直接畫全圖會線條打結，原本預設的 N×N 矩陣又超過九成空白且要對照欄號查名字，閱讀負擔太高。把結構總覽交給左側分層清單、循環異常固定置頂、右側只畫單一焦點的直接上下游，既避免全圖混亂、又保證循環相依不會漏看，也不必查編號表；矩陣仍保留在切換器裡供需要全域鳥瞰時使用。
+
+**代價**
+
+- 看不到「這一層所有單元之間同時的兩兩關係」，要切到「矩陣」才看得到整張 N×N 鳥瞰。
+- 右側連線用 `ResizeObserver` 量卡片位置畫 SVG 貝茲曲線，只在聚焦單一單元時維持低節點數才夠乾淨。
+
+**落點**　`viewer/src/filter/dependency-level.ts` 的 `DependencyLayout`、`selectDefaultLayout`；`viewer/src/place/place-route.ts` 的 `LAYOUT_NUMBERS`；`viewer/src/layout/dependency-explorer.ts` 的 `buildDependencyExplorer`、`filterExplorerLayers`、`buildExplorerFocus`；`viewer/src/components/DependencyExplorerView.vue`、`DependencyExplorerCycles.vue`、`DependencyExplorerSidebar.vue`、`DependencyExplorerStage.vue`、`DependencyExplorerRelation.vue`；`viewer/src/components/DependencyCanvas.vue`、`DependencyTrail.vue`、`CanvasLegend.vue`；`viewer/src/filter/legend-entries.ts`；`viewer/src/layout/dependency-explorer.test.ts`；DESIGN.md 的 Dependency map
+
+## 9.113 系統架構維持單一左側欄，動態主分頁跟著目前畫布切換，檔案樹依視圖定位
+
+**決定**　拿掉探索視圖與局部圖裡各自獨立的第二條左欄，整個系統架構畫面只保留最左側一條 `ActivityRail` 加 `LeftPanel`。`ActivityRail` 維持四顆分頁：動態主分頁（看相依地圖時是「本層導覽」`DependencyExplorerSidebar`，在圖／探索／矩陣三種版面都能快速定位卡片；看局部圖時是「局部圖已選」`CanvasPanel`；並排同時開著地圖和局部圖時在面板頂端提供兩顆切換鈕）、路徑（`EntryCatalog`）、檔案（`FileTree`）、筆記（`NotesPanel`）。檔案樹在相依地圖下點擊檔案直接跳到該檔案所在那一層並聚焦卡片，資料夾右側附箭頭按鈕直接進入對應層（由 `findFolderDependencyScope` 依底層類別共同祖先算出）；在局部圖分頁下點擊檔案則加進局部圖並把畫面移到該張卡（即使已選取也會捲到它）。
+
+**為什麼**　如果探索視圖和局部圖各自在畫布裡再長一條 260～300px 左欄，畫面會同時出現兩條左欄，把右側三欄聚焦圖與呼叫流擠到超出視窗，也讓兩條左欄職責重疊。原本檔案樹在系統架構下點了只會默默加進局部圖、重覆點甚至完全沒反應，讓想從專案資料夾切入看相依地圖的人無所適從。把所有導覽收斂回單一左側欄，右邊主畫布就能拿滿寬度畫圖。
+
+**代價**
+
+- 在並排模式同時開著相依地圖和局部圖時，「本層導覽」和「局部圖已選」共用同一個主分頁，要在面板頂端切一下才看得到另一邊。
+- 進入探索版面時若原本停在「路徑」或主分頁會自動切到「本層導覽」（停在「檔案」或「筆記」則維持原樣，避免中斷瀏覽）。
+
+**落點**　`viewer/src/composables/useLayoutPrefs.ts` 的 `CanvasPanelView`、`canvasPanelView`；`viewer/src/composables/useDependencyMap.ts` 的 `dependencyExplorer`、`findFolderScope`；`viewer/src/composables/useReviewState.ts` 的 `showFocus`、`isFocusTabActive`、`isSplitFocus`、`activeCanvasView`；`viewer/src/components/ActivityRail.vue`、`LeftPanel.vue`、`DependencyExplorerView.vue`、`DependencyExplorerSidebar.vue`、`FocusPane.vue`、`MainCanvas.vue`、`CanvasPanel.vue`、`FileFolder.vue`；`viewer/src/composables/useFileFocus.ts` 的 `openFocusFile`、`openFolderLevel`；`viewer/src/filter/dependency-spot.ts` 的 `findFolderDependencyScope`；`viewer/src/filter/dependency-spot.test.ts`；DESIGN.md 的 Dependency map

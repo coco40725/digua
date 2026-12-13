@@ -4,8 +4,7 @@ import { useExpansion } from './useExpansion';
 import type { PlaceStore } from './usePlace';
 
 export type { ReportMode } from '../place/place';
-type SelectionKind = 'symbol' | 'table' | 'external' | 'class';
-export type DrawerTab = 'schema' | 'details';
+type SelectionKind = 'symbol' | 'table' | 'external' | 'class' | 'dependency';
 
 export interface Selection {
   kind: SelectionKind;
@@ -16,22 +15,14 @@ export function useCanvasNavigation(place: PlaceStore) {
   const { mode, schemaOpen, schemaFocus } = place;
   const hoveredCardId = ref<string>();
   const selection = ref<Selection>();
-  const drawerTab = ref<DrawerTab>('details');
   const drawerCollapsed = ref(false);
-  const drawerOpen = computed(() => schemaOpen.value || selection.value !== undefined);
-
-  function openDrawerTab(tab: DrawerTab): void {
-    drawerTab.value = tab;
-    drawerCollapsed.value = false;
-  }
+  const drawerOpen = computed(() => selection.value !== undefined);
 
   function select(next: Selection | undefined): void {
     selection.value = next;
 
     if (next !== undefined) {
-      openDrawerTab('details');
-    } else if (schemaOpen.value) {
-      drawerTab.value = 'schema';
+      drawerCollapsed.value = false;
     }
   }
 
@@ -43,18 +34,19 @@ export function useCanvasNavigation(place: PlaceStore) {
 
   function openSchema(table?: string): void {
     place.openSchemaPlace(table);
-    openDrawerTab('schema');
+
+    if (selection.value?.kind === 'table') {
+      selection.value = undefined;
+    }
+  }
+
+  function closeSchema(): void {
+    place.closeSchemaPlace();
   }
 
   function closeDrawerTab(): void {
-    if (drawerTab.value === 'details') {
-      select(undefined);
-      return;
-    }
-
-    place.closeSchemaPlace();
-    drawerTab.value = 'details';
+    select(undefined);
   }
 
-  return { mode, schemaOpen, schemaFocus, hoveredCardId, selection, drawerTab, drawerCollapsed, drawerOpen, select, toggleSelect, openSchema, openDrawerTab, closeDrawerTab, ...useExpansion(), ...useArchitectureFocus(place) };
+  return { mode, schemaOpen, schemaFocus, hoveredCardId, selection, drawerCollapsed, drawerOpen, select, toggleSelect, openSchema, closeSchema, closeDrawerTab, ...useExpansion(), ...useArchitectureFocus(place) };
 }

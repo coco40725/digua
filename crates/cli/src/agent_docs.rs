@@ -9,6 +9,7 @@ const SKILL_NAME: &str = "digua";
 const SKILL_FILE: &str = "SKILL.md";
 const PLUGIN_MANIFEST_FOLDER: &str = ".claude-plugin";
 const PLUGIN_MANIFEST_FILE: &str = "plugin.json";
+const AGENTS_FOLDER: &str = ".agents";
 const SKILLS_FOLDER: &str = "skills";
 
 pub fn write_skill(skills_folder: &Path) -> Result<PathBuf, String> {
@@ -34,6 +35,10 @@ pub fn write_claude_plugin(plugin_folder: &Path) -> Result<(), String> {
     write_file(&manifest_path, &manifest_text)?;
 
     write_skill(&plugin_folder.join(SKILLS_FOLDER)).map(|_| ())
+}
+
+pub fn write_agy_skill_dir(workspace_folder: &Path) -> Result<(), String> {
+    write_skill(&workspace_folder.join(AGENTS_FOLDER).join(SKILLS_FOLDER)).map(|_| ())
 }
 
 fn write_file(path: &Path, text: &str) -> Result<(), String> {

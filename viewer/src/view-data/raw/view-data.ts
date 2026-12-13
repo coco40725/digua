@@ -1,4 +1,4 @@
-import type { ArchitectureConfigCoverage, ArchitectureView } from './architecture';
+import type { ArchitectureConfigCoverage, ArchitectureView, GuardSource } from './architecture';
 import type { ColumnAccess, DatabaseKind, ExternalCall, SchemaTable, SymbolDoc } from '../details';
 import type { ChangeKind, ReviewChangeKind } from '../change-kinds';
 
@@ -71,6 +71,7 @@ interface Coverage {
   unmatched_request_targets: string[];
   unreached: string[];
   architecture_config?: ArchitectureConfigCoverage;
+  guard_sources?: GuardSource[];
 }
 
 export interface EntrypointPath {

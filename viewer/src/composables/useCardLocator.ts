@@ -7,6 +7,7 @@ export interface CardLocatorSources {
   showReviewCard: (cardId: string) => void;
   selectOnlyStart: (cardId: string) => void;
   openSchema: (table?: string) => void;
+  closeSchema: () => void;
   findCardSpot: (targetId: string) => DependencySpot | undefined;
   showDependencyCard: (spot: Extract<DependencySpot, { card: string }>) => void;
 }
@@ -34,6 +35,7 @@ export function useCardLocator(sources: CardLocatorSources) {
     if ('table' in spot) {
       sources.openSchema(spot.table);
     } else {
+      sources.closeSchema();
       sources.showDependencyCard(spot);
     }
 

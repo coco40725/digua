@@ -26,7 +26,9 @@ function analyzeTarget(): void {
 }
 
 function emitDismiss(): void {
-  emit('dismiss');
+  if (!props.locked) {
+    emit('dismiss');
+  }
 }
 </script>
 
@@ -38,7 +40,7 @@ function emitDismiss(): void {
         <template #number><span class="code">{{ label }}</span></template>
         <template #subject>{{ subject }}</template>
       </i18n-t>
-      <button type="button" class="link-button" @click="emitDismiss">{{ t('start.linkTarget.dismiss') }}</button>
+      <button type="button" class="link-button" :disabled="locked" @click="emitDismiss">{{ t('start.linkTarget.dismiss') }}</button>
     </div>
     <i18n-t keypath="start.linkTarget.detail" tag="span" class="choice-detail">
       <template #ref><span class="code">{{ target.remoteRef }}</span></template>
@@ -46,7 +48,7 @@ function emitDismiss(): void {
     <div class="link-target-row">
       <label class="stacked-label">
         <span>{{ t('start.linkTarget.baseLabel') }}</span>
-        <input v-model="base" class="field code" list="start-branches" autocomplete="off" spellcheck="false">
+        <input v-model="base" class="field code" list="start-branches" :disabled="locked" autocomplete="off" spellcheck="false">
       </label>
       <button type="submit" class="action" :disabled="!canAnalyze">{{ t('start.linkTarget.analyze') }}</button>
     </div>

@@ -36,6 +36,10 @@ impl TerminalEndpoint {
         request.path == TERMINAL_PATH
     }
 
+    pub fn refresh_directory(&self) {
+        self.session.refresh_directory();
+    }
+
     pub fn open(
         &self,
         request: &HttpRequest,

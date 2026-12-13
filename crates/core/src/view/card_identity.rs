@@ -58,8 +58,9 @@ fn resolve_file_card(symbol_id: &str) -> CardIdentity {
 fn resolve_csharp_card(symbol_id: &str) -> Option<CardIdentity> {
     let (assembly, member_path) = split_csharp_id(symbol_id)?;
     let type_name = strip_extension_block(find_csharp_type(member_path)?);
-    let title = type_name.rsplit('.').next().unwrap_or(type_name);
-    let kind = if is_interface_name(title) {
+    let raw_title = type_name.rsplit('.').next().unwrap_or(type_name);
+    let title = format_generic_title(raw_title);
+    let kind = if is_interface_name(&title) {
         CardKind::Interface
     } else {
         CardKind::Class
@@ -68,7 +69,7 @@ fn resolve_csharp_card(symbol_id: &str) -> Option<CardIdentity> {
     Some(CardIdentity::create(
         &compute_csharp_class_key(assembly, type_name),
         kind,
-        title,
+        &title,
     ))
 }
 
@@ -119,6 +120,28 @@ pub fn split_csharp_id(symbol_id: &str) -> Option<(&str, &str)> {
 
     (!assembly.is_empty() && is_letter && !member_path.is_empty())
         .then_some((assembly, member_path))
+}
+
+fn format_generic_title(name: &str) -> String {
+    let Some((base, arity_text)) = name.split_once('`') else {
+        return name.to_owned();
+    };
+    let Ok(arity) = arity_text.parse::<usize>() else {
+        return base.to_owned();
+    };
+
+    match arity {
+        0 => base.to_owned(),
+        1 => format!("{base}<T>"),
+        count => {
+            let params = (1..=count)
+                .map(|index| format!("T{index}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+
+            format!("{base}<{params}>")
+        }
+    }
 }
 
 fn is_interface_name(title: &str) -> bool {
@@ -194,6 +217,18 @@ mod tests {
                 CardKind::Class,
                 "hint".to_owned()
             )
+        );
+    }
+
+    #[test]
+    fn generic_csharp_type_displays_type_parameters_in_title() {
+        assert_eq!(
+            resolve_key("cs:Api:M:Shop.MinJsonResult`1.ToString").2,
+            "MinJsonResult<T>"
+        );
+        assert_eq!(
+            resolve_key("cs:Api:M:Shop.PairCache`2.Get").2,
+            "PairCache<T1, T2>"
         );
     }
 

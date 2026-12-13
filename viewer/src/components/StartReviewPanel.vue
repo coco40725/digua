@@ -52,6 +52,7 @@ function describeBranches(request: MergeRequest): string {
 
 <template>
   <div class="panel-stack">
+    <p class="wip-notice">{{ t('start.reviewPanel.wipNotice') }}</p>
     <section class="panel" aria-labelledby="open-requests">
       <h2 id="open-requests" class="panel-title">{{ openRequestsTitle }}<span v-if="listing && listing.mergeRequests.length > 0" class="panel-note">{{ notice }}</span></h2>
       <p v-if="busy" class="hint panel-body" role="status">{{ t('start.reviewPanel.loading', { name: project.name }) }}</p>
@@ -74,12 +75,12 @@ function describeBranches(request: MergeRequest): string {
       <div class="branch-fields">
         <label class="stacked-label">
           <span>{{ t('start.reviewPanel.baseLabel') }}</span>
-          <input v-model="base" class="field code" list="start-branches" autocomplete="off" spellcheck="false">
+          <input v-model="base" class="field code" list="start-branches" :disabled="locked" autocomplete="off" spellcheck="false">
         </label>
         <svg class="branch-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5" /></svg>
         <label class="stacked-label">
           <span>{{ t('start.reviewPanel.headLabel') }}</span>
-          <input v-model="head" class="field code" list="start-branches" autocomplete="off" spellcheck="false">
+          <input v-model="head" class="field code" list="start-branches" :disabled="locked" autocomplete="off" spellcheck="false">
         </label>
         <button type="submit" class="action" :disabled="!canPickBranches">{{ t('start.reviewPanel.analyze') }}</button>
       </div>

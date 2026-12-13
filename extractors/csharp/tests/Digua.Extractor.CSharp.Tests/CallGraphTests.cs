@@ -47,6 +47,33 @@ public sealed class CallGraphTests(ExtractedSnapshot snapshot)
     }
 
     [Fact]
+    public void InterfacePropertyRead_IsLinkedToTheInterfaceAndItsImplementation()
+    {
+        Assert.True(snapshot.HasEdge("calls", "exact", "ClockAudit.Stamp", "IClock.get_Now"));
+        Assert.True(snapshot.HasEdge("implements", "exact", "IClock.get_Now", "SystemClock.get_Now"));
+        Assert.True(snapshot.HasEdge("calls", "exact", "SystemClock.get_Now", "SystemClock.Normalize(System.DateTimeOffset)"));
+    }
+
+    [Fact]
+    public void PropertyAccessAcrossProjects_TracksContractAndCustomBodyAndSkipsAutoProperties()
+    {
+        Assert.True(snapshot.HasEdge("calls", "exact", "ClockProbe.ReadAcrossProjects(Shop.Time.IClock,Shop.Time.SystemClock,Shop.Time.ClockSettings)", "IClock.get_Now"));
+        Assert.True(snapshot.HasEdge("calls", "exact", "ClockProbe.ReadAcrossProjects(Shop.Time.IClock,Shop.Time.SystemClock,Shop.Time.ClockSettings)", "SystemClock.get_Now"));
+        Assert.True(snapshot.HasEdge("calls", "exact", "ClockProbe.ReadAcrossProjects(Shop.Time.IClock,Shop.Time.SystemClock,Shop.Time.ClockSettings)", "ClockSettings.set_OffsetMinutes(System.Int32)"));
+        Assert.True(snapshot.HasEdge("calls", "exact", "ClockAudit.Stamp", "ClockSettings.get_OffsetMinutes"));
+        Assert.False(snapshot.HasEdge("calls", "exact", "ClockProbe.ReadAcrossProjects(Shop.Time.IClock,Shop.Time.SystemClock,Shop.Time.ClockSettings)", "ClockSettings.get_Label"));
+        Assert.False(snapshot.HasEdge("calls", "exact", "ClockAudit.Stamp", "ClockSettings.get_Label"));
+        Assert.False(snapshot.HasEdge("calls", "exact", "OrderService.UpdateAsync(System.Int32)", "Order.get_Total"));
+    }
+
+    [Fact]
+    public void DbSetProperty_IsNotDuplicatedAsACallEdge()
+    {
+        Assert.False(snapshot.HasEdge("calls", "exact", "OrderStore.ListOrders", "ShopDbContext.get_Orders"));
+        Assert.DoesNotContain(snapshot.Symbols, symbol => symbol.GetProperty("id").GetString()!.EndsWith("ShopDbContext.get_Orders", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void TestProject_IsNotAnalyzed()
     {
         var projectPaths = snapshot.Root.GetProperty("projects").EnumerateArray().Select(project => project.GetProperty("path").GetString()).ToList();

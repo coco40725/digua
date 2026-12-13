@@ -8,6 +8,7 @@ use crate::terminal_attachment::TerminalAttachment;
 use crate::terminal_command::TerminalCommand;
 use crate::terminal_event::TerminalEvent;
 use crate::terminal_exit::TerminalExit;
+use crate::terminal_preset::TerminalPreset;
 use crate::terminal_process::{
     ProcessChild, ProcessOutput, TerminalProcess, wait_child, write_input,
 };
@@ -18,15 +19,18 @@ const INITIAL_ROWS: u16 = 24;
 const INITIAL_COLUMNS: u16 = 80;
 
 type DirectoryLocator = dyn Fn() -> PathBuf + Send + Sync;
+type CommandResolver = dyn Fn(&str) -> Result<TerminalCommand, String> + Send + Sync;
 
-/// 終端機面板背後的 PTY 工作階段：第一個畫面接上時啟動程式，畫面重新整理也接回同一個。
+/// 終端機面板背後的 PTY 工作階段：有預設指令時在接上後啟動，否則等使用者選好 agent 或 shell 再啟動。
 pub struct TerminalSession {
-    command: TerminalCommand,
+    presets: Vec<TerminalPreset>,
+    resolve_command: Box<CommandResolver>,
     locate_directory: Box<DirectoryLocator>,
     shared_state: Arc<Mutex<SessionState>>,
 }
 
 struct SessionState {
+    command: Option<TerminalCommand>,
     process: Option<TerminalProcess>,
     generation: u64,
     directory: Option<PathBuf>,
@@ -39,8 +43,14 @@ struct SessionState {
 }
 
 impl TerminalSession {
-    pub fn new(command: TerminalCommand, locate_directory: Box<DirectoryLocator>) -> Self {
+    pub fn new(
+        initial_command: Option<TerminalCommand>,
+        presets: Vec<TerminalPreset>,
+        resolve_command: Box<CommandResolver>,
+        locate_directory: Box<DirectoryLocator>,
+    ) -> Self {
         let session_state = SessionState {
+            command: initial_command,
             process: None,
             generation: 0,
             directory: None,
@@ -53,39 +63,63 @@ impl TerminalSession {
         };
 
         Self {
-            command,
+            presets,
+            resolve_command,
             locate_directory,
             shared_state: Arc::new(Mutex::new(session_state)),
         }
     }
 
     pub fn attach(&self) -> TerminalAttachment {
+        self.refresh_directory();
+
         let mut state = lock_session(&self.shared_state);
 
-        if state.process.is_none() && state.exit.is_none() {
-            self.start_process(&mut state);
+        if state.process.is_none()
+            && state.exit.is_none()
+            && let Some(command) = state.command.clone()
+        {
+            self.start_process(&mut state, &command);
         }
 
         let (sender, events) = mpsc::channel();
+        let command = state
+            .command
+            .as_ref()
+            .map_or_else(String::new, TerminalCommand::describe);
 
         state.listeners.push(sender);
 
         TerminalAttachment {
             events,
             replay: state.scrollback.to_bytes(),
-            command: self.command.describe(),
+            command,
             directory: state.directory.clone(),
             exit: state.exit.clone(),
+            presets: self.presets.clone(),
         }
     }
 
+    pub fn start(&self, command_line: &str) -> Result<(), String> {
+        let command = (self.resolve_command)(command_line)?;
+
+        stop_process(&self.shared_state);
+
+        let mut state = lock_session(&self.shared_state);
+
+        state.command = Some(command.clone());
+        self.start_process(&mut state, &command);
+
+        Ok(())
+    }
+
     pub fn write_input(&self, input: &[u8]) -> Result<(), String> {
-        let running_input = lock_session(&self.shared_state)
+        let running = lock_session(&self.shared_state)
             .process
             .as_ref()
             .map(TerminalProcess::input);
 
-        running_input.map_or(Ok(()), |process_input| write_input(&process_input, input))
+        running.map_or(Ok(()), |process_input| write_input(&process_input, input))
     }
 
     pub fn resize(&self, rows: u16, columns: u16) -> Result<(), String> {
@@ -99,21 +133,45 @@ impl TerminalSession {
             .map_or(Ok(()), |process| process.resize(rows, columns))
     }
 
-    pub fn restart(&self) {
-        let previous = remove_process(&self.shared_state);
+    pub fn refresh_directory(&self) {
+        let target = (self.locate_directory)();
+        let needs_switch = lock_session(&self.shared_state)
+            .directory
+            .as_ref()
+            .is_some_and(|dir| dir != &target);
 
-        if let Some(process) = previous {
-            process.stop();
+        if !needs_switch {
+            return;
         }
+
+        stop_process(&self.shared_state);
 
         let mut state = lock_session(&self.shared_state);
 
-        if state.process.is_none() {
-            self.start_process(&mut state);
+        if let Some(command) = state.command.clone() {
+            self.start_process(&mut state, &command);
+        } else {
+            state.directory = Some(target);
         }
     }
 
-    fn start_process(&self, state: &mut SessionState) {
+    pub fn restart(&self) -> Result<(), String> {
+        stop_process(&self.shared_state);
+
+        let mut state = lock_session(&self.shared_state);
+        let command = state
+            .command
+            .clone()
+            .ok_or_else(|| "choose an agent or shell before restarting".to_owned())?;
+
+        if state.process.is_none() {
+            self.start_process(&mut state, &command);
+        }
+
+        Ok(())
+    }
+
+    fn start_process(&self, state: &mut SessionState, command: &TerminalCommand) {
         let directory = (self.locate_directory)();
 
         state.generation += 1;
@@ -125,12 +183,12 @@ impl TerminalSession {
         broadcast(
             state,
             &TerminalEvent::Started {
-                command: self.command.describe(),
+                command: command.describe(),
                 directory: directory.clone(),
             },
         );
 
-        let started = TerminalProcess::spawn(&self.command, &directory, state.size).and_then(
+        let started = TerminalProcess::spawn(command, &directory, state.size).and_then(
             |(process, output, child)| {
                 state.process = Some(process);
 
@@ -146,9 +204,7 @@ impl TerminalSession {
 
 impl Drop for TerminalSession {
     fn drop(&mut self) {
-        if let Some(process) = remove_process(&self.shared_state) {
-            process.stop();
-        }
+        stop_process(&self.shared_state);
     }
 }
 
@@ -156,12 +212,18 @@ fn lock_session(shared_state: &Mutex<SessionState>) -> MutexGuard<'_, SessionSta
     shared_state.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn remove_process(shared_state: &Mutex<SessionState>) -> Option<TerminalProcess> {
-    let mut state = lock_session(shared_state);
+fn stop_process(shared_state: &Mutex<SessionState>) {
+    let previous = {
+        let mut state = lock_session(shared_state);
 
-    state.generation += 1;
+        state.generation += 1;
 
-    state.process.take()
+        state.process.take()
+    };
+
+    if let Some(process) = previous {
+        process.stop();
+    }
 }
 
 fn spawn_watchers(
@@ -272,17 +334,26 @@ mod tests {
     const CURSOR_POSITION_ANSWER: &[u8] = b"\x1b[1;1R";
 
     fn create_session(program: &str, arguments: &[&str]) -> TerminalSession {
+        let arguments = arguments
+            .iter()
+            .map(|argument| (*argument).to_owned())
+            .collect();
         let command = TerminalCommand {
             program: program.to_owned(),
-            arguments: arguments
-                .iter()
-                .map(|argument| (*argument).to_owned())
-                .collect(),
+            arguments,
             environment: Vec::new(),
         };
-        let directory = std::env::temp_dir();
 
-        TerminalSession::new(command, Box::new(move || directory.clone()))
+        build_test_session(Some(command), Box::new(std::env::temp_dir))
+    }
+
+    fn build_test_session(
+        initial: Option<TerminalCommand>,
+        locate_directory: Box<DirectoryLocator>,
+    ) -> TerminalSession {
+        let resolve = Box::new(|line: &str| TerminalCommand::build_runtime(line, None, &[], &[]));
+
+        TerminalSession::new(initial, Vec::new(), resolve, locate_directory)
     }
 
     fn collect_until(
@@ -367,7 +438,7 @@ mod tests {
         collect_until(&attachment, |events| {
             collect_output(events).contains("before")
         });
-        session.restart();
+        session.restart().unwrap();
 
         let events = collect_until(&attachment, |events| {
             events
@@ -384,12 +455,9 @@ mod tests {
         let session = create_session("/no/such/program", &[]);
         let attachment = session.attach();
 
-        assert!(
-            attachment
-                .exit
-                .and_then(|exit| exit.failure)
-                .is_some_and(|failure| failure.contains("/no/such/program"))
-        );
+        let failure = attachment.exit.and_then(|exit| exit.failure);
+
+        assert!(failure.is_some_and(|message| message.contains("/no/such/program")));
     }
 
     #[test]
@@ -403,6 +471,55 @@ mod tests {
         let events = collect_until(&attachment, has_exited);
 
         assert!(collect_output(&events).contains("33 101"));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_waiting_session_starts_only_after_the_user_picks_a_command() {
+        let session = build_test_session(None, Box::new(std::env::temp_dir));
+        let attachment = session.attach();
+
+        assert_eq!(
+            (attachment.command.as_str(), attachment.exit.as_ref()),
+            ("", None)
+        );
+        assert!(session.restart().is_err());
+        session.start("sh -c echo_ready").unwrap();
+
+        let events = collect_until(&attachment, has_exited);
+        let started = events.iter().any(|event| {
+            matches!(event, TerminalEvent::Started { command, .. } if command == "sh -c echo_ready")
+        });
+
+        assert!(started);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn switching_directory_restarts_the_running_process_in_the_new_folder() {
+        let first_dir = tempfile::tempdir().unwrap();
+        let second_dir = tempfile::tempdir().unwrap();
+        let current = Arc::new(Mutex::new(first_dir.path().to_path_buf()));
+        let reader = Arc::clone(&current);
+        let command = TerminalCommand {
+            program: "sh".to_owned(),
+            arguments: vec!["-c".to_owned(), "pwd".to_owned()],
+            environment: Vec::new(),
+        };
+        let session = build_test_session(
+            Some(command),
+            Box::new(move || reader.lock().unwrap().clone()),
+        );
+        let first = session.attach();
+
+        collect_until(&first, has_exited);
+        *current.lock().unwrap() = second_dir.path().to_path_buf();
+
+        let second = session.attach();
+        let events = collect_until(&second, has_exited);
+
+        assert_eq!(second.directory, Some(second_dir.path().to_path_buf()));
+        assert!(collect_output(&events).contains(&second_dir.path().display().to_string()));
     }
 
     #[test]

@@ -11,6 +11,7 @@ import PathCrumbs from './PathCrumbs.vue';
 import DetailHeader from './DetailHeader.vue';
 import DetailSection from './DetailSection.vue';
 import DocBlock from './DocBlock.vue';
+import SourcePreview from './SourcePreview.vue';
 
 const props = defineProps<{ symbolId: string }>();
 const state = useReviewContext();
@@ -31,6 +32,7 @@ const diffCount = computed(() => countDiffChanges(splitDiffLines(details.value.d
       </template>
       <DetailCode :text="details.diff" diff />
     </DetailSection>
+    <SourcePreview v-if="details.location" section-id="symbol.source" :path="details.location.path" :start-line="details.location.start_line" :end-line="details.location.end_line" />
     <DetailSection v-if="details.accesses.length > 0" id="symbol.tables" :title="t('details.symbol.tables')" :count="details.accesses.length">
       <ul class="entries">
         <li v-for="(access, index) in details.accesses" :key="index" class="entry">

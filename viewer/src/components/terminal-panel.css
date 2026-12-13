@@ -1,0 +1,281 @@
+.terminal-panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+
+header {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-2);
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 5px var(--space-2) 5px var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.idle-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-strong);
+}
+
+h2 {
+  margin: 0;
+  color: var(--ink-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.session-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--ink-strong);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.session-pill:hover {
+  border-color: var(--accent);
+  background: var(--card-hover);
+}
+
+.session-pill.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pill-label {
+  overflow-wrap: anywhere;
+}
+
+.pill-chevron {
+  color: var(--muted);
+}
+
+.status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--removed);
+}
+
+.dot.live {
+  background: var(--added);
+}
+
+.dot.waiting {
+  background: var(--change);
+}
+
+.status.waiting {
+  color: var(--change);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.dock-switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--subtle);
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.dock-switch .tool {
+  width: 26px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+}
+
+.tool:hover {
+  background: var(--subtle);
+  color: var(--ink);
+}
+
+.dock-switch .tool:hover {
+  background: var(--card-hover);
+}
+
+.tool.active {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.session-pill:focus-visible,
+.tool:focus-visible,
+.notice button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.context-bar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-3);
+  padding: 4px var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.cwd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-code);
+  color: var(--muted);
+}
+
+.cwd-prefix {
+  color: var(--faint);
+  font-family: var(--font-ui);
+}
+
+.cmd-echo {
+  color: var(--faint);
+  font-family: var(--font-code);
+  overflow-wrap: anywhere;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-strong);
+}
+
+.copy-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.wired-tag {
+  color: var(--added);
+  font-weight: 500;
+}
+
+.notice {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--subtle);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.notice button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.notice button:hover {
+  border-color: var(--accent);
+}
+
+.screen {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-2) 0 0 var(--space-2);
+  overflow: hidden;
+}
+
+.screen.hidden {
+  display: none;
+}
+
+.screen :deep(.xterm) {
+  --vscode-scrollbar-shadow: var(--shadow);
+
+  height: 100%;
+}
+
+.screen :deep(.xterm .composition-view) {
+  background: var(--surface);
+  color: var(--ink-strong);
+  text-decoration: underline var(--accent);
+  text-underline-offset: 3px;
+}

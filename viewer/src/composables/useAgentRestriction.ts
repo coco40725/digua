@@ -9,6 +9,7 @@ export interface AgentRestrictionSources {
   expandedCards: Ref<Set<string>>;
   canvasTab: Ref<CanvasTab>;
   toggleCard: (key: string) => void;
+  onApplied?: (primaryCardId: string | undefined) => void;
 }
 
 interface ReceivedFocus {
@@ -50,6 +51,15 @@ function useReceivedFocuses(place: PlaceStore) {
   return { shownFocus, rememberFocus };
 }
 
+function movePlaceToAgentFocus(place: PlaceStore, focus: AgentFocus, plan: AgentFocusPlan): void {
+  place.movePlace((current) => ({
+    ...current,
+    mode: 'architecture',
+    schema: undefined,
+    architecture: { ...current.architecture, paths: new Set(), starts: new Map(plan.starts), agent: readAgentFocusTime(focus) },
+  }));
+}
+
 export function useAgentRestriction(sources: AgentRestrictionSources) {
   const { place } = sources;
   const latest = shallowRef<ReceivedFocus>();
@@ -68,8 +78,9 @@ export function useAgentRestriction(sources: AgentRestrictionSources) {
       return;
     }
 
-    place.movePlace((current) => ({ ...current, mode: 'architecture', architecture: { ...current.architecture, paths: new Set(), starts: new Map(plan.starts), agent: readAgentFocusTime(focus) } }));
+    movePlaceToAgentFocus(place, focus, plan);
     sources.canvasTab.value = 'focus';
+    sources.onApplied?.(plan.primaryCardId);
   }
 
   function applyLatestAgentFocus(): void {

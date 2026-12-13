@@ -1,5 +1,5 @@
 import {
-  buildTerminalUrl, encodeInput, encodeResize, encodeRestart, parseServerControl, type PageAddress, type ServerControl,
+  buildTerminalUrl, encodeInput, encodeResize, encodeRestart, encodeStart, parseServerControl, type PageAddress, type ServerControl,
 } from './terminal-protocol';
 import { advanceTerminalState, createTerminalState, needsReset, type TerminalChange, type TerminalState } from './terminal-state';
 
@@ -61,6 +61,10 @@ export class TerminalConnection {
   resize(columns: number, lines: number): void {
     this.lastSize = { columns, lines };
     this.sendFrame(encodeResize(columns, lines));
+  }
+
+  start(command: string): boolean {
+    return this.sendFrame(encodeStart(command));
   }
 
   restart(): boolean {
@@ -129,7 +133,7 @@ export class TerminalConnection {
       this.resetListeners.forEach((listener) => listener());
     }
 
-    if (control.type === 'attached' && this.lastSize !== null) {
+    if ((control.type === 'attached' || control.type === 'started') && this.lastSize !== null) {
       this.sendFrame(encodeResize(this.lastSize.columns, this.lastSize.lines));
     }
 

@@ -1,20 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
-import type { CardNeighbors, NeighborCard } from '../view-data/card-neighbors';
 import { locateTraceStart } from '../filter/edge-trace';
-import BreakableText from './BreakableText.vue';
-import UiIcon, { type UiIconName } from './UiIcon.vue';
-
-type NeighborSide = keyof CardNeighbors;
+import { mapNeighborPaths } from '../filter/neighbor-groups';
+import type { NeighborCard } from '../view-data/card-neighbors';
+import NeighborTreePanel from './NeighborTreePanel.vue';
 
 const props = defineProps<{ targetId: string }>();
 const state = useReviewContext();
 const { t } = useI18n();
-
-const SIDES: readonly NeighborSide[] = ['up', 'down'];
-const SIDE_LABELS: Record<NeighborSide, string> = { up: t('details.neighbors.upstream'), down: t('details.neighbors.downstream') };
 
 const isFocus = computed(() => state.mode.value === 'architecture');
 const sourceCanvas = computed(() => (isFocus.value ? state.focusCanvas.value : state.canvas.value));
@@ -23,17 +18,34 @@ const shownIds = computed(() => new Set(cards.value.map((card) => card.id)));
 const cardId = computed(() => locateTraceStart(cards.value, props.targetId)?.cardId);
 const neighbors = computed(() => (cardId.value === undefined ? undefined : sourceCanvas.value?.neighbors?.get(cardId.value)));
 const canToggle = computed(() => (isFocus.value ? !state.isRouteView.value : state.mode.value === 'review' && state.layout.changesOnly.value));
+const pathsByCard = computed(() => mapNeighborPaths(state.report));
+const reviewOpenGroups = ref<ReadonlySet<string>>(new Set());
+const openGroups = computed(() => (isFocus.value ? state.expandedFocusGroups.value : reviewOpenGroups.value));
+const lockedFocusIds = computed(() => {
+  const starts = state.traceStarts.value;
 
-function listSide(side: NeighborSide): NeighborCard[] {
-  return neighbors.value?.[side] ?? [];
+  return new Set(cards.value.filter((card) => starts.has(card.id) || card.members.some((row) => starts.has(row.id))).map((card) => card.id));
+});
+const lockedTag = computed(() => (isFocus.value ? t('details.neighbors.pickedTag') : undefined));
+
+function describeLockedCard(name: string): string {
+  return t(isFocus.value ? 'details.neighbors.pickedLocked' : 'details.neighbors.locked', { name });
 }
 
-function isShown(neighbor: NeighborCard): boolean {
-  return isFocus.value ? !state.hiddenFocusCards.value.has(neighbor.id) : shownIds.value.has(neighbor.id);
+function isCardLocked(neighborId: string): boolean {
+  if (isFocus.value) {
+    return lockedFocusIds.value.has(neighborId);
+  }
+
+  return shownIds.value.has(neighborId) && !state.cardPins.value.has(neighborId);
 }
 
-function isLocked(neighbor: NeighborCard): boolean {
-  return !isFocus.value && isShown(neighbor) && !state.cardPins.value.has(neighbor.id);
+function isCardShown(neighborId: string): boolean {
+  if (isFocus.value) {
+    return lockedFocusIds.value.has(neighborId) || !state.hiddenFocusCards.value.has(neighborId);
+  }
+
+  return shownIds.value.has(neighborId);
 }
 
 function toggleNeighbor(neighbor: NeighborCard): void {
@@ -44,160 +56,86 @@ function toggleNeighbor(neighbor: NeighborCard): void {
   }
 }
 
-function addSideCards(side: NeighborSide): void {
+function showCards(cardIds: readonly string[]): void {
   if (isFocus.value) {
-    state.removeHiddenFocusCards(listHiddenIds(side));
+    state.removeHiddenFocusCards(cardIds);
   } else {
-    state.addCardPins(listHiddenIds(side), props.targetId);
+    state.addCardPins(cardIds, props.targetId);
   }
 }
 
-function listHiddenIds(side: NeighborSide): string[] {
-  return listSide(side).filter((neighbor) => !isShown(neighbor)).map((neighbor) => neighbor.id);
+function hideCards(cardIds: readonly string[]): void {
+  const toggleable = cardIds.filter((id) => !isCardLocked(id));
+
+  if (isFocus.value) {
+    state.addHiddenFocusCards(toggleable);
+  } else {
+    state.removeCardPinIds(toggleable);
+  }
 }
 
-function describeEye(neighbor: NeighborCard): string {
-  if (isLocked(neighbor)) {
-    return t('details.neighbors.locked', { name: neighbor.title });
+function toggleGroup(key: string): void {
+  if (isFocus.value) {
+    state.toggleFocusGroup(key);
+
+    return;
   }
 
-  return isShown(neighbor) ? t('details.neighbors.remove', { name: neighbor.title }) : t('details.neighbors.add', { name: neighbor.title });
+  const next = new Set(reviewOpenGroups.value);
+
+  if (!next.delete(key)) {
+    next.add(key);
+  }
+
+  reviewOpenGroups.value = next;
 }
 
-function describeEyeIcon(neighbor: NeighborCard): UiIconName {
-  return isShown(neighbor) ? 'eye' : 'eye-off';
+function expandGroups(keys: readonly string[]): void {
+  if (isFocus.value) {
+    state.expandFocusGroups(keys);
+  } else {
+    reviewOpenGroups.value = new Set([...reviewOpenGroups.value, ...keys]);
+  }
+}
+
+function collapseGroups(keys: readonly string[]): void {
+  if (isFocus.value) {
+    state.collapseFocusGroups(keys);
+  } else {
+    const removed = new Set(keys);
+
+    reviewOpenGroups.value = new Set([...reviewOpenGroups.value].filter((key) => !removed.has(key)));
+  }
+}
+
+function locateNeighbor(neighbor: NeighborCard): void {
+  if (!isCardShown(neighbor.id)) {
+    showCards([neighbor.id]);
+  }
+
+  state.showReviewCard(neighbor.id);
 }
 </script>
 
 <template>
-  <div v-if="neighbors" class="neighbors">
-    <section v-for="side in SIDES" :key="side" class="side" :class="side" :aria-label="t('details.neighbors.sideLabel', { side: SIDE_LABELS[side], count: listSide(side).length }, listSide(side).length)">
-      <div class="side-head">
-        <span class="side-label">{{ SIDE_LABELS[side] }} {{ listSide(side).length }}</span>
-        <span v-if="listSide(side).length === 0" class="none">{{ t('details.neighbors.none') }}</span>
-        <button v-if="canToggle && listHiddenIds(side).length >= 2" type="button" class="link" @click="addSideCards(side)">{{ t('details.neighbors.showAll') }}</button>
-      </div>
-      <ul v-if="listSide(side).length > 0">
-        <li v-for="neighbor in listSide(side)" :key="neighbor.id" :class="{ off: !isShown(neighbor) }">
-          <button
-            v-if="canToggle"
-            type="button"
-            class="eye"
-            :disabled="isLocked(neighbor)"
-            :aria-pressed="isShown(neighbor)"
-            :aria-label="describeEye(neighbor)"
-            :title="describeEye(neighbor)"
-            @click="toggleNeighbor(neighbor)"
-          >
-            <UiIcon :name="describeEyeIcon(neighbor)" :size="14" />
-          </button>
-          <BreakableText class="name" :text="neighbor.title" />
-          <span v-if="neighbor.relation" class="relation" :title="t('details.neighbors.relationTitle', { relation: neighbor.relation })">{{ neighbor.relation }}</span>
-        </li>
-      </ul>
-    </section>
-  </div>
+  <NeighborTreePanel
+    v-if="neighbors && cardId"
+    :scope-key="cardId"
+    :neighbors="neighbors"
+    :paths-by-card="pathsByCard"
+    :open-groups="openGroups"
+    :can-toggle="canToggle"
+    :can-pick-card="true"
+    :is-shown="isCardShown"
+    :is-locked="isCardLocked"
+    :locked-tag="lockedTag"
+    :locked-hint="describeLockedCard"
+    @toggle-group="toggleGroup"
+    @expand-groups="expandGroups"
+    @collapse-groups="collapseGroups"
+    @toggle-card="toggleNeighbor"
+    @pick-card="locateNeighbor"
+    @show-cards="showCards"
+    @hide-cards="hideCards"
+  />
 </template>
-
-<style scoped>
-.relation {
-  flex: none;
-  padding: 0 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: 18px;
-}
-
-.neighbors {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.side-head {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.side-label {
-  color: var(--accent);
-  font-weight: 500;
-}
-
-.side.up .side-label {
-  color: var(--upstream);
-}
-
-.none {
-  color: var(--muted);
-}
-
-.link {
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-ul {
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-li {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 26px;
-}
-
-.eye {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.eye:hover:not(:disabled) {
-  background: var(--card-hover);
-  color: var(--accent);
-}
-
-.eye:disabled {
-  color: var(--disabled);
-  cursor: default;
-}
-
-.name {
-  min-width: 0;
-  color: var(--text);
-  font-family: var(--font-code);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-li.off .name {
-  color: var(--muted);
-}
-
-li.off .eye {
-  color: var(--muted);
-}
-</style>

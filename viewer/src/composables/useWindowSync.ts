@@ -17,7 +17,6 @@ interface SyncedState {
   selection: ReviewState['selection']['value'] | null;
   schemaOpen: boolean;
   schemaFocus: string | null;
-  drawerTab: ReviewState['drawerTab']['value'];
   hovered: string | null;
 }
 
@@ -26,7 +25,6 @@ function readSyncedState(state: ReviewState): string {
     selection: state.selection.value ?? null,
     schemaOpen: state.schemaOpen.value,
     schemaFocus: state.schemaFocus.value ?? null,
-    drawerTab: state.drawerTab.value,
     hovered: state.hoveredCardId.value ?? null,
   };
 
@@ -39,7 +37,6 @@ function applySyncedState(state: ReviewState, payload: string): void {
   state.selection.value = synced.selection ?? undefined;
   state.schemaOpen.value = synced.schemaOpen;
   state.schemaFocus.value = synced.schemaFocus ?? undefined;
-  state.drawerTab.value = synced.drawerTab;
   state.hoveredCardId.value = synced.hovered ?? undefined;
 }
 

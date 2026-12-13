@@ -65,6 +65,7 @@ const RULES: readonly GraphRule[] = [
       'src/filter/review-depth.ts': 'MR 審核的深度，跟相依地圖無關',
       'src/filter/collapse-ranks.ts': 'MR 審核收合時的排名，跟相依地圖無關',
       'src/layout/dependency-canvas.ts': '照 core 的 rank 分列擺卡片，不重算',
+      'src/layout/dependency-explorer.ts': '照 core 給的 rank 分層列清單，不重算',
     },
   },
   {

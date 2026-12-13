@@ -60,14 +60,14 @@ fn send_request(address: &str, request: &str) -> Result<String, String> {
 }
 
 #[test]
-fn server_answers_notes_and_stores_the_context() {
+fn server_answers_focus_and_stores_the_context() {
     let report = tempfile::tempdir().unwrap();
     let server = start_server(report.path()).unwrap();
     let body = r#"{"mode":"review","unit":"PUT /orders/{id}","selected":[]}"#;
-    let notes = send_request(
+    let focus = send_request(
         &server.address,
         &format!(
-            "GET /api/notes HTTP/1.1\r\nHost: {}\r\n\r\n",
+            "GET /api/focus HTTP/1.1\r\nHost: {}\r\n\r\n",
             server.address
         ),
     )
@@ -88,8 +88,8 @@ fn server_answers_notes_and_stores_the_context() {
         .unwrap();
     let context: serde_json::Value = serde_json::from_slice(&context_output.stdout).unwrap();
 
-    assert!(notes.starts_with("HTTP/1.1 200 OK"), "{notes}");
-    assert!(notes.ends_with("\r\n\r\n[]"), "{notes}");
+    assert!(focus.starts_with("HTTP/1.1 200 OK"), "{focus}");
+    assert!(focus.ends_with("\r\n\r\nnull"), "{focus}");
     assert!(posted.starts_with("HTTP/1.1 204"), "{posted}");
     assert_eq!(context["unit"], "PUT /orders/{id}");
 }

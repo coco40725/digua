@@ -150,3 +150,18 @@ input {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+@keyframes edge-flow {
+  to {
+    stroke-dashoffset: -360;
+  }
+}
+
+.vue-flow__edge.animated .vue-flow__edge-path,
+.edge-flow {
+  animation: edge-flow 32s linear infinite;
+}
+
+.edge-flow {
+  stroke-dasharray: 5;
+}

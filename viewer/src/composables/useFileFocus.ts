@@ -11,12 +11,44 @@ export function useFileFocus() {
     return isArchitecture.value ? state.fileClasses.has(path) : findReviewCard(path) !== undefined;
   }
 
-  function focusArchitectureFile(path: string): void {
+  function openFocusFile(path: string): void {
     const [first] = state.fileClasses.get(path) ?? [];
     const startId = first === undefined ? undefined : `class:${first.classKey}`;
 
-    if (startId !== undefined && !state.traceStarts.value.has(startId)) {
+    if (startId === undefined) return;
+
+    if (!state.traceStarts.value.has(startId)) {
       state.toggleTraceStart(startId);
+    } else {
+      state.architectureFocus.value = startId;
+    }
+
+    state.showReviewCard(startId);
+  }
+
+  function focusArchitectureFile(path: string): void {
+    if (state.isFocusTabActive.value) {
+      openFocusFile(path);
+
+      return;
+    }
+
+    const match = (state.fileClasses.get(path) ?? []).find((entry) => state.findCardSpot(`class:${entry.classKey}`) !== undefined);
+
+    if (match !== undefined) {
+      state.locateCanvasCard(`class:${match.classKey}`);
+
+      return;
+    }
+
+    openFocusFile(path);
+  }
+
+  function openFolderLevel(scope: string): void {
+    state.openDependencyScope(scope);
+
+    if (state.layout.focusLayout.value === 'tabs') {
+      state.layout.canvasTab.value = 'map';
     }
   }
 
@@ -34,5 +66,5 @@ export function useFileFocus() {
     }
   }
 
-  return { isLocatable, selectFile };
+  return { isLocatable, selectFile, openFolderLevel };
 }

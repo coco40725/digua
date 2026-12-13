@@ -3,10 +3,11 @@ import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import type { BoundaryDirection } from '../filter/dependency-boundary';
 import { OUTSIDE_NAMES, describeBoundaryName, type CardOutside, type OutsideLine, type OutsideName, type OutsideRow } from '../layout/outside-names';
+import { formatEdgeSelectionId } from '../view-data/dependency-edge-details';
 import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ outside: CardOutside; expanded: boolean; litKey?: string; describeId: string }>();
-const emit = defineEmits<{ toggle: []; press: []; detail: [text: string] }>();
+const emit = defineEmits<{ toggle: []; pin: []; detail: [text: string] }>();
 const { t } = useI18n();
 const ICONS: Record<BoundaryDirection, 'arrow-up' | 'arrow-down'> = { users: 'arrow-up', used: 'arrow-down' };
 const shownRows = computed(() => (props.expanded ? props.outside.fullRows : props.outside.shortRows));
@@ -46,16 +47,16 @@ function emitToggle(): void {
 }
 
 function emitDetail(name: OutsideName): void {
-  emit('detail', describeNameTitle(name));
+  emit('detail', formatEdgeSelectionId(name.link.edge.from, name.link.edge.to));
 }
 
-function emitPress(): void {
-  emit('press');
+function emitPin(): void {
+  emit('pin');
 }
 </script>
 
 <template>
-  <div class="names" :style="namesStyle" @click="emitPress">
+  <div class="names" :style="namesStyle" @click="emitPin">
     <div v-for="row in shownRows" :key="row.direction" class="name-row">
       <UiIcon :name="ICONS[row.direction]" :size="12" class="name-icon" />
       <div class="name-lines">

@@ -71,6 +71,28 @@ export function findClass(report: ViewData, key: string): SystemClass | undefine
   return readLookups(report).classes.get(key);
 }
 
+export interface SymbolEdgePair {
+  from: ViewNode;
+  to: ViewNode;
+  kind: ViewEdge['kind'];
+}
+
 export function listReviewNodes(report: ViewData): readonly ViewNode[] {
   return readLookups(report).reviewNodes;
+}
+
+export function listSymbolEdgesBetween(report: ViewData, fromCards: ReadonlySet<string>, toCards: ReadonlySet<string>): SymbolEdgePair[] {
+  const lookups = readLookups(report);
+  const pairs: SymbolEdgePair[] = [];
+
+  for (const edge of lookups.edges.values()) {
+    const fromNode = lookups.nodes.get(edge.from);
+    const toNode = lookups.nodes.get(edge.to);
+
+    if (fromNode !== undefined && toNode !== undefined && fromCards.has(fromNode.card) && toCards.has(toNode.card)) {
+      pairs.push({ from: fromNode, to: toNode, kind: edge.kind });
+    }
+  }
+
+  return pairs;
 }

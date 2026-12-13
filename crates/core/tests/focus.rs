@@ -163,7 +163,7 @@ fn entrypoints_above_a_symbol_seed_match_what_digua_query_impact_answers() {
             .into_iter()
             .map(|path| path.id)
             .collect();
-        let walked: BTreeSet<String> = walk_feature_subgraph(&view, &[seed.to_owned()])
+        let walked: BTreeSet<String> = walk_feature_subgraph(&view, &[seed.to_owned()], None)
             .entrypoints
             .into_iter()
             .collect();
@@ -210,6 +210,27 @@ fn walk_within_the_node_limit_is_not_truncated() {
     let focus = build_seed_focus(&view, &[SERVICE]);
 
     assert_eq!(focus.members.len(), FEATURE_NODE_LIMIT + 1);
+    assert!(!focus.truncated);
+}
+
+#[test]
+fn depth_limits_how_many_hops_a_seed_walks() {
+    let view = build_source_view(&build_long_chain(5));
+    let request = FocusRequest {
+        seeds: to_targets(&[SERVICE]),
+        depth: Some(2),
+        ..FocusRequest::default()
+    };
+    let focus = build_focus(&view, "chain", request, "2026-12-10T10:00:00Z");
+
+    assert_eq!(
+        list_members(&focus),
+        BTreeSet::from([
+            SERVICE,
+            "cs:Api:M:Shop.Chain.Step0",
+            "cs:Api:M:Shop.Chain.Step1",
+        ])
+    );
     assert!(!focus.truncated);
 }
 
@@ -288,6 +309,7 @@ fn targets_that_resolve_to_nothing_or_to_several_symbols_are_reported_by_role() 
         show: to_targets(&["card:cs:Shop.Gone"]),
         expand: to_targets(&["Load"]),
         select: Vec::new(),
+        depth: None,
     };
     let focus = build_focus(&view, "reporting", request, "2026-12-10T10:00:00Z");
     let unresolved_target = |target: &str, role, reason| UnresolvedTarget {
@@ -357,6 +379,7 @@ fn every_id_a_focus_references_exists_in_the_view_data() {
         show: to_targets(&["card:cs:Shop.OrderController", "/reports"]),
         expand: to_targets(&[ORDER_REPOSITORY]),
         select: to_targets(&[REPORT_TABLE, "card:cs:Shop.AdminTool"]),
+        depth: None,
     };
     let focus = build_focus(&view, "reporting", request, "2026-12-10T10:00:00Z");
     let card_keys: BTreeSet<&str> = view.cards.iter().map(|card| card.key.as_str()).collect();

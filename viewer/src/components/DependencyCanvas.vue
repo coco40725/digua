@@ -5,25 +5,25 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useDependencyText } from '../composables/useDependencyText';
 import { useReviewContext } from '../composables/useReviewState';
 import type { BoundaryItem } from '../filter/dependency-boundary';
+import { describePinnedEdgeDirection, isEdgeMatchedByPins } from '../filter/dependency-selection';
+import { findEdgeGuard } from '../filter/edge-guards';
 import { placeBoundedNodes, splitBoundedLevel } from '../layout/bounded-canvas';
-import { placeDependencyNodes, type PlacedDependencyEdge, type PlacedDependencyNode, type PlacedDependencyTrunk } from '../layout/dependency-canvas';
+import { placeDependencyNodes, type PlacedDependencyEdge, type PlacedDependencyNode } from '../layout/dependency-canvas';
 import { routeDependencyEdges, showDependencyEdges } from '../layout/dependency-edges';
-import { findDependencyLine } from '../layout/dependency-edge-style';
+import { describeDependencyEdgeVisual, type EdgeDirection } from '../layout/edge-style';
 import { formatOutsideKey } from '../layout/outside-names';
-import type { CycleMatrixCell } from '../layout/cycle-matrix';
-import type { MatrixHeader } from '../layout/dependency-matrix';
-import type { DependencyUnit } from '../view-data/architecture';
+import type { RegionExtent } from '../layout/region-lanes';
+import type { DependencyUnit, ExternalGroup } from '../view-data/architecture';
+import { formatCycleSelectionId, formatEdgeSelectionId } from '../view-data/dependency-edge-details';
 import { REGION_LABELS } from '../view-data/regions';
 import CanvasLegend from './CanvasLegend.vue';
+import CanvasRegionStrip from './CanvasRegionStrip.vue';
 import CanvasZoom from './CanvasZoom.vue';
 import DependencyBoundaryStrip from './DependencyBoundaryStrip.vue';
-import DependencyCycleMatrix from './DependencyCycleMatrix.vue';
 import DependencyEdge from './DependencyEdge.vue';
-import DependencyTrunk from './DependencyTrunk.vue';
-import DependencyEdgeDetail from './DependencyEdgeDetail.vue';
+import DependencyExplorerView from './DependencyExplorerView.vue';
 import DependencyExternalNode from './DependencyExternalNode.vue';
 import DependencyFrameNode from './DependencyFrameNode.vue';
-import DependencyMatrixView from './DependencyMatrixView.vue';
 import DependencyUnitNode from './DependencyUnitNode.vue';
 
 const props = defineProps<{ selectedIds: ReadonlySet<string> }>();
@@ -38,62 +38,62 @@ const LOCATE_DURATION_MS = 300;
 const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
 const allUnits = new Map((state.report.architecture?.dependencies?.units ?? []).map((unit) => [unit.id, unit]));
 const level = computed(() => state.dependencyLevel.value);
-const text = useDependencyText(state.report, level);
+const text = useDependencyText(state.report);
 const isRoot = computed(() => level.value?.scope === undefined);
-const isMatrix = computed(() => !isRoot.value && state.dependencyLayout.value === 'matrix');
-const bounded = computed(() => (level.value === undefined || isRoot.value || isMatrix.value ? undefined : splitBoundedLevel(level.value)));
+const isExplorer = computed(() => !isRoot.value && state.dependencyLayout.value === 'explorer');
+const isGraph = computed(() => !isExplorer.value);
+const bounded = computed(() => (level.value === undefined || isRoot.value || !isGraph.value ? undefined : splitBoundedLevel(level.value)));
 const drawnLevel = computed(() => bounded.value?.level ?? level.value);
 const placedNodes = computed(() => {
-  if (level.value === undefined || isMatrix.value) {
+  if (level.value === undefined || !isGraph.value) {
     return [];
   }
 
   return bounded.value === undefined ? placeDependencyNodes(level.value) : placeBoundedNodes(bounded.value);
 });
 const hoveredId = ref<string>();
-const hoveredPair = ref<CycleMatrixCell>();
+const pinnedIds = state.dependencyPinnedIds;
 const hoveredItem = ref<BoundaryItem>();
-const edgeDetail = ref<string>();
 const pinnedItem = ref<BoundaryItem>();
 const activeItem = computed(() => hoveredItem.value ?? pinnedItem.value);
 const expandedIds = ref<ReadonlySet<string>>(new Set());
-const routedEdges = computed(() => (drawnLevel.value === undefined || isMatrix.value ? [] : routeDependencyEdges(drawnLevel.value, placedNodes.value)));
-const placedLines = computed(() => showDependencyEdges(routedEdges.value, placedNodes.value));
-const placedEdges = computed(() => placedLines.value.edges);
+const routedEdges = computed(() => (drawnLevel.value === undefined || !isGraph.value ? [] : routeDependencyEdges(drawnLevel.value, placedNodes.value)));
+const placedEdges = computed(() => showDependencyEdges(routedEdges.value, placedNodes.value));
 
 const neighborIds = computed((): ReadonlySet<string> => {
-  const hovered = hoveredId.value;
-  const pair = hoveredPair.value;
-  const edgeEnds = hovered === undefined ? [] : (drawnLevel.value?.edges ?? []).flatMap((edge) => (edge.from === hovered || edge.to === hovered ? [edge.from, edge.to] : []));
+  const edgeEnds = (drawnLevel.value?.edges ?? []).flatMap((edge) => (isEdgeMatchedByPins(edge, pinnedIds.value, hoveredId.value) ? [edge.from, edge.to] : []));
   const itemEnds = activeItem.value?.insideIds ?? [];
+  const activeEnds = hoveredId.value === undefined ? [...pinnedIds.value.keys()] : [hoveredId.value];
 
-  return new Set([...edgeEnds, ...itemEnds, ...(pair === undefined ? [] : [pair.from, pair.to])]);
+  return new Set([...activeEnds, ...edgeEnds, ...itemEnds]);
 });
 
 const litItemKeys = computed((): ReadonlySet<string> => {
-  const hovered = hoveredId.value;
+  const activeSet = hoveredId.value === undefined ? pinnedIds.value : new Map([[hoveredId.value, 'both' as const]]);
   const boundaryItems = [...(bounded.value?.boundary.users ?? []), ...(bounded.value?.boundary.used ?? [])];
-  const touched = hovered === undefined ? [] : boundaryItems.filter((item) => item.insideIds.includes(hovered));
+  const touched = activeSet.size === 0 ? [] : boundaryItems.filter((item) => item.insideIds.some((id) => activeSet.has(id)));
 
   return new Set([...touched, ...(activeItem.value === undefined ? [] : [activeItem.value])].map(formatOutsideKey));
 });
 
-const cellTitles = computed((): ReadonlyMap<string, string> => new Map((level.value?.edges ?? []).filter((edge) => edge.in_cycle === true).map((edge) => [`${edge.from}->${edge.to}`, text.describeCellTitle(edge)])));
+const hasHighlight = computed(() => hoveredId.value !== undefined || pinnedIds.value.size > 0 || activeItem.value !== undefined);
 
-function describeEdgeState(placedEdge: PlacedDependencyEdge): 'lit' | 'faded' | 'rest' {
-  const hovered = hoveredId.value;
-
-  if (hovered === undefined) {
-    return 'rest';
-  }
-
-  return placedEdge.edge.from === hovered || placedEdge.edge.to === hovered ? 'lit' : 'faded';
+function isCardDimmed(nodeId: string): boolean {
+  return hasHighlight.value && !neighborIds.value.has(nodeId);
 }
 
-const NODE_TYPES: Record<PlacedDependencyNode['kind'], string> = { unit: 'unit', outside: 'unit', external: 'external', region: 'frame', cycle: 'frame', shelf: 'frame', matrix: 'matrix', strip: 'strip' };
+function describeEdgeState(placedEdge: PlacedDependencyEdge): 'lit' | 'faded' | 'rest' {
+  if (hoveredId.value === undefined && pinnedIds.value.size === 0) {
+    return hasHighlight.value ? 'faded' : 'rest';
+  }
+
+  return isEdgeMatchedByPins(placedEdge.edge, pinnedIds.value, hoveredId.value) ? 'lit' : 'faded';
+}
+
+const NODE_TYPES: Record<PlacedDependencyNode['kind'], string> = { unit: 'unit', outside: 'unit', external: 'external', region: 'frame', cycle: 'frame', shelf: 'frame', strip: 'strip' };
 const FRAME_LAYER = -1;
 const EXPANDED_LAYER = 10;
-const EDGE_OPACITY: Record<'lit' | 'faded' | 'rest', number> = { lit: 1, faded: 0.15, rest: 1 };
+const EDGE_OPACITY: Record<'lit' | 'faded' | 'rest', number> = { lit: 1, faded: 0.04, rest: 1 };
 
 function describeNodeLayer(node: PlacedDependencyNode): number | undefined {
   if (expandedIds.value.has(node.id)) {
@@ -104,66 +104,90 @@ function describeNodeLayer(node: PlacedDependencyNode): number | undefined {
 }
 
 const nodes = computed<Node<PlacedDependencyNode>[]>(() => placedNodes.value.map((node) => ({ id: node.id, type: NODE_TYPES[node.kind], position: { x: node.x, y: node.y }, 'data': node, zIndex: describeNodeLayer(node), ...fixed })));
+const regionExtents = computed((): RegionExtent[] => placedNodes.value.flatMap((node) => (node.kind === 'region' && node.region !== undefined ? [{ key: node.id, region: node.region, label: describeFrameLabel(node), x: node.x, y: node.y, width: node.width, height: node.height }] : [])));
 
-function measureEdgeWidth(placedEdge: PlacedDependencyEdge, edgeState: 'lit' | 'faded' | 'rest'): number {
-  const width = findDependencyLine(placedEdge.tone).width;
-
-  return edgeState === 'lit' ? width + 1 : width;
+function describeEdgeDirection(placedEdge: PlacedDependencyEdge): EdgeDirection | undefined {
+  return describePinnedEdgeDirection(placedEdge.edge, pinnedIds.value, hoveredId.value);
 }
 
-const TRUNK_EXTRA_WIDTH = 1;
-const TRUNK_MAX_EXTRA = 3;
+const LIT_EDGE_LAYER = 2;
+const UNGUARDED_OPACITY = 0.22;
 
-function describeTrunkState(trunk: PlacedDependencyTrunk, edgesById: ReadonlyMap<string, PlacedDependencyEdge>): 'lit' | 'faded' | 'rest' {
-  const states = trunk.edgeIds.flatMap((edgeId) => {
-    const member = edgesById.get(edgeId);
+function describeEdgeLayer(placedEdge: PlacedDependencyEdge, edgeState: 'lit' | 'faded' | 'rest'): number {
+  if (edgeState === 'lit') {
+    return LIT_EDGE_LAYER;
+  }
 
-    return member === undefined ? [] : [describeEdgeState(member)];
-  });
-
-  return states.find((edgeState) => edgeState !== 'faded') ?? 'faded';
+  return placedEdge.tone === 'plain' ? 0 : 1;
 }
 
-function toTrunkEdge(trunk: PlacedDependencyTrunk, edgesById: ReadonlyMap<string, PlacedDependencyEdge>): Edge[] {
-  const first = edgesById.get(trunk.edgeIds[0] ?? '');
-  const line = findDependencyLine('plain');
-  const trunkState = describeTrunkState(trunk, edgesById);
-  const width = line.width + TRUNK_EXTRA_WIDTH * Math.min(trunk.count - 1, TRUNK_MAX_EXTRA) + (trunkState === 'lit' ? 1 : 0);
+function describeEdgeGuardTitle(placedEdge: PlacedDependencyEdge): { guarded: boolean; title: string } {
+  const baseTitle = text.describeEdgeTitle(placedEdge.edge);
+  const boundarySources = state.guards.value.boundarySources;
 
-  return first === undefined
-    ? []
-    : [{ id: trunk.id, source: first.edge.from, target: first.edge.to, type: 'trunk', zIndex: 0, 'data': { path: trunk.path }, style: { stroke: line.color, strokeWidth: String(width), opacity: EDGE_OPACITY[trunkState] } }];
+  if (boundarySources.length === 0) {
+    return { guarded: false, title: baseTitle };
+  }
+
+  const guard = findEdgeGuard(placedEdge.edge.from, placedEdge.edge.to, allUnits, boundarySources);
+  const tools = [...new Set(guard.sources.map((source) => source.tool))].join(', ');
+  const suffix = guard.guarded ? t('guards.mapGuard.edgeGuardedTip', { tools }) : t('guards.mapGuard.edgeUnguardedTip');
+
+  return { guarded: guard.guarded, title: `${baseTitle} · ${suffix}` };
 }
 
-const trunkEdges = computed<Edge[]>(() => {
-  const edgesById = new Map(placedEdges.value.map((placedEdge) => [placedEdge.id, placedEdge]));
+function resolveGuardStroke(placedEdge: PlacedDependencyEdge, edgeState: 'lit' | 'faded' | 'rest', guarded: boolean, color: string): { color: string; opacity: number } {
+  if (!state.showBoundaryGuards.value || edgeState === 'faded' || placedEdge.tone !== 'plain') {
+    return { color, opacity: EDGE_OPACITY[edgeState] };
+  }
 
-  return placedLines.value.trunks.flatMap((trunk) => toTrunkEdge(trunk, edgesById));
-});
+  if (guarded) {
+    return { color: 'var(--added)', opacity: 1 };
+  }
 
-const lineEdges = computed<Edge[]>(() => placedEdges.value.map((placedEdge) => {
-  const line = findDependencyLine(placedEdge.tone);
-  const edgeState = describeEdgeState(placedEdge);
+  return { color, opacity: edgeState === 'lit' ? 0.45 : UNGUARDED_OPACITY };
+}
 
-  return {
-    id: placedEdge.id, source: placedEdge.edge.from, target: placedEdge.edge.to, type: 'dependency', zIndex: placedEdge.tone === 'plain' ? 0 : 1,
-    'data': { path: placedEdge.path, title: text.describeEdgeTitle(placedEdge.edge) },
-    style: { stroke: line.color, strokeWidth: String(measureEdgeWidth(placedEdge, edgeState)), strokeDasharray: line.dash, opacity: EDGE_OPACITY[edgeState] },
-    markerEnd: { type: MarkerType.ArrowClosed, color: line.color, width: 14, height: 14 },
-  };
-}));
+const edges = computed<Edge[]>(() => placedEdges.value
+  .map((placedEdge) => ({ placedEdge, edgeState: describeEdgeState(placedEdge) }))
+  .sort((one, other) => describeEdgeLayer(one.placedEdge, one.edgeState) - describeEdgeLayer(other.placedEdge, other.edgeState))
+  .map(({ placedEdge, edgeState }) => {
+    const visual = describeDependencyEdgeVisual(placedEdge.tone, edgeState === 'lit' ? describeEdgeDirection(placedEdge) : undefined);
+    const guardInfo = describeEdgeGuardTitle(placedEdge);
+    const stroke = resolveGuardStroke(placedEdge, edgeState, guardInfo.guarded, visual.color);
 
-const edges = computed<Edge[]>(() => [...lineEdges.value, ...trunkEdges.value]);
+    return {
+      id: placedEdge.id, source: placedEdge.edge.from, target: placedEdge.edge.to, type: 'dependency', zIndex: 0,
+      animated: visual.animated,
+      'data': { edgeKey: formatEdgeSelectionId(placedEdge.edge.from, placedEdge.edge.to), path: placedEdge.path, title: guardInfo.title },
+      style: { stroke: stroke.color, strokeWidth: String(visual.width), ...(visual.dash ? { strokeDasharray: visual.dash } : {}), opacity: stroke.opacity },
+      markerEnd: { type: MarkerType.ArrowClosed, color: stroke.color, width: 14, height: 14 },
+    };
+  }));
 
 const findParentName = (unit: DependencyUnit | undefined) => (unit?.parent === undefined ? undefined : allUnits.get(unit.parent)?.name);
 const listCycleNames = (cycle: number | undefined) => (cycle === undefined ? '' : (level.value?.cycles[cycle] ?? []).map((unitId) => allUnits.get(unitId)?.name ?? unitId).join(t('canvas.listSeparator')));
 const findOutside = (nodeId: string) => bounded.value?.names.byCard.get(nodeId);
-const legendView = computed(() => (isMatrix.value ? 'dependency-matrix' : 'dependencies'));
+const legendView = computed(() => (isExplorer.value ? 'dependency-explorer' : 'dependencies'));
 const litName = computed(() => (activeItem.value === undefined ? undefined : formatOutsideKey(activeItem.value)));
 const pinnedKey = computed(() => (pinnedItem.value === undefined ? undefined : formatOutsideKey(pinnedItem.value)));
 
+function togglePinned(nodeId: string): void {
+  pinnedItem.value = undefined;
+  const added = state.toggleDependencyUnit(nodeId);
+
+  state.dependencyCard.value = added ? nodeId : state.dependencyPinnedId.value;
+}
+
 function togglePinnedItem(item: BoundaryItem): void {
+  state.removeAllDependencyUnits();
   pinnedItem.value = pinnedKey.value === formatOutsideKey(item) ? undefined : item;
+}
+
+function removePinned(): void {
+  state.removeAllDependencyUnits();
+  state.dependencyCard.value = undefined;
+  pinnedItem.value = undefined;
 }
 const stripPrefix = computed(() => bounded.value?.names.prefix ?? '');
 const prefixStripId = computed(() => (bounded.value?.boundary.users.length === 0 ? 'strip:used' : 'strip:users'));
@@ -222,18 +246,19 @@ function openBoundaryItem(item: BoundaryItem): void {
   }
 }
 
-function openMatrixHeader(header: MatrixHeader): void {
-  if (header.item === undefined) {
-    openDependencyUnit(header.card?.unit);
-  } else {
-    openBoundaryItem(header.item);
+function findPlacedTarget(nodesList: readonly PlacedDependencyNode[], targetId: string | undefined): PlacedDependencyNode | undefined {
+  if (targetId === undefined) {
+    return undefined;
   }
+
+  return nodesList.find((node) => node.id === targetId)
+    ?? nodesList.find((node) => node.strip?.entries.some((entry) => entry.unit?.id === targetId || entry.external?.id === targetId));
 }
 
 async function placeLevelInView(): Promise<void> {
   await nextTick();
 
-  const located = placedNodes.value.find((node) => node.id === state.dependencyCard.value);
+  const located = findPlacedTarget(placedNodes.value, state.dependencyCard.value);
 
   if (located === undefined) {
     await fitView({ padding: 0.1, maxZoom: DEFAULT_ZOOM, minZoom: 0.2 });
@@ -247,64 +272,40 @@ async function placeLevelInView(): Promise<void> {
 watch(placedNodes, () => void placeLevelInView(), { flush: 'post' });
 watch(() => state.locateTick.value, () => void placeLevelInView(), { flush: 'post' });
 onNodesInitialized(() => void placeLevelInView());
-watch(() => [state.dependencyScope.value, isMatrix.value], () => {
+watch(() => [state.dependencyScope.value, state.dependencyLayout.value], () => {
   hoveredId.value = undefined;
-  hoveredPair.value = undefined;
   hoveredItem.value = undefined;
   pinnedItem.value = undefined;
   expandedIds.value = new Set();
-  edgeDetail.value = undefined;
 });
 
-function markHovered(nodeId: string): void {
-  hoveredId.value = nodeId;
-}
-
 const HOVER_TYPES: ReadonlySet<string | undefined> = new Set(['unit', 'external']);
+const markHovered = (nodeId: string) => { hoveredId.value = nodeId; };
+const markHoveredNode = ({ node }: NodeMouseEvent) => { if (HOVER_TYPES.has(node.type)) markHovered(node.id); };
+const markHoveredItem = (item: BoundaryItem | undefined) => { hoveredItem.value = item; };
+const showEdgeDetail = (selectionId: string) => { state.select({ kind: 'dependency', id: selectionId }); };
+const showCycleDetail = (cycleIndex: number) => { state.select({ kind: 'dependency', id: formatCycleSelectionId(cycleIndex) }); };
+const removeHover = () => { hoveredId.value = undefined; };
+function openExternalGroup(external: ExternalGroup | undefined): void {
+  if (external === undefined || external.kind === 'database') {
+    state.openSchema();
 
-function markHoveredNode({ node }: NodeMouseEvent): void {
-  if (HOVER_TYPES.has(node.type)) {
-    markHovered(node.id);
+    return;
   }
-}
 
-function markHoveredPair(cell: CycleMatrixCell): void {
-  hoveredPair.value = cell;
+  state.select({ kind: 'external', id: external.kind === 'service' ? external.name : external.id });
 }
-
-function markHoveredItem(item: BoundaryItem | undefined): void {
-  hoveredItem.value = item;
-}
-
-function removePairHover(): void {
-  hoveredPair.value = undefined;
-}
-
-function showEdgeDetail(text: string): void {
-  edgeDetail.value = text;
-}
-
-function hideEdgeDetail(): void {
-  edgeDetail.value = undefined;
-}
-
-function removeHover(): void {
-  hoveredId.value = undefined;
-}
-
-function openAllTables(): void {
-  state.openSchema();
-}
-
-function fitLevelView(): void {
-  void placeLevelInView();
-}
+const selectExplorerCard = (unitId: string) => {
+  state.addDependencyUnit(unitId);
+  state.dependencyCard.value = unitId;
+};
+const fitLevelView = () => { void placeLevelInView(); };
 </script>
 
 <template>
-  <div class="dependency-canvas" :class="{ matrix: isMatrix }">
+  <div class="dependency-canvas" :class="{ matrix: !isGraph }">
     <VueFlow
-      v-if="!isMatrix"
+      v-if="isGraph"
       :id="FLOW_ID"
       :nodes="nodes"
       :edges="edges"
@@ -317,6 +318,7 @@ function fitLevelView(): void {
       @node-mouse-enter="markHoveredNode"
       @node-click="markHoveredNode"
       @node-mouse-leave="removeHover"
+      @pane-click="removePinned"
     >
       <template #node-unit="{ data }">
         <DependencyUnitNode
@@ -324,11 +326,14 @@ function fitLevelView(): void {
           :parent-name="findParentName(data.unit)"
           :selected="props.selectedIds.has(`${CLASS_PREFIX}${data.id}`)"
           :lit="neighborIds.has(data.id)"
+          :dimmed="isCardDimmed(data.id)"
+          :pinned="pinnedIds.has(data.id)"
           :located="data.id === state.dependencyCard.value"
           :detailed="bounded !== undefined"
           :outside="findOutside(data.id)"
           :expanded="expandedIds.has(data.id)"
           :lit-name="litName"
+          @pin="togglePinned(data.id)"
           @press="openDependencyUnit(data.unit)"
           @toggle="toggleExpanded(data.id)"
           @detail="showEdgeDetail"
@@ -337,23 +342,28 @@ function fitLevelView(): void {
         />
       </template>
       <template #node-frame="{ data }">
-        <DependencyFrameNode :node="data" :label="describeFrameLabel(data)" :hint="describeFrameHint(data)" />
-      </template>
-      <template #node-matrix="{ data }">
-        <DependencyCycleMatrix :node="data" :active-id="hoveredId" :pair="hoveredPair" :titles="cellTitles" @pair="markHoveredPair" @leave="removePairHover" @detail="showEdgeDetail" />
+        <DependencyFrameNode :node="data" :label="describeFrameLabel(data)" :hint="describeFrameHint(data)" @pick-cycle="showCycleDetail" />
       </template>
       <template #node-strip="{ data }">
-        <DependencyBoundaryStrip :node="data" :lit-keys="litItemKeys" :pinned-key="pinnedKey" :prefix="describeStripPrefix(data)" @pin="togglePinnedItem" @hover="markHoveredItem" @press="openBoundaryItem" />
+        <DependencyBoundaryStrip :node="data" :lit-keys="litItemKeys" :dimmed="hasHighlight" :pinned-key="pinnedKey" :prefix="describeStripPrefix(data)" @pin="togglePinnedItem" @hover="markHoveredItem" @press="openBoundaryItem" />
       </template>
       <template #node-external="{ data }">
-        <DependencyExternalNode :node="data" :lit="neighborIds.has(data.id)" :located="data.id === state.dependencyCard.value" @press="openAllTables" />
-      </template>
-      <template #edge-trunk="trunkProps">
-        <DependencyTrunk :id="trunkProps.id" :style="trunkProps.style" :path="trunkProps.data.path" />
+        <DependencyExternalNode
+          :node="data"
+          :lit="neighborIds.has(data.id)"
+          :dimmed="isCardDimmed(data.id)"
+          :pinned="pinnedIds.has(data.id)"
+          :located="data.id === state.dependencyCard.value"
+          @pin="togglePinned(data.id)"
+          @press="openExternalGroup(data.external)"
+          @focusin="markHovered(data.id)"
+          @focusout="removeHover"
+        />
       </template>
       <template #edge-dependency="edgeProps">
         <DependencyEdge
           :id="edgeProps.id"
+          :edge-key="edgeProps.data.edgeKey"
           :marker-end="edgeProps.markerEnd"
           :style="edgeProps.style"
           :path="edgeProps.data.path"
@@ -362,18 +372,20 @@ function fitLevelView(): void {
         />
       </template>
     </VueFlow>
-    <DependencyEdgeDetail v-if="edgeDetail !== undefined && !isMatrix" :text="edgeDetail" @close="hideEdgeDetail" />
-    <DependencyMatrixView
-      v-if="isMatrix && level"
+    <CanvasRegionStrip v-if="isGraph" :flow-id="FLOW_ID" :extents="regionExtents" />
+    <DependencyExplorerView
+      v-if="isExplorer && level"
       :level="level"
       :selected-ids="props.selectedIds"
       :located-id="state.dependencyCard.value"
       :locate-tick="state.locateTick.value"
-      @open="openMatrixHeader"
+      @focus-unit="selectExplorerCard"
+      @open-unit="openDependencyUnit"
+      @open-boundary="openBoundaryItem"
     />
-    <p v-if="!isMatrix && nodes.length === 0" class="empty">{{ t('canvas.dependency.empty') }}</p>
+    <p v-if="isGraph && nodes.length === 0" class="empty">{{ t('canvas.dependency.empty') }}</p>
     <CanvasLegend :view="legendView" />
-    <CanvasZoom v-if="!isMatrix" :flow-id="FLOW_ID" :default-zoom="DEFAULT_ZOOM" @fit="fitLevelView" />
+    <CanvasZoom v-if="isGraph" :flow-id="FLOW_ID" :default-zoom="DEFAULT_ZOOM" @fit="fitLevelView" />
   </div>
 </template>
 

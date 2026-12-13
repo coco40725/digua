@@ -43,15 +43,24 @@ fn start_server(
     report_directory: &Path,
     working_directory: &Path,
 ) -> Result<RunningServer, String> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_digua"))
-        .args([
-            "serve",
-            "--port",
-            "0",
-            "--terminal-command",
-            "sh",
-            "--report",
-        ])
+    start_server_option(report_directory, working_directory, Some("sh"))
+}
+
+fn start_server_option(
+    report_directory: &Path,
+    working_directory: &Path,
+    terminal_command: Option<&str>,
+) -> Result<RunningServer, String> {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_digua"));
+
+    command.args(["serve", "--port", "0"]);
+
+    if let Some(selected) = terminal_command {
+        command.args(["--terminal-command", selected]);
+    }
+
+    let mut child = command
+        .arg("--report")
         .arg(report_directory)
         .current_dir(working_directory)
         .env("XDG_CACHE_HOME", report_directory.join("test-cache"))
@@ -205,15 +214,15 @@ fn the_terminal_runs_in_the_serve_directory_and_replays_after_a_reconnect() {
     assert_eq!(attached.controls[0]["exit"], Value::Null);
 
     let typed = send_sized_commands(&mut first).unwrap();
-    let notes_request = format!(
-        "GET /api/notes HTTP/1.1\r\nHost: {}\r\n\r\n",
+    let focus_request = format!(
+        "GET /api/focus HTTP/1.1\r\nHost: {}\r\n\r\n",
         server.address
     );
-    let notes_while_connected = send_request(&server.address, &notes_request).unwrap();
+    let focus_while_connected = send_request(&server.address, &focus_request).unwrap();
 
     assert!(typed.output.contains(&working.path().display().to_string()));
     assert!(typed.output.contains("27 91"));
-    assert!(notes_while_connected.starts_with("HTTP/1.1 200"));
+    assert!(focus_while_connected.starts_with("HTTP/1.1 200"));
 
     drop(first);
 
@@ -282,6 +291,37 @@ fn an_exit_is_reported_and_a_restart_runs_the_command_again() {
 
     assert!(find_control(&restarted, "started").is_some());
     assert!(restarted.output.contains("=43"));
+}
+
+#[test]
+fn without_a_forced_command_the_terminal_waits_for_the_user_choice() {
+    let report = tempfile::tempdir().unwrap();
+    let server = start_server_option(report.path(), report.path(), None).unwrap();
+    let token = load_token(&server.address).unwrap();
+    let mut terminal = open_terminal(&server.address, &token).unwrap();
+    let attached = read_until(&mut terminal, |reply| {
+        find_control(reply, "attached").is_some()
+    });
+    let control = find_control(&attached, "attached").unwrap();
+    let has_shell = control["presets"]
+        .as_array()
+        .is_some_and(|presets| presets.iter().any(|preset| preset["id"] == "shell"));
+
+    assert_eq!(control["command"], "");
+    assert_eq!(control["exit"], Value::Null);
+    assert!(has_shell);
+
+    send_control(&mut terminal, r#"{"type":"start","command":"sh"}"#).unwrap();
+    send_control(
+        &mut terminal,
+        r#"{"type":"input","data":"echo =$((20+22))\r"}"#,
+    )
+    .unwrap();
+
+    let started = read_until(&mut terminal, |reply| reply.output.contains("=42"));
+
+    assert_eq!(find_control(&started, "started").unwrap()["command"], "sh");
+    assert!(started.output.contains("=42"));
 }
 
 #[test]

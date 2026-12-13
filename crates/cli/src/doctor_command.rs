@@ -7,7 +7,7 @@ use crate::setup_probe::SetupProbe;
 const DEFAULT_PORT: u16 = 5310;
 const DETAIL_INDENT: &str = "  ";
 
-/// `digua doctor`: list what this computer has for git, .NET SDK, Node, gh, glab, the cache folder, the port and the extractors.
+/// `digua doctor`: list what this computer has for git, .NET SDK, Node, the cache folder, the port and the extractors.
 #[derive(Args)]
 pub struct DoctorCommand {
     /// Port `digua serve` would listen on.

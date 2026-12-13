@@ -2,11 +2,11 @@
 import { BaseEdge } from '@vue-flow/core';
 import type { CSSProperties } from 'vue';
 
-const props = defineProps<{ id: string; markerEnd?: string; style?: CSSProperties; path: string; title: string }>();
-const emit = defineEmits<{ pick: [text: string] }>();
+const props = defineProps<{ id: string; edgeKey: string; markerEnd?: string; style?: CSSProperties; path: string; title: string }>();
+const emit = defineEmits<{ pick: [selectionId: string] }>();
 
 function emitPick(): void {
-  emit('pick', props.title);
+  emit('pick', props.edgeKey);
 }
 </script>
 
@@ -26,8 +26,11 @@ function emitPick(): void {
   cursor: pointer;
 }
 
-.dep-hit:focus-visible {
+.dep-hit:focus {
   outline: none;
+}
+
+.dep-hit:focus-visible {
   stroke: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 </style>

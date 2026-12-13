@@ -3,40 +3,39 @@ import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import type { DependencyLayout } from '../filter/dependency-level';
+import { countGuardedEdges } from '../filter/edge-guards';
 import BreakableText from './BreakableText.vue';
 import UiIcon from './UiIcon.vue';
 
 const state = useReviewContext();
 const { t } = useI18n();
-const config = state.report.coverage.architecture_config;
-const LAYOUTS: readonly DependencyLayout[] = ['graph', 'matrix'];
+const LAYOUTS: readonly DependencyLayout[] = ['graph', 'explorer'];
+const allUnits = new Map((state.report.architecture?.dependencies?.units ?? []).map((unit) => [unit.id, unit]));
 const level = computed(() => state.dependencyLevel.value);
 const trail = computed(() => level.value?.trail ?? []);
-const cycleCount = computed(() => level.value?.cycles.length ?? 0);
-const violationCount = computed(() => level.value?.edges.filter((edge) => edge.violation === true).length ?? 0);
 const isRoot = computed(() => level.value?.scope === undefined);
-const skippedText = computed(() => {
-  const tests = level.value?.skippedTestClasses ?? 0;
-  const rootFiles = level.value?.skippedRootFiles ?? 0;
-  const parts = [tests > 0 ? t('canvas.dependency.skippedTests', { count: tests }, tests) : '', rootFiles > 0 ? t('canvas.dependency.skippedRootFiles', { count: rootFiles }, rootFiles) : ''].filter(Boolean);
+const hasBoundaryRules = computed(() => state.guards.value.boundarySources.length > 0);
+const guardCounts = computed(() => countGuardedEdges(level.value?.edges ?? [], allUnits, state.guards.value.boundarySources));
+const boundaryToggleLabel = computed(() => (state.showBoundaryGuards.value
+  ? t('guards.mapGuard.toggleCount', guardCounts.value)
+  : t('guards.mapGuard.toggle')));
 
-  return isRoot.value && parts.length > 0 ? t('canvas.dependency.skipped', { parts: parts.join(t('canvas.listSeparator')) }) : '';
-});
-const configClasses = computed(() => ({ problem: config?.error !== undefined }));
-const configText = computed(() => {
-  if (config === undefined) {
-    return t('canvas.dependency.config.missing');
+const healthPill = computed(() => {
+  const { block, warn, uncovered } = state.guards.value.counts;
+  const parts: string[] = [];
+
+  if (block > 0) parts.push(t('guards.health.block', { count: block }, block));
+  if (warn > 0) parts.push(t('guards.health.warn', { count: warn }, warn));
+
+  if (parts.length > 0) {
+    return { tone: block > 0 ? 'block' : 'warn', text: parts.join(' · ') };
   }
 
-  if (config.error !== undefined) {
-    return t('canvas.dependency.config.error', { path: config.path, error: config.error });
+  if (uncovered > 0) {
+    return { tone: 'uncovered', text: t('guards.health.uncovered', { count: uncovered }, uncovered) };
   }
 
-  const unmatched = config.unmatched_layers ?? [];
-
-  return unmatched.length > 0
-    ? t('canvas.dependency.config.unmatched', { path: config.path, count: unmatched.length, names: unmatched.join(t('canvas.listSeparator')) }, unmatched.length)
-    : t('canvas.dependency.config.checked', { path: config.path });
+  return { tone: 'pass', text: t('guards.health.allPass') };
 });
 
 function openRootScope(): void {
@@ -45,6 +44,14 @@ function openRootScope(): void {
 
 function selectLayout(layout: DependencyLayout): void {
   state.dependencyLayout.value = layout;
+}
+
+function openChecks(): void {
+  state.openChecks();
+}
+
+function toggleBoundaryGuards(): void {
+  state.showBoundaryGuards.value = !state.showBoundaryGuards.value;
 }
 </script>
 
@@ -62,23 +69,35 @@ function selectLayout(layout: DependencyLayout): void {
           <span v-else aria-current="location"><BreakableText :text="unit.name" /></span>
         </li>
       </ol>
-      <div v-if="!isRoot" class="segmented" role="group" :aria-label="t('canvas.dependency.layout.label')">
+      <div class="trail-tools">
         <button
-          v-for="layout in LAYOUTS"
-          :key="layout"
+          v-if="hasBoundaryRules"
           type="button"
-          :class="{ active: state.dependencyLayout.value === layout }"
-          :aria-pressed="state.dependencyLayout.value === layout"
-          @click="selectLayout(layout)"
-        >{{ t(`canvas.dependency.layout.${layout}`) }}</button>
+          class="guard-toggle"
+          :class="{ active: state.showBoundaryGuards.value }"
+          :aria-pressed="state.showBoundaryGuards.value"
+          :title="t('guards.mapGuard.toggleTitle')"
+          @click="toggleBoundaryGuards"
+        >
+          <span class="guard-toggle-dot" aria-hidden="true" />
+          <span>{{ boundaryToggleLabel }}</span>
+        </button>
+        <button type="button" class="health-pill" :class="healthPill.tone" :title="t('guards.health.openChecks')" @click="openChecks">
+          <span class="health-dot" aria-hidden="true" />
+          <span>{{ healthPill.text }}</span>
+        </button>
+        <div v-if="!isRoot" class="segmented" role="group" :aria-label="t('canvas.dependency.layout.label')">
+          <button
+            v-for="layout in LAYOUTS"
+            :key="layout"
+            type="button"
+            :class="{ active: state.dependencyLayout.value === layout }"
+            :aria-pressed="state.dependencyLayout.value === layout"
+            @click="selectLayout(layout)"
+          >{{ t(`canvas.dependency.layout.${layout}`) }}</button>
+        </div>
       </div>
     </div>
-    <p class="facts">
-      <span v-if="cycleCount > 0" class="problem">{{ t('canvas.dependency.cycles', { count: cycleCount }, cycleCount) }}</span>
-      <span v-if="violationCount > 0" class="problem">{{ t('canvas.dependency.violations', { count: violationCount }, violationCount) }}</span>
-      <span v-if="skippedText" :title="t('canvas.dependency.skippedHint')">{{ skippedText }}</span>
-      <span class="config" :class="configClasses" :title="configText">{{ configText }}</span>
-    </p>
   </nav>
 </template>
 
@@ -146,6 +165,79 @@ ol span[aria-current] {
   color: var(--faint);
 }
 
+.trail-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.health-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--subtle);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.health-pill:hover {
+  background: var(--card-hover);
+}
+
+.health-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.health-pill.block { border-color: color-mix(in srgb, var(--write) 50%, var(--border)); background: color-mix(in srgb, var(--write) 12%, transparent); color: var(--write); }
+.health-pill.warn { border-color: color-mix(in srgb, var(--change) 50%, var(--border)); background: color-mix(in srgb, var(--change) 12%, transparent); color: var(--change); }
+.health-pill.pass { border-color: color-mix(in srgb, var(--added) 50%, var(--border)); background: color-mix(in srgb, var(--added) 12%, transparent); color: var(--added); }
+.health-pill.uncovered { color: var(--muted); }
+
+.guard-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.guard-toggle:hover {
+  background: var(--card-hover);
+  color: var(--ink);
+}
+
+.guard-toggle.active {
+  border-color: color-mix(in srgb, var(--added) 60%, var(--border));
+  background: color-mix(in srgb, var(--added) 14%, transparent);
+  color: var(--added);
+}
+
+.guard-toggle-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .segmented {
   display: flex;
   flex: none;
@@ -155,13 +247,13 @@ ol span[aria-current] {
 }
 
 .segmented button {
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--text);
-  font-size: var(--text-sm);
-  line-height: 24px;
+  font-size: var(--text-xs);
+  line-height: 22px;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -176,26 +268,6 @@ ol span[aria-current] {
   color: var(--ink);
   font-weight: 500;
   box-shadow: 0 1px 2px var(--shadow);
-}
-
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  margin: var(--space-1) 0 0;
-  padding: 0 6px;
-  color: var(--faint);
-  font-size: var(--text-xs);
-}
-
-.facts .config {
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-
-.facts .problem {
-  color: var(--problem);
-  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {

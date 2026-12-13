@@ -12,6 +12,18 @@ export function formatTypeName(name: string): string {
   return `${name.replace(GENERIC_ARITY, '')}<${parameters.join(', ')}>`;
 }
 
+export function formatGenericDisplayName(id: string, name: string): string {
+  if (name.includes('<')) return name;
+
+  const formatted = formatTypeName(name);
+
+  if (formatted !== name) return formatted;
+
+  const arity = GENERIC_ARITY.exec(id)?.[1];
+
+  return arity === undefined ? name : formatTypeName(`${name}\`${arity}`);
+}
+
 export function describeClassKey(classKey: string): string {
   return formatTypeName(classKey.split('.').at(-1) ?? classKey);
 }

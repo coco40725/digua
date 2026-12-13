@@ -46,6 +46,16 @@ public static class CompilationWalker
             WalkMember(accessor, context);
         }
 
+        foreach (var property in root.DescendantNodes().OfType<PropertyDeclarationSyntax>().Where(property => property.ExpressionBody is not null))
+        {
+            WalkExpressionProperty(property, property.ExpressionBody!, context);
+        }
+
+        foreach (var indexer in root.DescendantNodes().OfType<IndexerDeclarationSyntax>().Where(indexer => indexer.ExpressionBody is not null))
+        {
+            WalkExpressionProperty(indexer, indexer.ExpressionBody!, context);
+        }
+
         foreach (var lambda in root.DescendantNodes().OfType<LambdaExpressionSyntax>())
         {
             WalkResolver(lambda, context);
@@ -74,19 +84,39 @@ public static class CompilationWalker
             return;
         }
 
+        if (method.AssociatedSymbol is IPropertySymbol property && PropertyReferences.IsDbSetProperty(property))
+        {
+            return;
+        }
+
+        RecordMember(method, member, member, context);
+    }
+
+    private static void WalkExpressionProperty(BasePropertyDeclarationSyntax declaration, ArrowExpressionClauseSyntax body, SourceContext context)
+    {
+        if (context.Model.GetDeclaredSymbol(declaration) is not IPropertySymbol { GetMethod: { } getter } property || PropertyReferences.IsDbSetProperty(property))
+        {
+            return;
+        }
+
+        RecordMember(getter, declaration, body, context);
+    }
+
+    private static void RecordMember(IMethodSymbol method, SyntaxNode declaration, SyntaxNode referenceScope, SourceContext context)
+    {
         var id = SymbolIds.CreateId(method);
         var entrypoint = EntrypointRules.FindEntrypoint(context.EntrypointRules, method);
         var symbol = new SymbolEntry(
             id,
             entrypoint?.Kind == EntrypointKind.Graphql ? SymbolKind.Resolver : ClassifySymbol(method),
             $"{TypeDeclarations.DescribeOwner(method.ContainingType)}.{method.Name}",
-            LocateMember(member, context),
-            BodyHasher.ComputeHash(member),
+            LocateMember(declaration, context),
+            BodyHasher.ComputeHash(declaration),
             entrypoint,
-            SymbolDocs.CreateMemberDoc(method, member));
+            SymbolDocs.CreateMemberDoc(method, declaration));
 
         context.Builder.AddSymbol(symbol);
-        ReferenceCollector.CollectReferences(id, member, context);
+        ReferenceCollector.CollectReferences(id, referenceScope, context);
     }
 
     private static void WalkTopLevelStatements(SyntaxNode root, SourceContext context)

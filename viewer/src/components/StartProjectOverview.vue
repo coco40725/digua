@@ -50,11 +50,11 @@ function emitShowArchitecture(): void {
     </div>
     <div v-else-if="staleArchitecture" class="panel-body overview-empty">
       <p class="hint">{{ staleHint }}</p>
-      <button v-if="view !== 'architecture'" type="button" class="secondary" @click="emitShowArchitecture">{{ t('start.projectOverview.showArchitecture') }}</button>
+      <button v-if="view !== 'architecture'" type="button" class="secondary" :disabled="locked" @click="emitShowArchitecture">{{ t('start.projectOverview.showArchitecture') }}</button>
     </div>
     <div v-else class="panel-body overview-empty">
       <p class="hint">{{ emptyHint }}</p>
-      <button v-if="view !== 'architecture'" type="button" class="secondary" @click="emitShowArchitecture">{{ t('start.projectOverview.showArchitecture') }}</button>
+      <button v-if="view !== 'architecture'" type="button" class="secondary" :disabled="locked" @click="emitShowArchitecture">{{ t('start.projectOverview.showArchitecture') }}</button>
     </div>
   </section>
 </template>

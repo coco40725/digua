@@ -86,7 +86,7 @@ describe('useTerminalSession', () => {
 
     expect(sockets[0]?.url).toBe('ws://127.0.0.1:5310/api/terminal?token=t0k3n');
     expect(sockets[0]?.binaryType).toBe('arraybuffer');
-    expect(session.state.value).toEqual({ status: 'connected', command: 'claude', directory: '/repo' });
+    expect(session.state.value).toEqual({ status: 'connected', command: 'claude', directory: '/repo', presets: [] });
     expect(events).toEqual(['reset', 'hi']);
   });
 
@@ -101,11 +101,13 @@ describe('useTerminalSession', () => {
     sockets[0]?.acceptConnection();
     sockets[0]?.receive(ATTACHED);
     session.send('ls\r');
+    session.start('codex');
     session.restart();
 
     expect(sockets[0]?.sentFrames.map((frame) => JSON.parse(frame as string) as unknown)).toEqual([
       { type: 'resize', cols: 120, 'rows': 40 },
       { type: 'input', 'data': 'ls\r' },
+      { type: 'start', command: 'codex' },
       { type: 'restart' },
     ]);
   });

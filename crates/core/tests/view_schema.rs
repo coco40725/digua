@@ -247,6 +247,7 @@ fn focus_built_from_seeds_shows_and_selections_matches_the_schema() {
         show: vec!["card:table:orders".to_owned()],
         expand: Vec::new(),
         select: vec!["table:orders".to_owned()],
+        depth: Some(2),
     };
     let focus = build_focus(&view_data, "orders", request, "2026-12-10T10:00:00Z");
     let focus_json = serde_json::to_value(&focus).unwrap();

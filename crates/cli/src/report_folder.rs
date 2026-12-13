@@ -1,11 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use digua_core::query::{Focus, Note, ViewContext};
+use digua_core::query::{Focus, ViewContext};
 use digua_core::view::{VIEW_DATA_VERSION, ViewData};
 
 use crate::report_summary::VIEW_DATA_FILE;
 
-const NOTES_FILE: &str = "notes.json";
 const CONTEXT_FILE: &str = "context.json";
 pub const FOCUS_FILE: &str = "focus.json";
 
@@ -40,27 +39,6 @@ fn ensure_view_data_version(view_data: &ViewData, view_data_path: &Path) -> Resu
         view_data_path.display(),
         view_data.version
     ))
-}
-
-pub fn load_notes(report_directory: &Path) -> Result<Vec<Note>, String> {
-    let notes_path = report_directory.join(NOTES_FILE);
-
-    if !notes_path.exists() {
-        return Ok(Vec::new());
-    }
-
-    let notes_text = std::fs::read_to_string(&notes_path)
-        .map_err(|error| format!("{} could not be read: {error}", notes_path.display()))?;
-
-    serde_json::from_str(&notes_text)
-        .map_err(|error| format!("{} is not a list of notes: {error}", notes_path.display()))
-}
-
-pub fn save_notes(report_directory: &Path, notes: &[Note]) -> Result<(), String> {
-    let notes_text = serde_json::to_string_pretty(notes)
-        .map_err(|error| format!("notes could not be serialized: {error}"))?;
-
-    write_atomically(&report_directory.join(NOTES_FILE), &notes_text)
 }
 
 pub fn find_context(report_directory: &Path) -> Result<Option<ViewContext>, String> {

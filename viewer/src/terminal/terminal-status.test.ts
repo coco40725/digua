@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { describeTerminalStatus, needsReloadHint, readExitFailure } from './terminal-status';
 import type { TerminalState } from './terminal-state';
 
-const LAUNCH = { command: 'claude', directory: '/repo' };
+const LAUNCH = { command: 'claude', directory: '/repo', presets: [] };
 const exited = (code: number | null, signal: number | null, failure: string | null): TerminalState => ({ status: 'exited', ...LAUNCH, exit: { code, signal, failure } });
 
 describe('終端機面板的狀態文字', () => {
   it('接上就是執行中，連線中和重連都算等待', () => {
     expect(describeTerminalStatus({ status: 'connected', ...LAUNCH })).toEqual({ tone: 'live', phrase: 'running', values: {} });
+    expect(describeTerminalStatus({ status: 'choosing', presets: [] })).toEqual({ tone: 'waiting', phrase: 'choosing', values: {} });
     expect(describeTerminalStatus({ status: 'connecting', attempt: 0 }).tone).toBe('waiting');
     expect(describeTerminalStatus({ status: 'reconnecting', attempt: 1, delayMs: 500 }).phrase).toBe('reconnecting');
   });

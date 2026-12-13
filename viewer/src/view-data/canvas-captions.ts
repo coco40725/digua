@@ -10,9 +10,13 @@ export function describeArchitecture(report: ViewData): string {
   return translate('canvas.caption.architecture', { projects: projects.length, tables, services: services.size });
 }
 
-export function describeSchema(report: ViewData): string {
+export function describeSchema(report: ViewData, includeTouched = true): string {
   const tables = report.schema ?? [];
-  const touched = (report.tables ?? []).map((table) => table.table);
+  const touched = includeTouched ? (report.tables ?? []).map((table) => table.table) : [];
+
+  if (touched.length === 0) {
+    return translatePlural('canvas.caption.schemaAll', tables.length);
+  }
 
   return translatePlural('canvas.caption.schema', tables.length, { touched: tables.filter((table) => touched.some((name) => isSameTableName(table.name, name))).length });
 }

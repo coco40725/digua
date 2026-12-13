@@ -3,13 +3,21 @@ import { computed } from 'vue';
 import type { PlacedDependencyNode } from '../layout/dependency-canvas';
 
 const props = defineProps<{ node: PlacedDependencyNode; label: string; hint?: string }>();
+const emit = defineEmits<{ pickCycle: [cycleIndex: number] }>();
 const frameClasses = computed((): Record<string, boolean> => (props.node.kind === 'region' ? { [props.node.region ?? 'frontend']: true } : { [props.node.kind]: true }));
 const frameSize = computed(() => ({ width: `${props.node.width}px`, height: `${props.node.height}px` }));
+
+function emitCycle(): void {
+  if (props.node.cycle !== undefined) {
+    emit('pickCycle', props.node.cycle);
+  }
+}
 </script>
 
 <template>
   <div class="dep-frame" :class="frameClasses" :style="frameSize">
-    <span class="label" :title="hint">{{ label }}</span>
+    <button v-if="node.kind === 'cycle' && node.cycle !== undefined" type="button" class="label cycle-trigger nodrag nopan" :title="hint" @click.stop="emitCycle">{{ label }}</button>
+    <span v-else-if="node.kind !== 'region'" class="label" :title="hint">{{ label }}</span>
   </div>
 </template>
 
@@ -67,5 +75,19 @@ const frameSize = computed(() => ({ width: `${props.node.width}px`, height: `${p
   margin: 6px 12px 0;
   font-size: var(--text-xs);
   font-weight: 500;
+}
+
+.cycle-trigger {
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--problem) 45%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--problem) 12%, var(--bg));
+  font: inherit;
+  cursor: pointer;
+}
+
+.cycle-trigger:hover {
+  border-color: var(--problem);
+  background: color-mix(in srgb, var(--problem) 22%, var(--bg));
 }
 </style>

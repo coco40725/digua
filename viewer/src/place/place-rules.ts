@@ -50,7 +50,7 @@ export function buildPlaceRules(report: ViewData, units: ReviewUnits): PlaceRule
     units: { page: new Set(units.page.map((unit) => unit.key)), api: new Set(units.api.map((unit) => unit.key)) },
     firstUnits: { page: findFirstUnit(units.page), api: findFirstUnit(units.api) },
     scopes: new Set(dependencies?.levels.flatMap((level) => (level.scope === undefined || level.scope === null ? [] : [level.scope])) ?? []),
-    denseScopes: new Set(dependencies?.levels.flatMap((level) => (level.scope !== undefined && selectDefaultLayout(level) === 'matrix' ? [level.scope] : [])) ?? []),
+    denseScopes: new Set(dependencies?.levels.flatMap((level) => (level.scope !== undefined && selectDefaultLayout(level) === 'explorer' ? [level.scope] : [])) ?? []),
     numbers: buildPlaceNumbers(report, units),
   };
 }

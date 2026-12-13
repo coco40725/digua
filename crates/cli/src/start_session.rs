@@ -104,7 +104,7 @@ impl StartSession {
         }
 
         let outcome = match (request.method.as_str(), request.path.as_str()) {
-            ("GET", "/" | "/start") => {
+            ("GET", "/" | "/start" | "/start/") => {
                 render_serve_page(&self.page_token).map(|page| HttpResponse::new(200, HTML, page))
             }
             ("GET", "/api/session") => Ok(self.describe_session()),
@@ -129,10 +129,15 @@ impl StartSession {
 
     fn describe_session(&self) -> HttpResponse {
         let state = lock_state(&self.shared_state);
-        let opened_report = state
-            .opened_report
-            .as_ref()
-            .map(|report| json!({ "title": report.title }));
+        let opened_report = state.opened_report.as_ref().map(|report| {
+            let project = report
+                .repository
+                .file_name()
+                .and_then(|name| name.to_str())
+                .map(str::to_owned);
+
+            json!({ "title": report.title, "project": project })
+        });
 
         respond_json(200, &json!({ "start_page": true, "report": opened_report }))
     }
@@ -369,13 +374,16 @@ impl StartSession {
     }
 
     fn route_report_request(&self, request: &HttpRequest, now: &str) -> HttpResponse {
-        let report_folder = lock_state(&self.shared_state)
-            .opened_report
-            .as_ref()
-            .map(|report| report.folder.clone());
+        let opened = lock_state(&self.shared_state).opened_report.clone();
 
-        match report_folder {
-            Some(folder) => route_request(request, &folder, now, &self.page_token),
+        match opened {
+            Some(report) => route_request(
+                request,
+                &report.folder,
+                Some(&report.repository),
+                now,
+                &self.page_token,
+            ),
             None if request.path.starts_with("/api/") => respond_no_report(request.language),
             None => HttpResponse::new(404, TEXT, "not found"),
         }

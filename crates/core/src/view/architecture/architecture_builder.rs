@@ -5,18 +5,22 @@ use crate::view::architecture::lineage_builder::collect_class_lineage;
 use crate::view::architecture::map_projects::split_map_projects;
 use crate::view::architecture::{
     ArchitectureView, DependencyMap, MapModule, MapProject, SystemMap, SystemProject,
+    build_test_coverage,
 };
 
 #[must_use]
 pub fn build_architecture_view(map: SystemMap) -> ArchitectureView {
     let map_projects = split_map_projects(&map);
+    let lineage = collect_class_lineage(&map);
+    let test_coverage = build_test_coverage(&map, &lineage);
 
     ArchitectureView {
-        lineage: collect_class_lineage(&map),
+        lineage,
         catalog: build_entry_catalog(&map),
         groups: map_projects.iter().map(build_map_project).collect(),
         member_changes: BTreeMap::new(),
         dependencies: DependencyMap::default(),
+        test_coverage,
         map,
     }
 }

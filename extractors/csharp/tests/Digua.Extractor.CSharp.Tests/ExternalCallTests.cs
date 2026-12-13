@@ -85,6 +85,16 @@ public sealed class ExternalCallTests(ExtractedSnapshot snapshot)
     }
 
     [Fact]
+    public void RedisSetAndGetThroughLocalKey_KeepKeyPatternAndValueType()
+    {
+        var writeCall = snapshot.ListExternalCalls("OrderNotifier.RememberOrderAsync").Single();
+        var readCall = snapshot.ListExternalCalls("OrderNotifier.RecallOrderAsync").Single();
+
+        Assert.Equal("Redis|cache|StringSetAsync order:{id} (Order)|False", Describe(writeCall));
+        Assert.Equal("Redis|cache|StringGetAsync order:{id} -> Order|False", Describe(readCall));
+    }
+
+    [Fact]
     public void GcsUploadToAConstantBucket_NamesTheBucket()
     {
         var call = snapshot.ListExternalCalls("OrderNotifier.ArchiveAsync").Single();

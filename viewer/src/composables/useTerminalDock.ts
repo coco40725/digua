@@ -17,6 +17,7 @@ function createTerminalDock(enabled: boolean, layout: LayoutPrefs) {
   const available = computed(() => enabled && session.state.value.status !== 'unavailable');
   const shown = computed(() => available.value && !layout.terminalCollapsed.value);
   const focusRequests = ref(0);
+  const hasAutoStarted = ref(false);
 
   function toggle(): void {
     if (!available.value) {
@@ -31,13 +32,44 @@ function createTerminalDock(enabled: boolean, layout: LayoutPrefs) {
     layout.terminalCollapsed.value = true;
   }
 
+  function startCommand(command: string): void {
+    const trimmed = command.trim();
+
+    if (trimmed === '') {
+      return;
+    }
+
+    layout.terminalCommand.value = trimmed;
+    session.start(trimmed);
+    focusRequests.value += 1;
+  }
+
   watch(shown, (visible) => {
     if (visible && session.state.value.status === 'idle') {
       session.open();
     }
   }, { immediate: true });
 
-  return { session, available, shown, focusRequests, side: layout.terminalDock, width: layout.terminalWidth, height: layout.terminalHeight, toggle, collapse };
+  watch(() => session.state.value.status, (status) => {
+    if (status === 'idle' || status === 'reconnecting') {
+      hasAutoStarted.value = false;
+
+      return;
+    }
+
+    const saved = layout.terminalCommand.value.trim();
+
+    if (status === 'choosing' && saved !== '' && !hasAutoStarted.value) {
+      hasAutoStarted.value = true;
+      session.start(saved);
+    }
+  });
+
+  return {
+    session, available, shown, focusRequests,
+    side: layout.terminalDock, width: layout.terminalWidth, height: layout.terminalHeight, savedCommand: layout.terminalCommand,
+    toggle, collapse, startCommand,
+  };
 }
 
 function addShortcut(dock: TerminalDock): void {

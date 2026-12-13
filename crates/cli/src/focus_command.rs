@@ -13,6 +13,8 @@ use crate::report_folder::{load_view_data, remove_focus, save_focus};
 use crate::report_locator::resolve_report_folder;
 
 const AMBIGUOUS_EXIT_CODE: u8 = 2;
+const READABLE_CARD_LIMIT: usize = 16;
+const TOO_LARGE_HINT: &str = "Too many cards to read at once; curate 6-12 key cards with --show / --expand / --select or re-run --seed with --depth 1.";
 
 /// `digua focus`: tell the viewer what to focus on the architecture map.
 #[derive(Args)]
@@ -35,6 +37,9 @@ pub struct FocusCommand {
     /// A card or member to select; without --select the seeds are selected. Repeat for more.
     #[arg(long)]
     select: Vec<String>,
+    /// Limit how many hops each `--seed` walks upstream and downstream; omit for full reach.
+    #[arg(long)]
+    depth: Option<usize>,
     /// The name the viewer shows for this focus.
     #[arg(long, default_value = "focus")]
     name: String,
@@ -59,6 +64,7 @@ impl FocusCommand {
             show: self.show.clone(),
             expand: self.expand.clone(),
             select: self.select.clone(),
+            depth: self.depth,
         };
 
         run_focus(&report_folder, &self.name, request)
@@ -119,7 +125,7 @@ fn ensure_targets(view_data: &ViewData, request: &FocusRequest) -> Result<Option
 }
 
 fn describe_focus(focus: &Focus) -> Value {
-    json!({
+    let mut summary = json!({
         "name": focus.name,
         "head": focus.head,
         "card_count": focus.cards.len(),
@@ -130,5 +136,49 @@ fn describe_focus(focus: &Focus) -> Value {
         "truncated": focus.truncated,
         "node_limit": focus.node_limit,
         "cut_at": focus.cut_at,
-    })
+    });
+
+    if focus.cards.len() > READABLE_CARD_LIMIT {
+        summary["too_large"] = json!(true);
+        summary["hint"] = json!(TOO_LARGE_HINT);
+    }
+
+    summary
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn build_sized_focus(count: usize) -> Focus {
+        Focus {
+            version: 1,
+            name: "test".to_owned(),
+            created_at: String::new(),
+            head: String::new(),
+            request: FocusRequest::default(),
+            cards: (0..count).map(|index| format!("card:{index}")).collect(),
+            members: Vec::new(),
+            selected: Vec::new(),
+            unresolved: Vec::new(),
+            unreached: Vec::new(),
+            truncated: false,
+            node_limit: 300,
+            cut_at: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn large_focus_sets_too_large_and_hint_while_small_focus_does_not() {
+        let small = describe_focus(&build_sized_focus(READABLE_CARD_LIMIT));
+        let large = describe_focus(&build_sized_focus(READABLE_CARD_LIMIT + 1));
+
+        assert!(small.get("too_large").is_none());
+        assert_eq!(large["too_large"], true);
+        assert!(
+            large["hint"]
+                .as_str()
+                .is_some_and(|text| text.contains("--show"))
+        );
+    }
 }

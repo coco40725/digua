@@ -4,6 +4,42 @@ ul {
   list-style: none;
 }
 
+.folder-line {
+  display: flex;
+  align-items: center;
+}
+
+.folder-line .row {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: var(--space-2);
+}
+
+.open-level {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.open-level:hover {
+  border-color: var(--border-strong);
+  background: var(--subtle);
+  color: var(--accent);
+}
+
+.open-level:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .row {
   display: flex;
   align-items: center;

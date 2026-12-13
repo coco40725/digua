@@ -1,7 +1,8 @@
 import { ref, watch } from 'vue';
 import type { CanvasTab, FocusLayout } from '../filter/canvas-tabs';
 
-export type LeftTab = 'paths' | 'files' | 'canvas' | 'notes';
+export type LeftTab = 'paths' | 'files' | 'canvas';
+type CanvasPanelView = 'level' | 'focus';
 
 export type TerminalDockSide = 'right' | 'bottom';
 
@@ -18,13 +19,14 @@ interface LayoutPrefs {
   terminalCollapsed: boolean;
   terminalWidth: number;
   terminalHeight: number;
+  terminalCommand: string;
 }
 
 const STORAGE_KEY = 'digua.layout.v3';
 
 const FALLBACK: LayoutPrefs = {
   listCollapsed: false, leftTab: 'paths', detailWidth: 520, listWidth: 280, canvasZoom: undefined, legendOpen: false, focusLayout: 'split', changesOnly: true,
-  terminalDock: 'right', terminalCollapsed: false, terminalWidth: 560, terminalHeight: 320,
+  terminalDock: 'right', terminalCollapsed: false, terminalWidth: 560, terminalHeight: 320, terminalCommand: '',
 };
 
 function readPrefs(): LayoutPrefs {
@@ -37,28 +39,40 @@ function readPrefs(): LayoutPrefs {
 
 const readSize = (value: unknown, fallback: number) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
 
+function normalizeSavedCommand(value: unknown): string {
+  if (typeof value !== 'string') return '';
+
+  return value.trim() === 'agy' ? 'agy --effort low' : value;
+}
+
 function createTerminalPrefs(saved: LayoutPrefs) {
   return {
     terminalDock: ref<TerminalDockSide>(saved.terminalDock === 'bottom' ? 'bottom' : 'right'),
     terminalCollapsed: ref(saved.terminalCollapsed === true),
     terminalWidth: ref(readSize(saved.terminalWidth, FALLBACK.terminalWidth)),
     terminalHeight: ref(readSize(saved.terminalHeight, FALLBACK.terminalHeight)),
+    terminalCommand: ref(normalizeSavedCommand(saved.terminalCommand)),
+  };
+}
+
+function createCanvasPrefs(saved: LayoutPrefs) {
+  return {
+    canvasZoom: ref<number | undefined>(saved.canvasZoom),
+    legendOpen: ref(saved.legendOpen),
+    focusLayout: ref<FocusLayout>(saved.focusLayout === 'tabs' ? 'tabs' : 'split'),
+    changesOnly: ref(saved.changesOnly !== false),
   };
 }
 
 export function useLayoutPrefs() {
   const saved = readPrefs();
   const listCollapsed = ref(saved.listCollapsed);
-  const leftTab = ref<LeftTab>(saved.leftTab === 'files' || saved.leftTab === 'canvas' || saved.leftTab === 'notes' ? saved.leftTab : 'paths');
-  const legendOpen = ref(saved.legendOpen);
+  const leftTab = ref<LeftTab>(saved.leftTab === 'files' || saved.leftTab === 'canvas' ? saved.leftTab : 'paths');
   const detailWidth = ref(saved.detailWidth);
   const listWidth = ref(readSize(saved.listWidth, FALLBACK.listWidth));
-  const canvasZoom = ref<number | undefined>(saved.canvasZoom);
-  const focusLayout = ref<FocusLayout>(saved.focusLayout === 'tabs' ? 'tabs' : 'split');
   const canvasTab = ref<CanvasTab>('map');
-  const changesOnly = ref(saved.changesOnly !== false);
-  const terminal = createTerminalPrefs(saved);
-  const persisted = { listCollapsed, leftTab, detailWidth, listWidth, canvasZoom, legendOpen, focusLayout, changesOnly, ...terminal };
+  const canvasPanelView = ref<CanvasPanelView>('level');
+  const persisted = { listCollapsed, leftTab, detailWidth, listWidth, ...createCanvasPrefs(saved), ...createTerminalPrefs(saved) };
 
   function toggleFullCanvas(): void {
     listCollapsed.value = !listCollapsed.value;
@@ -68,5 +82,5 @@ export function useLayoutPrefs() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(Object.entries(persisted).map(([key, value]) => [key, value.value]))));
   });
 
-  return { ...persisted, canvasTab, toggleFullCanvas };
+  return { ...persisted, canvasTab, canvasPanelView, toggleFullCanvas };
 }

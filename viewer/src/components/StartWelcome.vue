@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import StartLinkForm from './StartLinkForm.vue';
 
-defineProps<{ linkBusy: boolean; linkError: string }>();
+defineProps<{ locked?: boolean; linkBusy: boolean; linkError: string }>();
 const emit = defineEmits<{ resolveLink: [link: string] }>();
 const { t } = useI18n();
 
@@ -15,6 +15,6 @@ function emitResolveLink(link: string): void {
   <section class="welcome" aria-labelledby="welcome-heading">
     <h1 id="welcome-heading">{{ t('start.welcome.title') }}</h1>
     <p class="workspace-subtitle">{{ t('start.welcome.subtitle') }}</p>
-    <StartLinkForm class="welcome-link" :busy="linkBusy" :error="linkError" @resolve="emitResolveLink" />
+    <StartLinkForm class="welcome-link" :busy="linkBusy" :locked="locked" :error="linkError" @resolve="emitResolveLink" />
   </section>
 </template>

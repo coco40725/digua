@@ -82,7 +82,7 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
 
     await page.goto(demo.server.url);
     await page.getByRole('tab', { name: '系統架構' }).click();
-    await page.locator('.dependency-canvas .dep-card.external-group.database').first().click();
+    await page.locator('.dependency-canvas').getByRole('button', { name: '看資料表結構', exact: true }).first().click();
     await expect(page).toHaveURL(/schema=/);
     await expect(schemaTab.first()).toBeVisible();
     await page.getByPlaceholder('找檔案或類別…').fill('OrderService');
