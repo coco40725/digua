@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/coco40725/digua/compare/v0.2.0...v0.2.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **release:** sync Cargo.lock to 0.2.0 and automate lockfile sync on release PRs ([db1082c](https://github.com/coco40725/digua/commit/db1082c891a275258872d8e1e1c42e17395e0f01))
+
 ## [0.2.0](https://github.com/coco40725/digua/compare/v0.1.0...v0.2.0) (2026-12-13)
 
 
