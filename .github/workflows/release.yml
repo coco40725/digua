@@ -22,6 +22,25 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+      - name: 切到 release PR 的 branch
+        if: fromJson(steps.release.outputs.pr || '{}').headBranchName != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ fromJson(steps.release.outputs.pr || '{}').headBranchName }}
+
+      - name: 同步 Cargo.lock 版本
+        if: fromJson(steps.release.outputs.pr || '{}').headBranchName != ''
+        run: |
+          rustup toolchain install
+          cargo update --workspace
+          if ! git diff --quiet Cargo.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Cargo.lock
+            git commit -m "chore: sync Cargo.lock version"
+            git push
+          fi
+
   package:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
