@@ -5,7 +5,7 @@ use serde::Serialize;
 
 const GIT_FOLDER: &str = ".git";
 const HIDDEN_PREFIXES: [char; 2] = ['.', '$'];
-#[cfg(any(not(windows), test))]
+#[cfg(not(windows))]
 const DRIVE_MOUNT_ROOT: &str = "/mnt";
 
 /// 起始頁挑資料夾時看到的一層：這個資料夾、上一層、底下沒藏起來的子資料夾，與跳過去的捷徑。
