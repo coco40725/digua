@@ -50,6 +50,7 @@ function emitLocate(): void {
         <span v-else class="finding-title">{{ finding.title }}</span>
         <span class="finding-reason" :class="finding.severity">{{ reasonText }}</span>
         <span v-if="finding.detail && !cycleRoute" class="finding-detail code">{{ finding.detail }}</span>
+        <span v-if="finding.breakReferences !== undefined" class="finding-break">{{ t('guards.detail.breakReferences', { count: finding.breakReferences }) }}</span>
       </div>
       <div class="row-actions">
         <button v-if="cycleIndex !== undefined" type="button" class="row-action" :aria-expanded="sitesOpen" @click="toggleSites">

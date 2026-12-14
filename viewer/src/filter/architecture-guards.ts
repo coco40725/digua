@@ -4,8 +4,8 @@ import { listArchitectureTestSources, mapClassRiskFacts, resolveTestCoverage, ty
 import type { ViewData } from '../view-data/view-data';
 import { countSourceRules, groupGuardSources, type GuardSourceGroup } from './guard-groups';
 
-type GuardStatus = 'block' | 'warn' | 'pass' | 'uncovered';
-type GuardCategory = 'dependency' | 'coverage' | 'framework';
+export type GuardStatus = 'block' | 'warn' | 'pass' | 'uncovered';
+export type GuardCategory = 'dependency' | 'coverage' | 'framework';
 
 interface UnitCoverageStats {
   tested: number;
@@ -25,6 +25,7 @@ export interface GuardFinding {
   unitId?: string;
   classKey?: string;
   cycleIndex?: number;
+  breakReferences?: number;
   severity: 'block' | 'warn';
 }
 
@@ -100,7 +101,10 @@ function listCycleFindings(levels: readonly DependencyLevel[], unitsById: Readon
       const names = members.map((memberId) => unitsById.get(memberId)?.name ?? memberId);
       const reason = scopeName === '' ? translate('guards.reason.cycle') : translate('guards.reason.cycleInScope', { scope: scopeName });
 
-      findings.push({ id: `cycle:${level.scope ?? 'root'}:${cycleIndex}`, checkId: 'cycles', title: names.join(' → '), reason, detail: scopeName, scope: level.scope ?? null, unitId: members[0], cycleIndex, severity: 'block' });
+      const breakReferences = level.cycle_breaks?.[cycleIndex]?.references;
+      const finding: GuardFinding = { id: `cycle:${level.scope ?? 'root'}:${cycleIndex}`, checkId: 'cycles', title: names.join(' → '), reason, detail: scopeName, scope: level.scope ?? null, unitId: members[0], cycleIndex, severity: 'block' };
+
+      findings.push(breakReferences === undefined ? finding : { ...finding, breakReferences });
     });
   }
 

@@ -1907,6 +1907,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.120 檢核頁的檢查項目放在上方一排卡片，不再是第二條左欄
 
+> 檢查項目改放進最左邊的側欄，finding 依層分組，見 9.124。
+
 **決定**　「檢核」畫面原本左邊有一條 320px 的檢查項目清單，右邊是明細；上方另有一排統計格（嚴重、注意、未覆蓋、過關、類別測試覆蓋）。改成上方一排卡片，每張是一個檢查項目（狀態點、名稱、狀態徽章、一句摘要，`role="tab"`），寬度不夠就折成兩排；同一排最右邊留「類別測試覆蓋」那一格。嚴重、注意、未覆蓋、過關四格拿掉，因為它們數的就是這四張卡各在哪個狀態。明細改成佔滿下面整個寬度。
 
 **為什麼**　使用者說打開檢核時，畫面最左邊的側欄（`LeftPanel`）和檢核自己的左欄並排，變成兩條左欄。照 ui-ux-pro-max 的 `nav-hierarchy`（主要和次要導覽要分清楚）、`avoid-mixed-patterns`（同一層不要同時用側欄和分頁），檢查項目只有四個，是檢核畫面裡的次要導覽，放成上方的分頁卡片就好，不必再佔一條直欄。
@@ -1967,3 +1969,24 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　名字變長，側欄和清單比較容易換行。
 
 **落點**　`viewer/src/layout/matrix-names.ts` 的 `MatrixName.head`、`shortenMatrixName`；`components/MatrixRowName.vue`；`layout/matrix-names.test.ts`
+
+## 9.124 檢核的項目放進最左邊的側欄，finding 依所在的層分組
+
+> 取代 9.120 的上方卡片。
+
+**決定**
+
+- **檢查項目放在最左邊的側欄**：打開檢核時，最左邊的側欄（`LeftPanel`）換成 `ChecksSidebar`，跟相依地圖時放「本層導覽」一樣。項目照類別分組（相依、測試覆蓋、框架與規範），組內照嚴重、注意、未覆蓋排；每列寫狀態點、名稱、狀態文字、finding 數。過關的不分類別，收成一列「N 項過關」，點開才列出來；目前選的是過關項目時自動展開。類別測試覆蓋的數字放在側欄最下面。打開檢核時側欄如果收著，會自動打開。
+- **finding 依層分組**：`groupFindings` 照 `scope` 分組，組名是層的完整路徑（拿掉 `backend:`、`frontend:` 這類區名）。最上層一組，沒有層的（測試覆蓋的類別）一組；只有一組時不畫組標題。循環依 `cycle_breaks` 的 `references`（拆幾條引用就斷）由少到多排，組照組裡最少的那個排，所以最好修的在最前面；每個循環寫「拆 N 條引用就斷」。組標題捲動時固定在上方，可以收合；finding 超過 50 筆時只展開第一組，搜尋時全部展開。搜尋框只要有 finding 就出現。
+- **明細上方一行摘要**：分成兩組以上時寫「23 個循環，分在 23 層；拆 1 條引用就斷的有 6 個」，其他檢查寫「N 筆，分在 M 層」。
+- 選了哪個項目、哪幾組展開，放在共用的 state（`selectedCheckId`、`openFindingGroups`），切到別的分頁再回來還在。
+
+**為什麼**　使用者問檢查項目和 finding 越來越多時怎麼排。照 ui-ux-pro-max：上方卡片到七、八項就折成三排，擠掉明細的高度；`nav-hierarchy` 要主要、次要導覽分清楚，`avoid-mixed-patterns` 不要同一層又有側欄又有分頁。9.120 當初拿掉檢核自己的左欄，是因為跟最左邊的側欄並排成兩條；直接用最左邊那條，就還是一條左欄，項目再多也是往下長。finding 平鋪時，23 個循環散在 23 層看不出結構；分組加上「拆幾條就斷」的排序，打開就知道先修哪個（`progressive-disclosure`、`chip-collection-reflow` 的「收起來但可以點開，不藏」）。
+
+**代價**
+
+- 檢核的位置（選了哪項、展開哪幾組）還沒寫進網址，重新整理或貼連結會回到預設，見 11.47。
+- finding 很多時沒有虛擬捲動，改成只展開第一組；一組裡面有上百筆時還是會一次畫出來。
+- 打開檢核會把使用者收起來的側欄打開。
+
+**落點**　`viewer/src/filter/check-nav.ts` 的 `buildCheckNav`；`filter/finding-groups.ts` 的 `groupFindings`、`countFindings`；`filter/architecture-guards.ts` 的 `GuardFinding.breakReferences`、`listCycleFindings`；`composables/useReviewState.ts` 的 `useGuardsState`（`selectedCheckId`、`openFindingGroups`、`selectCheck`、`markFindingGroupOpen`、`openChecks`）；`components/ChecksSidebar.vue`、`ChecksFindingGroups.vue`、`ChecksDetailPanel.vue`、`ChecksPane.vue`、`ChecksFindingRow.vue`、`LeftPanel.vue`、`checks-pane.css`；`viewer/e2e/architecture.e2e.ts`

@@ -26,6 +26,14 @@ export default {
     pass: '過關',
     uncovered: '未覆蓋',
   },
+  category: {
+    dependency: '相依',
+    coverage: '測試覆蓋',
+    framework: '框架與規範',
+  },
+  nav: {
+    passed: '{count} 項過關',
+  },
   summary: {
     testCoverage: '類別測試覆蓋',
     noTests: '尚無測試',
@@ -81,6 +89,10 @@ export default {
     showSites: '看引用位置',
     hideSites: '收起引用位置',
     searchFindings: '篩選項目…',
+    rootScope: '最上層',
+    summaryCycles: '{count} 個循環，分在 {groups} 層；拆 1 條引用就斷的有 {single} 個',
+    summaryGroups: '{count} 筆，分在 {groups} 層',
+    breakReferences: '拆 {count} 條引用就斷',
     noMatch: '沒有符合條件的項目',
   },
   checks: {

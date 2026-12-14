@@ -24,6 +24,14 @@ export default {
     pass: 'Pass',
     uncovered: 'Uncovered',
   },
+  category: {
+    dependency: 'Dependencies',
+    coverage: 'Test coverage',
+    framework: 'Framework and conventions',
+  },
+  nav: {
+    passed: '{count} passed',
+  },
   summary: {
     testCoverage: 'Class test coverage',
     noTests: 'No tests',
@@ -79,6 +87,10 @@ export default {
     showSites: 'Show where',
     hideSites: 'Hide where',
     searchFindings: 'Filter items…',
+    rootScope: 'Top level',
+    summaryCycles: '{count} cycles in {groups} levels; {single} break by removing one reference',
+    summaryGroups: '{count} items in {groups} levels',
+    breakReferences: 'References to remove to break it: {count}',
     noMatch: 'No matching items',
   },
   checks: {

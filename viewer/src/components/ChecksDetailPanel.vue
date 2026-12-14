@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { GuardCheck, GuardFinding } from '../filter/architecture-guards';
-import ChecksFindingRow from './ChecksFindingRow.vue';
+import ChecksFindingGroups from './ChecksFindingGroups.vue';
 import ChecksSourceGroup from './ChecksSourceGroup.vue';
 
 const props = defineProps<{ check: GuardCheck }>();
@@ -57,7 +57,7 @@ function emitInspect(finding: GuardFinding): void {
       <div class="findings-head">
         <h3>{{ t('guards.detail.findingsTitle') }} <span class="count-chip">{{ check.findings.length }}</span></h3>
         <input
-          v-if="check.findings.length > 6"
+          v-if="check.findings.length > 0"
           v-model="query"
           type="search"
           class="finding-search"
@@ -69,9 +69,7 @@ function emitInspect(finding: GuardFinding): void {
       <p v-if="check.findings.length === 0 && check.status === 'uncovered'" class="empty-callout uncovered">{{ t('guards.detail.noFindingsUncovered') }}</p>
       <p v-else-if="check.findings.length === 0" class="empty-callout pass">{{ t('guards.detail.noFindingsPass') }}</p>
       <p v-else-if="filteredFindings.length === 0" class="empty-callout">{{ t('guards.detail.noMatch') }}</p>
-      <ul v-else class="finding-list">
-        <ChecksFindingRow v-for="finding in filteredFindings" :key="finding.id" :finding="finding" @locate="emitLocate" @inspect="emitInspect" />
-      </ul>
+      <ChecksFindingGroups v-else :check-id="check.id" :findings="filteredFindings" :searching="query.trim() !== ''" @locate="emitLocate" @inspect="emitInspect" />
     </section>
   </article>
 </template>

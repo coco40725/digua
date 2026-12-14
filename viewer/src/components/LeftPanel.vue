@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import type { LeftTab } from '../composables/useLayoutPrefs';
 import { useReviewContext } from '../composables/useReviewState';
 import CanvasPanel from './CanvasPanel.vue';
+import ChecksSidebar from './ChecksSidebar.vue';
 import DependencyExplorerSidebar from './DependencyExplorerSidebar.vue';
 import EntryCatalog from './EntryCatalog.vue';
 import FileTree from './FileTree.vue';
@@ -17,6 +18,7 @@ const state = useReviewContext();
 const isArchitecture = computed(() => state.mode.value === 'architecture');
 const activeTab = computed(() => state.layout.leftTab.value);
 const UNIT_TITLE_KEYS = { page: 'shell.leftPanel.affectedPages', api: 'shell.leftPanel.affectedApis' } as const;
+const showChecks = computed(() => isArchitecture.value && state.checksOpen.value);
 const unitCount = computed(() => state.visibleUnits.value.filter((unit) => !unit.isTest).length);
 const isUnitList = computed(() => activeTab.value === 'paths' && !isArchitecture.value);
 const showSchemaList = computed(() => activeTab.value === 'canvas' && state.activeCanvasView.value === 'schema');
@@ -35,6 +37,8 @@ const levelFocusId = computed(() => {
   return undefined;
 });
 const title = computed(() => {
+  if (showChecks.value) return t('guards.tab');
+
   if (isUnitList.value) return t(UNIT_TITLE_KEYS[state.unitKind.value], { count: unitCount.value });
 
   if (showSchemaList.value) return t('shell.tabs.schema');
@@ -82,11 +86,12 @@ function selectSchemaTable(tableName: string): void {
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" /></svg>
       </button>
     </header>
-    <div v-if="showSplitSwitch" class="view-switch" role="group" :aria-label="t('shell.leftPanel.canvasSwitch')">
+    <div v-if="showSplitSwitch && !showChecks" class="view-switch" role="group" :aria-label="t('shell.leftPanel.canvasSwitch')">
       <button type="button" :class="{ active: showLevelList }" :aria-pressed="showLevelList" @click="showLevelPanel">{{ t('shell.tabs.level') }}</button>
       <button type="button" :class="{ active: !showLevelList }" :aria-pressed="!showLevelList" @click="showFocusPanel">{{ t('shell.tabs.picked') }} <span v-if="state.traceStarts.value.size > 0" class="count">{{ state.traceStarts.value.size }}</span></button>
     </div>
-    <FileTree v-if="activeTab === 'files'" />
+    <ChecksSidebar v-if="showChecks" />
+    <FileTree v-else-if="activeTab === 'files'" />
     <SchemaTableList v-else-if="showSchemaList" :summaries="state.schemaSummaries.value" :active-table="state.activeSchemaTable.value" @select="selectSchemaTable" />
     <DependencyExplorerSidebar
       v-else-if="showLevelList && state.dependencyExplorer.value"

@@ -168,4 +168,19 @@ test.describe('系統架構', () => {
     await page.goForward();
     await expect(map.locator('.dep-card.located')).toHaveAccessibleName('標出 OrderAudit 的連線');
   });
+
+  test('檢核的項目在左側欄依類別列出，選了哪一項切到別的分頁再回來還在', async ({ page }) => {
+    await page.getByRole('tab', { name: /檢核/ }).click();
+
+    const sidebar = page.getByRole('navigation', { name: '檢核' });
+    const detailTitle = page.locator('.check-detail h2');
+
+    await expect(sidebar.getByRole('button', { name: /循環相依/ })).toHaveAttribute('aria-current', 'page');
+    await expect(detailTitle).toHaveText('循環相依');
+    await sidebar.getByRole('button', { name: /關鍵路徑測試覆蓋/ }).click();
+    await expect(detailTitle).toHaveText('關鍵路徑測試覆蓋');
+    await page.getByRole('tab', { name: '相依地圖' }).click();
+    await page.getByRole('tab', { name: /檢核/ }).click();
+    await expect(detailTitle).toHaveText('關鍵路徑測試覆蓋');
+  });
 });

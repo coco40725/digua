@@ -174,6 +174,12 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ArchitectureTests.cs` 的 `Layer_DoesNotReferenceAForbiddenLayer`、`extractors/typescript/test/architecture.test.ts` 的 `IMPORT_PATTERN`、`viewer/src/test/graphRules.test.ts` 的 `RULES`
 
+### 11.48 透過 GraphQL 字串或路由間接測到的類別，算成沒有測試
+
+測試覆蓋只認「測試直接引用到的類別」（9.121）。IMS 的 62 個「關鍵類別沒測試」裡，49 個是後端的類別，其中 46 個是 GraphQL 入口（`*Queries`、`*Node`）；13 個是前端的頁面元件。後端的整合測試送 GraphQL 查詢字串給伺服器（例如 `ReportSummaryGraphQLTests`），沒有寫到 `ReportQueries` 這個類別；前端的測試 import `routes.tsx`，用 `createMemoryRouter` 打開網址，頁面是路由用 `import()` 延遲載入的，測試沒有直接 import 頁面。兩種都真的有測，但報告說沒有。可能的做法：C# 測試裡的 GraphQL 字串照前端 GraphQL 呼叫的方式對到後端的 Query 欄位；前端測試 import 了路由檔時，把路由延遲載入的頁面也算進去。
+
+**落點**　`crates/core/src/view/architecture/test_coverage_builder.rs` 的 `build_test_coverage`；`extractors/csharp`（測試專案裡的字串）；`extractors/typescript/src/collectors/source-walker.ts` 的 `walkTestFile`
+
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長
@@ -321,3 +327,9 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 GitHub 的 `ubuntu-latest` 換成 Ubuntu 26.04 之後，viewer 用的 Playwright 1.58.2 不支援它，`npx playwright install --with-deps chromium` 直接失敗。browser 這個 job 先固定在 `ubuntu-24.04`，其他 job 照舊用 `ubuntu-latest`。GitHub 收掉 24.04 的 runner 時這個 job 會跑不起來，到時候要先把 Playwright 升到支援新版 Ubuntu 的版本，再拿掉這個固定。
 
 **落點**　`.github/workflows/ci.yml` 的 `browser` job（`runs-on`），`viewer/package.json` 的 `@playwright/test`
+
+### 11.47 檢核的位置沒有寫進網址
+
+檢核分頁開著、選了哪個檢查項目、展開了哪幾組，都只放在畫面的 state 裡（9.124），沒有進 `Place` 和網址。切到別的分頁再回來還在，但重新整理、上一頁、或把網址貼給別人，都會回到相依地圖和預設的「循環相依」。要做的話，`Place` 多一段檢核，`place-route.ts` 讀寫它，瀏覽器歷史的 e2e 要一起補。
+
+**落點**　`viewer/src/composables/useReviewState.ts` 的 `useGuardsState`；`viewer/src/place/place.ts`、`place-route.ts`

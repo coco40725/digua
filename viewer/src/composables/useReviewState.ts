@@ -122,6 +122,8 @@ function useGuardsState(
   const guards = computed(() => buildArchitectureGuards(report));
   const checksOpen = ref(false);
   const showBoundaryGuards = ref(false);
+  const selectedCheckId = ref('cycles');
+  const openFindingGroups = ref(new Map<string, boolean>());
 
   watch(navigation.schemaOpen, (open) => {
     if (open) checksOpen.value = false;
@@ -129,7 +131,16 @@ function useGuardsState(
 
   function openChecks(): void {
     navigation.closeSchema();
+    layout.listCollapsed.value = false;
     checksOpen.value = true;
+  }
+
+  function selectCheck(checkId: string): void {
+    selectedCheckId.value = checkId;
+  }
+
+  function markFindingGroupOpen(groupKey: string, open: boolean): void {
+    openFindingGroups.value = new Map(openFindingGroups.value).set(groupKey, open);
   }
 
   function closeChecks(): void {
@@ -152,7 +163,7 @@ function useGuardsState(
     }
   }
 
-  return { guards, checksOpen, showBoundaryGuards, openChecks, closeChecks, locateGuardFinding };
+  return { guards, checksOpen, showBoundaryGuards, selectedCheckId, openFindingGroups, openChecks, closeChecks, selectCheck, markFindingGroupOpen, locateGuardFinding };
 }
 
 function createReviewState(report: ViewData) {
