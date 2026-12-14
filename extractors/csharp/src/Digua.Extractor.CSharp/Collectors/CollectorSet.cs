@@ -19,6 +19,7 @@ public static class CollectorSet
             new SourceCollector(efCoreModel, httpBaseAddresses, searchDefaultIndexes, stringValues, sqlText),
             new SchemaTableCollector(efCoreModel),
             new GraphqlFieldCollector(),
+            new GraphqlTestRequestCollector(),
             new DatabaseKindCollector(),
         ];
     }

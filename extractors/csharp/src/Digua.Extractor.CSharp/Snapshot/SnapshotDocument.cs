@@ -11,6 +11,7 @@ public sealed record SnapshotDocument(
     IReadOnlyList<EdgeEntry> Edges,
     IReadOnlyList<DbAccessEntry> DbAccess,
     IReadOnlyList<UnresolvedEntry> Unresolved,
+    IReadOnlyList<OutboundRequestEntry> OutboundRequests,
     IReadOnlyList<ExternalCallEntry> ExternalCalls,
     IReadOnlyList<SchemaTableEntry> SchemaTables,
     IReadOnlyList<GraphqlFieldEntry> GraphqlFields,

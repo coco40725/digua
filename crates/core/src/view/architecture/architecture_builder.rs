@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::view::architecture::entry_catalog::build_entry_catalog;
 use crate::view::architecture::lineage_builder::collect_class_lineage;
@@ -9,10 +9,13 @@ use crate::view::architecture::{
 };
 
 #[must_use]
-pub fn build_architecture_view(map: SystemMap, test_classes: &[SystemClass]) -> ArchitectureView {
+pub fn build_architecture_view(
+    map: SystemMap,
+    (test_classes, rendered_classes): (&[SystemClass], &BTreeMap<String, BTreeSet<String>>),
+) -> ArchitectureView {
     let map_projects = split_map_projects(&map);
     let lineage = collect_class_lineage(&map);
-    let test_coverage = build_test_coverage((&map, test_classes), &lineage);
+    let test_coverage = build_test_coverage((&map, test_classes, rendered_classes), &lineage);
 
     ArchitectureView {
         lineage,

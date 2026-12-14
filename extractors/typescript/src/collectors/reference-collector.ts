@@ -1,13 +1,15 @@
 import ts from 'typescript';
 import { isValueSymbol } from './declared-symbol.ts';
+import { findPickedExports } from './import-picks.ts';
 import { findCalledInterfaceMember } from './interface-members.ts';
 import type { SourceContext } from './source-context.ts';
 import { findPropertyValue, resolveLiteral, createValueScope } from './static-values.ts';
-import { resolveDefaultExport, resolveReference, resolveSignature, type Resolution } from './symbol-resolver.ts';
+import { resolveModuleExport, resolveReference, resolveSignature, type Resolution } from './symbol-resolver.ts';
 
 type Bindings = ReadonlyMap<string, ts.Node>;
 
 const NO_BINDINGS: Bindings = new Map();
+const DEFAULT_EXPORT_NAME = 'default';
 
 export function collectReferences(fromId: string, body: ts.Node, context: SourceContext): void {
   walkReferences(body, fromId, context, NO_BINDINGS);
@@ -74,8 +76,8 @@ function walkReferences(node: ts.Node, fromId: string, context: SourceContext, b
 function walkCall(call: ts.CallExpression | ts.NewExpression, fromId: string, context: SourceContext, bindings: Bindings): void {
   const callee = call.expression;
 
-  if (callee.kind === ts.SyntaxKind.ImportKeyword && call.arguments?.[0] !== undefined) {
-    recordResolution(fromId, call, resolveDefaultExport(call.arguments[0], context), 'renders', context);
+  if (ts.isCallExpression(call) && callee.kind === ts.SyntaxKind.ImportKeyword && call.arguments[0] !== undefined) {
+    recordImportedExports(fromId, call, call.arguments[0], context);
 
     return;
   }
@@ -98,6 +100,14 @@ function walkCall(call: ts.CallExpression | ts.NewExpression, fromId: string, co
 
   for (const argument of call.arguments ?? []) {
     walkReferences(argument, fromId, context, bindings);
+  }
+}
+
+function recordImportedExports(fromId: string, importCall: ts.CallExpression, moduleSpecifier: ts.Expression, context: SourceContext): void {
+  const exportNames = findPickedExports(importCall) ?? [DEFAULT_EXPORT_NAME];
+
+  for (const exportName of exportNames) {
+    recordResolution(fromId, importCall, resolveModuleExport(moduleSpecifier, exportName, context), 'renders', context);
   }
 }
 

@@ -75,3 +75,9 @@ test('a lazy loader stored in a const renders the page it imports', () => {
 test('a JSX route tree with only lazy loaders becomes routes that render each layer', () => {
   assert.deepEqual(listRendered('/electric/status').sort(), ['ts:src/pages/ShellLayout.tsx:ShellLayout', 'ts:src/pages/StatusPage.tsx:StatusPage']);
 });
+
+test('a loader that picks a named export in then renders that export from its own declaration', () => {
+  const rendered = SNAPSHOT.edges.filter((edge) => edge.from === 'ts:src/router.tsx:loadStoredPage' && edge.kind === 'renders').map((edge) => edge.to);
+
+  assert.deepEqual(rendered, ['ts:src/pages/StoredPage.tsx:StoredPage']);
+});

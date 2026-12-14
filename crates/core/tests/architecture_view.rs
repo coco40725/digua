@@ -102,7 +102,7 @@ fn build_backend_map(classes: Vec<SystemClass>, entrypoints: Vec<SystemEntrypoin
 }
 
 fn build_view(map: SystemMap) -> ArchitectureView {
-    build_architecture_view(map, &[])
+    build_architecture_view(map, (&[], &BTreeMap::new()))
 }
 
 fn describe_route_names(route: &CatalogRoute) -> Vec<String> {

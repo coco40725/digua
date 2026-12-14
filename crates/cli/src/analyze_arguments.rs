@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use clap::Args;
@@ -8,7 +8,8 @@ use digua_core::trace::sql::merge_schema_sources;
 use digua_core::trace::trace_impact;
 use digua_core::ui_language::UiLanguage;
 use digua_core::view::architecture::{
-    ArchitectureConfigFile, SystemClass, collect_test_classes, strip_tests,
+    ArchitectureConfigFile, SystemClass, collect_rendered_classes, collect_test_classes,
+    strip_tests,
 };
 use digua_core::view::{
     ReportExtensions, ReportInputs, build_view_data, compose_report_extensions,
@@ -23,6 +24,8 @@ use crate::report;
 use crate::runner::{self, ExtractorRuntime};
 use crate::runtime_need::select_extractors;
 use crate::schema_files;
+
+type TestEvidence = (Vec<SystemClass>, BTreeMap<String, BTreeSet<String>>);
 
 /// Arguments of `digua analyze`: the repo, two revisions, the extractors and the output folder.
 #[derive(Args)]
@@ -70,7 +73,7 @@ pub fn run_analyze(
         .map_err(|error| format!("temporary directory could not be created: {error}"))?;
 
     let head_tree = workspace.path().join("head");
-    let (base_snapshot, head_snapshot, test_classes) = extract_revisions(
+    let (base_snapshot, head_snapshot, test_evidence) = extract_revisions(
         (arguments, language),
         &extractors,
         (&base, &head),
@@ -88,7 +91,7 @@ pub fn run_analyze(
         &head_tree,
         (&base, &head),
         (&base_snapshot, &head_snapshot),
-        (traced_symbols, test_classes),
+        (traced_symbols, test_evidence),
     )?;
     let view_data = build_view_data(&impact_report, (&base_snapshot, &head_snapshot), extensions);
 
@@ -135,11 +138,16 @@ fn extract_revisions(
 
 fn split_tests(
     (base_snapshot, head_snapshot): (Snapshot, Snapshot),
-) -> (Snapshot, Snapshot, Vec<SystemClass>) {
+) -> (Snapshot, Snapshot, TestEvidence) {
+    let test_evidence = (
+        collect_test_classes(&head_snapshot),
+        collect_rendered_classes(&head_snapshot),
+    );
+
     (
         strip_tests(&base_snapshot),
         strip_tests(&head_snapshot),
-        collect_test_classes(&head_snapshot),
+        test_evidence,
     )
 }
 
@@ -148,7 +156,7 @@ fn compose_extensions(
     head_tree: &Path,
     (base, head): (&str, &str),
     (base_snapshot, head_snapshot): (&Snapshot, &Snapshot),
-    (traced_symbols, test_classes): (BTreeSet<String>, Vec<SystemClass>),
+    (traced_symbols, (test_classes, rendered_classes)): (BTreeSet<String>, TestEvidence),
 ) -> Result<ReportExtensions, String> {
     let schema_dump = arguments
         .schema_dump
@@ -181,6 +189,7 @@ fn compose_extensions(
         source_url: arguments.source_url.clone(),
         traced_symbols,
         test_classes,
+        rendered_classes,
     };
 
     Ok(compose_report_extensions(

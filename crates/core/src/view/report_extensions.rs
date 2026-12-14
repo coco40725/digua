@@ -36,4 +36,6 @@ pub struct ReportExtensions {
     pub guard_sources: Vec<GuardSource>,
     #[serde(skip)]
     pub test_classes: Vec<SystemClass>,
+    #[serde(skip)]
+    pub rendered_classes: BTreeMap<String, BTreeSet<String>>,
 }

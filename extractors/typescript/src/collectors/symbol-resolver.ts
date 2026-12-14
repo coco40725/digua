@@ -27,10 +27,6 @@ export function resolveSignature(call: ts.CallLikeExpression, context: SourceCon
   return declaration === undefined || ts.isJSDocSignature(declaration) ? { status: 'outside' } : resolveDeclarations([declaration], context);
 }
 
-export function resolveDefaultExport(moduleSpecifier: ts.Expression, context: SourceContext): Resolution {
-  return resolveModuleExport(moduleSpecifier, 'default', context);
-}
-
 export function resolveModuleExport(moduleSpecifier: ts.Expression, exportName: string, context: SourceContext): Resolution {
   const moduleSymbol = context.checker.getSymbolAtLocation(moduleSpecifier);
   const specifierText = ts.isStringLiteralLike(moduleSpecifier) ? moduleSpecifier.text : '';

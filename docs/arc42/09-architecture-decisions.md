@@ -605,7 +605,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　模組路徑要寫成字面字串，``import(`./pages/${name}.tsx`)`` 這種組出來的路徑接不到。`.then` 的 callback 裡讀了好幾個 export，每個都算畫出來。包裝函式自己裡面寫的 `import()` 不算，只看傳進去的參數。
 
-**落點**　`extractors/typescript/src/collectors/lazy-routes.ts` 的 `collectLazyComponents`、`listPickedExports`，`extractors/typescript/src/collectors/jsx-route-rule.ts` 的 `parseJsxRoute`，`route-object-rule.ts` 的 `parseRouteObject`，`route-collector.ts` 的 `emitRouteSymbol`，`extractors/typescript/src/collectors/symbol-resolver.ts` 的 `resolveModuleExport`
+**落點**　`extractors/typescript/src/collectors/lazy-routes.ts` 的 `collectLazyComponents`、`import-picks.ts` 的 `findPickedExports`，`extractors/typescript/src/collectors/jsx-route-rule.ts` 的 `parseJsxRoute`，`route-object-rule.ts` 的 `parseRouteObject`，`route-collector.ts` 的 `emitRouteSymbol`，`extractors/typescript/src/collectors/symbol-resolver.ts` 的 `resolveModuleExport`
 
 ## 9.49 前端經過 interface 的呼叫照 C# 的作法接到實作；模組載入時就呼叫的 const 也是 symbol
 
@@ -1922,6 +1922,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.121 extractor 也讀測試，core 一讀進來就把測試分出去，只拿來算測試覆蓋
 
+> 透過 GraphQL 字串或畫出頁面間接測到的類別也算有測試，見 9.125。
+
 > 取代 9.21 起「測試檔不分析、C# 略過測試專案」的做法。
 
 **決定**
@@ -1990,3 +1992,26 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 打開檢核會把使用者收起來的側欄打開。
 
 **落點**　`viewer/src/filter/check-nav.ts` 的 `buildCheckNav`；`filter/finding-groups.ts` 的 `groupFindings`、`countFindings`；`filter/architecture-guards.ts` 的 `GuardFinding.breakReferences`、`listCycleFindings`；`composables/useReviewState.ts` 的 `useGuardsState`（`selectedCheckId`、`openFindingGroups`、`selectCheck`、`markFindingGroupOpen`、`openChecks`）；`components/ChecksSidebar.vue`、`ChecksFindingGroups.vue`、`ChecksDetailPanel.vue`、`ChecksPane.vue`、`ChecksFindingRow.vue`、`LeftPanel.vue`、`checks-pane.css`；`viewer/e2e/architecture.e2e.ts`
+
+## 9.125 測試透過 GraphQL 字串或畫出頁面間接測到的類別，也算有測試
+
+> 補 9.121：測試覆蓋原本只認測試直接引用到的類別。
+
+**決定**
+
+- **C# 測試裡的 GraphQL 字串記成請求**：C# extractor 新增 `GraphqlTestRequestCollector`，只看測試專案（組件名最後一段是 `test`、`tests`、`spec`、`specs`、`e2e`，或以 `Tests`、`Test` 結尾，跟 core 的 `is_test_project_name` 同一條規則）。每個字串常值和插值字串都試著當成 GraphQL 讀：讀不成時包上一層 `{ }` 再讀一次（測試常只寫 selection，交給輔助函式包大括號）；插值的洞先換成空字串，讀不成再換成 `null`。至少要有一個根欄位帶參數或子欄位才算，`"hello world"` 這種字不算。讀到的請求跟前端 GraphQL 請求一樣寫進快照的 `outbound_requests`（`root_fields`、含 fragment 展開的 `nested_fields`），從用到這個字串的方法送出；字串寫在欄位常數裡時，從同一個型別裡讀這個常數的方法送出。core 的 `link_requests` 照前端的方式把它們接到後端的 resolver 和 `*Node`，測試類別因此「用到」這些後端類別。GraphQL 用 extractor 裡自己寫的小 parser 解析（`GraphqlTokens`、`GraphqlParser`、`GraphqlDocumentReader`），只解析找欄位需要的結構，不另外加 NuGet 套件。
+- **測試用到的類別直接畫出的類別，也算有測試**：core 新增 `collect_rendered_classes`，從含測試的完整快照讀 `renders` 邊，算出每個類別畫出（含延遲載入）哪些類別，跟測試類別一起交給 `build_test_coverage`。測試直接用到一個正式類別時，這個類別直接畫出的正式類別也算被這支測試涵蓋，只往下一層，不再往下追。
+- **延遲載入挑具名 export 也接得上**：TS extractor 遇到 `import('./x.tsx').then((m) => m.Page)` 或解構時，照路由那邊同一套規則（抽到 `import-picks.ts` 的 `findPickedExports`）接到挑的那個 export，沒挑時才接 `default`。原本一般的 `import()` 只接 `default`，IMS 的 `routes.tsx` 到各頁面之間因此沒有線。
+
+**為什麼**　IMS 的報告說 62 個關鍵類別沒有測試，其中 46 個是後端的 GraphQL 入口、13 個是前端的頁面，但它們其實有測：後端的整合測試送 GraphQL 字串給伺服器（例如 `ReportSummaryGraphQLTests`），前端的測試 import `routes.tsx`、用 `createMemoryRouter` 打開網址。兩種都沒有直接寫到類別名稱，所以只認直接引用的覆蓋率把它們算成沒測，使用者看到「一堆都沒測」。同一個 commit（`3ef91e997`）改完之後，類別測試覆蓋從 1604 / 4638（35%）變成 1997 / 4638（43%），多出來的 393 個裡 43 個是後端、350 個是前端；關鍵類別沒測試從 62 個剩 6 個，剩下的是 `CheckSheetPrintQueries`、`ReportMetricGroupNode`、`FormInstanceMesUpdatedAtNode` 三個沒有 GraphQL 測試碰到的入口，兩個 `Program`，和 `ReportSyncQueueRows`。
+
+**代價**
+
+- 算得比較寬：測試打開路由表裡的一個網址，路由表延遲載入的每一頁都算有測，不管測試有沒有打開那一頁；測試畫出一個元件，它直接畫出的元件也都算有測。跟 9.121「以引用到的為準」是同一種近似。
+- 只往下一層：頁面底下再畫出的元件，要有自己的測試或被測試直接用到才算。一開始順著 `renders` 一路往下追，IMS 的 `overviewPage.test.tsx` 一支測試就讓 722 個前端類別（全部 3241 個）算有測，因為它用到的 `SystemsPage` 和路由表往下幾乎畫到整個前端；只追一層就夠把路由表延遲載入的頁面接上。
+- 只認寫在 C# 字串裡的 GraphQL。放在 `.graphql` 檔、資源檔，或用 `StringBuilder` 拼出來的查詢讀不到；整段是參數傳進來的（例如輔助函式裡的 `$"{{ {selection} }}"`）不算，要等呼叫它的地方寫出字串才算。
+- 正式程式裡的 GraphQL 字串不讀，後端呼叫別的 GraphQL 服務照舊不會變成請求。
+- 測試專案的判斷規則在 Rust（`is_test_project_name`）和 C#（`GraphqlTestRequestCollector.IsTestProjectName`）各寫一份，改一邊要記得改另一邊。
+- 自己寫的 GraphQL parser 只檢查語法夠不夠找欄位；參數值和變數定義只跳過不驗證，少數不合法的字串可能被當成 GraphQL。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/GraphqlTestRequestCollector.cs`、`GraphqlDocumentReader.cs`、`GraphqlParser.cs`、`GraphqlTokens.cs`、`GraphqlToken.cs`、`GraphqlTokenKind.cs`、`GraphqlSelection.cs`、`GraphqlSelectionKind.cs`、`GraphqlDefinition.cs`、`GraphqlOperationTarget.cs`、`CollectorSet.cs`；`Snapshot/OutboundRequestEntry.cs`、`SnapshotBuilder.cs` 的 `AddOutboundRequest`、`SnapshotDocument.cs`；`fixtures/csharp/call-graph/Shop.Tests/CatalogGraphqlTests.cs`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/GraphqlTestRequestTests.cs`；`extractors/typescript/src/collectors/import-picks.ts` 的 `findPickedExports`、`reference-collector.ts` 的 `recordImportedExports`、`lazy-routes.ts`；`extractors/typescript/test/lazy-routes.test.ts`；`crates/core/src/view/architecture/rendered_classes.rs` 的 `collect_rendered_classes`；`test_coverage_builder.rs` 的 `build_test_coverage`、`add_rendered_classes`；`architecture_builder.rs` 的 `build_architecture_view`；`report_inputs.rs`、`report_extensions.rs` 的 `rendered_classes`；`crates/cli/src/analyze_arguments.rs` 的 `split_tests`；`crates/core/tests/test_coverage.rs`、`rendered_classes.rs`

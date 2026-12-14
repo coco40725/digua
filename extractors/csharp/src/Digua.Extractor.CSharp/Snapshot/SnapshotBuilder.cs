@@ -11,6 +11,7 @@ public sealed class SnapshotBuilder
     private readonly Dictionary<(string From, string To, EdgeKind Kind), EdgeEntry> edgesByKey = [];
     private readonly List<UnresolvedEntry> unresolvedEntries = [];
     private readonly List<DbAccessEntry> dbAccessEntries = [];
+    private readonly List<OutboundRequestEntry> outboundRequests = [];
     private readonly Dictionary<(string From, string Service, ExternalCallKind Kind, string Target), ExternalCallEntry> externalCallsByKey = [];
     private readonly List<SchemaTableEntry> schemaTables = [];
     private readonly List<GraphqlFieldEntry> graphqlFields = [];
@@ -38,6 +39,8 @@ public sealed class SnapshotBuilder
 
     public void AddDbAccess(DbAccessEntry dbAccess) => dbAccessEntries.Add(dbAccess);
 
+    public void AddOutboundRequest(OutboundRequestEntry request) => outboundRequests.Add(request);
+
     public void AddExternalCall(ExternalCallEntry externalCall) => externalCallsByKey.TryAdd((externalCall.From, externalCall.Service, externalCall.Kind, externalCall.Target), externalCall);
 
     public void AddSchemaTables(IEnumerable<SchemaTableEntry> tables) => schemaTables.AddRange(tables);
@@ -52,7 +55,7 @@ public sealed class SnapshotBuilder
         var typeDeclarations = typeDeclarationsById.Values.OrderBy(declaration => declaration.Id, StringComparer.Ordinal).ToList();
         var externalCalls = externalCallsByKey.Values.OrderBy(call => call.From, StringComparer.Ordinal).ThenBy(call => call.Target, StringComparer.Ordinal).ToList();
 
-        return new SnapshotDocument(SchemaVersion, revision, identity, [.. projects], symbols, typeDeclarations, ListAnalyzedEdges(), [.. dbAccessEntries], [.. unresolvedEntries], externalCalls, [.. schemaTables], [.. graphqlFields], [.. databaseKinds]);
+        return new SnapshotDocument(SchemaVersion, revision, identity, [.. projects], symbols, typeDeclarations, ListAnalyzedEdges(), [.. dbAccessEntries], [.. unresolvedEntries], [.. outboundRequests], externalCalls, [.. schemaTables], [.. graphqlFields], [.. databaseKinds]);
     }
 
     private static bool IsEarlier(SourceLocation candidate, SourceLocation known)

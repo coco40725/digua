@@ -174,12 +174,6 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 **落點**　`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ArchitectureTests.cs` 的 `Layer_DoesNotReferenceAForbiddenLayer`、`extractors/typescript/test/architecture.test.ts` 的 `IMPORT_PATTERN`、`viewer/src/test/graphRules.test.ts` 的 `RULES`
 
-### 11.48 透過 GraphQL 字串或路由間接測到的類別，算成沒有測試
-
-測試覆蓋只認「測試直接引用到的類別」（9.121）。IMS 的 62 個「關鍵類別沒測試」裡，49 個是後端的類別，其中 46 個是 GraphQL 入口（`*Queries`、`*Node`）；13 個是前端的頁面元件。後端的整合測試送 GraphQL 查詢字串給伺服器（例如 `ReportSummaryGraphQLTests`），沒有寫到 `ReportQueries` 這個類別；前端的測試 import `routes.tsx`，用 `createMemoryRouter` 打開網址，頁面是路由用 `import()` 延遲載入的，測試沒有直接 import 頁面。兩種都真的有測，但報告說沒有。可能的做法：C# 測試裡的 GraphQL 字串照前端 GraphQL 呼叫的方式對到後端的 Query 欄位；前端測試 import 了路由檔時，把路由延遲載入的頁面也算進去。
-
-**落點**　`crates/core/src/view/architecture/test_coverage_builder.rs` 的 `build_test_coverage`；`extractors/csharp`（測試專案裡的字串）；`extractors/typescript/src/collectors/source-walker.ts` 的 `walkTestFile`
-
 ## 會被發現的
 
 ### 11.9 共用工具改了，報告還是很長

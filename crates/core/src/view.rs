@@ -91,6 +91,7 @@ pub fn compose_report_extensions(
         architecture_config: inputs.architecture_config,
         guard_sources: inputs.guard_sources,
         test_classes: inputs.test_classes,
+        rendered_classes: inputs.rendered_classes,
     }
 }
 

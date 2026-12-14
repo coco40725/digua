@@ -15,7 +15,11 @@ type ClassTable<'map> = BTreeMap<&'map str, &'map SystemClass>;
 
 #[must_use]
 pub fn build_test_coverage(
-    (map, extra_test_classes): (&SystemMap, &[SystemClass]),
+    (map, extra_test_classes, rendered_classes): (
+        &SystemMap,
+        &[SystemClass],
+        &BTreeMap<String, BTreeSet<String>>,
+    ),
     lineage: &BTreeMap<String, ClassLineage>,
 ) -> TestCoverage {
     let (mut test_classes, production_classes) = split_classes(map);
@@ -26,7 +30,7 @@ pub fn build_test_coverage(
             .map(|class| (class.key.as_str(), class)),
     );
 
-    let tests_by_class = map_tests_by_class(&test_classes, &production_classes);
+    let tests_by_class = map_tests_by_class((&test_classes, &production_classes), rendered_classes);
     let testable_keys = collect_testable_keys(&production_classes);
     let tested_class_count = testable_keys
         .iter()
@@ -95,14 +99,16 @@ fn insert_project_classes<'map>(
 }
 
 fn map_tests_by_class(
-    test_classes: &ClassTable<'_>,
-    production_classes: &ClassTable<'_>,
+    (test_classes, production_classes): (&ClassTable<'_>, &ClassTable<'_>),
+    rendered_classes: &BTreeMap<String, BTreeSet<String>>,
 ) -> BTreeMap<String, Vec<TestReference>> {
     let mut tests_by_class: BTreeMap<String, BTreeSet<TestReference>> = BTreeMap::new();
 
     for (test_key, test_class) in test_classes {
-        let covered_keys =
+        let referenced_keys =
             collect_covered_production_keys(test_key, (test_classes, production_classes));
+        let covered_keys =
+            add_rendered_classes(referenced_keys, rendered_classes, production_classes);
         let reference = TestReference {
             key: test_class.key.clone(),
             name: test_class.name.clone(),
@@ -116,6 +122,22 @@ fn map_tests_by_class(
         .into_iter()
         .map(|(class_key, references)| (class_key, references.into_iter().collect()))
         .collect()
+}
+
+fn add_rendered_classes(
+    referenced_keys: BTreeSet<String>,
+    rendered_classes: &BTreeMap<String, BTreeSet<String>>,
+    production_classes: &ClassTable<'_>,
+) -> BTreeSet<String> {
+    let rendered_keys: Vec<String> = referenced_keys
+        .iter()
+        .filter_map(|class_key| rendered_classes.get(class_key))
+        .flatten()
+        .filter(|rendered_key| production_classes.contains_key(rendered_key.as_str()))
+        .cloned()
+        .collect();
+
+    referenced_keys.into_iter().chain(rendered_keys).collect()
 }
 
 fn insert_test_references(

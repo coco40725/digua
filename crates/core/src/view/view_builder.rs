@@ -111,7 +111,10 @@ fn build_architecture(
     Some(ArchitectureView {
         member_changes,
         dependencies,
-        ..build_architecture_view(system_map, &extensions.test_classes)
+        ..build_architecture_view(
+            system_map,
+            (&extensions.test_classes, &extensions.rendered_classes),
+        )
     })
 }
 
