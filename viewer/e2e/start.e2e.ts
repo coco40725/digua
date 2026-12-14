@@ -86,6 +86,31 @@ test.describe('起始頁', () => {
     server.stop();
   });
 
+  test('選 branch 的下拉選單貼在欄位正下方，打一段字只留下符合的 branch，點了就填進欄位', async ({ page, workspace }) => {
+    const repository = createShopRepository(workspace.root);
+    const server = await workspace.start();
+    const field = page.getByLabel('要看哪個 branch');
+
+    await page.goto(server.url);
+    await addByPath(page, repository);
+    await field.fill('order');
+
+    const options = page.getByRole('option');
+
+    await expect(options).toHaveText(['feature/order-audit']);
+
+    const fieldBox = await field.boundingBox();
+    const listBox = await page.getByRole('listbox').boundingBox();
+
+    expect(Math.abs((listBox?.x ?? 0) - (fieldBox?.x ?? -100))).toBeLessThan(2);
+    expect((listBox?.y ?? 0) - ((fieldBox?.y ?? 0) + (fieldBox?.height ?? 0))).toBeLessThan(8);
+
+    await options.first().click();
+    await expect(field).toHaveValue('feature/order-audit');
+    await expect(page.getByRole('listbox')).toBeHidden();
+    server.stop();
+  });
+
   test('只看架構：打開架構之後，起始頁的專案概況畫出各區數量', async ({ page, workspace }) => {
     const repository = createShopRepository(workspace.root);
     const server = await workspace.start();

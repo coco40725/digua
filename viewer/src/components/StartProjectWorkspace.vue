@@ -69,7 +69,7 @@ function selectView(nextView: StartView): void {
       </div>
       <StartLinkForm :busy="linkBusy" :locked="analyzing" :error="linkError" @resolve="emitResolveLink" />
     </header>
-    <StartLinkTarget v-if="linkTarget" :target="linkTarget" :default-base="listing?.defaultBase ?? null" :locked="locked" @analyze="emitAnalyze" @dismiss="emitDismissLink" />
+    <StartLinkTarget v-if="linkTarget" :target="linkTarget" :default-base="listing?.defaultBase ?? null" :branches="listing?.branches ?? []" :locked="locked" @analyze="emitAnalyze" @dismiss="emitDismissLink" />
     <div class="segmented" role="tablist" :aria-label="t('start.projectWorkspace.views')">
       <button v-for="option in views" :key="option.view" type="button" role="tab" :disabled="option.view === 'review' || analyzing" :aria-selected="view === option.view" :class="{ active: view === option.view }" @click="selectView(option.view)">
         {{ option.label }}<span v-if="option.view === 'review'" class="wip-tag">{{ t('start.projectWorkspace.wip') }}</span>

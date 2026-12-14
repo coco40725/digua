@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { CycleFile, CycleMove, CycleRoute } from '../view-data/cycle-route';
+import type { CycleFile, CycleRoute } from '../view-data/cycle-route';
 import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ route: CycleRoute }>();
@@ -25,27 +25,6 @@ const looseNotes = computed(() => {
     .map((member) => t('details.dependency.cycleRoute.looseFile', { file: member.label, folder: `${props.route.scopeFolder}/`, siblings }));
 });
 
-function describeMove(move: CycleMove): string {
-  return t(move.direction === 'into' ? 'details.dependency.cycleRoute.moveInto' : 'details.dependency.cycleRoute.moveOut', { file: move.file, folder: move.folder });
-}
-
-const cutText = computed(() => {
-  const cut = props.route.cut;
-
-  if (cut === undefined) return undefined;
-  if (cut.from === undefined || cut.to === undefined) return t('details.dependency.cycleRoute.cutMany', { count: cut.references }, cut.references);
-
-  return cut.from.line === undefined
-    ? t('details.dependency.cycleRoute.cutOneNoLine', { from: cut.from.label, to: cut.to.label })
-    : t('details.dependency.cycleRoute.cutOne', { from: cut.from.label, line: cut.from.line, to: cut.to.label });
-});
-
-const movesText = computed(() => {
-  const moves = props.route.cut?.moves ?? [];
-
-  return moves.length === 0 ? undefined : t('details.dependency.cycleRoute.moves', { moves: moves.map(describeMove).join(t('details.dependency.cycleRoute.moveJoiner')) });
-});
-
 function describeFileTitle(file: CycleFile): string {
   return file.line === undefined ? file.path : `${file.path}:${file.line}`;
 }
@@ -67,8 +46,6 @@ function formatLineKey(line: readonly CycleFile[]): string {
         </template>
       </li>
     </ol>
-    <p v-if="cutText" class="route-cut">{{ cutText }}</p>
-    <p v-if="movesText" class="route-cut">{{ movesText }}</p>
   </div>
 </template>
 
@@ -88,16 +65,11 @@ function formatLineKey(line: readonly CycleFile[]): string {
   overflow-wrap: anywhere;
 }
 
-.route-note,
-.route-cut {
+.route-note {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
-}
-
-.route-cut {
-  color: var(--text);
 }
 
 .route-lines {

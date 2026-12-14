@@ -45,48 +45,32 @@ function inspectFinding(finding: GuardFinding): void {
 <template>
   <section class="checks-pane" :aria-label="t('guards.tab')">
     <header class="checks-summary">
-      <div class="stat-grid">
-        <div class="stat-tile block">
-          <span class="stat-label">{{ t('guards.summary.block') }}</span>
-          <strong class="stat-value">{{ guards.counts.block }}</strong>
-        </div>
-        <div class="stat-tile warn">
-          <span class="stat-label">{{ t('guards.summary.warn') }}</span>
-          <strong class="stat-value">{{ guards.counts.warn }}</strong>
-        </div>
-        <div class="stat-tile uncovered">
-          <span class="stat-label">{{ t('guards.summary.uncovered') }}</span>
-          <strong class="stat-value">{{ guards.counts.uncovered }}</strong>
-        </div>
-        <div class="stat-tile pass">
-          <span class="stat-label">{{ t('guards.summary.pass') }}</span>
-          <strong class="stat-value">{{ guards.counts.pass }}</strong>
-        </div>
-        <div class="stat-tile coverage">
-          <span class="stat-label">{{ t('guards.summary.testCoverage') }}</span>
-          <strong class="stat-value">{{ coverageLabel }}</strong>
-        </div>
-      </div>
-    </header>
-
-    <div class="checks-body">
-      <nav class="check-list" :aria-label="t('guards.tab')">
+      <div class="check-tabs" role="tablist" :aria-label="t('guards.tab')">
         <button
           v-for="check in guards.checks"
           :key="check.id"
           type="button"
-          class="check-row"
+          role="tab"
+          class="check-tab"
           :class="[check.status, { active: selectedCheck?.id === check.id }]"
+          :aria-selected="selectedCheck?.id === check.id"
           @click="selectCheck(check.id)"
         >
-          <span class="status-dot" :class="check.status" aria-hidden="true" />
-          <span class="check-row-main">
-            <span class="check-row-title">{{ t(check.titleKey) }}</span>
-            <span class="check-row-summary">{{ check.summary }}</span>
+          <span class="check-tab-head">
+            <span class="status-dot" :class="check.status" aria-hidden="true" />
+            <span class="check-tab-title">{{ t(check.titleKey) }}</span>
+            <span class="check-tab-badge" :class="check.status">{{ describeCheckBadge(check) }}</span>
           </span>
-          <span class="check-row-count" :class="check.status">{{ describeCheckBadge(check) }}</span>
+          <span class="check-tab-summary">{{ check.summary }}</span>
         </button>
-      </nav>
+      </div>
+      <div class="stat-tile coverage">
+        <span class="stat-label">{{ t('guards.summary.testCoverage') }}</span>
+        <strong class="stat-value">{{ coverageLabel }}</strong>
+      </div>
+    </header>
+
+    <div class="checks-body">
       <ChecksDetailPanel v-if="selectedCheck" :check="selectedCheck" @locate="locateFinding" @inspect="inspectFinding" />
     </div>
   </section>

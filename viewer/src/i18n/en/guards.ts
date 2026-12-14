@@ -25,10 +25,6 @@ export default {
     uncovered: 'Uncovered',
   },
   summary: {
-    block: 'Critical',
-    warn: 'Warning',
-    uncovered: 'Uncovered',
-    pass: 'Pass',
     testCoverage: 'Class test coverage',
     noTests: 'No tests',
   },

@@ -13,6 +13,7 @@ import {
   type MergeRequest,
   type ProjectEntry,
 } from '../start/start-page';
+import BranchPicker from './BranchPicker.vue';
 
 const props = defineProps<{ project: ProjectEntry; listing: ChangeListing | undefined; busy: boolean; error: string; locked: boolean }>();
 const emit = defineEmits<{ analyze: [job: AnalysisJob] }>();
@@ -75,18 +76,15 @@ function describeBranches(request: MergeRequest): string {
       <div class="branch-fields">
         <label class="stacked-label">
           <span>{{ t('start.reviewPanel.baseLabel') }}</span>
-          <input v-model="base" class="field code" list="start-branches" :disabled="locked" autocomplete="off" spellcheck="false">
+          <BranchPicker v-model="base" :branches="listing.branches" :disabled="locked" />
         </label>
         <svg class="branch-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5" /></svg>
         <label class="stacked-label">
           <span>{{ t('start.reviewPanel.headLabel') }}</span>
-          <input v-model="head" class="field code" list="start-branches" :disabled="locked" autocomplete="off" spellcheck="false">
+          <BranchPicker v-model="head" :branches="listing.branches" :disabled="locked" />
         </label>
         <button type="submit" class="action" :disabled="!canPickBranches">{{ t('start.reviewPanel.analyze') }}</button>
       </div>
-      <datalist id="start-branches">
-        <option v-for="branch in listing.branches" :key="branch" :value="branch" />
-      </datalist>
     </form>
   </div>
 </template>

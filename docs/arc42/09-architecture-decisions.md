@@ -1858,25 +1858,23 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **落點**　`crates/cli/src/opened_report.rs` 的 `OpenedReport::change`；`analysis_job.rs` 的 `finish_job`；`saved_report.rs` 的 `SavedReport::change`、`into_opened`；`start_session.rs` 的 `describe_session`；`crates/cli/tests/start_page.rs`；`viewer/src/start/start-page.ts` 的 `parseServeSession`、`ServeSession`；`viewer/src/main.ts`、`App.vue`、`components/TopBar.vue`、`top-bar.css`
 
-## 9.117 循環寫成檔案接檔案的路徑，每個成員都帶資料夾，再寫出拿掉哪一處能解開
+## 9.117 循環寫成檔案接檔案的路徑，每個成員都帶資料夾
 
 **決定**　檢核頁的循環相依每一列、地圖上點循環框打開的側欄，都多一段同樣的說明（`buildCycleRoute` 算、`CycleRouteSummary` 畫）：
 
 - **誰跟誰**：「dialogs/parts/ 和 dialogs/MissingList.tsx 互相用到」。成員一律從這一層的資料夾寫起，資料夾後面加 `/`。成員是直接放在這一層的檔案時，多一句「dialogs/MissingList.tsx 直接放在 dialogs/ 底下，跟 dialogs/parts/ 並列」，講清楚它為什麼跟資料夾並列。
 - **怎麼繞一圈**：在這一層的單元之間找環（`findShortestLoop`），每一步從那條線的引用裡挑一處，寫成檔案接檔案：`dialogs/parts/CompleteMissingArea.tsx → dialogs/MissingList.tsx → dialogs/parts/AllFilledNotice.tsx`。挑引用時優先接上一步到達的那個檔案，環從哪個成員起頭也都試過，取斷開最少的寫法。每個成員至少有一條經過它的環；三個以上的成員會有好幾條，各自一段。滑鼠停在檔名上看完整路徑和行號。
-- **怎麼解開**：照 9.97 建議拿掉的線，只有一條、而且只有一對檔案時，寫「拿掉 dialogs/MissingList.tsx 第 15 行對 dialogs/parts/AllFilledNotice.tsx 的引用就能解開」；兩端一邊是檔案、一邊是資料夾時，再舉兩個搬法（把檔案搬進資料夾，或把資料夾裡被用到的檔案搬出來）。兩端都是資料夾，或不只一對檔案時，只寫要拿掉幾處。
 - 「位於」寫完整的資料夾路徑（`components/eform/dialogs/`），不只寫最後一段。
 
-**為什麼**　使用者看「parts → MissingList.tsx」看不懂：一邊是資料夾、一邊是檔案，也不知道 `MissingList.tsx` 在哪個資料夾。試過把直接放的檔案收成一組「本層檔案」，讓循環只比資料夾（當時的 9.117）。在 IMS 上，循環從 2 個變成 9 個，多出來的都是 `parts/` 回頭用上層資料夾的 hook 或元件，這是合理的寫法；「本層檔案」也不是寫程式的人畫的邊界，所以撤回。原本的算法抓得準：每個循環都是某個檔案夾在同一個資料夾的兩個檔案中間，只是畫面沒寫出是哪幾個檔案、在哪裡。把路徑寫成檔案接檔案、每個都帶資料夾之後，使用者說看得懂。
+**為什麼**　使用者看「parts → MissingList.tsx」看不懂：一邊是資料夾、一邊是檔案，也不知道 `MissingList.tsx` 在哪個資料夾。試過把直接放的檔案收成一組「本層檔案」，讓循環只比資料夾（當時的 9.117）。在 IMS 上，循環從 2 個變成 9 個，多出來的都是 `parts/` 回頭用上層資料夾的 hook 或元件，這是合理的寫法；「本層檔案」也不是寫程式的人畫的邊界，所以撤回。原本的算法抓得準：每個循環都是某個檔案夾在同一個資料夾的兩個檔案中間，只是畫面沒寫出是哪幾個檔案、在哪裡。把路徑寫成檔案接檔案、每個都帶資料夾之後，使用者說看得懂。一度在後面加了「拿掉哪一處引用就能解開，例如把某個檔案搬進或搬出資料夾」的建議，使用者說不需要，整段拿掉；要拿掉哪一處，9.97 的矩陣虛線框和 `digua query deps` 的 `cycle_breaks` 照舊看得到。
 
 **代價**
 
-- 搬法只是舉例：拿掉那一處保證解開這個循環，但搬檔案會帶著那個檔案的其他引用一起搬，可能在別處接出新的循環。
 - 每一步只挑一處引用，同一條線的其他引用要展開「看引用位置」才看得到。
-- 不在建議拿掉的線上的引用，行號是呼叫端成員開始的那一行（9.114 的代價），所以路徑只寫檔名，行號只寫在要拿掉的那一處。
+- 不在建議拿掉的線上的引用，行號是呼叫端成員開始的那一行（9.114 的代價），所以路徑只寫檔名，不寫行號；行號在「看引用位置」裡。
 - 檢核頁每一列都在畫面上算一次，循環很多時會慢一點；IMS 目前 2 個循環。
 
-**落點**　`viewer/src/view-data/cycle-route.ts` 的 `buildCycleRoute`、`listCoveringLoops`、`traceShortestLines`、`describeCut`、`listMoves`；`dependency-edge-sites.ts` 的 `listBreakSites`（帶出兩端的類別）；`viewer/src/components/CycleRouteSummary.vue`、`ChecksFindingRow.vue`、`DependencyEdgeDetails.vue`；`viewer/src/i18n/*/details.ts` 的 `dependency.cycleRoute`；`viewer/src/view-data/cycle-route.test.ts`
+**落點**　`viewer/src/view-data/cycle-route.ts` 的 `buildCycleRoute`、`listCoveringLoops`、`traceShortestLines`；`dependency-edge-sites.ts` 的 `listBreakSites`（帶出兩端的類別）；`viewer/src/components/CycleRouteSummary.vue`、`ChecksFindingRow.vue`、`DependencyEdgeDetails.vue`；`viewer/src/i18n/*/details.ts` 的 `dependency.cycleRoute`；`viewer/src/view-data/cycle-route.test.ts`
 
 ## 9.118 `git archive` 的輸出在 digua 裡解開，不呼叫系統的 `tar`
 
@@ -1893,3 +1891,29 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - `self-update` 解 `.tar.gz` 時仍然呼叫系統的 `tar`；Windows 的 release 是 zip，不經過那段。
 
 **落點**　`crates/cli/src/git.rs` 的 `export_tree` 與 `tests::a_file_with_a_chinese_name_is_exported_under_the_same_name`；`crates/cli/Cargo.toml` 的 `tar`；`crates/cli/tests/missing_runtime.rs`、`start_support/mod.rs` 的受限 PATH 不再放 `tar`
+
+## 9.119 選 branch 的欄位用自己畫的下拉選單，不用瀏覽器的 `<datalist>`
+
+**決定**　起始頁三個選 branch 的欄位（系統架構的「要看哪個 branch」、審 MR 的兩端、貼 MR 連結之後的目標 branch）改用 `BranchPicker`：輸入框加一個貼在它正下方的清單（`role="combobox"`／`listbox`），點欄位或打字就打開；打字只留下名字裡有這段字的 branch，不分大小寫；欄位裡已經是一個完整的 branch 時列出全部，方便換。上下鍵移動、Enter 選、Esc 關，點選項時用 `mousedown.prevent` 不讓輸入框先失焦。清單最多約八行高，超過就捲動，名字長就折行，不截斷。
+
+**為什麼**　使用者說下拉選單的位置不對。原本用 `<input list>` 加 `<datalist>`，清單是瀏覽器自己畫的，位置、寬度、樣式都管不到；Windows 的 Chrome、Edge 在螢幕縮放不是 100% 時常常畫偏。自己畫之後，清單一定貼在欄位下面，樣式也跟其他面板一樣。
+
+**代價**
+
+- 鍵盤操作、讀屏的屬性要自己維護，瀏覽器內建的行為（例如手機上的原生選單）沒有了。
+- 用鍵盤移動時，清單不會自動把選到的那一項捲進畫面。
+
+**落點**　`viewer/src/components/BranchPicker.vue`；`viewer/src/start/branch-matches.ts` 的 `listMatchingBranches`；`StartArchitecturePanel.vue`、`StartReviewPanel.vue`、`StartLinkTarget.vue`、`StartProjectWorkspace.vue`；`viewer/src/start/branch-matches.test.ts`、`viewer/e2e/start.e2e.ts`
+
+## 9.120 檢核頁的檢查項目放在上方一排卡片，不再是第二條左欄
+
+**決定**　「檢核」畫面原本左邊有一條 320px 的檢查項目清單，右邊是明細；上方另有一排統計格（嚴重、注意、未覆蓋、過關、類別測試覆蓋）。改成上方一排卡片，每張是一個檢查項目（狀態點、名稱、狀態徽章、一句摘要，`role="tab"`），寬度不夠就折成兩排；同一排最右邊留「類別測試覆蓋」那一格。嚴重、注意、未覆蓋、過關四格拿掉，因為它們數的就是這四張卡各在哪個狀態。明細改成佔滿下面整個寬度。
+
+**為什麼**　使用者說打開檢核時，畫面最左邊的側欄（`LeftPanel`）和檢核自己的左欄並排，變成兩條左欄。照 ui-ux-pro-max 的 `nav-hierarchy`（主要和次要導覽要分清楚）、`avoid-mixed-patterns`（同一層不要同時用側欄和分頁），檢查項目只有四個，是檢核畫面裡的次要導覽，放成上方的分頁卡片就好，不必再佔一條直欄。
+
+**代價**
+
+- 卡片的摘要比較長時，四張卡會折成兩排，上方佔的高度變多。
+- 少了狀態統計格，要看四張卡的狀態點才知道各有幾個嚴重、注意。
+
+**落點**　`viewer/src/components/ChecksPane.vue`、`checks-pane.css` 的 `.check-tabs`、`.check-tab`；`ChecksFindingRow.vue` 的 `.finding-row.stacked`；`viewer/src/i18n/*/guards.ts` 拿掉 `summary.block`、`warn`、`uncovered`、`pass`

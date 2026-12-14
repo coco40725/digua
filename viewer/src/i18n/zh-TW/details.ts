@@ -151,13 +151,6 @@ export default {
       pairJoiner: ' 和 ',
       listJoiner: '、',
       looseFile: '{file} 直接放在 {folder} 底下，跟 {siblings} 並列',
-      cutOne: '拿掉 {from} 第 {line} 行對 {to} 的引用就能解開',
-      cutOneNoLine: '拿掉 {from} 對 {to} 的引用就能解開',
-      cutMany: '拿掉 {count} 處引用就能解開 | 拿掉 {count} 處引用就能解開',
-      moves: '例如{moves}。',
-      moveJoiner: '，或',
-      moveInto: '把 {file} 搬進 {folder}',
-      moveOut: '把 {file} 搬出 {folder}',
     },
   },
   pick: {

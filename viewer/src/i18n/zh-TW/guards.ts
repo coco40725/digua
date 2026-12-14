@@ -27,10 +27,6 @@ export default {
     uncovered: '未覆蓋',
   },
   summary: {
-    block: '嚴重',
-    warn: '注意',
-    uncovered: '未覆蓋',
-    pass: '過關',
     testCoverage: '類別測試覆蓋',
     noTests: '尚無測試',
   },

@@ -2,8 +2,9 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { buildLinkJob, type AnalysisJob, type MergeRequestLookup } from '../start/start-page';
+import BranchPicker from './BranchPicker.vue';
 
-const props = defineProps<{ target: MergeRequestLookup; defaultBase: string | null; locked: boolean }>();
+const props = defineProps<{ target: MergeRequestLookup; defaultBase: string | null; branches: readonly string[]; locked: boolean }>();
 const emit = defineEmits<{ analyze: [job: AnalysisJob]; dismiss: [] }>();
 const { t } = useI18n();
 const base = ref('');
@@ -48,7 +49,7 @@ function emitDismiss(): void {
     <div class="link-target-row">
       <label class="stacked-label">
         <span>{{ t('start.linkTarget.baseLabel') }}</span>
-        <input v-model="base" class="field code" list="start-branches" :disabled="locked" autocomplete="off" spellcheck="false">
+        <BranchPicker v-model="base" :branches="branches" :disabled="locked" />
       </label>
       <button type="submit" class="action" :disabled="!canAnalyze">{{ t('start.linkTarget.analyze') }}</button>
     </div>

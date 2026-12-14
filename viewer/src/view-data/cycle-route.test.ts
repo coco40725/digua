@@ -98,30 +98,4 @@ describe('buildCycleRoute', () => {
     expect(files).toHaveLength(2);
     expect(files.flat()).toContain('dialogs/Sealed.tsx');
   });
-
-  it('建議拿掉的那一處寫出檔案和行號，並舉出搬哪個檔案可以解開', () => {
-    const cut = buildCycleRoute(buildReport(), LEVEL, 'frontend:dialogs', 0)?.cut;
-
-    expect(cut?.from).toEqual({ label: 'dialogs/MissingList.tsx', path: 'web/src/dialogs/MissingList.tsx', line: 15 });
-    expect(cut?.to?.label).toBe('dialogs/parts/Notice.tsx');
-    expect(cut?.moves).toEqual([
-      { file: 'dialogs/MissingList.tsx', folder: 'dialogs/parts/', direction: 'into' },
-      { file: 'dialogs/parts/Notice.tsx', folder: 'dialogs/parts/', direction: 'out' },
-    ]);
-  });
-
-  it('兩邊都是資料夾時只寫要拿掉幾處，不猜要搬哪個檔案', () => {
-    const report = buildReport();
-    const listUnit = report.architecture?.dependencies?.units.find((unit) => unit.id === LIST);
-
-    if (listUnit === undefined) throw new Error('fixture has no MissingList unit');
-
-    listUnit.kind = 'folder';
-
-    const cut = buildCycleRoute(report, LEVEL, 'frontend:dialogs', 0)?.cut;
-
-    expect(cut?.references).toBe(2);
-    expect(cut?.from?.label).toBe('dialogs/MissingList.tsx');
-    expect(cut?.moves).toEqual([]);
-  });
 });

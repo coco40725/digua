@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { buildArchitectureJob, type AnalysisJob, type ChangeListing, type ProjectEntry } from '../start/start-page';
+import BranchPicker from './BranchPicker.vue';
 
 const props = defineProps<{ project: ProjectEntry; listing: ChangeListing | undefined; busy: boolean; error: string; locked: boolean; analyzing: boolean }>();
 const emit = defineEmits<{ analyze: [job: AnalysisJob] }>();
@@ -29,11 +30,8 @@ function openArchitecture(): void {
       <form v-else class="architecture-form" @submit.prevent="openArchitecture">
         <label class="stacked-label">
           <span>{{ t('start.architecturePanel.branchLabel') }}</span>
-          <input v-model="branch" class="field code" list="architecture-branches" :disabled="analyzing" autocomplete="off" spellcheck="false">
+          <BranchPicker v-model="branch" :branches="listing?.branches ?? []" :disabled="analyzing" />
         </label>
-        <datalist id="architecture-branches">
-          <option v-for="name in listing?.branches ?? []" :key="name" :value="name" />
-        </datalist>
         <button type="submit" class="action" :class="{ loading: analyzing }" :disabled="!canOpen" :aria-busy="analyzing">
           <svg v-if="analyzing" class="action-spinner" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /></svg>
           <span>{{ buttonLabel }}</span>

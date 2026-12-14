@@ -9,23 +9,10 @@ export interface CycleFile {
   line?: number;
 }
 
-export interface CycleMember {
+interface CycleMember {
   id: string;
   label: string;
   isFile: boolean;
-}
-
-export interface CycleMove {
-  file: string;
-  folder: string;
-  direction: 'into' | 'out';
-}
-
-export interface CycleCut {
-  references: number;
-  from?: CycleFile;
-  to?: CycleFile;
-  moves: CycleMove[];
 }
 
 export interface CycleRoute {
@@ -33,7 +20,6 @@ export interface CycleRoute {
   scopeFolder: string;
   members: CycleMember[];
   loops: CycleFile[][][];
-  cut?: CycleCut;
 }
 
 interface RouteContext {
@@ -156,39 +142,6 @@ function listCoveringLoops(edges: readonly DependencyEdge[], memberIds: readonly
   return loops;
 }
 
-function listMoves(fromMember: CycleMember | undefined, toMember: CycleMember | undefined, files: { from: CycleFile; to: CycleFile }): CycleMove[] {
-  if (fromMember === undefined || toMember === undefined) return [];
-
-  if (fromMember.isFile && !toMember.isFile) {
-    return [{ file: files.from.label, folder: toMember.label, direction: 'into' }, { file: files.to.label, folder: toMember.label, direction: 'out' }];
-  }
-
-  if (!fromMember.isFile && toMember.isFile) {
-    return [{ file: files.to.label, folder: fromMember.label, direction: 'into' }, { file: files.from.label, folder: fromMember.label, direction: 'out' }];
-  }
-
-  return [];
-}
-
-function describeCut(level: DependencyDetailLevel, cycleIndex: number, edges: readonly DependencyCycleEdgeDetail[], context: RouteContext & { members: readonly CycleMember[] }): CycleCut | undefined {
-  const cycleBreak = level.cycleBreaks[cycleIndex];
-  const cutEdge = cycleBreak?.edges[0];
-
-  if (cycleBreak === undefined || cutEdge === undefined) return undefined;
-
-  const sites = edges.find((edge) => edge.fromId === cutEdge.from && edge.toId === cutEdge.to)?.sites ?? [];
-  const pairs = new Set(sites.map((site) => `${site.fromClassKey}->${site.toClassKey}`));
-  const firstSite = sites[0];
-  const from = describeFile(firstSite?.fromClassKey, firstSite?.path, context);
-  const to = describeFile(firstSite?.toClassKey, undefined, context);
-
-  if (cycleBreak.edges.length !== 1 || pairs.size !== 1 || from === undefined || to === undefined) return { references: cycleBreak.references, moves: [] };
-
-  const findMember = (unitId: string) => context.members.find((member) => member.id === unitId);
-
-  return { references: cycleBreak.references, from: { ...from, line: firstSite?.line }, to, moves: listMoves(findMember(cutEdge.from), findMember(cutEdge.to), { from, to }) };
-}
-
 export function buildCycleRoute(report: ViewData, level: DependencyDetailLevel | undefined, scopeId: string | null, cycleIndex: number): CycleRoute | undefined {
   const detail = buildDependencyDetails(report, level, formatCycleSelectionId(cycleIndex));
 
@@ -208,6 +161,5 @@ export function buildCycleRoute(report: ViewData, level: DependencyDetailLevel |
     scopeFolder: context.scopeFolder,
     members,
     loops: listCoveringLoops(level.edges, members.map((member) => member.id)).map((loop) => traceShortestLines(loop, detail.cycleEdges, context)).filter((lines) => lines.length > 0),
-    cut: describeCut(level, cycleIndex, detail.cycleEdges, { ...context, members }),
   };
 }
