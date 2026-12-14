@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { findEdgeGuard } from '../filter/edge-guards';
 import type { SystemUseKind } from '../view-data/architecture';
+import { buildCycleRoute } from '../view-data/cycle-route';
 import { buildDependencyDetails } from '../view-data/dependency-edge-details';
 import type { DetailTag } from '../view-data/symbol-details';
+import CycleRouteSummary from './CycleRouteSummary.vue';
+import DependencyCycleLegs from './DependencyCycleLegs.vue';
 import DependencySiteList from './DependencySiteList.vue';
 import DetailHeader from './DetailHeader.vue';
 import DetailSection from './DetailSection.vue';
-import UiIcon, { type UiIconName } from './UiIcon.vue';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ selectionId: string }>();
 const state = useReviewContext();
@@ -18,6 +21,11 @@ const KIND_ORDER: readonly SystemUseKind[] = ['calls', 'requests', 'references',
 const allUnits = new Map((state.report.architecture?.dependencies?.units ?? []).map((unit) => [unit.id, unit]));
 
 const detail = computed(() => buildDependencyDetails(state.report, state.dependencyLevel.value, props.selectionId));
+const cycleRoute = computed(() => {
+  const index = detail.value?.cycleIndex;
+
+  return index === undefined ? undefined : buildCycleRoute(state.report, state.dependencyLevel.value, state.dependencyScope.value, index);
+});
 const edgeGuard = computed(() => {
   const current = detail.value;
 
@@ -27,7 +35,6 @@ const edgeGuard = computed(() => {
 
   return findEdgeGuard(current.fromId, current.toId, allUnits, state.guards.value.boundarySources);
 });
-const openLegs = ref<Set<string>>(new Set());
 
 const tags = computed<DetailTag[]>(() => {
   const current = detail.value;
@@ -71,34 +78,6 @@ const otherCycleEdges = computed(() => {
 });
 
 const cycleEdgesTitle = computed(() => t(detail.value?.mode === 'cycle' ? 'details.dependency.cycleEdgesTitle' : 'details.dependency.cycleOtherEdgesTitle'));
-const formatLegKey = (edge: { fromId: string; toId: string }) => `${edge.fromId}->${edge.toId}`;
-
-watch([() => props.selectionId, otherCycleEdges], () => {
-  openLegs.value = new Set();
-}, { immediate: true });
-
-function isLegOpen(key: string): boolean {
-  return openLegs.value.has(key);
-}
-
-function toggleLeg(key: string): void {
-  const next = new Set(openLegs.value);
-
-  if (!next.delete(key)) next.add(key);
-  openLegs.value = next;
-}
-
-function expandAllLegs(): void {
-  openLegs.value = new Set(otherCycleEdges.value.map(formatLegKey));
-}
-
-function collapseAllLegs(): void {
-  openLegs.value = new Set();
-}
-
-function describeLegIcon(key: string): UiIconName {
-  return isLegOpen(key) ? 'chevron-down' : 'chevron-right';
-}
 
 function locateCycleMember(unitId: string): void {
   state.selectDependencyUnit(unitId);
@@ -123,6 +102,9 @@ function locateCycleMember(unitId: string): void {
         <li v-for="rule in edgeGuard.matchedRules" :key="rule" class="code">{{ rule }}</li>
       </ul>
     </DetailSection>
+    <DetailSection v-if="cycleRoute" id="dependency.route" :title="t('details.dependency.cycleRoute.title')">
+      <CycleRouteSummary :route="cycleRoute" />
+    </DetailSection>
     <DetailSection v-if="detail.cycleLoop.length > 1" id="dependency.loop" :title="t('details.dependency.cycleLoopTitle')">
       <div class="loop-chain">
         <template v-for="(step, index) in detail.cycleLoop" :key="`${step.id}:${index}`">
@@ -142,21 +124,7 @@ function locateCycleMember(unitId: string): void {
       <DependencySiteList :sites="detail.sites" :unlisted-count="detail.unlistedSiteCount" :reset-key="selectionId" auto-open-first />
     </DetailSection>
     <DetailSection v-if="otherCycleEdges.length > 0" id="dependency.cycle-edges" :title="cycleEdgesTitle" :count="otherCycleEdges.length">
-      <div v-if="otherCycleEdges.length > 1" class="bulk-row">
-        <button type="button" class="bulk-btn" @click="expandAllLegs">{{ t('details.dependency.expandAll') }}</button>
-        <button type="button" class="bulk-btn" @click="collapseAllLegs">{{ t('details.dependency.collapseAll') }}</button>
-      </div>
-      <div v-for="edge in otherCycleEdges" :key="formatLegKey(edge)" class="cycle-leg">
-        <button type="button" class="cycle-leg-toggle" :aria-expanded="isLegOpen(formatLegKey(edge))" @click="toggleLeg(formatLegKey(edge))">
-          <UiIcon :name="describeLegIcon(formatLegKey(edge))" :size="12" />
-          <span class="cycle-leg-title">{{ edge.fromName }} → {{ edge.toName }}</span>
-          <span v-if="edge.onLoop" class="tag write">{{ t('details.dependency.loopBadge') }}</span>
-          <span class="tag">{{ t('details.dependency.refCount', { count: edge.count }, edge.count) }}</span>
-        </button>
-        <div v-if="isLegOpen(formatLegKey(edge))" class="cycle-leg-body">
-          <DependencySiteList :sites="edge.sites" :unlisted-count="edge.unlistedSiteCount" :reset-key="`${selectionId}:${formatLegKey(edge)}`" />
-        </div>
-      </div>
+      <DependencyCycleLegs :edges="otherCycleEdges" :reset-key="selectionId" />
     </DetailSection>
   </article>
 </template>
@@ -193,66 +161,6 @@ function locateCycleMember(unitId: string): void {
 .loop-step {
   border-color: color-mix(in srgb, var(--problem) 55%, var(--border-strong));
   color: var(--ink-strong);
-}
-
-.bulk-row {
-  display: flex;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-
-.bulk-btn {
-  padding: 2px 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.bulk-btn:hover {
-  border-color: var(--accent);
-  color: var(--ink);
-}
-
-.cycle-leg {
-  margin-bottom: 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--card);
-}
-
-.cycle-leg-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink-strong);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.cycle-leg-toggle:hover {
-  background: var(--card-hover);
-}
-
-.cycle-leg-title {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.cycle-leg-body {
-  padding: 0 10px 10px;
-  border-top: 1px solid var(--border);
 }
 
 .guard-tool {

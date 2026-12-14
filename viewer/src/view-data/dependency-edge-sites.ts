@@ -21,6 +21,8 @@ export interface DependencySiteItem {
 const SYSTEM_USE_KINDS: ReadonlySet<string> = new Set(['calls', 'requests', 'references', 'implements', 'overrides', 'reads', 'writes', 'maps']);
 
 function toSystemUseKind(kind: string): SystemUseKind {
+  if (kind === 'renders') return 'calls';
+
   return SYSTEM_USE_KINDS.has(kind) ? (kind as SystemUseKind) : 'references';
 }
 
@@ -99,6 +101,8 @@ export function listBreakSites(report: ViewData, cuts: readonly BreakEdge[]): { 
         fromLabel,
         toLabel: describeMemberLabel(report, site.to),
         fromSymbolId: findNode(report, site.from)?.id,
+        fromClassKey: findNode(report, site.from)?.card,
+        toClassKey: findNode(report, site.to)?.card,
         path: site.path,
         line: site.line,
         kind: site.kind,

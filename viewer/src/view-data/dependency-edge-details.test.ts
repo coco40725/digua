@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { DependencyDetailLevel } from './dependency-edge-details';
-import { buildDependencyDetails, formatCycleSelectionId, formatEdgeSelectionId } from './dependency-edge-details';
+import { buildDependencyDetails, formatCycleSelectionId, formatEdgeSelectionId, selectDetailLevel } from './dependency-edge-details';
 import type { ViewData } from './view-data';
 
-function buildFixtureReport(): ViewData {
+function buildFixtureReport(edgeKind = 'calls'): ViewData {
   return {
     version: 1,
     base: 'a',
@@ -15,7 +15,7 @@ function buildFixtureReport(): ViewData {
       { id: 'sym:B.Exec', card: 'cs:App.Service.OrderService', layer: 'service', name: 'OrderService.Exec', member: 'Exec', location: { path: 'App/Service/OrderService.cs', start_line: 38, end_line: 46 } },
     ],
     edges: [
-      { id: 'e1', from: 'sym:A.Run', to: 'sym:B.Exec', kind: 'calls' },
+      { id: 'e1', from: 'sym:A.Run', to: 'sym:B.Exec', kind: edgeKind },
     ],
     architecture: {
       map: {
@@ -77,6 +77,8 @@ describe('buildDependencyDetails', () => {
       fromLabel: 'OrderService.Exec',
       toLabel: 'OrderController.Run',
       fromSymbolId: 'sym:B.Exec',
+      fromClassKey: 'cs:App.Service.OrderService',
+      toClassKey: 'cs:App.Controllers.OrderController',
       path: 'App/Service/OrderService.cs',
       line: 42,
       kind: 'references',
@@ -104,6 +106,12 @@ describe('buildDependencyDetails', () => {
     }]);
   });
 
+  it('元件 render 另一個元件時算成呼叫，跟類別層記的 calls 是同一處，不重複列', () => {
+    const detail = buildDependencyDetails(buildFixtureReport('renders'), LEVEL, formatEdgeSelectionId('folder:Controllers', 'folder:Service'));
+
+    expect(detail?.sites.map((site) => `${site.fromLabel}:${site.kind}:${site.path}:${site.line}`)).toEqual(['OrderController.Run:calls:App/Controllers/OrderController.cs:10']);
+  });
+
   it('點整個循環框或循環標籤時同時列出閉環路徑與雙方互相引用的方法', () => {
     const detail = buildDependencyDetails(buildFixtureReport(), LEVEL, formatCycleSelectionId(0, 'folder:Service'));
 
@@ -115,5 +123,26 @@ describe('buildDependencyDetails', () => {
     expect(detail?.cycleEdges[0]?.sites[0]?.toLabel).toBe('OrderController.Run');
     expect(detail?.cycleEdges[1]?.sites[0]?.fromLabel).toBe('OrderController.Run');
     expect(detail?.cycleEdges[1]?.sites[0]?.toLabel).toBe('OrderService.Exec');
+  });
+
+  it('防線面板的循環照自己所在的那一層找線，兩個方向都列出檔案和行號', () => {
+    const report = buildFixtureReport();
+    const dependencies = report.architecture?.dependencies;
+
+    if (dependencies === undefined) throw new Error('fixture has no dependency map');
+
+    dependencies.levels = [
+      { units: [], edges: [], cycles: [] },
+      { scope: 'folder:App', units: [], edges: [...LEVEL.edges], cycles: [...LEVEL.cycles], cycle_breaks: [...LEVEL.cycleBreaks] },
+    ] as unknown as typeof dependencies.levels;
+
+    const detail = buildDependencyDetails(report, selectDetailLevel(report, 'folder:App'), formatCycleSelectionId(0));
+    const locations = detail?.cycleEdges.map((edge) => `${edge.fromName}->${edge.toName}:${edge.sites.map((site) => `${site.path}:${site.line}`).join(',')}`);
+
+    expect(locations).toEqual([
+      'Controllers->Service:App/Controllers/OrderController.cs:10',
+      'Service->Controllers:App/Service/OrderService.cs:42',
+    ]);
+    expect(selectDetailLevel(report, 'folder:Missing')).toBeUndefined();
   });
 });

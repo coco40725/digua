@@ -2,8 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { GuardCheck, GuardFinding } from '../filter/architecture-guards';
+import ChecksFindingRow from './ChecksFindingRow.vue';
 import ChecksSourceGroup from './ChecksSourceGroup.vue';
-import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ check: GuardCheck }>();
 const emit = defineEmits<{ locate: [finding: GuardFinding]; inspect: [finding: GuardFinding] }>();
@@ -70,15 +70,7 @@ function emitInspect(finding: GuardFinding): void {
       <p v-else-if="check.findings.length === 0" class="empty-callout pass">{{ t('guards.detail.noFindingsPass') }}</p>
       <p v-else-if="filteredFindings.length === 0" class="empty-callout">{{ t('guards.detail.noMatch') }}</p>
       <ul v-else class="finding-list">
-        <li v-for="finding in filteredFindings" :key="finding.id" class="finding-row">
-          <div class="finding-text">
-            <span class="finding-title">{{ finding.title }}</span>
-            <span class="finding-reason" :class="finding.severity">{{ finding.reason }}</span>
-            <span v-if="finding.detail" class="finding-detail code">{{ finding.detail }}</span>
-          </div>
-          <button v-if="finding.classKey" type="button" class="row-action" @click="emitInspect(finding)">{{ t('guards.detail.inspectClass') }}</button>
-          <button v-if="finding.unitId" type="button" class="row-action primary" @click="emitLocate(finding)">{{ t('guards.detail.locateOnMap') }}<UiIcon name="arrow-right" :size="12" /></button>
-        </li>
+        <ChecksFindingRow v-for="finding in filteredFindings" :key="finding.id" :finding="finding" @locate="emitLocate" @inspect="emitInspect" />
       </ul>
     </section>
   </article>

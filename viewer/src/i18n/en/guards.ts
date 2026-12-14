@@ -80,6 +80,8 @@ export default {
     noFindingsUncovered: 'No test classes covering production code were found in this repository.',
     locateOnMap: 'Locate on map',
     inspectClass: 'Inspect',
+    showSites: 'Show where',
+    hideSites: 'Hide where',
     searchFindings: 'Filter items…',
     noMatch: 'No matching items',
   },

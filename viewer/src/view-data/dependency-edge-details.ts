@@ -12,7 +12,7 @@ export interface DependencyDetailLevel {
   cycleBreaks: readonly (CycleBreak | undefined)[];
 }
 
-interface DependencyCycleEdgeDetail {
+export interface DependencyCycleEdgeDetail {
   fromId: string;
   toId: string;
   fromName: string;
@@ -208,4 +208,10 @@ export function buildDependencyDetails(report: ViewData, level: DependencyDetail
   if (separator < 0) return undefined;
 
   return buildEdgeDetail(report, level, body.slice(0, separator), body.slice(separator + ARROW_SEPARATOR.length));
+}
+
+export function selectDetailLevel(report: ViewData, scope: string | null | undefined): DependencyDetailLevel | undefined {
+  const level = (report.architecture?.dependencies?.levels ?? []).find((candidate) => (candidate.scope ?? null) === (scope ?? null));
+
+  return level === undefined ? undefined : { edges: level.edges, cycles: level.cycles ?? [], cycleBreaks: level.cycle_breaks ?? [] };
 }

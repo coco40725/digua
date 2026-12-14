@@ -1815,3 +1815,38 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 進入探索版面時若原本停在「路徑」或主分頁會自動切到「本層導覽」（停在「檔案」或「筆記」則維持原樣，避免中斷瀏覽）。
 
 **落點**　`viewer/src/composables/useLayoutPrefs.ts` 的 `CanvasPanelView`、`canvasPanelView`；`viewer/src/composables/useDependencyMap.ts` 的 `dependencyExplorer`、`findFolderScope`；`viewer/src/composables/useReviewState.ts` 的 `showFocus`、`isFocusTabActive`、`isSplitFocus`、`activeCanvasView`；`viewer/src/components/ActivityRail.vue`、`LeftPanel.vue`、`DependencyExplorerView.vue`、`DependencyExplorerSidebar.vue`、`FocusPane.vue`、`MainCanvas.vue`、`CanvasPanel.vue`、`FileFolder.vue`；`viewer/src/composables/useFileFocus.ts` 的 `openFocusFile`、`openFolderLevel`；`viewer/src/filter/dependency-spot.ts` 的 `findFolderDependencyScope`；`viewer/src/filter/dependency-spot.test.ts`；DESIGN.md 的 Dependency map
+
+## 9.114 「防線與測試」的循環相依每一列可以展開，列出兩個方向的檔案和行號
+
+**決定**　「防線與測試」面板「循環相依」底下的每一列多一顆「看引用位置」，按下去在那一列下面展開跟相依地圖點循環框一樣的明細：循環裡每條線一個區塊（`A → B`、引用數、是否構成閉環），區塊裡是 `DependencySiteList` 列出的檔案路徑和行號，可以展開看程式碼。循環只有三條線以內時，區塊預設全部展開；更多時先收起來，用「全部展開」打開。明細照那一列自己所在的那一層找線（`selectDetailLevel` 依 `scope` 找 `levels`），不看畫面目前停在哪一層。地圖側欄原本那段「互相依賴明細」抽成 `DependencyCycleLegs`，兩邊共用。
+
+同時修掉同一處引用列兩次的問題：符號層的 `renders` 線原本被當成 `references`，類別層記的卻是 `calls`（第 8 章：`renders` 算 `calls`），兩邊種類對不上，「已經列過」的比對就失效。現在 `renders` 一律當 `calls`。
+
+**為什麼**　使用者在面板上看到「parts → MissingList.tsx／位於 dialogs 的循環相依」，一邊是資料夾、一邊是檔案，看不出 `parts` 裡是哪幾個檔案在用 `MissingList`，只好來問。實際是 `parts/CompleteMissingArea.tsx`、`parts/ConfirmMissingArea.tsx` render `MissingList`，`MissingList.tsx` 第 15 行又 render `parts/AllFilledNotice.tsx`。這些位置 `buildDependencyDetails` 本來就算得出來，只是要先「在地圖定位」再點循環框才看得到；直接在列上展開，少跳一次頁面。重複列的問題也得一起修：`parts → MissingList.tsx` 只有兩處引用，被列成四筆，剛好達到 `DependencySiteList` 分組的門檻（4 筆），整段摺成四個群組，點開前還是看不到行號。
+
+**代價**
+
+- 行號有兩種來源：core 建議拿掉的線用快照的 `evidence`，是引用那一行；其他線用呼叫端成員的宣告位置（`start_line`），是那個函式或元件開始的那一行，不一定是引用那一行。這跟地圖側欄一樣。
+- 循環的標題照舊用 ` → ` 串起成員名字，看起來像有方向，其實只是成員清單。
+
+**落點**　`viewer/src/components/ChecksFindingRow.vue`、`ChecksCycleSites.vue`、`DependencyCycleLegs.vue`、`ChecksDetailPanel.vue`、`DependencyEdgeDetails.vue`、`checks-pane.css`；`viewer/src/view-data/dependency-edge-details.ts` 的 `selectDetailLevel`、`DependencyCycleEdgeDetail`；`dependency-edge-sites.ts` 的 `toSystemUseKind`；`viewer/src/view-data/dependency-edge-details.test.ts`；`viewer/src/i18n/*/guards.ts` 的 `detail.showSites`、`detail.hideSites`
+
+## 9.117 循環寫成檔案接檔案的路徑，每個成員都帶資料夾，再寫出拿掉哪一處能解開
+
+**決定**　檢核頁的循環相依每一列、地圖上點循環框打開的側欄，都多一段同樣的說明（`buildCycleRoute` 算、`CycleRouteSummary` 畫）：
+
+- **誰跟誰**：「dialogs/parts/ 和 dialogs/MissingList.tsx 互相用到」。成員一律從這一層的資料夾寫起，資料夾後面加 `/`。成員是直接放在這一層的檔案時，多一句「dialogs/MissingList.tsx 直接放在 dialogs/ 底下，跟 dialogs/parts/ 並列」，講清楚它為什麼跟資料夾並列。
+- **怎麼繞一圈**：在這一層的單元之間找環（`findShortestLoop`），每一步從那條線的引用裡挑一處，寫成檔案接檔案：`dialogs/parts/CompleteMissingArea.tsx → dialogs/MissingList.tsx → dialogs/parts/AllFilledNotice.tsx`。挑引用時優先接上一步到達的那個檔案，環從哪個成員起頭也都試過，取斷開最少的寫法。每個成員至少有一條經過它的環；三個以上的成員會有好幾條，各自一段。滑鼠停在檔名上看完整路徑和行號。
+- **怎麼解開**：照 9.97 建議拿掉的線，只有一條、而且只有一對檔案時，寫「拿掉 dialogs/MissingList.tsx 第 15 行對 dialogs/parts/AllFilledNotice.tsx 的引用就能解開」；兩端一邊是檔案、一邊是資料夾時，再舉兩個搬法（把檔案搬進資料夾，或把資料夾裡被用到的檔案搬出來）。兩端都是資料夾，或不只一對檔案時，只寫要拿掉幾處。
+- 「位於」寫完整的資料夾路徑（`components/eform/dialogs/`），不只寫最後一段。
+
+**為什麼**　使用者看「parts → MissingList.tsx」看不懂：一邊是資料夾、一邊是檔案，也不知道 `MissingList.tsx` 在哪個資料夾。試過把直接放的檔案收成一組「本層檔案」，讓循環只比資料夾（當時的 9.117）。在 IMS 上，循環從 2 個變成 9 個，多出來的都是 `parts/` 回頭用上層資料夾的 hook 或元件，這是合理的寫法；「本層檔案」也不是寫程式的人畫的邊界，所以撤回。原本的算法抓得準：每個循環都是某個檔案夾在同一個資料夾的兩個檔案中間，只是畫面沒寫出是哪幾個檔案、在哪裡。把路徑寫成檔案接檔案、每個都帶資料夾之後，使用者說看得懂。
+
+**代價**
+
+- 搬法只是舉例：拿掉那一處保證解開這個循環，但搬檔案會帶著那個檔案的其他引用一起搬，可能在別處接出新的循環。
+- 每一步只挑一處引用，同一條線的其他引用要展開「看引用位置」才看得到。
+- 不在建議拿掉的線上的引用，行號是呼叫端成員開始的那一行（9.114 的代價），所以路徑只寫檔名，行號只寫在要拿掉的那一處。
+- 檢核頁每一列都在畫面上算一次，循環很多時會慢一點；IMS 目前 2 個循環。
+
+**落點**　`viewer/src/view-data/cycle-route.ts` 的 `buildCycleRoute`、`listCoveringLoops`、`traceShortestLines`、`describeCut`、`listMoves`；`dependency-edge-sites.ts` 的 `listBreakSites`（帶出兩端的類別）；`viewer/src/components/CycleRouteSummary.vue`、`ChecksFindingRow.vue`、`DependencyEdgeDetails.vue`；`viewer/src/i18n/*/details.ts` 的 `dependency.cycleRoute`；`viewer/src/view-data/cycle-route.test.ts`

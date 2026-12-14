@@ -82,6 +82,8 @@ export default {
     noFindingsUncovered: '專案中還沒有任何測試類別涵蓋生產程式碼。',
     locateOnMap: '在地圖定位',
     inspectClass: '看詳情',
+    showSites: '看引用位置',
+    hideSites: '收起引用位置',
     searchFindings: '篩選項目…',
     noMatch: '沒有符合條件的項目',
   },
