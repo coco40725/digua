@@ -1877,3 +1877,19 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 檢核頁每一列都在畫面上算一次，循環很多時會慢一點；IMS 目前 2 個循環。
 
 **落點**　`viewer/src/view-data/cycle-route.ts` 的 `buildCycleRoute`、`listCoveringLoops`、`traceShortestLines`、`describeCut`、`listMoves`；`dependency-edge-sites.ts` 的 `listBreakSites`（帶出兩端的類別）；`viewer/src/components/CycleRouteSummary.vue`、`ChecksFindingRow.vue`、`DependencyEdgeDetails.vue`；`viewer/src/i18n/*/details.ts` 的 `dependency.cycleRoute`；`viewer/src/view-data/cycle-route.test.ts`
+
+## 9.118 `git archive` 的輸出在 digua 裡解開，不呼叫系統的 `tar`
+
+> 補 9.14：抽檔照舊用 `git archive`，只換掉解開的那一步。
+
+**決定**　`export_tree` 把 `git archive --format=tar` 的輸出直接交給 `tar` crate 的 `Archive::unpack` 解到暫存目錄，不再另外起一個 `tar -x`。檔名照 tar 裡寫的位元組（git 寫的是 UTF-8）建檔，不看系統語系。
+
+**為什麼**　使用者在 Windows 用 release 版分析一個 repo，`docs/` 底下有中文檔名，分析失敗在「Invalid empty pathname」「tar: Error exit delayed from previous errors」。Windows 內建的 `tar.exe` 是 bsdtar，它用系統語系的字碼頁（繁中 Windows 是 CP950）解讀檔名，UTF-8 的中文被拆成亂碼，有的變成空路徑。在 WSL、Linux、macOS 上用的是 GNU tar 或照 UTF-8 處理的 bsdtar，所以開發時沒碰到。在程式裡解開之後，各平台的行為一樣，也少一個要求使用者裝好的外部程式。
+
+**代價**
+
+- 多一個相依套件 `tar`（連帶 `filetime`、`xattr`），授權都在 `deny.toml` 允許的範圍內。
+- 中文檔名的測試在 Linux 上本來就會過，要靠 CI 的 `windows-latest` 才擋得到這個錯。
+- `self-update` 解 `.tar.gz` 時仍然呼叫系統的 `tar`；Windows 的 release 是 zip，不經過那段。
+
+**落點**　`crates/cli/src/git.rs` 的 `export_tree` 與 `tests::a_file_with_a_chinese_name_is_exported_under_the_same_name`；`crates/cli/Cargo.toml` 的 `tar`；`crates/cli/tests/missing_runtime.rs`、`start_support/mod.rs` 的受限 PATH 不再放 `tar`

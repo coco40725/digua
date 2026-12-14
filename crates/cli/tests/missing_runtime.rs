@@ -28,7 +28,7 @@ fn run_analyze_lacking_dotnet(root: &Path, locale: &str) -> TestResult<Output> {
     let tools = root.join("tools");
     let extractor = root.join("digua-extractor-csharp.dll");
 
-    link_programs(&tools, &["git", "tar"])?;
+    link_programs(&tools, &["git"])?;
     std::fs::create_dir_all(root.join("home"))?;
     std::fs::write(&extractor, "")?;
 

@@ -106,7 +106,7 @@ impl StartPageFixture {
         let tools = self.root.path().join("tools");
         let home = self.root.path().join("home");
 
-        link_programs(&tools, &["git", "tar", "cat"])?;
+        link_programs(&tools, &["git", "cat"])?;
         std::fs::create_dir_all(&home)?;
 
         let extractor = self.extractor_file();

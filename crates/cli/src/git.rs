@@ -96,22 +96,16 @@ pub fn export_tree(repository: &Path, revision: &str, destination: &Path) -> Res
         .stdout
         .take()
         .ok_or_else(|| "git archive produced no output".to_owned())?;
-    let extract_status = Command::new("tar")
-        .arg("-x")
-        .arg("-C")
-        .arg(destination)
-        .stdin(Stdio::from(archive_output))
-        .status()
-        .map_err(|error| format!("tar could not start: {error}"))?;
+    let unpacked = tar::Archive::new(archive_output).unpack(destination);
     let archive_status = archive
         .wait()
         .map_err(|error| format!("git archive did not finish: {error}"))?;
 
-    if archive_status.success() && extract_status.success() {
-        return Ok(());
+    match (unpacked, archive_status.success()) {
+        (Ok(()), true) => Ok(()),
+        (Err(error), _) => Err(format!("exporting {revision} failed: {error}")),
+        (Ok(()), false) => Err(format!("exporting {revision} failed")),
     }
-
-    Err(format!("exporting {revision} failed"))
 }
 
 pub fn find_toplevel(folder: &Path) -> Result<PathBuf, String> {
@@ -240,4 +234,51 @@ fn run_git(repository: &Path, arguments: &[&str]) -> Result<String, String> {
     }
 
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CHINESE_DOC: &str = "docs/控制台 API 紀錄 2026-03-20.md";
+    const DOC_TEXT: &str = "紀錄";
+
+    fn create_committed_file(repository: &Path, relative_path: &str) {
+        let file_path = repository.join(relative_path);
+        let commit_steps: [&[&str]; 3] = [
+            &["init", "--quiet"],
+            &["add", "."],
+            &[
+                "-c",
+                "user.name=digua",
+                "-c",
+                "user.email=digua@example.com",
+                "commit",
+                "--quiet",
+                "-m",
+                "docs",
+            ],
+        ];
+
+        std::fs::create_dir_all(file_path.parent().unwrap()).unwrap();
+        std::fs::write(&file_path, DOC_TEXT).unwrap();
+
+        for arguments in commit_steps {
+            run_git(repository, arguments).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_file_with_a_chinese_name_is_exported_under_the_same_name() {
+        let repository = tempfile::tempdir().unwrap();
+        let destination = tempfile::tempdir().unwrap();
+
+        create_committed_file(repository.path(), CHINESE_DOC);
+        export_tree(repository.path(), "HEAD", destination.path()).unwrap();
+
+        assert_eq!(
+            std::fs::read_to_string(destination.path().join(CHINESE_DOC)).unwrap(),
+            DOC_TEXT
+        );
+    }
 }
