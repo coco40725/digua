@@ -59,22 +59,6 @@ pub fn parse_module_layers_rules(text: &str) -> (Vec<String>, Vec<String>) {
     (rules, units)
 }
 
-pub fn parse_architecture_yaml_rules(text: &str) -> (Vec<String>, Vec<String>) {
-    let mut rules = Vec::new();
-    let mut units = Vec::new();
-
-    for line in text.lines() {
-        let trimmed = line.trim();
-
-        if trimmed.starts_with("backend:") || trimmed.starts_with("frontend:") {
-            push_unique(&mut rules, trimmed.to_owned(), MAX_RULES);
-            extend_units(&mut units, parse_inline_yaml_list(trimmed));
-        }
-    }
-
-    (rules, units)
-}
-
 pub fn parse_eslint_boundary_rules(text: &str) -> Vec<String> {
     BOUNDARY_ESLINT_RULES
         .iter()
@@ -217,21 +201,6 @@ fn format_layer_group(names: &[String]) -> String {
     }
 
     format!("{}, {} 等 {} 個", names[0], names[1], names.len())
-}
-
-fn parse_inline_yaml_list(trimmed: &str) -> Vec<String> {
-    let Some(start) = trimmed.find('[') else {
-        return Vec::new();
-    };
-    let Some(end) = trimmed[start..].find(']') else {
-        return Vec::new();
-    };
-
-    trimmed[start + 1..start + end]
-        .split(',')
-        .map(|entry| entry.trim().trim_matches(['\'', '"']).to_owned())
-        .filter(|entry| !entry.is_empty())
-        .collect()
 }
 
 fn extract_csproj_name(line: &str) -> Option<String> {

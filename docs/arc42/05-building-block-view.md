@@ -30,7 +30,7 @@ flowchart LR
 | `crates/core`（`digua-core`） | ② 加上 ③ 的文字輸出和 AI 查詢 | 快照與 `ViewData` 的型別、合併、接線、比對、追蹤、組 `ViewData`、`summary.md`、給 agent 的查詢；全部是純函式 | 任何 IO：檔案、子 process、網路、環境變數 |
 | `viewer` | ③ | HTML 報告的前端程式（Vue 3、Vue Flow），打包成 `crates/cli/assets/report-template.html`；`demo/report.json` 是本機看畫面用的示範 ViewData | 任何語意：節點、線、路徑、上下層都從 ViewData 來 |
 | `crates/cli`（`digua-cli`，執行檔 `digua`） | 外殼 | 指令解析、git、啟動 extractor、讀寫報告資料夾（ViewData、筆記、畫面選取）、本機 HTTP 伺服器（`digua serve`）和起始頁 | 比對與追蹤的規則 |
-| `schemas/` | 層之間 | `extractor-request`、`snapshot`、`view-data`、`notes`、`context`、`focus` 六份 JSON Schema，加上被分析的 repo 自己寫的 `architecture-config`（`.digua/architecture.yml`） | — |
+| `schemas/` | 層之間 | `extractor-request`、`snapshot`、`view-data`、`notes`、`context`、`focus` 六份 JSON Schema | — |
 | `xtask` | — | `cargo xtask lint`：clippy 管不到的寫法規則，含模組 import 方向 | 會發布的東西 |
 | `fixtures/csharp`、`fixtures/typescript` | — | extractor 測試用的小型專案 | 任何公司的程式碼 |
 | `fixtures/monorepo` | — | 前後端放在同一個 repo 的端對端測試，`crates/cli/tests/monorepo.rs` 用 | 任何公司的程式碼 |
@@ -78,7 +78,7 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 
 `view/feature` 的輸入不是快照，是 `analyze` 寫好的那份 `ViewData`：`walk_feature_subgraph` 收整份 `ViewData` 和起點的節點 id，交出走到的節點、走到的入口、往上走不到入口的起點、收滿上限時停在哪裡（`FeatureSubgraph`），不另外組一份 `ViewData`。目標字串怎麼對到節點、焦點裡要顯示哪些卡、展開哪些成員、選取什麼，都在 `query` 的 `build_focus`：它把 `--seed` 對到的節點交給 `walk_feature_subgraph`，再把結果換成 `Focus` 裡的卡片 key 和節點 id。這樣 `view` 不用往上 import `query`，焦點的格式也不會混進 `ViewData`。`Focus` 只放 id 不放邊，跟 `context.json` 的 `ViewContext` 一樣算 agent 和畫面之間的狀態（9.79）。怎麼走、走到哪停見第 6 章。
 
-`view/architecture` 的相依地圖（`build_dependency_map`）不另外走圖：`ClassReference` 把 `ViewData.edges` 裡 head 的每條邊放到兩端的卡片上，`UnitTree` 把卡片排成專案或第一層資料夾，再照真的資料夾一路往下到類別（9.105），`ScopedEdges` 把每筆引用加到它兩端各自所在的每一層，`LevelRanks` 用 `petgraph` 找出每一層的循環、排出前後端各自由上往下的列；`CycleBreak` 用 `FeedbackArcSet` 替每個循環找出引用數最少要拿掉的線，再從 `ScopedEdges` 記的引用查回快照裡的位置（9.97）。宣告的分層是 cli 讀好、解析好的 `ArchitectureConfig`，從 `ReportInputs` 傳進來，core 不讀檔。單元、引用數和外部群組怎麼定，見 9.81；哪些東西不算單元，見 9.87。
+`view/architecture` 的相依地圖（`build_dependency_map`）不另外走圖：`ClassReference` 把 `ViewData.edges` 裡 head 的每條邊放到兩端的卡片上，`UnitTree` 把卡片排成專案或第一層資料夾，再照真的資料夾一路往下到類別（9.105），`ScopedEdges` 把每筆引用加到它兩端各自所在的每一層，`LevelRanks` 用 `petgraph` 找出每一層的循環、排出前後端各自由上往下的列；`CycleBreak` 用 `FeedbackArcSet` 替每個循環找出引用數最少要拿掉的線，再從 `ScopedEdges` 記的引用查回快照裡的位置（9.97）。邊界規則跟著快照的 `boundary_configs` 進來，`BoundaryIndex` 把每一對檔案的判斷彙整到線上（9.127），core 不讀檔。單元、引用數和外部群組怎麼定，見 9.81；哪些東西不算單元，見 9.87。
 
 尚未實作：`view/novelty`（第一次出現的東西，第 1 章目標二，一條規則一個 `NoveltyRule`），會是 `view` 底下的產生器，結果放進 ViewData。
 

@@ -1,5 +1,5 @@
 import { translate } from '../i18n/translate';
-import type { ClassKind, DependencyLevel, DependencyUnit, GuardSource, SystemClass, TestCoverage, TestReference } from '../view-data/architecture';
+import type { BoundaryConfigSummary, BoundaryRuleSummary, ClassKind, DependencyEdge, DependencyLevel, DependencyUnit, GuardSource, SystemClass, TestCoverage, TestReference } from '../view-data/architecture';
 import { listArchitectureTestSources, mapClassRiskFacts, resolveTestCoverage, type ClassRiskFacts } from '../view-data/class-uses';
 import type { ViewData } from '../view-data/view-data';
 import { countSourceRules, groupGuardSources, type GuardSourceGroup } from './guard-groups';
@@ -53,6 +53,8 @@ export interface ArchitectureGuards {
   counts: GuardCounts;
   coverage: TestCoverage;
   boundarySources: GuardSource[];
+  boundaryRules: BoundaryRuleSummary[];
+  boundaryConfigs: BoundaryConfigSummary[];
   unitCoverage: ReadonlyMap<string, UnitCoverageStats>;
   findingsByClass: ReadonlyMap<string, GuardFinding[]>;
 }
@@ -68,14 +70,11 @@ function mapSystemClasses(report: ViewData): Map<string, SystemClass> {
 }
 
 function collectBoundarySources(report: ViewData): GuardSource[] {
-  const detected = (report.coverage.guard_sources ?? []).filter((source) => source.kind === 'dependency_boundary');
-  const config = report.coverage.architecture_config;
+  return (report.coverage.guard_sources ?? []).filter((source) => source.kind === 'dependency_boundary');
+}
 
-  if (config !== undefined && config.error === undefined && !detected.some((source) => source.path === config.path)) {
-    return [...detected, { kind: 'dependency_boundary', tool: 'digua-architecture', path: config.path }];
-  }
-
-  return detected;
+function describeViolatedRules(edge: DependencyEdge, boundaryRules: readonly BoundaryRuleSummary[]): string {
+  return (edge.violated_rules ?? []).map((index) => boundaryRules[index]?.name).filter((name) => name !== undefined).join('、');
 }
 
 function collectFrameworkSources(report: ViewData): GuardSource[] {
@@ -111,7 +110,7 @@ function listCycleFindings(levels: readonly DependencyLevel[], unitsById: Readon
   return findings;
 }
 
-function listViolationFindings(levels: readonly DependencyLevel[], unitsById: ReadonlyMap<string, DependencyUnit>): GuardFinding[] {
+function listViolationFindings(levels: readonly DependencyLevel[], unitsById: ReadonlyMap<string, DependencyUnit>, boundaryRules: readonly BoundaryRuleSummary[]): GuardFinding[] {
   const findings: GuardFinding[] = [];
 
   for (const level of levels) {
@@ -121,7 +120,8 @@ function listViolationFindings(levels: readonly DependencyLevel[], unitsById: Re
     for (const edge of violatedEdges) {
       const fromName = unitsById.get(edge.from)?.name ?? edge.from;
       const toName = unitsById.get(edge.to)?.name ?? edge.to;
-      const reason = scopeName === '' ? translate('guards.reason.boundary') : translate('guards.reason.boundaryInScope', { scope: scopeName });
+      const rules = describeViolatedRules(edge, boundaryRules);
+      const reason = scopeName === '' ? translate('guards.reason.boundary', { rules }) : translate('guards.reason.boundaryInScope', { scope: scopeName, rules });
 
       findings.push({ id: `violation:${level.scope ?? 'root'}:${edge.from}->${edge.to}`, checkId: 'boundaries', title: `${fromName} → ${toName}`, reason, detail: scopeName, scope: level.scope ?? null, unitId: edge.from, severity: 'block' });
     }
@@ -243,13 +243,14 @@ function addCycleFindingsByClass(levels: readonly DependencyLevel[], unitsById: 
   }
 }
 
-function describeBoundarySummary(sources: readonly GuardSource[], findings: readonly GuardFinding[]): string {
+function describeBoundarySummary(sources: readonly GuardSource[], findings: readonly GuardFinding[], boundaries: BoundaryState): string {
+  const unreadable = boundaries.configs.find((config) => config.status === 'unreadable');
+
   if (findings.length > 0) return translate('guards.checkSummary.boundariesViolated', { count: findings.length });
-  if (sources.length === 0) return translate('guards.checkSummary.boundariesUncovered');
+  if (unreadable !== undefined) return translate('guards.checkSummary.boundariesUnreadable', { path: unreadable.path });
+  if (boundaries.rules.length > 0) return translate('guards.checkSummary.boundariesChecked', { rules: boundaries.rules.length, guarded: boundaries.guarded, total: boundaries.total });
 
-  const ruleCount = countSourceRules(sources);
-
-  return ruleCount > 0 ? translate('guards.checkSummary.boundariesCovered', { count: sources.length, rules: ruleCount }) : translate('guards.checkSummary.boundariesCoveredFiles', { count: sources.length });
+  return sources.length > 0 ? translate('guards.checkSummary.boundariesUnmapped', { count: sources.length }) : translate('guards.checkSummary.boundariesUncovered');
 }
 
 function describeFrameworkSummary(sources: readonly GuardSource[]): string {
@@ -275,10 +276,25 @@ function countStatuses(checks: readonly GuardCheck[]): GuardCounts {
   };
 }
 
-function resolveBoundaryStatus(sources: readonly GuardSource[], findings: readonly GuardFinding[], hasConfigError: boolean): GuardStatus {
-  if (findings.length > 0 || hasConfigError) return 'block';
+interface BoundaryState {
+  rules: readonly BoundaryRuleSummary[];
+  configs: readonly BoundaryConfigSummary[];
+  guarded: number;
+  total: number;
+}
 
-  return sources.length > 0 ? 'pass' : 'uncovered';
+function resolveBoundaryStatus(findings: readonly GuardFinding[], boundaries: BoundaryState): GuardStatus {
+  if (findings.length > 0) return 'block';
+  if (boundaries.configs.some((config) => config.status === 'unreadable')) return 'warn';
+
+  return boundaries.rules.length > 0 ? 'pass' : 'uncovered';
+}
+
+function readBoundaryState(report: ViewData, levels: readonly DependencyLevel[]): BoundaryState {
+  const dependencies = report.architecture?.dependencies;
+  const edges = levels.flatMap((level) => level.edges);
+
+  return { rules: dependencies?.boundary_rules ?? [], configs: dependencies?.boundary_configs ?? [], guarded: edges.filter((edge) => (edge.rules ?? []).length > 0).length, total: edges.length };
 }
 
 function resolveCoverageStatus(coverage: TestCoverage, findings: readonly GuardFinding[]): GuardStatus {
@@ -290,7 +306,8 @@ function resolveCoverageStatus(coverage: TestCoverage, findings: readonly GuardF
 function buildGuardChecks(report: ViewData, levels: readonly DependencyLevel[], lookup: FindingLookup, coverage: TestCoverage): { checks: GuardCheck[]; boundarySources: GuardSource[] } {
   const cycleFindings = listCycleFindings(levels, lookup.unitsById);
   const boundarySources = collectBoundarySources(report);
-  const violationFindings = listViolationFindings(levels, lookup.unitsById);
+  const boundaries = readBoundaryState(report, levels);
+  const violationFindings = listViolationFindings(levels, lookup.unitsById, boundaries.rules);
   const coverageFindings = buildCoverageFindings(coverage.high_risk_uncovered ?? [], lookup);
   const frameworkSources = collectFrameworkSources(report);
 
@@ -298,7 +315,7 @@ function buildGuardChecks(report: ViewData, levels: readonly DependencyLevel[], 
     boundarySources,
     checks: [
       { id: 'cycles', category: 'dependency', status: cycleFindings.length > 0 ? 'block' : 'pass', titleKey: 'guards.checks.cycles.title', descriptionKey: 'guards.checks.cycles.description', summary: cycleFindings.length > 0 ? translate('guards.checkSummary.cyclesFound', { count: cycleFindings.length }) : translate('guards.checkSummary.cyclesClear'), sources: [], sourceGroups: [], findings: cycleFindings },
-      { id: 'boundaries', category: 'dependency', status: resolveBoundaryStatus(boundarySources, violationFindings, report.coverage.architecture_config?.error !== undefined), titleKey: 'guards.checks.boundaries.title', descriptionKey: 'guards.checks.boundaries.description', summary: describeBoundarySummary(boundarySources, violationFindings), sources: boundarySources, sourceGroups: groupGuardSources(boundarySources), findings: violationFindings },
+      { id: 'boundaries', category: 'dependency', status: resolveBoundaryStatus(violationFindings, boundaries), titleKey: 'guards.checks.boundaries.title', descriptionKey: 'guards.checks.boundaries.description', summary: describeBoundarySummary(boundarySources, violationFindings, boundaries), sources: boundarySources, sourceGroups: groupGuardSources(boundarySources), findings: violationFindings },
       { id: 'test-coverage', category: 'coverage', status: resolveCoverageStatus(coverage, coverageFindings), titleKey: 'guards.checks.testCoverage.title', descriptionKey: 'guards.checks.testCoverage.description', summary: describeCoverageSummary(coverage, coverageFindings), sources: [], sourceGroups: [], findings: coverageFindings },
       { id: 'framework-guards', category: 'framework', status: frameworkSources.length > 0 ? 'pass' : 'uncovered', titleKey: 'guards.checks.frameworkGuards.title', descriptionKey: 'guards.checks.frameworkGuards.description', summary: describeFrameworkSummary(frameworkSources), sources: frameworkSources, sourceGroups: groupGuardSources(frameworkSources), findings: [] },
     ],
@@ -312,5 +329,7 @@ export function buildArchitectureGuards(report: ViewData): ArchitectureGuards {
   const coverage = resolveTestCoverage(report);
   const { checks, boundarySources } = buildGuardChecks(report, levels, lookup, coverage);
 
-  return { checks, counts: countStatuses(checks), coverage, boundarySources, unitCoverage: buildUnitCoverageMap(units, lookup.classesByKey, coverage), findingsByClass: mapFindingsByClass(checks, levels, lookup.unitsById) };
+  const dependencies = report.architecture?.dependencies;
+
+  return { checks, counts: countStatuses(checks), coverage, boundarySources, boundaryRules: dependencies?.boundary_rules ?? [], boundaryConfigs: dependencies?.boundary_configs ?? [], unitCoverage: buildUnitCoverageMap(units, lookup.classesByKey, coverage), findingsByClass: mapFindingsByClass(checks, levels, lookup.unitsById) };
 }

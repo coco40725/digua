@@ -115,7 +115,6 @@ export interface DependencyUnit {
   region: SystemRegion;
   parent?: string;
   class_count: number;
-  layer?: number;
   kinds?: Partial<Record<ClassKind, number>>;
   nested_cycles?: number;
 }
@@ -144,6 +143,8 @@ export interface DependencyEdge {
   kinds: Partial<Record<SystemUseKind, number>>;
   in_cycle?: boolean;
   violation?: boolean;
+  rules?: number[];
+  violated_rules?: number[];
   upward?: boolean;
 }
 
@@ -183,6 +184,23 @@ export interface DependencyMap {
   service_groups?: Record<string, string>;
   skipped_test_classes?: number;
   skipped_root_files?: number;
+  boundary_rules?: BoundaryRuleSummary[];
+  boundary_configs?: BoundaryConfigSummary[];
+}
+
+export interface BoundaryRuleSummary {
+  tool: string;
+  config: string;
+  name: string;
+  comment?: string;
+}
+
+export interface BoundaryConfigSummary {
+  tool: string;
+  path: string;
+  status: 'read' | 'unreadable';
+  reason?: string;
+  skipped_rules?: string[];
 }
 
 type GuardSourceKind = 'dependency_boundary' | 'architecture_test' | 'framework_guard';
@@ -208,12 +226,6 @@ export interface TestCoverage {
   tests_by_class?: Record<string, TestReference[]>;
   high_risk_uncovered?: string[];
   orphan_classes?: string[];
-}
-
-export interface ArchitectureConfigCoverage {
-  path: string;
-  error?: string;
-  unmatched_layers?: string[];
 }
 
 export interface ArchitectureView {

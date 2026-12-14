@@ -71,6 +71,7 @@ describe('buildArchitectureGuards', () => {
             edges: [],
             cycles: [['svc-a', 'svc-b']],
           }],
+          boundary_rules: [{ tool: 'dependency-cruiser', config: 'viewer/.dependency-cruiser.cjs', name: 'filter-only-view-data' }],
         },
         test_coverage: {
           test_class_count: 1,
@@ -93,5 +94,28 @@ describe('buildArchitectureGuards', () => {
     expect(guards.unitCoverage.get('iface')?.isPassive).toBe(true);
     expect(guards.findingsByClass.get('svc-b')?.map((finding) => finding.checkId)).toEqual(['test-coverage', 'cycles']);
     expect(guards.checks.find((check) => check.id === 'boundaries')?.sources[0]?.rules).toEqual(['filter → 僅可相依 view-data, i18n']);
+  });
+
+  it('只有讀不出方向的規則來源時算未覆蓋，摘要寫出有來源但讀不出管哪些線', () => {
+    const report = createReport({
+      coverage: { projects: [], unresolved_count: 0, request_target_count: 0, unmatched_request_targets: [], unreached: [], guard_sources: [{ kind: 'dependency_boundary', tool: 'ArchUnitNET', path: 'tests/LayerTests.cs', rules: ['TheService_DoesNotNewUpTheInfrastructure'] }] },
+    });
+    const boundaries = buildArchitectureGuards(report).checks.find((check) => check.id === 'boundaries');
+
+    expect(boundaries?.status).toBe('uncovered');
+    expect(boundaries?.summary).toBe('有 1 份邊界規則來源，但讀不出它們管哪些線');
+  });
+
+  it('違反的線寫出違反哪條規則；有設定檔讀不出來時，沒有違反也只算注意', () => {
+    const level = { scope: 'frontend:web', units: [], edges: [{ from: 'frontend:web/ui', to: 'frontend:web/data', count: 1, kinds: {}, violation: true, violated_rules: [0] }], cycles: [] };
+    const units = [{ id: 'frontend:web', name: 'web', kind: 'folder' as const, region: 'frontend' as const, class_count: 2 }, { id: 'frontend:web/ui', name: 'ui', kind: 'folder' as const, region: 'frontend' as const, parent: 'frontend:web', class_count: 1 }, { id: 'frontend:web/data', name: 'data', kind: 'folder' as const, region: 'frontend' as const, parent: 'frontend:web', class_count: 1 }];
+    const rules = [{ tool: 'dependency-cruiser', config: 'web/.dependency-cruiser.cjs', name: 'ui-not-data' }];
+    const violated = createReport({ architecture: { map: { projects: [] }, dependencies: { units, externals: [], levels: [level], boundary_rules: rules } } });
+    const unreadable = createReport({ architecture: { map: { projects: [] }, dependencies: { units, externals: [], levels: [{ ...level, edges: [] }], boundary_rules: rules, boundary_configs: [{ tool: 'dependency-cruiser', path: 'web/.dependency-cruiser.cjs', status: 'unreadable', reason: 'require is not defined' }] } } });
+    const violatedCheck = buildArchitectureGuards(violated).checks.find((check) => check.id === 'boundaries');
+
+    expect(violatedCheck?.status).toBe('block');
+    expect(violatedCheck?.findings[0]?.reason).toBe('位於 web，違反 ui-not-data');
+    expect(buildArchitectureGuards(unreadable).checks.find((check) => check.id === 'boundaries')?.status).toBe('warn');
   });
 });

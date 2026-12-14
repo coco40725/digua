@@ -49,6 +49,8 @@ impl ScopedEdges {
                 in_cycle: false,
                 violation: false,
                 upward: false,
+                rules: BTreeSet::new(),
+                violated_rules: BTreeSet::new(),
             })
             .collect()
     }
@@ -76,6 +78,32 @@ impl ScopedEdges {
         sites.truncate(BreakEdge::SITE_LIMIT);
 
         sites
+    }
+
+    pub fn list_class_pairs<'reference>(
+        &self,
+        scope: Option<&str>,
+        edge: &DependencyEdge,
+        references: &'reference [ClassReference],
+    ) -> Vec<(&'reference str, &'reference str)> {
+        let scope_key = scope.map(str::to_owned);
+        let edge_key = (edge.from.clone(), edge.to.clone());
+        let reference_ids = self
+            .drafts_by_scope
+            .get(&scope_key)
+            .and_then(|drafts| drafts.get(&edge_key))
+            .map_or(&[][..], |draft| draft.reference_ids.as_slice());
+
+        reference_ids
+            .iter()
+            .filter_map(|reference_id| references.get(*reference_id))
+            .map(|reference| match &reference.to {
+                ReferenceTarget::Class(class_key) => (reference.from.as_str(), class_key.as_str()),
+                ReferenceTarget::Table(target) | ReferenceTarget::Service(target) => {
+                    (reference.from.as_str(), target.as_str())
+                }
+            })
+            .collect()
     }
 
     fn add_reference(

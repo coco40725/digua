@@ -1,39 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import type { DependencyUnit, GuardSource } from '../view-data/architecture';
+import type { BoundaryRuleSummary } from '../view-data/architecture';
 import { countGuardedEdges, findEdgeGuard } from './edge-guards';
 
-const UNITS: ReadonlyMap<string, DependencyUnit> = new Map([
-  ['frontend:filter', { id: 'frontend:filter', name: 'filter', kind: 'folder', region: 'frontend', class_count: 2 }],
-  ['frontend:view-data', { id: 'frontend:view-data', name: 'view-data', kind: 'folder', region: 'frontend', class_count: 2 }],
-  ['frontend:misc', { id: 'frontend:misc', name: 'misc', kind: 'folder', region: 'frontend', class_count: 1 }],
-  ['backend:Shop.Domain', { id: 'backend:Shop.Domain', name: 'Shop.Domain', kind: 'project', region: 'backend', class_count: 2 }],
-  ['backend:Shop.Infra', { id: 'backend:Shop.Infra', name: 'Shop.Infra', kind: 'project', region: 'backend', class_count: 2 }],
-]);
-
-const SOURCES: GuardSource[] = [
-  { kind: 'dependency_boundary', tool: 'dependency-cruiser', path: 'viewer/.dependency-cruiser.cjs', rules: ['filter → 僅可相依 view-data, i18n'], governed_units: ['filter', 'view-data', 'i18n'] },
-  { kind: 'dependency_boundary', tool: 'NetArchTest', path: 'tests/LayerTests.cs', rules: ['InNamespace("Domain").ShouldNot().HaveDependencyOn("Infra")'], governed_units: ['Domain', 'Infra'] },
+const RULES: BoundaryRuleSummary[] = [
+  { tool: 'dependency-cruiser', config: 'web/.dependency-cruiser.cjs', name: 'components-not-upper', comment: '元件層只吃 props' },
+  { tool: 'dependency-cruiser', config: 'web/.dependency-cruiser.cjs', name: 'layer-model' },
 ];
 
-describe('findEdgeGuard', () => {
-  it('matches edges whose layer or namespace suffix is governed by a boundary config or test', () => {
-    const frontendMatch = findEdgeGuard('frontend:filter', 'frontend:view-data', UNITS, SOURCES);
-    const backendMatch = findEdgeGuard('backend:Shop.Domain', 'backend:Shop.Infra', UNITS, SOURCES);
-    const unguarded = findEdgeGuard('frontend:misc', 'frontend:misc', UNITS, SOURCES);
+describe('邊界防線', () => {
+  it('線上寫了檢查它的規則才算有守住，規則照位置換成名字', () => {
+    const guard = findEdgeGuard({ rules: [1], violated_rules: [0] }, RULES);
 
-    expect(frontendMatch.guarded).toBe(true);
-    expect(frontendMatch.matchedRules).toEqual(['filter → 僅可相依 view-data, i18n']);
-    expect(backendMatch.guarded).toBe(true);
-    expect(backendMatch.sources[0]?.tool).toBe('NetArchTest');
-    expect(unguarded.guarded).toBe(false);
+    expect(guard.guarded).toBe(true);
+    expect(guard.rules.map((rule) => rule.name)).toEqual(['layer-model']);
+    expect(guard.violatedRules.map((rule) => rule.name)).toEqual(['components-not-upper']);
   });
 
-  it('counts guarded vs total edges on a level', () => {
-    const summary = countGuardedEdges([
-      { from: 'frontend:filter', to: 'frontend:view-data', count: 3, kinds: {} },
-      { from: 'frontend:misc', to: 'frontend:misc', count: 1, kinds: {} },
-    ], UNITS, SOURCES);
+  it('只有違反、沒有每一對都被檢查的線，不算有守住', () => {
+    expect(findEdgeGuard({ violated_rules: [0] }, RULES).guarded).toBe(false);
+    expect(findEdgeGuard(undefined, RULES).guarded).toBe(false);
+  });
 
-    expect(summary).toEqual({ guarded: 1, total: 2 });
+  it('一層裡有守住的線照 rules 數', () => {
+    expect(countGuardedEdges([{ rules: [0] }, {}, { rules: [] }])).toEqual({ guarded: 1, total: 3 });
   });
 });

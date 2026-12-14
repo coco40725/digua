@@ -123,15 +123,15 @@ function describeEdgeLayer(placedEdge: PlacedDependencyEdge, edgeState: 'lit' | 
 
 function describeEdgeGuardTitle(placedEdge: PlacedDependencyEdge): { guarded: boolean; title: string } {
   const baseTitle = text.describeEdgeTitle(placedEdge.edge);
-  const boundarySources = state.guards.value.boundarySources;
+  const boundaryRules = state.guards.value.boundaryRules;
 
-  if (boundarySources.length === 0) {
+  if (boundaryRules.length === 0) {
     return { guarded: false, title: baseTitle };
   }
 
-  const guard = findEdgeGuard(placedEdge.edge.from, placedEdge.edge.to, allUnits, boundarySources);
-  const tools = [...new Set(guard.sources.map((source) => source.tool))].join(', ');
-  const suffix = guard.guarded ? t('guards.mapGuard.edgeGuardedTip', { tools }) : t('guards.mapGuard.edgeUnguardedTip');
+  const guard = findEdgeGuard(placedEdge.edge, boundaryRules);
+  const ruleNames = guard.rules.map((rule) => rule.name).join(t('canvas.listSeparator'));
+  const suffix = guard.guarded ? t('guards.mapGuard.edgeGuardedTip', { rules: ruleNames }) : t('guards.mapGuard.edgeUnguardedTip');
 
   return { guarded: guard.guarded, title: `${baseTitle} · ${suffix}` };
 }

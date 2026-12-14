@@ -67,6 +67,27 @@ export type OutboundRequest =
   | { from: string; protocol: 'graphql'; operation: GraphqlOperation; root_fields: string[]; nested_fields?: string[]; speculative?: true; evidence?: Evidence; via?: string }
   | { from: string; protocol: 'http'; method: string; path: string; speculative?: true; evidence?: Evidence; via?: string };
 
+export interface BoundaryCheckEntry {
+  from: string;
+  to: string;
+  violation?: true;
+}
+
+export interface BoundaryRuleEntry {
+  name: string;
+  comment?: string;
+  checks: BoundaryCheckEntry[];
+}
+
+export interface BoundaryConfigEntry {
+  tool: 'dependency-cruiser';
+  path: string;
+  status: 'read' | 'unreadable';
+  reason?: string;
+  rules: BoundaryRuleEntry[];
+  skipped_rules?: string[];
+}
+
 export interface ProjectEntry {
   path: string;
   status: 'analyzed' | 'skipped';
@@ -90,4 +111,5 @@ export interface SnapshotDocument {
   unresolved: UnresolvedEntry[];
   outbound_requests: OutboundRequest[];
   external_calls: ExternalCall[];
+  boundary_configs?: BoundaryConfigEntry[];
 }

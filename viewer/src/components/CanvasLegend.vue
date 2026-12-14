@@ -34,7 +34,6 @@ function toggleLegend(): void {
         <ul class="notes">
           <li>{{ t('canvas.dependency.legend.nestedCycles') }}</li>
           <li>{{ t('canvas.dependency.legend.cycleLinks') }}</li>
-          <li>{{ t('canvas.dependency.legend.layer') }}</li>
           <li>{{ t('canvas.dependency.legend.shelf') }}</li>
           <li>{{ t('canvas.dependency.legend.skipped') }}</li>
           <li>{{ t('canvas.dependency.legend.edges') }}</li>

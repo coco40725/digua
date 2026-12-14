@@ -1,3 +1,7 @@
+mod boundary_check;
+mod boundary_config;
+mod boundary_config_status;
+mod boundary_rule;
 mod db_access;
 mod doc_parameter;
 mod doc_return;
@@ -31,6 +35,10 @@ mod type_declaration_kind;
 mod unresolved_reason;
 mod unresolved_reference;
 
+pub use boundary_check::BoundaryCheck;
+pub use boundary_config::BoundaryConfig;
+pub use boundary_config_status::BoundaryConfigStatus;
+pub use boundary_rule::BoundaryRule;
 pub use db_access::DbAccess;
 pub use doc_parameter::DocParameter;
 pub use doc_return::DocReturn;

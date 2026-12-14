@@ -1,10 +1,11 @@
 mod support;
 
 use digua_core::query::{FocusRequest, ViewContext, build_focus};
-use digua_core::schema::Snapshot;
+use digua_core::schema::{
+    BoundaryCheck, BoundaryConfig, BoundaryConfigStatus, BoundaryRule, Snapshot,
+};
 use digua_core::schema::{Edge, EdgeKind, EntrypointKind, Evidence, ProjectEntry, ProjectStatus};
 use digua_core::trace::trace_impact;
-use digua_core::view::architecture::{ArchitectureConfig, ArchitectureConfigFile, DeclaredLayers};
 use digua_core::view::{
     ReportExtensions, ReportInputs, build_view_data, compose_report_extensions,
 };
@@ -19,9 +20,6 @@ const SNAPSHOT_SCHEMA_TEXT: &str = include_str!("../../../schemas/snapshot.schem
 const FOCUS_SCHEMA_TEXT: &str = include_str!("../../../schemas/focus.schema.json");
 const CONTEXT_SCHEMA: &str = "context.schema.json";
 const CONTEXT_SCHEMA_TEXT: &str = include_str!("../../../schemas/context.schema.json");
-const ARCHITECTURE_CONFIG_SCHEMA: &str = "architecture-config.schema.json";
-const ARCHITECTURE_CONFIG_SCHEMA_TEXT: &str =
-    include_str!("../../../schemas/architecture-config.schema.json");
 const DEMO_VIEW_DATA_TEXT: &str = include_str!("../../../viewer/demo/report.json");
 const DEMO_FOCUS_TEXT: &str = include_str!("../../../viewer/demo/focus.json");
 const DEMO_HEAD_SNAPSHOT_TEXT: &str =
@@ -168,7 +166,6 @@ fn load_schemas() -> Map<String, Value> {
         (VIEW_DATA_SCHEMA, VIEW_DATA_SCHEMA_TEXT),
         (FOCUS_SCHEMA, FOCUS_SCHEMA_TEXT),
         (CONTEXT_SCHEMA, CONTEXT_SCHEMA_TEXT),
-        (ARCHITECTURE_CONFIG_SCHEMA, ARCHITECTURE_CONFIG_SCHEMA_TEXT),
     ]
     .into_iter()
     .map(|(file_name, text)| (file_name.to_owned(), load_schema(file_name, text)))
@@ -300,43 +297,19 @@ fn demo_focus_matches_the_schema() {
     );
 }
 
-fn build_demo_view_data(architecture_config: ArchitectureConfigFile) -> Value {
+fn build_demo_view_data() -> Value {
     let head: Snapshot = serde_json::from_str(DEMO_HEAD_SNAPSHOT_TEXT)
         .unwrap_or_else(|_| build_snapshot(Vec::new(), Vec::new()));
     let report = trace_impact(&head, &head);
-    let inputs = ReportInputs {
-        architecture_config,
-        ..ReportInputs::default()
-    };
-    let extensions = compose_report_extensions(&head, &head, inputs);
+    let extensions = compose_report_extensions(&head, &head, ReportInputs::default());
     let view_data = build_view_data(&report, (&head, &head), extensions);
 
     serde_json::to_value(view_data).unwrap_or(Value::Null)
 }
 
 #[test]
-fn dependency_map_with_declared_layers_matches_the_schema() {
-    let layers = DeclaredLayers {
-        backend: vec!["Shop.Api".to_owned(), "Shop.Core".to_owned()],
-        frontend: vec!["api".to_owned(), "orders".to_owned()],
-    };
-    let config = ArchitectureConfigFile::Parsed(ArchitectureConfig { layers });
-    let view_data = build_demo_view_data(config);
-
-    assert_eq!(
-        view_data["architecture"]["dependencies"]["levels"][0]["edges"][0]["kinds"]["writes"],
-        4
-    );
-    assert_eq!(
-        view_data["coverage"]["architecture_config"]["unmatched_layers"][0],
-        "Shop.Core"
-    );
-    assert_eq!(validate_view_data(&view_data), None);
-}
-
-#[test]
 fn isolated_units_and_skipped_counts_match_the_schema() {
-    let mut view_data = build_demo_view_data(ArchitectureConfigFile::Missing);
+    let mut view_data = build_demo_view_data();
     let root_level = &mut view_data["architecture"]["dependencies"]["levels"][0];
 
     root_level["units"][0]["isolated"] = Value::Bool(true);
@@ -348,40 +321,70 @@ fn isolated_units_and_skipped_counts_match_the_schema() {
     assert_eq!(validate_view_data(&view_data), None);
 }
 
+fn build_ruled_frontend() -> Snapshot {
+    let button = "ts:web/src/components/Button.tsx:Button";
+    let order = "ts:web/src/model/order.ts:order";
+    let symbols = [
+        (button, "web/src/components/Button.tsx"),
+        (order, "web/src/model/order.ts"),
+    ]
+    .into_iter()
+    .map(|(id, path)| {
+        let mut symbol = build_symbol(id, "same");
+
+        path.clone_into(&mut symbol.location.path);
+
+        symbol
+    })
+    .collect();
+    let mut snapshot = build_snapshot(symbols, vec![build_edge(button, order, EdgeKind::Calls)]);
+    let check = BoundaryCheck {
+        from: "web/src/components/Button.tsx".to_owned(),
+        to: "web/src/model/order.ts".to_owned(),
+        violation: true,
+    };
+
+    snapshot.projects = vec![ProjectEntry {
+        path: "web/tsconfig.json".to_owned(),
+        assembly: None,
+        status: ProjectStatus::Analyzed,
+        reason: None,
+    }];
+    snapshot.boundary_configs = vec![BoundaryConfig {
+        tool: "dependency-cruiser".to_owned(),
+        path: "web/.dependency-cruiser.cjs".to_owned(),
+        status: BoundaryConfigStatus::Read,
+        reason: None,
+        rules: vec![BoundaryRule {
+            name: "components-not-model".to_owned(),
+            comment: Some("components only take props".to_owned()),
+            checks: vec![check],
+        }],
+        skipped_rules: vec!["no-circular".to_owned()],
+    }];
+
+    snapshot
+}
+
 #[test]
-fn coverage_of_an_invalid_architecture_config_matches_the_schema() {
-    let config = ArchitectureConfigFile::Invalid("layers: invalid type".to_owned());
-    let view_data = build_demo_view_data(config);
+fn boundary_rules_and_the_lines_they_check_match_the_schema() {
+    let snapshot = build_ruled_frontend();
+    let report = trace_impact(&snapshot, &snapshot);
+    let extensions = compose_report_extensions(&snapshot, &snapshot, ReportInputs::default());
+    let view_data =
+        serde_json::to_value(build_view_data(&report, (&snapshot, &snapshot), extensions))
+            .unwrap_or(Value::Null);
+    let dependencies = &view_data["architecture"]["dependencies"];
 
     assert_eq!(
-        view_data["coverage"]["architecture_config"]["error"],
-        "layers: invalid type"
+        dependencies["levels"][0]["edges"][0]["violated_rules"][0],
+        0
+    );
+    assert_eq!(
+        dependencies["boundary_configs"][0]["skipped_rules"][0],
+        "no-circular"
     );
     assert_eq!(validate_view_data(&view_data), None);
-}
-
-fn validate_architecture_config(config: &Value) -> Option<String> {
-    validate_against(ARCHITECTURE_CONFIG_SCHEMA, config)
-}
-
-#[test]
-fn architecture_config_read_by_digua_matches_its_schema() {
-    let layers = DeclaredLayers {
-        backend: vec!["Ims.Api".to_owned()],
-        frontend: vec!["pages".to_owned()],
-    };
-    let config = serde_json::to_value(ArchitectureConfig { layers }).unwrap();
-
-    assert_eq!(validate_architecture_config(&config), None);
-}
-
-#[test]
-fn architecture_config_schema_rejects_a_misspelled_layer_list() {
-    let config = serde_json::json!({ "layers": { "backnd": ["Ims.Api"] } });
-
-    assert!(
-        validate_architecture_config(&config).is_some_and(|problem| problem.contains("backnd"))
-    );
 }
 
 fn build_cycle_snapshot() -> Snapshot {

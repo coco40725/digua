@@ -1,5 +1,6 @@
 import path from 'node:path';
 import ts from 'typescript';
+import type { BoundaryConfigRead } from './boundary-config.ts';
 import type { SnapshotBuilder } from '../snapshot/snapshot-builder.ts';
 import type { HttpTemplate } from './http-requests.ts';
 import type { RouteMount } from './route-mounts.ts';
@@ -12,6 +13,7 @@ const TEST_DIRECTORY_NAMES = new Set(['__tests__', '__mocks__', 'test', 'tests',
 export interface SharedState {
   builder: SnapshotBuilder;
   analyzedFiles: Set<string>;
+  boundaryConfigs: Map<string, BoundaryConfigRead>;
   httpForwarders: Map<string, HttpTemplate>;
   graphqlForwarders: Map<string, string[]>;
   routeMounts: RouteMount[];
@@ -28,6 +30,7 @@ export class SourceContext {
   readonly routeMounts: RouteMount[];
   readonly forwarderNames: Set<string>;
   readonly interfaceCalls: EdgeEntry[];
+  readonly boundaryConfigs: Map<string, BoundaryConfigRead>;
   readonly calleeIdsByCall = new WeakMap<ts.Node, string | undefined>();
   readonly #relativePathsByFile = new WeakMap<ts.SourceFile, string>();
   readonly #analyzedByFile = new WeakMap<ts.SourceFile, boolean>();
@@ -41,6 +44,7 @@ export class SourceContext {
     this.routeMounts = shared.routeMounts;
     this.forwarderNames = shared.forwarderNames;
     this.interfaceCalls = shared.interfaceCalls;
+    this.boundaryConfigs = shared.boundaryConfigs;
   }
 
   isAnalyzedFile(sourceFile: ts.SourceFile): boolean {

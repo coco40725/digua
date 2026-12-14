@@ -127,7 +127,7 @@ export default {
   dependency: {
     trail: 'Dependency details',
     cycleTag: 'Cycle',
-    violationTag: 'Layer violation',
+    violationTag: 'Breaks a boundary rule',
     cycleSummary: 'These {members} units depend on each other across {edges} cycle edges',
     edgeSummary: '{count} reference | {count} references',
     cycleEdgesTitle: 'Mutual dependencies',

@@ -1,81 +1,25 @@
-import type { DependencyEdge, DependencyUnit, GuardSource } from '../view-data/architecture';
+import type { BoundaryRuleSummary, DependencyEdge } from '../view-data/architecture';
 
 export interface EdgeGuardMatch {
   guarded: boolean;
-  sources: GuardSource[];
-  matchedRules: string[];
+  rules: BoundaryRuleSummary[];
+  violatedRules: BoundaryRuleSummary[];
 }
 
-function collectUnitNames(unitId: string, unitsById: ReadonlyMap<string, DependencyUnit>): string[] {
-  const names: string[] = [];
-  let cursor: string | undefined = unitId;
+type GuardedEdge = Pick<DependencyEdge, 'rules' | 'violated_rules'>;
 
-  for (let depth = 0; depth < 16 && cursor !== undefined; depth += 1) {
-    const unit = unitsById.get(cursor);
-
-    if (unit === undefined) break;
-
-    names.push(unit.name.toLowerCase());
-    cursor = unit.parent;
-  }
-
-  return names;
+function listRulesAt(indexes: readonly number[] | undefined, boundaryRules: readonly BoundaryRuleSummary[]): BoundaryRuleSummary[] {
+  return (indexes ?? []).map((index) => boundaryRules[index]).filter((rule): rule is BoundaryRuleSummary => rule !== undefined);
 }
 
-function isGovernedNameMatch(unitName: string, governedName: string): boolean {
-  const target = governedName.toLowerCase();
+export function findEdgeGuard(edge: GuardedEdge | undefined, boundaryRules: readonly BoundaryRuleSummary[]): EdgeGuardMatch {
+  const rules = listRulesAt(edge?.rules, boundaryRules);
 
-  return unitName === target || unitName.endsWith(`.${target}`) || target.endsWith(`.${unitName}`);
+  return { guarded: rules.length > 0, rules, violatedRules: listRulesAt(edge?.violated_rules, boundaryRules) };
 }
 
-function isUnitChainMatched(unitNames: readonly string[], governedUnits: readonly string[]): boolean {
-  return unitNames.some((unitName) => governedUnits.some((governed) => isGovernedNameMatch(unitName, governed)));
-}
-
-function isRuleMatched(rule: string, fromNames: readonly string[], toNames: readonly string[]): boolean {
-  const lowered = rule.toLowerCase();
-
-  return fromNames.some((name) => lowered.includes(name)) || toNames.some((name) => lowered.includes(name));
-}
-
-export function findEdgeGuard(
-  fromId: string,
-  toId: string,
-  unitsById: ReadonlyMap<string, DependencyUnit>,
-  boundarySources: readonly GuardSource[],
-): EdgeGuardMatch {
-  const fromUnit = unitsById.get(fromId);
-  const toUnit = unitsById.get(toId);
-  const fromNames = collectUnitNames(fromId, unitsById);
-  const toNames = collectUnitNames(toId, unitsById);
-  const hasDeclaredLayers = fromUnit?.layer !== undefined && toUnit?.layer !== undefined;
-  const matchedSources = boundarySources.filter((source) => {
-    const governed = source.governed_units ?? [];
-
-    if (governed.length === 0) {
-      return hasDeclaredLayers && source.tool === 'digua-architecture';
-    }
-
-    return isUnitChainMatched(fromNames, governed) || isUnitChainMatched(toNames, governed);
-  });
-
-  if (!hasDeclaredLayers && matchedSources.length === 0) {
-    return { guarded: false, sources: [], matchedRules: [] };
-  }
-
-  const matchedRules = matchedSources
-    .flatMap((source) => (source.rules ?? []).filter((rule) => isRuleMatched(rule, fromNames, toNames)))
-    .slice(0, 6);
-
-  return { guarded: true, sources: matchedSources, matchedRules };
-}
-
-export function countGuardedEdges(
-  edges: readonly DependencyEdge[],
-  unitsById: ReadonlyMap<string, DependencyUnit>,
-  boundarySources: readonly GuardSource[],
-): { guarded: number; total: number } {
-  const guarded = edges.filter((edge) => findEdgeGuard(edge.from, edge.to, unitsById, boundarySources).guarded).length;
+export function countGuardedEdges(edges: readonly GuardedEdge[]): { guarded: number; total: number } {
+  const guarded = edges.filter((edge) => (edge.rules ?? []).length > 0).length;
 
   return { guarded, total: edges.length };
 }

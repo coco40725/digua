@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 
 use crate::view::architecture::test_location::is_test_project_name;
 use crate::view::architecture::{
-    ClassKind, DeclaredLayers, DependencyUnit, DependencyUnitKind, FolderIndex, SystemClass,
-    SystemMap, SystemProject, SystemRegion, is_test_location,
+    ClassKind, DependencyUnit, DependencyUnitKind, FolderIndex, SystemClass, SystemMap,
+    SystemProject, SystemRegion, is_test_location,
 };
 
 const SOURCE_ROOT: &str = "src";
@@ -42,7 +42,7 @@ struct ProjectPlace {
 }
 
 impl UnitTree {
-    pub fn new(map: &SystemMap, layers: &DeclaredLayers) -> Self {
+    pub fn new(map: &SystemMap) -> Self {
         let frontend_count = map
             .projects
             .iter()
@@ -66,8 +66,6 @@ impl UnitTree {
         for placed in &placed_classes {
             tree.add_placed_class(placed, &folders);
         }
-
-        tree.mark_layers(layers);
 
         tree
     }
@@ -230,7 +228,6 @@ impl UnitTree {
             region,
             parent,
             class_count: 0,
-            layer: None,
             kinds: BTreeMap::new(),
             nested_cycles: None,
         });
@@ -253,23 +250,6 @@ impl UnitTree {
 
         for ancestor_index in ancestor_indexes {
             count_class(&mut self.units[ancestor_index], placed.kind);
-        }
-    }
-
-    fn mark_layers(&mut self, layers: &DeclaredLayers) {
-        let mut layers_by_id: BTreeMap<String, Option<usize>> = BTreeMap::new();
-
-        for unit in &mut self.units {
-            let inherited = unit
-                .parent
-                .as_ref()
-                .and_then(|parent_id| layers_by_id.get(parent_id).copied().flatten());
-            let own = (unit.kind != DependencyUnitKind::Class)
-                .then(|| layers.find_layer(unit.region, &unit.name))
-                .flatten();
-
-            unit.layer = inherited.or(own);
-            layers_by_id.insert(unit.id.clone(), unit.layer);
         }
     }
 }

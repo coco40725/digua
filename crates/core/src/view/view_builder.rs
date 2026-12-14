@@ -2,9 +2,8 @@ use crate::graph::CodeGraph;
 use crate::schema::{ExternalCall, Snapshot};
 use crate::trace::{ImpactReport, create_code_graphs};
 use crate::view::architecture::{
-    ARCHITECTURE_CONFIG_PATH, ArchitectureConfigCoverage, ArchitectureConfigFile, ArchitectureView,
-    DependencyMap, build_architecture_view, build_dependency_map, build_system_map,
-    list_unmatched_layers, map_member_changes,
+    ArchitectureView, build_architecture_view, build_dependency_map, build_system_map,
+    map_member_changes,
 };
 use crate::view::review::{
     ReviewChange, ReviewView, UnitSources, build_review_units, merge_review_changes,
@@ -31,12 +30,7 @@ pub fn build_view_data(
     let architecture =
         build_architecture((head, &head_graph), (&graph, &review.changes), &extensions);
 
-    let dependencies = architecture.as_ref().map(|view| &view.dependencies);
     let coverage = Coverage {
-        architecture_config: describe_architecture_config(
-            &extensions.architecture_config,
-            dependencies,
-        ),
         guard_sources: extensions.guard_sources,
         ..build_coverage(report)
     };
@@ -103,7 +97,6 @@ fn build_architecture(
         (head, &head_graph.linked_requests),
         (&graph.edges, &extensions.external_calls),
         &system_map,
-        &extensions.architecture_config.layers(),
     );
 
     dependencies.skipped_test_classes += extensions.test_classes.len();
@@ -125,27 +118,6 @@ fn build_coverage(report: &ImpactReport) -> Coverage {
         request_target_count: report.request_target_count,
         unmatched_request_targets: report.unmatched_request_targets.clone(),
         unreached: report.unreached.clone(),
-        architecture_config: None,
         guard_sources: Vec::new(),
     }
-}
-
-fn describe_architecture_config(
-    config_file: &ArchitectureConfigFile,
-    dependencies: Option<&DependencyMap>,
-) -> Option<ArchitectureConfigCoverage> {
-    let empty_map = DependencyMap::default();
-    let error = match config_file {
-        ArchitectureConfigFile::Missing => return None,
-        ArchitectureConfigFile::Parsed(_) => None,
-        ArchitectureConfigFile::Invalid(message) => Some(message.clone()),
-    };
-    let unmatched_layers =
-        list_unmatched_layers(dependencies.unwrap_or(&empty_map), &config_file.layers());
-
-    Some(ArchitectureConfigCoverage {
-        path: ARCHITECTURE_CONFIG_PATH.to_owned(),
-        error,
-        unmatched_layers,
-    })
 }

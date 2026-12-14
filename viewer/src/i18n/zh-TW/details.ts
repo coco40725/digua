@@ -129,7 +129,7 @@ export default {
   dependency: {
     trail: '相依細節',
     cycleTag: '循環相依',
-    violationTag: '違反分層',
+    violationTag: '違反邊界規則',
     cycleSummary: '這 {members} 個單元互相依賴，共有 {edges} 條循環連線',
     edgeSummary: '共 {count} 筆引用 | 共 {count} 筆引用',
     cycleEdgesTitle: '互相依賴明細',

@@ -2,10 +2,12 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::view::architecture::{DependencyLevel, DependencyUnit, ExternalGroup};
+use crate::view::architecture::{
+    BoundaryConfigSummary, BoundaryRuleSummary, DependencyLevel, DependencyUnit, ExternalGroup,
+};
 
-/// 分層的相依地圖：所有單元、底部的外部群組、最上層和每個可以展開的單元各一層，
-/// 每個外部服務的卡片（`external:<服務>`）落在哪個外部群組，以及沒畫進來的測試類別數和前端根目錄檔案數。
+/// 分層的相依地圖：所有單元、外部群組、每一層、外部服務落在哪個群組、沒畫進來的測試與根目錄檔案數，
+/// 以及讀到的邊界規則設定檔與規則（線上的 `rules` 指向 `boundary_rules`）。
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct DependencyMap {
     pub units: Vec<DependencyUnit>,
@@ -17,6 +19,10 @@ pub struct DependencyMap {
     pub skipped_test_classes: usize,
     #[serde(default)]
     pub skipped_root_files: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub boundary_rules: Vec<BoundaryRuleSummary>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub boundary_configs: Vec<BoundaryConfigSummary>,
 }
 
 impl DependencyMap {

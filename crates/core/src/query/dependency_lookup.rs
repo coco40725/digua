@@ -32,12 +32,8 @@ pub fn find_dependency_level(view: &ViewData, unit_needle: Option<&str>) -> Depe
     let Some(level) = map.find_level(scope.as_ref().map(|unit| unit.id.as_str())) else {
         return DependencyLookup::Missing;
     };
-    let answer = DependencyAnswer {
-        config: view.coverage.architecture_config.clone(),
-        ..answer_level(map, level, scope)
-    };
 
-    DependencyLookup::Found(Box::new(answer))
+    DependencyLookup::Found(Box::new(answer_level(map, level, scope)))
 }
 
 fn find_scope(map: &DependencyMap, needle: &str) -> Result<DependencyUnit, DependencyLookup> {
@@ -109,7 +105,8 @@ fn answer_level(
         cycle_breaks: level.cycle_breaks.clone(),
         skipped_test_classes: map.skipped_test_classes,
         skipped_root_files: map.skipped_root_files,
-        config: None,
+        boundary_rules: map.boundary_rules.clone(),
+        boundary_configs: map.boundary_configs.clone(),
     }
 }
 

@@ -110,6 +110,13 @@
           "oracle"
         ]
       }
+    },
+    "boundary_configs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/boundary_config"
+      },
+      "description": "repo 裡讀到的邊界規則設定檔（目前只有 dependency-cruiser），每條規則列出它檢查到的檔案 import"
     }
   },
   "$defs": {
@@ -713,6 +720,87 @@
         },
         "location": {
           "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "boundary_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "violation": {
+          "const": true
+        }
+      }
+    },
+    "boundary_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "checks"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "comment": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/boundary_check"
+          }
+        }
+      }
+    },
+    "boundary_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "path",
+        "status",
+        "rules"
+      ],
+      "properties": {
+        "tool": {
+          "const": "dependency-cruiser"
+        },
+        "path": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "read",
+            "unreadable"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/boundary_rule"
+          }
+        },
+        "skipped_rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "條件不只 path、pathNot（例如 circular、dependencyTypes），或 severity 是 off、regex 寫錯的規則"
         }
       }
     }

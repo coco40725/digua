@@ -8,15 +8,13 @@ use digua_core::trace::sql::merge_schema_sources;
 use digua_core::trace::trace_impact;
 use digua_core::ui_language::UiLanguage;
 use digua_core::view::architecture::{
-    ArchitectureConfigFile, SystemClass, collect_rendered_classes, collect_test_classes,
-    strip_tests,
+    SystemClass, collect_rendered_classes, collect_test_classes, strip_tests,
 };
 use digua_core::view::{
     ReportExtensions, ReportInputs, build_view_data, compose_report_extensions,
 };
 
 use crate::analysis_stage::AnalysisStage;
-use crate::architecture_config::load_architecture_config;
 use crate::git;
 use crate::guard_sources::load_guard_sources;
 use crate::host_platform::HostPlatform;
@@ -174,15 +172,8 @@ fn compose_extensions(
         eprintln!("digua: skipped a SQL statement it could not parse: {statement}");
     }
 
-    let architecture_config = load_architecture_config(head_tree);
     let guard_sources = load_guard_sources(head_tree);
-
-    if let ArchitectureConfigFile::Invalid(message) = &architecture_config {
-        eprintln!("digua: ignored the declared layers: {message}");
-    }
-
     let inputs = ReportInputs {
-        architecture_config,
         guard_sources,
         schema_tables: merged_schema.tables,
         repository_diff: git::load_repository_diff(&arguments.repo, base, head)?,

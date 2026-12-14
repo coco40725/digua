@@ -252,7 +252,6 @@ function emitOpenFocus(): void {
         <article ref="centerCard" class="focus-card" :class="centerClasses">
           <div class="focus-top">
             <span class="focus-kind">{{ kindTag }}</span>
-            <span v-if="unit.layer !== undefined" class="focus-tag">{{ t('canvas.dependency.layer', { number: unit.layer + 1 }) }}</span>
             <button
               v-if="focus.cycle"
               type="button"

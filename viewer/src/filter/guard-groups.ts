@@ -19,7 +19,6 @@ function describeSourceTopic(source: GuardSource): { id: string; title: string }
     NetArchTest: { id: 'net-arch-test', title: translate('guards.topics.netArchTest') },
     ArchUnitNET: { id: 'arch-unit', title: translate('guards.topics.archUnit') },
     'xtask-module-layers': { id: 'xtask-layers', title: translate('guards.topics.xtaskLayers') },
-    'digua-architecture': { id: 'digua-layers', title: translate('guards.topics.diguaLayers') },
     'roslyn-analyzer': { id: 'roslyn', title: translate('guards.topics.roslynAnalyzer') },
   };
 

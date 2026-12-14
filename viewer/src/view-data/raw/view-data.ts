@@ -1,4 +1,4 @@
-import type { ArchitectureConfigCoverage, ArchitectureView, GuardSource } from './architecture';
+import type { ArchitectureView, GuardSource } from './architecture';
 import type { ColumnAccess, DatabaseKind, ExternalCall, SchemaTable, SymbolDoc } from '../details';
 import type { ChangeKind, ReviewChangeKind } from '../change-kinds';
 
@@ -70,7 +70,6 @@ interface Coverage {
   request_target_count: number;
   unmatched_request_targets: string[];
   unreached: string[];
-  architecture_config?: ArchitectureConfigCoverage;
   guard_sources?: GuardSource[];
 }
 

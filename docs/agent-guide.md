@@ -264,15 +264,7 @@ digua query deps backend:Shop.Api/Orders  # 再往下：子資料夾和直接放
   ```
 
   跟使用者講的時候，先講只差一兩處的線（「`model` 只因為 `tasks.ts:66` 這一處實作才在循環裡」），再講整組要拿掉多少。最少的是引用數，不是改動量；搬一個介面可能一次解掉好幾處，這要你自己看程式碼判斷。
-- `violations` 是違反宣告分層的線。分層寫在被分析的 repo 根目錄的 `.digua/architecture.yml`（格式見 `schemas/architecture-config.schema.json`），由上到下列，沒列到的單元不受限制：
-
-  ```yaml
-  layers:
-    backend: [Ims.Api, Ims.Service, Ims.Infrastructure, Ims.Core]
-    frontend: [pages, features, components, hooks, api]
-  ```
-
-  digua 讀的是 head 那一版，改了要 commit 再重新分析。`config.error` 有值代表檔案讀不懂、這次沒套用任何分層；`config.unmatched_layers` 是對不到任何單元的名稱，多半是拼錯。
+- `violations` 是違反專案自己邊界規則的線。digua 讀被分析的 repo 裡的 dependency-cruiser 設定（`.dependency-cruiser.cjs`、`.js`、`.json`），逐一判斷每個 import：線上的 `rules` 是線底下每個 import 都有被檢查時，檢查它的規則；`violated_rules` 是被違反的規則。兩個都是 `boundary_rules` 的位置，名稱和說明在那裡。`boundary_configs` 寫出每份設定檔讀得出來沒有、哪些規則因為條件不只路徑（例如 `circular`）而略過。ArchUnitNET、NetArchTest 這類寫在測試程式裡的規則讀不出方向，不會出現在線上。跟使用者講「這條線有沒有守住」時，以 `rules` 為準。
 - 名稱對到好幾個單元時結束碼 2，附候選，挑一個 `id` 再問。
 
 ## 寫筆記的原則

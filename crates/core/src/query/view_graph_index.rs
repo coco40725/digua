@@ -33,6 +33,7 @@ pub fn build_view_graph_index(view: &ViewData) -> CodeGraph {
         schema_tables: list_code_tables(&view.schema),
         graphql_fields: Vec::new(),
         database_kinds: Vec::new(),
+        boundary_configs: Vec::new(),
     };
 
     let mut graph = CodeGraph::new(&snapshot);

@@ -4,9 +4,9 @@ use std::path::Path;
 use digua_core::view::architecture::{GuardSource, GuardSourceKind};
 
 use crate::guard_rules::{
-    parse_architecture_yaml_rules, parse_csproj_references, parse_depcruise_rules,
-    parse_eslint_boundary_rules, parse_eslint_framework_rules, parse_module_layers_rules,
-    parse_roslyn_analyzers, parse_test_rules,
+    parse_csproj_references, parse_depcruise_rules, parse_eslint_boundary_rules,
+    parse_eslint_framework_rules, parse_module_layers_rules, parse_roslyn_analyzers,
+    parse_test_rules,
 };
 
 const MAX_SCAN_DEPTH: usize = 6;
@@ -32,19 +32,18 @@ const DEPCRUISE_NAMES: &[&str] = &[
     ".dependency-cruiser.json",
 ];
 const ESLINT_PREFIXES: &[&str] = &["eslint.config.", ".eslintrc"];
-const ARCH_TEST_KEYWORDS: &[&str] = &[
+const ARCH_TEST_WORDS: &[&str] = &[
     "arch",
     "architecture",
     "layer",
+    "layers",
     "boundary",
     "boundaries",
     "dependency",
     "dependencies",
-    "graphrules",
-    "coderules",
-    "designrules",
-    "guard",
 ];
+const ARCH_TEST_WORD_PAIRS: &[(&str, &str)] =
+    &[("graph", "rules"), ("code", "rules"), ("design", "rules")];
 
 pub fn load_guard_sources(tree_root: &Path) -> Vec<GuardSource> {
     let mut sources = BTreeSet::new();
@@ -111,16 +110,6 @@ fn classify_file(
             sources,
             GuardSourceKind::DependencyBoundary,
             ("dependency-cruiser", relative_path),
-            parsed,
-        );
-    } else if relative_path == ".digua/architecture.yml" {
-        let parsed =
-            read_small_file(path).map_or_default(|text| parse_architecture_yaml_rules(&text));
-
-        insert_source(
-            sources,
-            GuardSourceKind::DependencyBoundary,
-            ("digua-architecture", relative_path),
             parsed,
         );
     } else if relative_path.ends_with("xtask/src/module_layers.rs") {
@@ -223,9 +212,7 @@ fn inspect_test_file(
     sources: &mut BTreeSet<GuardSource>,
 ) {
     let lowered_name = name.to_ascii_lowercase();
-    let is_named_arch = ARCH_TEST_KEYWORDS
-        .iter()
-        .any(|keyword| lowered_name.contains(keyword));
+    let is_named_arch = is_architecture_test_name(name);
 
     if std::path::Path::new(&lowered_name)
         .extension()
@@ -285,6 +272,40 @@ fn inspect_csharp_arch_test(
     }
 }
 
+fn is_architecture_test_name(name: &str) -> bool {
+    let words = split_name_words(name);
+    let has_word = words
+        .iter()
+        .any(|word| ARCH_TEST_WORDS.contains(&word.as_str()));
+    let has_pair = words.windows(2).any(|pair| {
+        ARCH_TEST_WORD_PAIRS
+            .iter()
+            .any(|(first, second)| pair[0] == *first && pair[1] == *second)
+    });
+
+    has_word || has_pair
+}
+
+fn split_name_words(name: &str) -> Vec<String> {
+    let mut spaced = String::new();
+    let mut previous_is_lower = false;
+
+    for character in name.chars() {
+        let is_camel_boundary = character.is_ascii_uppercase() && previous_is_lower;
+        let separator = !character.is_ascii_alphanumeric() || is_camel_boundary;
+
+        spaced.extend(separator.then_some(' '));
+        spaced.extend(
+            character
+                .is_ascii_alphanumeric()
+                .then(|| character.to_ascii_lowercase()),
+        );
+        previous_is_lower = character.is_ascii_lowercase() || character.is_ascii_digit();
+    }
+
+    spaced.split_whitespace().map(str::to_owned).collect()
+}
+
 fn is_eslint_config(name: &str) -> bool {
     ESLINT_PREFIXES
         .iter()
@@ -333,7 +354,7 @@ fn insert_source(
 mod tests {
     use digua_core::view::architecture::{GuardSource, GuardSourceKind};
 
-    use super::load_guard_sources;
+    use super::{is_architecture_test_name, load_guard_sources};
 
     #[test]
     fn detects_real_boundary_configs_with_parsed_layer_rules_and_units() {
@@ -407,5 +428,33 @@ mod tests {
         .unwrap();
 
         assert_eq!(load_guard_sources(root.path()), Vec::new());
+    }
+
+    #[test]
+    fn only_whole_words_mark_an_architecture_test_so_search_and_guard_names_do_not() {
+        let named_tests = [
+            "ArchitectureTests.cs",
+            "graphRules.test.ts",
+            "LayerBoundaryTests.cs",
+            "insightArchitecture.test.ts",
+            "ReportSearchServiceTests.cs",
+            "peopleSearch.test.tsx",
+            "InputGuardTests.cs",
+            "ElasticsearchTests.cs",
+        ];
+        let architecture_tests: Vec<&str> = named_tests
+            .into_iter()
+            .filter(|name| is_architecture_test_name(name))
+            .collect();
+
+        assert_eq!(
+            architecture_tests,
+            [
+                "ArchitectureTests.cs",
+                "graphRules.test.ts",
+                "LayerBoundaryTests.cs",
+                "insightArchitecture.test.ts"
+            ]
+        );
     }
 }

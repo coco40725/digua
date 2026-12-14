@@ -79,7 +79,6 @@ function emitToggle(): void {
       <span class="top">
         <span class="kind">{{ tag }}</span>
         <span v-if="nestedCycles > 0" class="nested-cycles" :title="t('canvas.dependency.nestedCyclesTitle', { name: displayName, count: nestedCycles }, nestedCycles)">{{ t('canvas.dependency.nestedCycles', { count: nestedCycles }, nestedCycles) }}</span>
-        <span v-if="unit.layer !== undefined" class="tag" :title="t('canvas.dependency.layerTitle', { number: unit.layer + 1 })">{{ t('canvas.dependency.layer', { number: unit.layer + 1 }) }}</span>
       </span>
       <span class="title-row">
         <BreakableText class="title nodrag nopan" :text="displayName" />

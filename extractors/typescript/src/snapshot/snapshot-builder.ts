@@ -1,4 +1,4 @@
-import type { EdgeEntry, ExternalCall, OutboundRequest, ProjectEntry, SnapshotDocument, SymbolEntry, UnresolvedEntry } from './snapshot-model.ts';
+import type { BoundaryCheckEntry, BoundaryConfigEntry, EdgeEntry, ExternalCall, OutboundRequest, ProjectEntry, SnapshotDocument, SymbolEntry, UnresolvedEntry } from './snapshot-model.ts';
 
 function mergeTouchLines(known: EdgeEntry, added: EdgeEntry): EdgeEntry {
   const knownLines = known.evidence?.touch_lines;
@@ -18,6 +18,7 @@ export class SnapshotBuilder {
   readonly #symbolsById = new Map<string, SymbolEntry>();
   readonly #edgesByKey = new Map<string, EdgeEntry>();
   readonly #unresolved: UnresolvedEntry[] = [];
+  readonly #boundaryConfigsByPath = new Map<string, BoundaryConfigEntry>();
   readonly #requests: OutboundRequest[] = [];
   readonly #sendersBySource = new Map<string, string>();
   readonly #externalCallsByKey = new Map<string, ExternalCall>();
@@ -68,6 +69,20 @@ export class SnapshotBuilder {
     }
 
     this.#edgesByKey.set(key, known === undefined ? edge : mergeTouchLines(known, edge));
+  }
+
+  hasBoundaryConfig(configPath: string): boolean {
+    return this.#boundaryConfigsByPath.has(configPath);
+  }
+
+  addBoundaryConfig(config: BoundaryConfigEntry): void {
+    this.#boundaryConfigsByPath.set(config.path, config);
+  }
+
+  addBoundaryChecks(configPath: string, ruleName: string, checks: readonly BoundaryCheckEntry[]): void {
+    const rule = this.#boundaryConfigsByPath.get(configPath)?.rules.find((candidate) => candidate.name === ruleName);
+
+    rule?.checks.push(...checks);
   }
 
   addUnresolved(unresolved: UnresolvedEntry): void {
@@ -130,6 +145,7 @@ export class SnapshotBuilder {
       unresolved: this.listUnresolved(),
       outbound_requests: this.listRequests(),
       external_calls: this.listExternalCalls(),
+      ...(this.#boundaryConfigsByPath.size === 0 ? {} : { boundary_configs: [...this.#boundaryConfigsByPath.values()] }),
     };
   }
 }

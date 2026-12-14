@@ -18,7 +18,6 @@ const props = defineProps<{ selectionId: string }>();
 const state = useReviewContext();
 const { t } = useI18n();
 const KIND_ORDER: readonly SystemUseKind[] = ['calls', 'requests', 'references', 'implements', 'overrides', 'reads', 'writes', 'maps'];
-const allUnits = new Map((state.report.architecture?.dependencies?.units ?? []).map((unit) => [unit.id, unit]));
 
 const detail = computed(() => buildDependencyDetails(state.report, state.dependencyLevel.value, props.selectionId));
 const cycleRoute = computed(() => {
@@ -33,7 +32,9 @@ const edgeGuard = computed(() => {
     return undefined;
   }
 
-  return findEdgeGuard(current.fromId, current.toId, allUnits, state.guards.value.boundarySources);
+  const edge = state.dependencyLevel.value?.edges.find((candidate) => candidate.from === current.fromId && candidate.to === current.toId);
+
+  return state.guards.value.boundaryRules.length === 0 ? undefined : findEdgeGuard(edge, state.guards.value.boundaryRules);
 });
 
 const tags = computed<DetailTag[]>(() => {
@@ -92,15 +93,19 @@ function locateCycleMember(unitId: string): void {
       <p v-if="edgeGuard.guarded" class="guard-status covered">{{ t('guards.mapGuard.drawerGuarded') }}</p>
       <p v-else class="guard-status uncovered">{{ t('guards.mapGuard.drawerUnguarded') }}</p>
       <p v-if="!edgeGuard.guarded" class="guard-note">{{ t('guards.mapGuard.drawerUnguardedHint') }}</p>
-      <ul v-if="edgeGuard.sources.length > 0" class="entries">
-        <li v-for="source in edgeGuard.sources" :key="`${source.kind}:${source.path}`" class="guard-item">
-          <span class="guard-tool">{{ source.tool }}</span>
-          <span class="code faint">{{ source.path }}</span>
+      <ul v-if="edgeGuard.rules.length > 0" class="entries">
+        <li v-for="rule in edgeGuard.rules" :key="`${rule.config}:${rule.name}`" class="guard-item">
+          <span class="guard-tool code">{{ rule.name }}</span>
+          <span v-if="rule.comment" class="faint">{{ rule.comment }}</span>
+          <span class="code faint">{{ rule.config }}</span>
         </li>
       </ul>
-      <ul v-if="edgeGuard.matchedRules.length > 0" class="guard-rules">
-        <li v-for="rule in edgeGuard.matchedRules" :key="rule" class="code">{{ rule }}</li>
-      </ul>
+      <template v-if="edgeGuard.violatedRules.length > 0">
+        <p class="guard-status uncovered">{{ t('guards.mapGuard.drawerViolated') }}</p>
+        <ul class="guard-rules">
+          <li v-for="rule in edgeGuard.violatedRules" :key="`${rule.config}:${rule.name}`" class="code">{{ rule.name }}</li>
+        </ul>
+      </template>
     </DetailSection>
     <DetailSection v-if="cycleRoute" id="dependency.route" :title="t('details.dependency.cycleRoute.title')">
       <CycleRouteSummary :route="cycleRoute" />

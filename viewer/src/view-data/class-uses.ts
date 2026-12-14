@@ -8,7 +8,19 @@ const EXTERNAL_PREFIX = 'external:';
 const TEST_DIRECTORIES = new Set(['test', 'e2e', 'tests', '__tests__', 'spec', 'specs', '__mocks__', 'testing']);
 const TEST_PROJECT_SEGMENTS = new Set(['test', 'tests', 'spec', 'specs', 'e2e']);
 const PASSIVE_KINDS: ReadonlySet<ClassKind | undefined> = new Set(['interface', 'enum', 'delegate']);
-const ARCH_TEST_PATTERN = /(?:arch|architecture|layer|boundar|dependenc|graphrules|coderules|designrules|guard)/i;
+const ARCH_TEST_WORDS = new Set(['arch', 'architecture', 'layer', 'layers', 'boundary', 'boundaries', 'dependency', 'dependencies']);
+const ARCH_TEST_WORD_PAIRS = new Set(['graph rules', 'code rules', 'design rules']);
+
+function splitNameWords(fileName: string): string[] {
+  return fileName.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter((word) => word !== '');
+}
+
+export function isArchitectureTestName(fileName: string): boolean {
+  const words = splitNameWords(fileName);
+  const hasPair = words.slice(1).some((word, index) => ARCH_TEST_WORD_PAIRS.has(`${words[index]} ${word}`));
+
+  return hasPair || words.some((word) => ARCH_TEST_WORDS.has(word));
+}
 
 function stripClassPrefix(target: string): string {
   return target.startsWith(CLASS_PREFIX) ? target.slice(CLASS_PREFIX.length) : target;
@@ -198,7 +210,7 @@ export function listArchitectureTestSources(report: ViewData): GuardSource[] {
   const sourcesByPath = new Map<string, GuardSource>();
 
   for (const cls of tests) {
-    if (cls.path !== '' && ARCH_TEST_PATTERN.test(cls.path) && !sourcesByPath.has(cls.path)) {
+    if (cls.path !== '' && isArchitectureTestName(cls.path.slice(cls.path.lastIndexOf('/') + 1)) && !sourcesByPath.has(cls.path)) {
       sourcesByPath.set(cls.path, { kind: 'architecture_test', tool: 'architecture-test', path: cls.path, rules: cls.members.slice(0, 12) });
     }
   }

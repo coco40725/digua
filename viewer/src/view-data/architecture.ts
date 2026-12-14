@@ -1,7 +1,7 @@
 import type * as Raw from './raw/architecture';
 
 export type {
-   BreakEdge, CatalogSectionKind, ClassKind, ClassLineage, CycleBreak, DependencyEdge, DependencyLevel, DependencyMap, DependencyUnit,
+   BoundaryConfigSummary, BoundaryRuleSummary, BreakEdge, CatalogSectionKind, ClassKind, ClassLineage, CycleBreak, DependencyEdge, DependencyLevel, DependencyMap, DependencyUnit,
    ExternalGroup, GuardSource, MapProjectData, PathHop, RouteEnd, RouteEndKind,
    SystemUse, SystemUseKind, TestCoverage, TestReference,
 } from './raw/architecture';

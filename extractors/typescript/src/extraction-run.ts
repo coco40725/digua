@@ -18,7 +18,7 @@ export function extractSnapshot(request: ExtractorRequest): SnapshotDocument {
       continue;
     }
 
-    walker.walkProgram(project.program);
+    walker.walkProgram(project.program, project.path);
     builder.addProject({ path: project.path, status: 'analyzed' });
   }
 

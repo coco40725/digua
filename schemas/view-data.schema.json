@@ -150,9 +150,6 @@
             "type": "string"
           }
         },
-        "architecture_config": {
-          "$ref": "#/$defs/architecture_config_coverage"
-        },
         "guard_sources": {
           "type": "array",
           "items": {
@@ -1149,29 +1146,6 @@
         }
       }
     },
-    "architecture_config_coverage": {
-      "description": "被分析的 repo 根目錄 .digua/architecture.yml 讀得怎樣：沒有這個檔就不出現；讀不懂時 error 寫原因，宣告的分層一條都不套用。",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "path"
-      ],
-      "properties": {
-        "path": {
-          "type": "string"
-        },
-        "error": {
-          "type": "string"
-        },
-        "unmatched_layers": {
-          "description": "宣告了，卻對不到任何專案、套件或資料夾的分層名稱。",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      }
-    },
     "dependency_map": {
       "description": "分層的相依地圖。units 是所有單元（專案或資料夾、namespace 或子資料夾、類別），externals 是底部的外部群組，levels 是最上層和每個可以展開的單元各一層，service_groups 是每個外部服務落在哪個群組；測試類別和前端根目錄的檔案不放進來，只記數量。",
       "type": "object",
@@ -1216,6 +1190,20 @@
           "description": "沒畫進來的前端根目錄檔案數：只有一個前端專案時，專案根目錄和 src 根目錄的檔案。",
           "type": "integer",
           "minimum": 0
+        },
+        "boundary_rules": {
+          "description": "讀到的邊界規則，線上的 rules、violated_rules 用位置指向這裡。",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/boundary_rule_summary"
+          }
+        },
+        "boundary_configs": {
+          "description": "讀到的邊界規則設定檔：讀得出來沒有、讀不出來的原因、因為條件不只路徑而略過的規則。",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/boundary_config_summary"
+          }
         }
       }
     },
@@ -1253,11 +1241,6 @@
         },
         "class_count": {
           "description": "底下有幾張類別卡（C# 是型別，前端是檔案）。",
-          "type": "integer",
-          "minimum": 0
-        },
-        "layer": {
-          "description": "落在宣告的第幾層，從 0 算，上層在前；底下的單元跟著它的專案或資料夾。",
           "type": "integer",
           "minimum": 0
         },
@@ -1458,11 +1441,28 @@
           "type": "boolean"
         },
         "violation": {
+          "description": "有一對檔案違反邊界規則（violated_rules 列出是哪幾條）。",
           "type": "boolean"
         },
         "upward": {
           "description": "兩端都在這一層，而且起點在 order 裡排在終點後面：矩陣上落在對角線下方的格子。只會出現在循環裡的線。",
           "type": "boolean"
+        },
+        "rules": {
+          "description": "線底下每一對檔案都有邊界規則檢查時，檢查它的規則；值是 dependency_map.boundary_rules 的位置。有一對沒被檢查就不寫。",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "violated_rules": {
+          "description": "線底下有一對檔案違反的邊界規則；值是 dependency_map.boundary_rules 的位置。",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       }
     },
@@ -1678,6 +1678,61 @@
           }
         },
         "orphan_classes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "boundary_rule_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "config",
+        "name"
+      ],
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "config": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "comment": {
+          "type": "string"
+        }
+      }
+    },
+    "boundary_config_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "path",
+        "status"
+      ],
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "read",
+            "unreadable"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "skipped_rules": {
           "type": "array",
           "items": {
             "type": "string"

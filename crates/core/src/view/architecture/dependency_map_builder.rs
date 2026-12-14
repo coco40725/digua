@@ -4,9 +4,9 @@ use crate::link::LinkedRequests;
 use crate::schema::{ExternalCall, Snapshot};
 use crate::view::ViewEdge;
 use crate::view::architecture::{
-    ClassReference, CycleBreak, DeclaredLayers, DependencyEdge, DependencyLevel, DependencyMap,
+    BoundaryIndex, ClassReference, CycleBreak, DependencyEdge, DependencyLevel, DependencyMap,
     DependencyUnit, DependencyUnitKind, ExternalGroupIndex, LevelOrder, LevelRanks, RankedUnit,
-    ReferenceTarget, ScopedEdges, SystemGraph, SystemMap, SystemRegion, UnitTree,
+    ReferenceTarget, ScopedEdges, SystemGraph, SystemMap, UnitTree,
 };
 
 struct LevelSources {
@@ -14,6 +14,7 @@ struct LevelSources {
     scoped_edges: ScopedEdges,
     references: Vec<ClassReference>,
     tree: UnitTree,
+    boundaries: BoundaryIndex,
 }
 
 #[must_use]
@@ -21,10 +22,9 @@ pub fn build_dependency_map(
     (head, linked_requests): (&Snapshot, &LinkedRequests),
     (view_edges, external_calls): (&[ViewEdge], &[ExternalCall]),
     map: &SystemMap,
-    layers: &DeclaredLayers,
 ) -> DependencyMap {
     let graph = SystemGraph::new(head, linked_requests);
-    let tree = UnitTree::new(map, layers);
+    let tree = UnitTree::new(map);
     let references: Vec<ClassReference> = ClassReference::list(
         view_edges,
         &graph.placements,
@@ -39,6 +39,7 @@ pub fn build_dependency_map(
         scoped_edges: ScopedEdges::new(&references, &tree, &externals),
         references,
         tree,
+        boundaries: BoundaryIndex::new(&head.boundary_configs),
     };
     let group_scopes = sources
         .tree
@@ -61,21 +62,9 @@ pub fn build_dependency_map(
         levels,
         skipped_test_classes: tree.skipped_test_classes,
         skipped_root_files: tree.skipped_root_files,
+        boundary_rules: sources.boundaries.rules,
+        boundary_configs: sources.boundaries.configs,
     }
-}
-
-#[must_use]
-pub fn list_unmatched_layers(map: &DependencyMap, layers: &DeclaredLayers) -> Vec<String> {
-    [SystemRegion::Backend, SystemRegion::Frontend]
-        .into_iter()
-        .flat_map(|region| {
-            layers
-                .list(region)
-                .iter()
-                .filter(move |name| !has_group(map, region, name))
-                .cloned()
-        })
-        .collect()
 }
 
 fn count_nested_cycles(tree: &mut UnitTree, levels: &[DependencyLevel]) {
@@ -84,12 +73,6 @@ fn count_nested_cycles(tree: &mut UnitTree, levels: &[DependencyLevel]) {
             tree.add_nested_cycles(scope_id, level.cycles.len());
         }
     }
-}
-
-fn has_group(map: &DependencyMap, region: SystemRegion, name: &str) -> bool {
-    map.units.iter().any(|unit| {
-        unit.kind != DependencyUnitKind::Class && unit.region == region && unit.name == name
-    })
 }
 
 fn is_mapped(reference: &ClassReference, tree: &UnitTree) -> bool {
@@ -128,7 +111,8 @@ fn build_level(scope: Option<&str>, sources: &LevelSources) -> DependencyLevel {
         .collect();
     let ranks = LevelRanks::new(&children, &region_edges);
 
-    mark_edges(&mut edges, &ranks.units, &sources.tree);
+    mark_cycle_edges(&mut edges, &ranks.units);
+    mark_boundary_edges(&mut edges, scope, sources);
 
     let cycle_breaks = list_cycle_breaks(scope, &ranks.cycles, &edges, sources);
     let order = LevelOrder::new(&ranks.units, (&region_edges, &cycle_breaks), &sources.tree);
@@ -164,7 +148,7 @@ fn list_cycle_breaks(
         .collect()
 }
 
-fn mark_edges(edges: &mut [DependencyEdge], ranked_units: &[RankedUnit], tree: &UnitTree) {
+fn mark_cycle_edges(edges: &mut [DependencyEdge], ranked_units: &[RankedUnit]) {
     let cycles_by_unit: BTreeMap<&str, usize> = ranked_units
         .iter()
         .filter_map(|ranked| Some((ranked.id.as_str(), ranked.cycle?)))
@@ -174,7 +158,19 @@ fn mark_edges(edges: &mut [DependencyEdge], ranked_units: &[RankedUnit], tree: &
         let from_cycle = cycles_by_unit.get(edge.from.as_str());
 
         edge.in_cycle = from_cycle.is_some() && from_cycle == cycles_by_unit.get(edge.to.as_str());
-        edge.violation = is_violation(edge, tree);
+    }
+}
+
+fn mark_boundary_edges(edges: &mut [DependencyEdge], scope: Option<&str>, sources: &LevelSources) {
+    for edge in edges {
+        let class_pairs = sources
+            .scoped_edges
+            .list_class_pairs(scope, edge, &sources.references);
+        let verdict = sources.boundaries.compute_verdict(class_pairs);
+
+        edge.violation = !verdict.violated_rules.is_empty();
+        edge.rules = verdict.rules;
+        edge.violated_rules = verdict.violated_rules;
     }
 }
 
@@ -208,13 +204,4 @@ fn is_cross_region(edge: &DependencyEdge, tree: &UnitTree) -> bool {
     };
 
     from.region != to.region
-}
-
-fn is_violation(edge: &DependencyEdge, tree: &UnitTree) -> bool {
-    let (Some(from), Some(to)) = (tree.find_unit(&edge.from), tree.find_unit(&edge.to)) else {
-        return false;
-    };
-
-    from.region == to.region
-        && matches!((from.layer, to.layer), (Some(from_layer), Some(to_layer)) if from_layer > to_layer)
 }

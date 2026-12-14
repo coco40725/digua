@@ -1,6 +1,9 @@
+import path from 'node:path';
 import type ts from 'typescript';
 import type { SnapshotBuilder } from '../snapshot/snapshot-builder.ts';
-import type { EdgeEntry } from '../snapshot/snapshot-model.ts';
+import type { BoundaryConfigEntry, EdgeEntry } from '../snapshot/snapshot-model.ts';
+import { checkRule, listFileImports } from './boundary-checks.ts';
+import { findBoundaryConfigPath, readBoundaryConfig, type BoundaryConfigRead } from './boundary-config.ts';
 import { computeBodyHash } from './body-hasher.ts';
 import type { Collector } from './collector.ts';
 import { listDeclaredSymbols, listParameters, type DeclaredSymbol } from './declared-symbol.ts';
@@ -36,10 +39,10 @@ export class SourceWalker {
 
   constructor(repositoryRoot: string, builder: SnapshotBuilder) {
     this.#repositoryRoot = repositoryRoot;
-    this.#shared = { builder, analyzedFiles: new Set<string>(), httpForwarders: new Map(), graphqlForwarders: new Map(), routeMounts: [], forwarderNames: new Set(), interfaceCalls: [] };
+    this.#shared = { builder, analyzedFiles: new Set<string>(), boundaryConfigs: new Map(), httpForwarders: new Map(), graphqlForwarders: new Map(), routeMounts: [], forwarderNames: new Set(), interfaceCalls: [] };
   }
 
-  walkProgram(program: ts.Program): void {
+  walkProgram(program: ts.Program, projectPath: string): void {
     const context = new SourceContext(program.getTypeChecker(), this.#repositoryRoot, this.#shared);
     const sourceFiles = program.getSourceFiles().filter((sourceFile) => context.isAnalyzedFile(sourceFile) && !this.#shared.analyzedFiles.has(sourceFile.fileName));
     const declaredByFile: FileDeclarations[] = sourceFiles.map((sourceFile) => ({ sourceFile, declaredSymbols: listDeclaredSymbols(sourceFile, context.toRelativePath(sourceFile)), isTest: context.isTestFile(sourceFile) }));
@@ -55,12 +58,71 @@ export class SourceWalker {
         walkSourceFile(sourceFile, declaredSymbols, context);
       }
     }
+
+    const productionFiles = declaredByFile.filter((entry) => !entry.isTest).map((entry) => entry.sourceFile);
+
+    collectBoundaryChecks(productionFiles, path.join(this.#repositoryRoot, path.dirname(projectPath)), context);
   }
 
   finish(): void {
     resolveRouteMounts(this.#shared.routeMounts, this.#shared.builder);
     linkInterfaceCalls(this.#shared.interfaceCalls, this.#shared.builder);
   }
+}
+
+function collectBoundaryChecks(productionFiles: readonly ts.SourceFile[], projectFolder: string, context: SourceContext): void {
+  const configPath = findBoundaryConfigPath(projectFolder, context.repositoryRoot);
+
+  if (configPath === undefined || productionFiles.length === 0) {
+    return;
+  }
+
+  const config = readSharedBoundaryConfig(configPath, context);
+
+  if (config.status !== 'read') {
+    return;
+  }
+
+  const fileImports = listFileImports(productionFiles, context);
+  const configKey = toRepositoryPath(configPath, context);
+
+  for (const rule of config.rules) {
+    context.builder.addBoundaryChecks(configKey, rule.name, checkRule(rule, fileImports, path.dirname(configPath), context));
+  }
+}
+
+function readSharedBoundaryConfig(configPath: string, context: SourceContext): BoundaryConfigRead {
+  const configKey = toRepositoryPath(configPath, context);
+  const known = context.boundaryConfigs.get(configPath);
+
+  if (known !== undefined) {
+    return known;
+  }
+
+  const config = readBoundaryConfig(configPath);
+
+  context.boundaryConfigs.set(configPath, config);
+
+  if (!context.builder.hasBoundaryConfig(configKey)) {
+    context.builder.addBoundaryConfig(toConfigEntry(config, configKey));
+  }
+
+  return config;
+}
+
+function toConfigEntry(config: BoundaryConfigRead, configKey: string): BoundaryConfigEntry {
+  if (config.status === 'unreadable') {
+    return { tool: 'dependency-cruiser', path: configKey, status: 'unreadable', reason: config.reason, rules: [] };
+  }
+
+  const rules = config.rules.map((rule) => ({ name: rule.name, ...(rule.comment === undefined ? {} : { comment: rule.comment }), checks: [] }));
+  const skipped = config.skippedRules.length === 0 ? {} : { skipped_rules: config.skippedRules };
+
+  return { tool: 'dependency-cruiser', path: configKey, status: 'read', rules, ...skipped };
+}
+
+function toRepositoryPath(filePath: string, context: SourceContext): string {
+  return path.relative(context.repositoryRoot, filePath).split(path.sep).join('/');
 }
 
 function addDeclaredSymbol(declared: DeclaredSymbol, context: SourceContext): void {

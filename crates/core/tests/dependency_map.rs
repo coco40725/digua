@@ -1,12 +1,12 @@
 mod support;
 
 use digua_core::schema::{
-    Edge, EdgeKind, ExternalCall, ExternalCallKind, ProjectEntry, ProjectStatus, Snapshot, Symbol,
+    BoundaryCheck, BoundaryConfig, BoundaryConfigStatus, BoundaryRule, Edge, EdgeKind,
+    ExternalCall, ExternalCallKind, ProjectEntry, ProjectStatus, Snapshot, Symbol,
 };
 use digua_core::trace::trace_impact;
 use digua_core::view::architecture::{
-    ArchitectureConfig, ArchitectureConfigFile, DeclaredLayers, DependencyEdge, DependencyLevel,
-    DependencyMap, SystemUseKind,
+    DependencyEdge, DependencyLevel, DependencyMap, SystemUseKind,
 };
 use digua_core::view::{ReportInputs, ViewData, build_view_data, compose_report_extensions};
 use support::{build_db_access, build_edge, build_snapshot, build_symbol};
@@ -69,26 +69,16 @@ fn build_layered_edges() -> Vec<Edge> {
     ]
 }
 
-fn build_view(snapshot: &Snapshot, config: ArchitectureConfigFile) -> ViewData {
+fn build_view(snapshot: &Snapshot) -> ViewData {
     let report = trace_impact(snapshot, snapshot);
-    let inputs = ReportInputs {
-        architecture_config: config,
-        ..ReportInputs::default()
-    };
-    let extensions = compose_report_extensions(snapshot, snapshot, inputs);
+    let extensions = compose_report_extensions(snapshot, snapshot, ReportInputs::default());
 
     build_view_data(&report, (snapshot, snapshot), extensions)
 }
 
 fn build_map(snapshot: &Snapshot) -> DependencyMap {
-    build_map_declaring(snapshot, DeclaredLayers::default())
-}
-
-fn build_map_declaring(snapshot: &Snapshot, layers: DeclaredLayers) -> DependencyMap {
-    let config = ArchitectureConfigFile::Parsed(ArchitectureConfig { layers });
-    let view = build_view(snapshot, config);
-
-    view.architecture
+    build_view(snapshot)
+        .architecture
         .map_or_else(DependencyMap::default, |architecture| {
             architecture.dependencies
         })
@@ -119,13 +109,6 @@ fn list_ranks(level: &DependencyLevel) -> Vec<(String, usize)> {
         .iter()
         .map(|unit| (unit.id.clone(), unit.rank))
         .collect()
-}
-
-fn create_backend_layers(names: &[&str]) -> DeclaredLayers {
-    DeclaredLayers {
-        backend: names.iter().map(|name| (*name).to_owned()).collect(),
-        frontend: Vec::new(),
-    }
 }
 
 #[test]
@@ -245,54 +228,6 @@ fn three_projects_in_a_ring_form_one_cycle_and_the_rest_stay_outside_it() {
     );
     assert_eq!(cycle_numbers, [Some(0), Some(0), None, Some(0)]);
     assert!(!infrastructure_to_core.in_cycle);
-}
-
-#[test]
-fn edge_from_a_lower_declared_layer_to_a_higher_one_is_a_violation() {
-    let mut edges = build_layered_edges();
-
-    edges.push(build_edge(CORE_RULE, SERVICE_PRICE, EdgeKind::Calls));
-
-    let layers = create_backend_layers(&["Ims.Api", "Ims.Service", "Ims.Core"]);
-    let map = build_map_declaring(&build_backend(edges), layers);
-    let root = map.find_level(None).unwrap();
-    let violations: Vec<String> = root
-        .edges
-        .iter()
-        .filter(|edge| edge.violation)
-        .map(|edge| format!("{} > {}", edge.from, edge.to))
-        .collect();
-
-    assert_eq!(violations, ["backend:Ims.Core > backend:Ims.Service"]);
-}
-
-#[test]
-fn units_left_out_of_the_declared_layers_are_never_violations() {
-    let edges = vec![build_edge(STORE_FIND, API_GET, EdgeKind::Calls)];
-    let layers = create_backend_layers(&["Ims.Api", "Ims.Service", "Ims.Core"]);
-    let map = build_map_declaring(&build_backend(edges), layers);
-    let root = map.find_level(None).unwrap();
-
-    assert!(root.edges.iter().all(|edge| !edge.violation));
-}
-
-#[test]
-fn nested_classes_inherit_the_layer_of_their_project() {
-    let mut edges = build_layered_edges();
-
-    edges.push(build_edge(CORE_RULE, SERVICE_PRICE, EdgeKind::Calls));
-
-    let layers = create_backend_layers(&["Ims.Service", "Ims.Core"]);
-    let map = build_map_declaring(&build_backend(edges), layers);
-    let core_rules = map.find_level(Some("backend:Ims.Core/Rules")).unwrap();
-    let rule_edge = find_edge(
-        core_rules,
-        "cs:Ims.Core.Rules.OrderRule",
-        "backend:Ims.Service",
-    )
-    .unwrap();
-
-    assert!(rule_edge.violation);
 }
 
 #[test]
@@ -464,43 +399,6 @@ fn one_service_left_over_keeps_its_own_group() {
     assert_eq!(map.externals.len(), 7);
 }
 
-#[test]
-fn invalid_config_is_reported_and_no_layer_is_applied() {
-    let mut edges = build_layered_edges();
-
-    edges.push(build_edge(CORE_RULE, SERVICE_PRICE, EdgeKind::Calls));
-
-    let config = ArchitectureConfigFile::Invalid("layers: expected a sequence".to_owned());
-    let view = build_view(&build_backend(edges), config);
-    let coverage = view.coverage.architecture_config.unwrap();
-    let dependencies = view.architecture.unwrap().dependencies;
-
-    assert_eq!(coverage.path, ".digua/architecture.yml");
-    assert_eq!(
-        coverage.error.as_deref(),
-        Some("layers: expected a sequence")
-    );
-    assert!(dependencies.units.iter().all(|unit| unit.layer.is_none()));
-}
-
-#[test]
-fn declared_names_matching_no_unit_are_reported() {
-    let layers = create_backend_layers(&["Ims.Api", "Ims.Web", "Ims.Core"]);
-    let config = ArchitectureConfigFile::Parsed(ArchitectureConfig { layers });
-    let view = build_view(&build_layered_backend(), config);
-    let coverage = view.coverage.architecture_config.unwrap();
-
-    assert_eq!(coverage.error, None);
-    assert_eq!(coverage.unmatched_layers, ["Ims.Web"]);
-}
-
-#[test]
-fn missing_config_leaves_no_trace_in_coverage() {
-    let view = build_view(&build_layered_backend(), ArchitectureConfigFile::Missing);
-
-    assert_eq!(view.coverage.architecture_config, None);
-}
-
 fn build_frontend(project_paths: &[&str], edges: &[(&str, &str)]) -> Snapshot {
     let symbol_ids: std::collections::BTreeSet<&str> =
         edges.iter().flat_map(|(from, to)| [*from, *to]).collect();
@@ -623,49 +521,6 @@ fn several_frontend_packages_each_come_before_their_folders() {
         describe_edges(map.find_level(Some("frontend:admin")).unwrap()),
         ["frontend:admin/pages > frontend:admin/api (1)"]
     );
-}
-
-#[test]
-fn edges_inside_one_declared_layer_are_not_violations() {
-    let layers = create_backend_layers(&["Ims.Api", "Ims.Service", "Ims.Core"]);
-    let map = build_map_declaring(&build_layered_backend(), layers);
-    let service = map.find_level(Some("backend:Ims.Service")).unwrap();
-    let orders_to_pricing = find_edge(
-        service,
-        "backend:Ims.Service/Orders",
-        "backend:Ims.Service/Pricing",
-    )
-    .unwrap();
-
-    assert!(!orders_to_pricing.violation);
-}
-
-#[test]
-fn frontend_layers_are_never_compared_with_backend_layers() {
-    let page = "ts:web/src/pages/Orders.tsx:Orders";
-    let mut snapshot = build_layered_backend();
-
-    snapshot
-        .projects
-        .push(build_project("web/tsconfig.json", None));
-    snapshot.symbols.push(build_symbol(page, "same"));
-    snapshot
-        .edges
-        .push(build_edge(page, API_GET, EdgeKind::Requests));
-
-    let layers = DeclaredLayers {
-        backend: vec!["Ims.Api".to_owned()],
-        frontend: vec!["app".to_owned(), "features".to_owned(), "pages".to_owned()],
-    };
-    let map = build_map_declaring(&snapshot, layers);
-    let request = find_edge(
-        map.find_level(None).unwrap(),
-        "frontend:pages",
-        "backend:Ims.Api",
-    )
-    .unwrap();
-
-    assert!(!request.violation);
 }
 
 #[test]
@@ -948,4 +803,112 @@ fn ranks_restart_in_each_region() {
         ranks.contains(&("frontend:pages".to_owned(), 0)),
         "{ranks:?}"
     );
+}
+
+const BUTTON: &str = "ts:web/src/components/Button.tsx:Button";
+const TABLE: &str = "ts:web/src/components/Table.tsx:Table";
+const ORDER: &str = "ts:web/src/model/order.ts:order";
+const PRICE: &str = "ts:web/src/model/price.ts:price";
+
+fn create_rule(name: &str, checks: &[(&str, &str, bool)]) -> BoundaryRule {
+    BoundaryRule {
+        name: name.to_owned(),
+        comment: None,
+        checks: checks
+            .iter()
+            .map(|(from, to, violation)| BoundaryCheck {
+                from: (*from).to_owned(),
+                to: (*to).to_owned(),
+                violation: *violation,
+            })
+            .collect(),
+    }
+}
+
+fn build_ruled_frontend(rules: Vec<BoundaryRule>) -> Snapshot {
+    let mut snapshot = build_frontend(&["web/tsconfig.json"], &[(BUTTON, ORDER), (TABLE, PRICE)]);
+
+    snapshot.boundary_configs = vec![BoundaryConfig {
+        tool: "dependency-cruiser".to_owned(),
+        path: "web/.dependency-cruiser.cjs".to_owned(),
+        status: BoundaryConfigStatus::Read,
+        reason: None,
+        rules,
+        skipped_rules: Vec::new(),
+    }];
+
+    snapshot
+}
+
+fn find_components_to_model(map: &DependencyMap) -> Option<DependencyEdge> {
+    let root = map.find_level(None)?;
+
+    find_edge(root, "frontend:components", "frontend:model").cloned()
+}
+
+#[test]
+fn a_line_is_guarded_only_when_a_rule_checks_every_file_pair_under_it() {
+    let button_only = create_rule(
+        "components-layer",
+        &[(
+            "web/src/components/Button.tsx",
+            "web/src/model/order.ts",
+            false,
+        )],
+    );
+    let table_only = create_rule(
+        "table-to-price",
+        &[(
+            "web/src/components/Table.tsx",
+            "web/src/model/price.ts",
+            false,
+        )],
+    );
+    let half_checked = build_map(&build_ruled_frontend(vec![button_only.clone()]));
+    let fully_checked = build_map(&build_ruled_frontend(vec![button_only, table_only]));
+
+    assert!(
+        find_components_to_model(&half_checked)
+            .unwrap()
+            .rules
+            .is_empty()
+    );
+    assert_eq!(
+        find_components_to_model(&fully_checked).unwrap().rules,
+        [0, 1].into_iter().collect()
+    );
+    assert_eq!(fully_checked.boundary_rules[1].name, "table-to-price");
+}
+
+#[test]
+fn one_violating_file_pair_marks_the_line_and_names_the_broken_rule() {
+    let rule = create_rule(
+        "components-not-model",
+        &[
+            (
+                "web/src/components/Button.tsx",
+                "web/src/model/order.ts",
+                true,
+            ),
+            (
+                "web/src/components/Table.tsx",
+                "web/src/model/price.ts",
+                false,
+            ),
+        ],
+    );
+    let map = build_map(&build_ruled_frontend(vec![rule]));
+    let edge = find_components_to_model(&map).unwrap();
+
+    assert!(edge.violation);
+    assert_eq!(edge.violated_rules, [0].into_iter().collect());
+}
+
+#[test]
+fn a_line_without_any_rule_is_neither_guarded_nor_a_violation() {
+    let map = build_map(&build_ruled_frontend(Vec::new()));
+    let edge = find_components_to_model(&map).unwrap();
+
+    assert!(edge.rules.is_empty());
+    assert!(!edge.violation);
 }

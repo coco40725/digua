@@ -10,12 +10,11 @@ import UiIcon from './UiIcon.vue';
 const state = useReviewContext();
 const { t } = useI18n();
 const LAYOUTS: readonly DependencyLayout[] = ['graph', 'explorer'];
-const allUnits = new Map((state.report.architecture?.dependencies?.units ?? []).map((unit) => [unit.id, unit]));
 const level = computed(() => state.dependencyLevel.value);
 const trail = computed(() => level.value?.trail ?? []);
 const isRoot = computed(() => level.value?.scope === undefined);
-const hasBoundaryRules = computed(() => state.guards.value.boundarySources.length > 0);
-const guardCounts = computed(() => countGuardedEdges(level.value?.edges ?? [], allUnits, state.guards.value.boundarySources));
+const hasBoundaryRules = computed(() => state.guards.value.boundaryRules.length > 0);
+const guardCounts = computed(() => countGuardedEdges(level.value?.edges ?? []));
 const boundaryToggleLabel = computed(() => (state.showBoundaryGuards.value
   ? t('guards.mapGuard.toggleCount', guardCounts.value)
   : t('guards.mapGuard.toggle')));

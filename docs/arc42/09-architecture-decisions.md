@@ -967,6 +967,8 @@ WebSocket 上的訊息：
 
 ## 9.81 相依地圖以專案和第一層資料夾為單元，線上的數字是 ViewData 邊的條數
 
+> `.digua/architecture.yml` 宣告的分層已經拿掉，違反與否改看專案自己的 dependency-cruiser 規則，見 9.127。
+
 > 「單元分三層」後來改成照真的資料夾一路往下分，見 9.105；最上層照舊。
 
 **決定**　系統架構的第一層改成分層的相依地圖（`architecture.dependencies`），全部在 core 算好：
@@ -2032,3 +2034,29 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 24 個單元的層畫成圖時卡片很多，線比以前容易擠。
 
 **落點**　`viewer/src/filter/dependency-level.ts` 的 `EXPLORER_UNIT_THRESHOLD`、`selectDefaultLayout`；`viewer/src/place/place.ts` 的 `isDefaultExplorer`；`viewer/src/components/DependencyExplorerView.vue`、`dependency-explorer.css` 的 `.explorer-auto-note`；`viewer/src/i18n/*/dependency.ts` 的 `explorer.autoNote`、`explorer.showGraph`；`viewer/src/filter/dependency-level.test.ts`、`viewer/src/place/place.test.ts`、`viewer/e2e/architecture.e2e.ts`
+
+## 9.127 拿掉 `.digua/architecture.yml`，邊界防線改成照 dependency-cruiser 規則逐一判斷每個 import
+
+> 取代 9.81 的宣告分層；「邊界防線」原本靠名字比對，改成看規則真的檢查了哪些 import。
+
+**決定**
+
+- **拿掉 `.digua/architecture.yml`**：cli 不再讀它，core 的 `DeclaredLayers`、`ArchitectureConfig`、`ArchitectureConfigFile`、`ArchitectureConfigCoverage`、單元上的 `layer`、`coverage.architecture_config`、`schemas/architecture-config.schema.json` 一起拿掉。畫面上「第 N 層」的標籤也拿掉。
+- **TypeScript extractor 讀 dependency-cruiser 規則**：每個前端專案從它的資料夾往上找 `.dependency-cruiser.cjs`、`.js`、`.json`，在 Node 的 `vm` 裡執行（不給 `require`、`process`、檔案和網路，限時 1 秒），讀出 `forbidden`。條件只有 `path`、`pathNot` 的規則才拿來判斷；有 `circular`、`dependencyTypes` 這類條件、`severity: 'off'`，或 regex 寫錯的列在 `skipped_rules`。設定檔要 `require` 別的檔、執行出錯時整份標 `unreadable`。
+- **逐一判斷每個 import**：對每個正式程式檔（不含測試）的 `import`、`export … from`、`import()`、`require`，用設定檔所在資料夾的相對路徑套 JS 的 regex（所以 lookahead、`$1` 照 dependency-cruiser 的意思）。一條規則「檢查」A → B 的意思是 A 落在 `from` 裡、B 落在 `to.path` 裡；B 又不在 `to.pathNot` 裡就是違反。結果照設定檔、規則分組寫進快照的 `boundary_configs`。
+- **core 彙整到線上**：`BoundaryIndex` 把檢查結果整理成「一對類別被哪幾條規則檢查、違反哪幾條」。相依地圖每條線查它底下所有類別對：每一對都有規則檢查時，`rules` 寫上這些規則；有一對違反時 `violation` 為真、`violated_rules` 寫上是哪幾條。`DependencyMap` 多 `boundary_rules`（線上的數字指向它）和 `boundary_configs`。
+- **畫面**：「邊界防線」綠的線就是 `rules` 有值的線，停在線上寫出是哪幾條規則；線的明細列出規則名稱、說明、設定檔，和被違反的規則。檢核頁「分層與相依邊界」：有違反是嚴重，有設定檔讀不出來是注意，讀到規則沒有違反是過關，只有讀不出方向的來源（ArchUnitNET、NetArchTest、xtask）是未覆蓋並寫明讀不出管哪些線。違反的項目寫出違反哪條規則。
+- **認架構測試改成看完整的字**：cli 和 viewer 都把檔名切成字（駝峰、`.`、`-`、`_`），有 `arch`、`architecture`、`layer`、`boundary`、`dependency` 這類完整的字，或 `graph rules`、`code rules`、`design rules` 才算，不再用子字串；拿掉 `guard`。
+
+**為什麼**　使用者問 IMS 的邊界防線是不是真的每條線都有擋。原本只要線的任一端（含上層資料夾）的名字出現在任何一份規則來源的「涵蓋範圍」裡就算守住，不看方向；ArchUnitNET 的涵蓋範圍是測試專案參考了哪些專案，dependency-cruiser 的是設定檔提到哪些頂層資料夾，兩端都有宣告分層時又直接算守住。結果 IMS 的 16183 條線有 16181 條是綠的。另外 `Search` 裡有 `arch`、輸入驗證的 `InputGuardTests` 有 `guard`，一堆搜尋和驗證測試被當成架構測試。使用者決定廢掉 digua 自己的 `architecture.yml`，只認專案真的寫了的規則；IMS 的 dependency-cruiser 設定用常數和 `forbid()`、`layer()` 這類函式組出規則，只看文字讀不出方向，使用者選了在 `vm` 裡執行、不給 `require`。
+
+**代價**
+
+- 只讀得出 dependency-cruiser。ArchUnitNET、NetArchTest 的規則寫成程式（IMS 是自己的 `CodeDependencies.ListDependencies(...)` 和 regex），讀不出管哪個方向，後端的線一律算沒有守住，只在檢核頁列出來源。
+- 透過 `index.ts` 這類集中出口 import 時，dependency-cruiser 看到的是 A → `index.ts`，類別之間的引用卻接到真正的檔案，這一對在檢查結果裡找不到，整條線算沒有守住。只會少算，不會多算。
+- 一條線底下只要有一對沒被檢查，整條線就不算守住。digua 的線包含不是 import 的引用（例如呼叫傳進來的物件上的方法，型別定義在別的資料夾），dependency-cruiser 只看 import，這種引用永遠不會被檢查：IMS 的 `components → model` 有 61 對 import 都被 `layer-components` 檢查，只因為 `useSignerSuggestions.ts` 呼叫了 `model/fieldRules.ts` 的型別上的方法、卻沒有 import 它，整條線算沒有守住。
+- 改完之後，IMS（`3ef91e997`）讀到 65 條規則、略過 3 條（`no-circular` 和兩條 `reachable`），16218 條線裡有 10292 條是綠的，全部在前端；後端 0 條；沒有違反（IMS 在 CI 跑 dependency-cruiser）。改之前是 16181 條。
+- `vm` 不是完整的安全沙箱，設定檔還是被執行了，跟 C# extractor 跑 `dotnet build` 一樣只對信任的 repo 跑（第 8 章）。設定檔 `require` 別的檔就整份讀不出來。
+- 舊的報告裡沒有 `boundary_rules`，要重新分析，邊界防線才會有線是綠的。
+
+**落點**　`extractors/typescript/src/collectors/boundary-config.ts` 的 `findBoundaryConfigPath`、`readBoundaryConfig`；`boundary-checks.ts` 的 `listFileImports`、`checkRule`；`source-walker.ts` 的 `collectBoundaryChecks`；`snapshot/snapshot-model.ts` 的 `BoundaryConfigEntry`；`extractors/typescript/test/boundary-rules.test.ts`；`schemas/snapshot.schema.json` 的 `boundary_configs`；`crates/core/src/schema/boundary_config.rs`、`boundary_rule.rs`、`boundary_check.rs`、`boundary_config_status.rs`；`crates/core/src/view/architecture/boundary_index.rs` 的 `BoundaryIndex`、`boundary_verdict.rs`、`boundary_rule_summary.rs`、`boundary_config_summary.rs`；`dependency_map_builder.rs` 的 `mark_boundary_edges`；`scoped_edges.rs` 的 `list_class_pairs`；`dependency_edge.rs` 的 `rules`、`violated_rules`；`dependency_map.rs` 的 `boundary_rules`、`boundary_configs`；`crates/core/src/query/dependency_answer.rs`；`schemas/view-data.schema.json`；`crates/core/tests/dependency_map.rs`、`view_schema.rs`；`crates/cli/src/guard_sources.rs` 的 `is_architecture_test_name`；`crates/cli/tests/dependency_query.rs`；`viewer/src/filter/edge-guards.ts`、`architecture-guards.ts` 的 `readBoundaryState`、`resolveBoundaryStatus`、`describeBoundarySummary`；`viewer/src/view-data/class-uses.ts` 的 `isArchitectureTestName`；`viewer/src/components/DependencyCanvas.vue`、`DependencyEdgeDetails.vue`、`DependencyTrail.vue`
