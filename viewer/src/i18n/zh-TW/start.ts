@@ -63,7 +63,6 @@ export default {
   },
   projectOverview: {
     title: '專案概況',
-    architectureFrom: '{time}的架構',
     regions: '架構圖上的四個區',
     none: '沒有',
     opening: '打開中…',

@@ -6,6 +6,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::change_request::ChangeRequest;
+use crate::git;
 use crate::opened_report::OpenedReport;
 use crate::report_cache::compute_project_folder;
 use crate::report_source::ReportSource;
@@ -14,13 +15,16 @@ use crate::report_summary::ReportSummary;
 const MAX_LISTED_REPORTS: usize = 8;
 const SOURCE_FILE: &str = "source.json";
 
-/// 快取裡一個專案做好的報告：資料夾名稱、標題、是不是只看架構、什麼時候做的。
+/// 快取裡一個專案做好的報告：資料夾名稱、標題、是不是只看架構、什麼時候做的、head 的 branch、commit 與 commit 時間。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SavedReport {
     label: String,
     title: String,
     architecture_only: bool,
     saved_at: u64,
+    head_branch: Option<String>,
+    head_sha: String,
+    committed_at: Option<u64>,
     summary: Option<ReportSummary>,
     outdated: bool,
     rerun: Option<Value>,
@@ -126,10 +130,15 @@ fn describe_report(
         return Ok(None);
     };
 
+    let committed_at = git::find_commit_time(repository, &source.head_sha)?;
+
     Ok(Some(SavedReport {
         label,
         architecture_only: source.base_sha == source.head_sha,
         saved_at: read_saved_at(&report_folder),
+        head_branch: source.request.as_ref().map(|change| change.head.clone()),
+        head_sha: source.head_sha.clone(),
+        committed_at,
         outdated: !source.is_current_build(analyzer_fingerprint),
         rerun: source.describe_rerun(repository),
         change: source.request,
@@ -173,7 +182,6 @@ mod tests {
         (base_sha, head_sha): (&str, &str),
         analyzer_fingerprint: Option<&str>,
     ) {
-        let report_folder = compute_report_folder(cache_root, repository, label);
         let source = ReportSource {
             title: format!("title of {label}"),
             base_sha: base_sha.to_owned(),
@@ -184,6 +192,12 @@ mod tests {
             request: None,
             repository: Some(repository.to_path_buf()),
         };
+
+        save_source(cache_root, repository, label, &source);
+    }
+
+    fn save_source(cache_root: &Path, repository: &Path, label: &str, source: &ReportSource) {
+        let report_folder = compute_report_folder(cache_root, repository, label);
 
         std::fs::create_dir_all(&report_folder).unwrap();
         std::fs::write(
@@ -311,6 +325,99 @@ mod tests {
         assert_eq!(
             outdated_by_label,
             [("mr-1", false), ("mr-2", true), ("mr-3", true)]
+        );
+    }
+
+    fn create_empty_commit(repository: &Path) -> String {
+        let commit_steps: [&[&str]; 3] = [
+            &["init", "--quiet"],
+            &[
+                "-c",
+                "user.name=digua",
+                "-c",
+                "user.email=digua@example.com",
+                "commit",
+                "--quiet",
+                "--allow-empty",
+                "--date=2026-12-11T15:23:28+00:00",
+                "-m",
+                "base",
+            ],
+            &["rev-parse", "HEAD"],
+        ];
+        let mut last_output = String::new();
+
+        for arguments in commit_steps {
+            let output = std::process::Command::new("git")
+                .arg("-C")
+                .arg(repository)
+                .args(arguments)
+                .env("GIT_COMMITTER_DATE", "2026-12-11T15:23:28+00:00")
+                .output()
+                .unwrap();
+
+            last_output = String::from_utf8(output.stdout).unwrap();
+        }
+
+        last_output.trim().to_owned()
+    }
+
+    #[test]
+    fn an_architecture_report_names_its_branch_commit_and_commit_time() {
+        let cache = tempfile::tempdir().unwrap();
+        let repository = tempfile::tempdir().unwrap();
+        let head_sha = create_empty_commit(repository.path());
+        let request = ChangeRequest {
+            base: "origin/develop".to_owned(),
+            head: "origin/develop".to_owned(),
+            merge_request: None,
+            remote_ref: None,
+            architecture_only: true,
+        };
+
+        let source = ReportSource {
+            title: "develop".to_owned(),
+            base_sha: head_sha.clone(),
+            head_sha: head_sha.clone(),
+            summary: None,
+            digua_version: None,
+            analyzer_fingerprint: None,
+            request: Some(request),
+            repository: Some(repository.path().to_path_buf()),
+        };
+
+        save_source(
+            cache.path(),
+            repository.path(),
+            "architecture-origin-develop",
+            &source,
+        );
+
+        let saved_reports = SavedReport::list(
+            cache.path(),
+            repository.path(),
+            CURRENT_FINGERPRINT,
+            UiLanguage::English,
+        )
+        .unwrap();
+        let described: Vec<(Option<&str>, &str, Option<u64>)> = saved_reports
+            .iter()
+            .map(|saved_report| {
+                (
+                    saved_report.head_branch.as_deref(),
+                    saved_report.head_sha.as_str(),
+                    saved_report.committed_at,
+                )
+            })
+            .collect();
+
+        assert_eq!(
+            described,
+            [(
+                Some("origin/develop"),
+                head_sha.as_str(),
+                Some(1_797_002_608)
+            )]
         );
     }
 }

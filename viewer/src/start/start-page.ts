@@ -102,7 +102,7 @@ const STAGES: readonly { key: string; label: string }[] = [
 
 const REMOTE_PREFIX = 'origin/';
 
-const stripRemote = (branch: string) => (branch.startsWith(REMOTE_PREFIX) ? branch.slice(REMOTE_PREFIX.length) : branch);
+export const stripRemote = (branch: string) => (branch.startsWith(REMOTE_PREFIX) ? branch.slice(REMOTE_PREFIX.length) : branch);
 
 const asText = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 

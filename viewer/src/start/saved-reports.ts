@@ -1,6 +1,6 @@
 import { translate, translatePlural } from '../i18n/translate';
 import { parseRerunJob, type RerunJob } from './freshness';
-import type { ProjectEntry } from './start-page';
+import { stripRemote, type ProjectEntry } from './start-page';
 
 export interface ReportSummary {
   frontendProjects: number;
@@ -18,6 +18,9 @@ export interface SavedReport {
   title: string;
   architectureOnly: boolean;
   savedAt: number;
+  headBranch: string | null;
+  headSha: string;
+  committedAt: number | null;
   summary: ReportSummary | null;
   outdated: boolean;
   rerun: RerunJob | null;
@@ -49,6 +52,9 @@ interface SavedReportFields {
   title: string;
   architecture_only: boolean;
   saved_at: number;
+  head_branch?: string | null;
+  head_sha?: string;
+  committed_at?: number | null;
   summary?: SummaryFields | null;
   outdated?: boolean;
   rerun?: unknown;
@@ -79,6 +85,9 @@ export function parseSavedReports(text: string): SavedReport[] {
     title: report.title,
     architectureOnly: report.architecture_only,
     savedAt: report.saved_at,
+    headBranch: typeof report.head_branch === 'string' ? stripRemote(report.head_branch) : null,
+    headSha: report.head_sha ?? '',
+    committedAt: report.committed_at ?? null,
     summary: toSummary(report.summary),
     outdated: report.outdated === true,
     rerun: parseRerunJob(report.rerun),
@@ -107,6 +116,23 @@ export function formatSavedAt(savedAt: number, now: number): string {
   const date = new Date(savedAt * 1000);
 
   return `${date.getMonth() + 1}/${date.getDate()}`;
+}
+
+const SHORT_SHA_LENGTH = 7;
+
+function formatCommitDate(committedAt: number): string {
+  const date = new Date(committedAt * 1000);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+export function describeReportVersion(report: SavedReport): string {
+  const revision = [report.headBranch, report.headSha.slice(0, SHORT_SHA_LENGTH)].filter((part) => part !== null && part !== '').join(' ');
+  const parts = [revision, report.committedAt === null ? '' : formatCommitDate(report.committedAt)];
+
+  return parts.filter((part) => part !== '').join(' · ');
 }
 
 export function filterProjects(projects: readonly ProjectEntry[], query: string): ProjectEntry[] {

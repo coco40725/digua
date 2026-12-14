@@ -65,23 +65,20 @@ pub fn load_file_at_commit(
     relative_path: &str,
 ) -> Result<Option<String>, String> {
     let spec = format!("{revision}:{relative_path}");
-    let output = Command::new("git")
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .arg("-C")
-        .arg(repository)
-        .args(["show", &spec])
-        .output()
-        .map_err(|error| format!("git could not start: {error}"))?;
 
-    if output.status.code() == Some(MISSING_OBJECT_EXIT_CODE) {
+    run_git_present(repository, &["show", &spec])
+}
+
+pub fn find_commit_time(repository: &Path, commit: &str) -> Result<Option<u64>, String> {
+    let Some(output) = run_git_present(repository, &["log", "-1", "--format=%ct", commit])? else {
         return Ok(None);
-    }
+    };
 
-    if !output.status.success() {
-        return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
-    }
-
-    Ok(Some(String::from_utf8_lossy(&output.stdout).into_owned()))
+    output
+        .trim()
+        .parse()
+        .map(Some)
+        .map_err(|error| format!("git log --format=%ct answered {output:?}: {error}"))
 }
 
 pub fn export_tree(repository: &Path, revision: &str, destination: &Path) -> Result<(), String> {
@@ -220,6 +217,26 @@ pub fn add_safe_directory(repository: &Path) -> Result<(), String> {
     Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
 }
 
+fn run_git_present(repository: &Path, arguments: &[&str]) -> Result<Option<String>, String> {
+    let output = Command::new("git")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .arg("-C")
+        .arg(repository)
+        .args(arguments)
+        .output()
+        .map_err(|error| format!("git could not start: {error}"))?;
+
+    if output.status.code() == Some(MISSING_OBJECT_EXIT_CODE) {
+        return Ok(None);
+    }
+
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+    }
+
+    Ok(Some(String::from_utf8_lossy(&output.stdout).into_owned()))
+}
+
 fn run_git(repository: &Path, arguments: &[&str]) -> Result<String, String> {
     let output = Command::new("git")
         .env("GIT_TERMINAL_PROMPT", "0")
@@ -279,6 +296,23 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(destination.path().join(CHINESE_DOC)).unwrap(),
             DOC_TEXT
+        );
+    }
+
+    #[test]
+    fn a_commit_time_is_read_and_a_missing_commit_has_none() {
+        let repository = tempfile::tempdir().unwrap();
+
+        create_committed_file(repository.path(), CHINESE_DOC);
+
+        let head = resolve_commit(repository.path(), "HEAD").unwrap();
+        let committed_at = find_commit_time(repository.path(), &head).unwrap();
+        let missing_commit = "0123456789abcdef0123456789abcdef01234567";
+
+        assert!(committed_at.is_some_and(|seconds| seconds > 1_600_000_000));
+        assert_eq!(
+            find_commit_time(repository.path(), missing_commit).unwrap(),
+            None
         );
     }
 }

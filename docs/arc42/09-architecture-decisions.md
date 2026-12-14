@@ -1940,3 +1940,18 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 舊版 digua 做的報告，測試覆蓋照舊是假的，要重新分析才會更新。
 
 **落點**　`extractors/typescript/src/collectors/source-context.ts` 的 `isTestFile`、`TEST_DIRECTORY_NAMES`；`source-walker.ts` 的 `walkTestFile`、`addDeclaredSymbol`、`TEST_FILE_SYMBOL`；`extractors/typescript/test/symbols.test.ts`；`extractors/csharp/src/Digua.Extractor.CSharp/Reader/ProjectDiscovery.cs` 的 `FindProjects`；`fixtures/csharp/call-graph/Shop.Tests`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/CallGraphTests.cs`；`crates/core/src/view/architecture/test_split.rs` 的 `strip_tests`、`collect_test_classes`、`is_test_reference`；`test_coverage_builder.rs` 的 `build_test_coverage`；`architecture_builder.rs` 的 `build_architecture_view`；`view_builder.rs` 的 `build_architecture`；`report_inputs.rs`、`report_extensions.rs` 的 `test_classes`；`crates/cli/src/analyze_arguments.rs` 的 `split_tests`；`crates/core/tests/test_split.rs`
+
+## 9.122 專案概況寫架構報告的 branch、commit 和 commit 日期，不寫「多久以前做的」
+
+> 補 9.72 起始頁工作台裡的「專案概況」。
+
+**決定**　專案概況標題旁邊原本寫「{時間}的架構」（例如「昨天的架構」），時間是報告做好的時間。改成直接寫這份架構報告的 head branch、短 commit 和那個 commit 的日期，例如「develop 3ef91e9 · 2026-12-11」。`POST /api/reports` 列出的每份報告多三個欄位：`head_branch`（`source.json` 的 `request.head`，畫面拿掉開頭的 `origin/`）、`head_sha`、`committed_at`（列清單時對 repo 跑 `git log -1 --format=%ct <head_sha>` 讀 commit 時間）。拿不到的部分就不寫：舊報告沒記 `request` 就沒有 branch，commit 已經不在 repo 裡（被 gc 掉、repo 搬走）就沒有日期。最近開過的報告那一欄照舊寫多久以前打開過。
+
+**為什麼**　使用者拿兩份同一個 repo 的報告比，以為 digua 把循環相依算多了：一份 2 個、一份 23 個。其實是後一份分析的 commit 比較舊（12/08，前一份是 12/11），IMS 在這中間拆掉了一批循環。「昨天的架構」只說報告是什麼時候做的，看不出分析的是哪一版程式。架構報告的內容跟著 commit 走，要寫的是 commit 和它的日期。
+
+**代價**
+
+- 列最近開過的報告時，每份報告多跑一次 `git log`，最多 8 次。
+- commit 日期用的是 committer date，rebase 或 cherry-pick 過的 commit 會是改寫那天，不是第一次寫的那天。
+
+**落點**　`crates/cli/src/git.rs` 的 `find_commit_time`、`run_git_present`；`saved_report.rs` 的 `SavedReport` 的 `head_branch`、`head_sha`、`committed_at` 與 `describe_report`；`viewer/src/start/saved-reports.ts` 的 `parseSavedReports`、`describeReportVersion`；`start-page.ts` 的 `stripRemote`；`components/StartProjectOverview.vue`

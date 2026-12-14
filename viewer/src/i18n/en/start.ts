@@ -61,7 +61,6 @@ export default {
   },
   projectOverview: {
     title: 'Project overview',
-    architectureFrom: 'Architecture from {time}',
     regions: 'The four regions of the architecture map',
     none: 'None',
     opening: 'Opening…',

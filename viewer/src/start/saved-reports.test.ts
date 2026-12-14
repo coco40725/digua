@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterProjects, findLatestArchitecture, formatSavedAt, listChangeBadges, listOverviewRegions, parseSavedReports, type ReportSummary } from './saved-reports';
+import { describeReportVersion, filterProjects, findLatestArchitecture, formatSavedAt, listChangeBadges, listOverviewRegions, parseSavedReports, type ReportSummary } from './saved-reports';
 
 const NOW = 1_765_000_000;
 
@@ -7,7 +7,7 @@ describe('最近開過的報告', () => {
   it('伺服器回的欄位換成畫面用的名字', () => {
     const reports = parseSavedReports('[{"label":"architecture-main","title":"系統架構：main","architecture_only":true,"saved_at":1765000000}]');
 
-    expect(reports).toEqual([{ label: 'architecture-main', title: '系統架構：main', architectureOnly: true, savedAt: 1_765_000_000, summary: null, outdated: false, rerun: null }]);
+    expect(reports).toEqual([{ label: 'architecture-main', title: '系統架構：main', architectureOnly: true, savedAt: 1_765_000_000, headBranch: null, headSha: '', committedAt: null, summary: null, outdated: false, rerun: null }]);
   });
 
   it('舊版 digua 做的報告標出來，記得分析哪段變更的才能重新分析，而且一定跳過快取', () => {
@@ -26,6 +26,23 @@ describe('最近開過的報告', () => {
     expect(formatSavedAt(NOW - 30 * 3600, NOW)).toBe('昨天');
     expect(formatSavedAt(NOW - 4 * 86400, NOW)).toBe('4 天前');
     expect(formatSavedAt(NOW - 30 * 86400, NOW)).toMatch(/^\d{1,2}\/\d{1,2}$/);
+  });
+});
+
+describe('專案概況的版本', () => {
+  it('寫 branch、短 sha 和 commit 日期，branch 拿掉 origin/', () => {
+    const committedAt = new Date(2026, 11, 11, 23, 23, 28).getTime() / 1000;
+    const [report] = parseSavedReports(
+      `[{"label":"architecture-origin-develop","title":"develop","architecture_only":true,"saved_at":1765000000,"head_branch":"origin/develop","head_sha":"3ef91e997abcdef","committed_at":${committedAt}}]`,
+    );
+
+    expect(report && describeReportVersion(report)).toBe('develop 3ef91e9 · 2026-12-11');
+  });
+
+  it('舊報告沒有 branch 和 commit 時間時，只寫拿得到的部分', () => {
+    const [report] = parseSavedReports('[{"label":"architecture-main","title":"main","architecture_only":true,"saved_at":1765000000,"head_sha":"ccc1234567"}]');
+
+    expect(report && describeReportVersion(report)).toBe('ccc1234');
   });
 });
 
