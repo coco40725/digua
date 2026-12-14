@@ -2,6 +2,7 @@ import { splitAtWordBreaks } from './code-text';
 
 export interface MatrixName {
   full: string;
+  head: string;
   body: string;
   suffix: string;
 }
@@ -63,5 +64,5 @@ export function shortenMatrixName(name: string, prefix: string): MatrixName {
   const remainder = isPrefixed ? stem.slice(prefix.length).replace(LEADING_SEPARATORS, '') : stem;
   const body = remainder.length >= MIN_REMAINDER ? remainder : stem;
 
-  return { full: name, body, suffix: extension };
+  return { full: name, head: stem.slice(0, stem.length - body.length), body, suffix: extension };
 }

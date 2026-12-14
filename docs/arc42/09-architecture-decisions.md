@@ -1955,3 +1955,15 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - commit 日期用的是 committer date，rebase 或 cherry-pick 過的 commit 會是改寫那天，不是第一次寫的那天。
 
 **落點**　`crates/cli/src/git.rs` 的 `find_commit_time`、`run_git_present`；`saved_report.rs` 的 `SavedReport` 的 `head_branch`、`head_sha`、`committed_at` 與 `describe_report`；`viewer/src/start/saved-reports.ts` 的 `parseSavedReports`、`describeReportVersion`；`start-page.ts` 的 `stripRemote`；`components/StartProjectOverview.vue`
+
+## 9.123 共同開頭不拿掉，改成淡色留在名字前面
+
+> 補 9.103 的「矩陣的名字」：共同前綴照舊算，只改顯示方式。
+
+**決定**　`shortenMatrixName` 多回一段 `head`，是拿掉的那段開頭（含後面的分隔符號）；`head`、`body`、`suffix` 接起來就是原本的名字。`MatrixRowName` 把 `head` 用跟副檔名一樣的淡色寫在 `body` 前面，不再整段拿掉。相依地圖的側欄、循環清單、關係清單都用這個元件。
+
+**為什麼**　IMS 的 `Ims.Service/Report` 裡，側欄把 `ReportCatalogService` 寫成 `CatalogService`。「共同前綴：Report」只寫在中間畫布上方，側欄看不到，使用者拿側欄的名字去對程式找不到這個類別。淡色開頭讓名字跟程式對得起來，掃過去時要看的那段還是比較顯眼。
+
+**代價**　名字變長，側欄和清單比較容易換行。
+
+**落點**　`viewer/src/layout/matrix-names.ts` 的 `MatrixName.head`、`shortenMatrixName`；`components/MatrixRowName.vue`；`layout/matrix-names.test.ts`

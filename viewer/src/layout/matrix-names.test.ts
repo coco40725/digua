@@ -16,8 +16,16 @@ describe('共同前綴與簡化檔名', () => {
   });
 
   it('拿掉前綴後剩太少就留整個名字，副檔名另外放', () => {
-    expect(shortenMatrixName('guideRollerView.ts', 'guideRoller')).toEqual({ full: 'guideRollerView.ts', body: 'View', suffix: '.ts' });
-    expect(shortenMatrixName('guideRoller.ts', 'guideRoller')).toEqual({ full: 'guideRoller.ts', body: 'guideRoller', suffix: '.ts' });
-    expect(shortenMatrixName('Ims.Api', '')).toEqual({ full: 'Ims.Api', body: 'Ims.Api', suffix: '' });
+    expect(shortenMatrixName('guideRollerView.ts', 'guideRoller')).toEqual({ full: 'guideRollerView.ts', head: 'guideRoller', body: 'View', suffix: '.ts' });
+    expect(shortenMatrixName('guideRoller.ts', 'guideRoller')).toEqual({ full: 'guideRoller.ts', head: '', body: 'guideRoller', suffix: '.ts' });
+    expect(shortenMatrixName('Ims.Api', '')).toEqual({ full: 'Ims.Api', head: '', body: 'Ims.Api', suffix: '' });
+  });
+
+  it('拿掉的開頭留在 head，三段接起來就是原本的名字', () => {
+    const name = shortenMatrixName('ReportCatalogService', 'Report');
+
+    expect(name).toEqual({ full: 'ReportCatalogService', head: 'Report', body: 'CatalogService', suffix: '' });
+    expect(`${name.head}${name.body}${name.suffix}`).toBe(name.full);
+    expect(shortenMatrixName('report-catalog.ts', 'report').head).toBe('report-');
   });
 });

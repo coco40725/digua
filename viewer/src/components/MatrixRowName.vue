@@ -6,7 +6,7 @@ defineProps<{ name: MatrixName }>();
 </script>
 
 <template>
-  <span class="matrix-name"><BreakableText :text="name.body" /><span v-if="name.suffix" class="suffix">{{ name.suffix }}</span></span>
+  <span class="matrix-name"><span v-if="name.head" class="head">{{ name.head }}</span><BreakableText :text="name.body" /><span v-if="name.suffix" class="suffix">{{ name.suffix }}</span></span>
 </template>
 
 <style scoped>
@@ -15,8 +15,12 @@ defineProps<{ name: MatrixName }>();
   overflow-wrap: anywhere;
 }
 
+.head,
 .suffix {
   color: var(--faint);
+}
+
+.suffix {
   font-size: 0.92em;
 }
 </style>
