@@ -111,7 +111,7 @@ fn maps_direct_and_helper_test_coverage_and_flags_high_risk_uncovered() {
         }],
     };
 
-    let coverage = build_test_coverage(&map, &BTreeMap::new());
+    let coverage = build_test_coverage((&map, &[]), &BTreeMap::new());
 
     assert_eq!(coverage.test_class_count, 2);
     assert_eq!(coverage.testable_class_count, 3);
@@ -172,7 +172,7 @@ fn class_implementing_referenced_interface_is_not_flagged_as_orphan() {
         },
     )]);
 
-    let coverage = build_test_coverage(&map, &lineage);
+    let coverage = build_test_coverage((&map, &[]), &lineage);
 
     assert_eq!(coverage.orphan_classes, Vec::<String>::new());
 }

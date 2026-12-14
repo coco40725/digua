@@ -62,6 +62,7 @@ mod test_coverage;
 mod test_coverage_builder;
 mod test_location;
 mod test_reference;
+mod test_split;
 mod type_index;
 mod unit_tree;
 mod weighted_arc;
@@ -114,6 +115,7 @@ pub use test_coverage::TestCoverage;
 pub use test_coverage_builder::build_test_coverage;
 pub use test_location::is_test_location;
 pub use test_reference::TestReference;
+pub use test_split::{collect_test_classes, strip_tests};
 pub use weighted_arc::WeightedArc;
 
 use class_reference::ClassReference;

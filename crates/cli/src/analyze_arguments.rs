@@ -7,7 +7,9 @@ use digua_core::schema::Snapshot;
 use digua_core::trace::sql::merge_schema_sources;
 use digua_core::trace::trace_impact;
 use digua_core::ui_language::UiLanguage;
-use digua_core::view::architecture::ArchitectureConfigFile;
+use digua_core::view::architecture::{
+    ArchitectureConfigFile, SystemClass, collect_test_classes, strip_tests,
+};
 use digua_core::view::{
     ReportExtensions, ReportInputs, build_view_data, compose_report_extensions,
 };
@@ -68,13 +70,14 @@ pub fn run_analyze(
         .map_err(|error| format!("temporary directory could not be created: {error}"))?;
 
     let head_tree = workspace.path().join("head");
-    let (base_snapshot, head_snapshot) = extract_revisions(
+    let (base_snapshot, head_snapshot, test_classes) = extract_revisions(
         (arguments, language),
         &extractors,
         (&base, &head),
         workspace.path(),
         report_stage,
-    )?;
+    )
+    .map(split_tests)?;
     let impact_report = trace_impact(&base_snapshot, &head_snapshot);
 
     report_stage(AnalysisStage::Compose);
@@ -85,7 +88,7 @@ pub fn run_analyze(
         &head_tree,
         (&base, &head),
         (&base_snapshot, &head_snapshot),
-        traced_symbols,
+        (traced_symbols, test_classes),
     )?;
     let view_data = build_view_data(&impact_report, (&base_snapshot, &head_snapshot), extensions);
 
@@ -130,12 +133,22 @@ fn extract_revisions(
     Ok((base_snapshot, head_snapshot))
 }
 
+fn split_tests(
+    (base_snapshot, head_snapshot): (Snapshot, Snapshot),
+) -> (Snapshot, Snapshot, Vec<SystemClass>) {
+    (
+        strip_tests(&base_snapshot),
+        strip_tests(&head_snapshot),
+        collect_test_classes(&head_snapshot),
+    )
+}
+
 fn compose_extensions(
     arguments: &AnalyzeArguments,
     head_tree: &Path,
     (base, head): (&str, &str),
     (base_snapshot, head_snapshot): (&Snapshot, &Snapshot),
-    traced_symbols: BTreeSet<String>,
+    (traced_symbols, test_classes): (BTreeSet<String>, Vec<SystemClass>),
 ) -> Result<ReportExtensions, String> {
     let schema_dump = arguments
         .schema_dump
@@ -167,6 +180,7 @@ fn compose_extensions(
         repository_diff: git::load_repository_diff(&arguments.repo, base, head)?,
         source_url: arguments.source_url.clone(),
         traced_symbols,
+        test_classes,
     };
 
     Ok(compose_report_extensions(

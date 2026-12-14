@@ -4,15 +4,15 @@ use crate::view::architecture::entry_catalog::build_entry_catalog;
 use crate::view::architecture::lineage_builder::collect_class_lineage;
 use crate::view::architecture::map_projects::split_map_projects;
 use crate::view::architecture::{
-    ArchitectureView, DependencyMap, MapModule, MapProject, SystemMap, SystemProject,
+    ArchitectureView, DependencyMap, MapModule, MapProject, SystemClass, SystemMap, SystemProject,
     build_test_coverage,
 };
 
 #[must_use]
-pub fn build_architecture_view(map: SystemMap) -> ArchitectureView {
+pub fn build_architecture_view(map: SystemMap, test_classes: &[SystemClass]) -> ArchitectureView {
     let map_projects = split_map_projects(&map);
     let lineage = collect_class_lineage(&map);
-    let test_coverage = build_test_coverage(&map, &lineage);
+    let test_coverage = build_test_coverage((&map, test_classes), &lineage);
 
     ArchitectureView {
         lineage,

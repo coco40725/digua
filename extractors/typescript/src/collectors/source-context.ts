@@ -7,7 +7,7 @@ import type { EdgeEntry, Evidence, SourceLocation } from '../snapshot/snapshot-m
 import { listTouchLines } from './touch-lines.ts';
 
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
-const TEST_DIRECTORY_NAMES = new Set(['__tests__', '__mocks__']);
+const TEST_DIRECTORY_NAMES = new Set(['__tests__', '__mocks__', 'test', 'tests', 'spec', 'specs', 'e2e', 'testing']);
 
 export interface SharedState {
   builder: SnapshotBuilder;
@@ -62,9 +62,15 @@ export class SourceContext {
     const segments = relativePath.split(path.sep);
 
     const isInsideRepository = !relativePath.startsWith('..') && !path.isAbsolute(relativePath);
-    const isTestFile = TEST_FILE_PATTERN.test(path.basename(relativePath)) || segments.some((segment) => TEST_DIRECTORY_NAMES.has(segment));
 
-    return !sourceFile.isDeclarationFile && isInsideRepository && !segments.includes('node_modules') && !isTestFile;
+    return !sourceFile.isDeclarationFile && isInsideRepository && !segments.includes('node_modules');
+  }
+
+  isTestFile(sourceFile: ts.SourceFile): boolean {
+    const relativePath = path.relative(this.repositoryRoot, sourceFile.fileName);
+    const folders = relativePath.split(path.sep).slice(0, -1);
+
+    return TEST_FILE_PATTERN.test(path.basename(relativePath)) || folders.some((folder) => TEST_DIRECTORY_NAMES.has(folder.toLowerCase()));
   }
 
   toRelativePath(sourceFile: ts.SourceFile): string {

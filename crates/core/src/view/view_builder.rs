@@ -99,17 +99,19 @@ fn build_architecture(
     }
 
     let member_changes = map_member_changes(&system_map, head, review_changes);
-    let dependencies = build_dependency_map(
+    let mut dependencies = build_dependency_map(
         (head, &head_graph.linked_requests),
         (&graph.edges, &extensions.external_calls),
         &system_map,
         &extensions.architecture_config.layers(),
     );
 
+    dependencies.skipped_test_classes += extensions.test_classes.len();
+
     Some(ArchitectureView {
         member_changes,
         dependencies,
-        ..build_architecture_view(system_map)
+        ..build_architecture_view(system_map, &extensions.test_classes)
     })
 }
 

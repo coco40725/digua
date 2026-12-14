@@ -218,7 +218,7 @@
 
 ## 9.22 TypeScript extractor 不需要被分析 repo 的 `node_modules`
 
-**決定**　Program 開 `noLib`、`types: []`，不讀 `node_modules` 裡的型別。TypeScript 內建的工具型別（`Partial`、`Required`、`Readonly`、`Pick`、`Record`、`Exclude`、`Extract`、`Omit`、`NonNullable`、`Parameters`、`ReturnType`、`InstanceType`、`Awaited`）另外用一份內嵌的宣告補上，以虛擬的 `.d.ts` 加進 Program，透過 `Pick<Api, 'load'>` 這類型別呼叫介面方法才接得到介面。第三方函式庫的呼叫靠名字認：`gql`／`graphql` tag（沒有 tag 的字串，開頭是 `query`／`mutation`／`subscription` 而且解析得過，也算 GraphQL 文件）、`fetch`、`axios` 和 `axios.create` 建出來的變數、`Route`、`createBrowserRouter`／`useRoutes`。只有 repo 內的 import（相對路徑）解析失敗才記成 `unresolved-symbol`。找得到 tsconfig、jsconfig 就照它建 Program，並跟著 project references 找下去；沒有的 `package.json` 資料夾，當成 `allowJs` 的專案分析。測試檔（`*.test.*`、`*.spec.*`、`__tests__`、`__mocks__`）不分析，跟 C# 略過測試專案一樣。
+**決定**　Program 開 `noLib`、`types: []`，不讀 `node_modules` 裡的型別。TypeScript 內建的工具型別（`Partial`、`Required`、`Readonly`、`Pick`、`Record`、`Exclude`、`Extract`、`Omit`、`NonNullable`、`Parameters`、`ReturnType`、`InstanceType`、`Awaited`）另外用一份內嵌的宣告補上，以虛擬的 `.d.ts` 加進 Program，透過 `Pick<Api, 'load'>` 這類型別呼叫介面方法才接得到介面。第三方函式庫的呼叫靠名字認：`gql`／`graphql` tag（沒有 tag 的字串，開頭是 `query`／`mutation`／`subscription` 而且解析得過，也算 GraphQL 文件）、`fetch`、`axios` 和 `axios.create` 建出來的變數、`Route`、`createBrowserRouter`／`useRoutes`。只有 repo 內的 import（相對路徑）解析失敗才記成 `unresolved-symbol`。找得到 tsconfig、jsconfig 就照它建 Program，並跟著 project references 找下去；沒有的 `package.json` 資料夾，當成 `allowJs` 的專案分析。測試檔（`*.test.*`、`*.spec.*`、`__tests__`、`__mocks__`）不分析，跟 C# 略過測試專案一樣（這一句已被 9.121 取代：測試照樣讀，只收引用，由 core 分出去算覆蓋）。
 
 **為什麼**　CI 用 `git archive` 抽出的版本沒有 `node_modules`；跑 `npm install` 很慢、要連 registry，還會執行套件的 install script。很多 React 專案只寫 `.jsx`，根本沒有 tsconfig。
 
@@ -1121,7 +1121,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 前後端之間的線全部照畫，真實專案還是有 4 條從前端打到 `Ims.Api`。
 - 一個循環超過六張卡時會折行，框把兩行一起包住；循環裡的線放在旁邊的矩陣（9.90）。
 - 只有一個前端專案時，`main.tsx` 這類入口檔案在相依地圖上看不到，要到系統地圖或局部圖看。
-- C# 測試專案靠名字認：不照 `.Tests` 命名的測試專案會被當成一般專案（C# extractor 原本就跳過 `IsTestProject` 的專案，這裡只是補漏）。
+- C# 測試專案靠名字認：不照 `.Tests` 命名的測試專案會被當成一般專案（9.121 之後 C# extractor 不再跳過測試專案，名字是 core 認測試專案唯一的依據）。
 - `is_test_location` 多認 `e2e` 資料夾，入口清單和審查單元裡 `e2e` 底下的頁面也一起標成測試。
 - 用到 `rank` 的舊報告：前端和後端的 rank 不再接著排，比較兩份報告的 rank 會對不上。
 
@@ -1917,3 +1917,26 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 少了狀態統計格，要看四張卡的狀態點才知道各有幾個嚴重、注意。
 
 **落點**　`viewer/src/components/ChecksPane.vue`、`checks-pane.css` 的 `.check-tabs`、`.check-tab`；`ChecksFindingRow.vue` 的 `.finding-row.stacked`；`viewer/src/i18n/*/guards.ts` 拿掉 `summary.block`、`warn`、`uncovered`、`pass`
+
+## 9.121 extractor 也讀測試，core 一讀進來就把測試分出去，只拿來算測試覆蓋
+
+> 取代 9.21 起「測試檔不分析、C# 略過測試專案」的做法。
+
+**決定**
+
+- **TypeScript extractor**：測試檔（檔名有 `.test.`、`.spec.`，或放在 `__tests__`、`__mocks__`、`test`、`tests`、`spec`、`specs`、`e2e`、`testing` 資料夾裡）照樣讀進 Program、照樣有符號，另外多一個代表整個檔案的符號 `ts:<路徑>:(file)`，從整個檔案收集引用，`describe`、`it` 裡的匿名函式用到的東西都算在它身上。測試檔只收引用，不收路由、HTTP／GraphQL 請求、SDK 呼叫、介面實作，也不拿來找 API 轉送函式。
+- **C# extractor**：不再跳過有 `Microsoft.NET.Test.Sdk` 或 `IsTestProject` 的專案，測試專案跟一般專案一樣 build、一樣輸出符號和線。
+- **core**：`strip_tests` 拿掉快照裡的測試，包括測試的符號、型別宣告、測試專案，以及一端是測試的線、請求、外部呼叫、資料表存取、追不到的引用。判斷依據是路徑（`is_test_location`）或 C# 組件名稱（`is_test_project_name`）。符號清單裡沒有、只出現在線上的 id（例如外部介面實作到測試裡假物件的 getter）也看 id 判斷。`collect_test_classes` 從完整快照建一張程式圖，只取從測試出發的線，算出每個測試類別用到哪些類別。
+- **CLI**：抽完兩個版本就呼叫 `split_tests`：追蹤、審 MR、系統地圖、相依地圖、外部服務、資料表都用拿掉測試的快照；測試類別經 `ReportInputs::test_classes` 交給 `build_test_coverage`，跟地圖裡原本認得的測試類別合在一起算。報告資料夾存的也是拿掉測試的快照。相依地圖的 `skipped_test_classes` 加上分出去的測試類別數。
+
+**為什麼**　使用者看到 IMS「類別測試覆蓋 140 / 4641（3%）」「77 個關鍵類別無測試」，問是不是真的都沒測。IMS 其實有 775 個前端測試檔和兩個 C# 測試專案（639 個檔），但兩支 extractor 照原本的決定都不讀測試，報告只認到前端 `src/test/` 底下 36 個測試輔助檔，覆蓋率是假的。改完之後，IMS 認到 1458 個測試類別，有測試的類別是 1620 / 4652（35%），關鍵類別沒測試的剩 62 個；圖、相依地圖、入口清單裡都沒有測試。測試不直接放進快照讓後面的計算自己略過，是因為審 MR 往上追會追到一堆呼叫它的測試，測試裡的 `<Route>`、假的 `fetch`、整合測試的 SQL 也會變成頁面、外部服務和資料表；在一個地方分出去，後面的程式都不用管測試。
+
+**代價**
+
+- 分析變慢：C# 要多 build 測試專案，TypeScript 要多讀測試檔，core 為了覆蓋率多建一張含測試的程式圖。IMS 架構分析整體約 440 秒；沒有量改之前的時間。
+- 測試專案 build 不過時，那個專案照 extractor 的規則標成 `skipped`，它的測試就不算覆蓋，畫面不會特別提醒。
+- 測試檔 import 了但沒真的用到的東西，也會被算成有測試；一個測試檔測了哪些，以「它引用到的」為準，不是以真的執行到的為準。
+- 認測試靠路徑和專案名稱；放在一般資料夾、不叫 `*.test.*` 的測試，或不照 `.Tests` 命名的 C# 測試專案，會被當成正式程式。
+- 舊版 digua 做的報告，測試覆蓋照舊是假的，要重新分析才會更新。
+
+**落點**　`extractors/typescript/src/collectors/source-context.ts` 的 `isTestFile`、`TEST_DIRECTORY_NAMES`；`source-walker.ts` 的 `walkTestFile`、`addDeclaredSymbol`、`TEST_FILE_SYMBOL`；`extractors/typescript/test/symbols.test.ts`；`extractors/csharp/src/Digua.Extractor.CSharp/Reader/ProjectDiscovery.cs` 的 `FindProjects`；`fixtures/csharp/call-graph/Shop.Tests`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/CallGraphTests.cs`；`crates/core/src/view/architecture/test_split.rs` 的 `strip_tests`、`collect_test_classes`、`is_test_reference`；`test_coverage_builder.rs` 的 `build_test_coverage`；`architecture_builder.rs` 的 `build_architecture_view`；`view_builder.rs` 的 `build_architecture`；`report_inputs.rs`、`report_extensions.rs` 的 `test_classes`；`crates/cli/src/analyze_arguments.rs` 的 `split_tests`；`crates/core/tests/test_split.rs`

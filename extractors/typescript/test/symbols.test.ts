@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findSymbol } from './fixture-snapshot.ts';
+import { findSymbol, loadFixtureSnapshot } from './fixture-snapshot.ts';
 
 test('a function returning JSX with a capitalized name is a component', () => {
   assert.equal(findSymbol('ts:react-app/src/orders/OrdersPage.tsx:OrdersPage')?.kind, 'component');
@@ -51,6 +51,19 @@ test('ordinary text that starts with the word query is not an operation', () => 
   assert.equal(findSymbol('ts:react-app/src/orders/customerQueries.ts:HELP_TEXT'), undefined);
 });
 
-test('symbols in test files are left out', () => {
-  assert.equal(findSymbol('ts:react-app/src/orders/OrdersPage.test.tsx:renderOrdersPage'), undefined);
+test('a test file gets one symbol for the whole file next to its own functions', () => {
+  assert.equal(findSymbol('ts:react-app/src/orders/OrdersPage.test.tsx:renderOrdersPage')?.kind, 'function');
+  assert.equal(findSymbol('ts:react-app/src/orders/OrdersPage.test.tsx:(file)')?.kind, 'function');
+});
+
+test('a test file links to the code it uses, so coverage can see what it tests', () => {
+  const targets = loadFixtureSnapshot().edges.filter((edge) => edge.from === 'ts:react-app/src/orders/OrdersPage.test.tsx:(file)').map((edge) => edge.to);
+
+  assert.ok(targets.includes('ts:react-app/src/orders/OrdersPage.tsx:OrdersPage'), targets.join(', '));
+});
+
+test('a route written inside a test file does not make a page', () => {
+  const routes = loadFixtureSnapshot().symbols.flatMap((symbol) => (symbol.entrypoint === undefined ? [] : [symbol.entrypoint.route]));
+
+  assert.ok(!routes.includes('/test-only'), routes.join(', '));
 });

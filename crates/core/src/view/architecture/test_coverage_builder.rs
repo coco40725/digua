@@ -15,10 +15,17 @@ type ClassTable<'map> = BTreeMap<&'map str, &'map SystemClass>;
 
 #[must_use]
 pub fn build_test_coverage(
-    map: &SystemMap,
+    (map, extra_test_classes): (&SystemMap, &[SystemClass]),
     lineage: &BTreeMap<String, ClassLineage>,
 ) -> TestCoverage {
-    let (test_classes, production_classes) = split_classes(map);
+    let (mut test_classes, production_classes) = split_classes(map);
+
+    test_classes.extend(
+        extra_test_classes
+            .iter()
+            .map(|class| (class.key.as_str(), class)),
+    );
+
     let tests_by_class = map_tests_by_class(&test_classes, &production_classes);
     let testable_keys = collect_testable_keys(&production_classes);
     let tested_class_count = testable_keys

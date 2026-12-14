@@ -22,6 +22,14 @@ const SYMBOL_COLLECTORS: readonly Collector<DeclaredSymbol>[] = [
 
 const FILE_COLLECTORS: readonly Collector<ts.SourceFile>[] = [{ collect: collectRoutes }, { collect: collectImplementations }];
 
+const TEST_FILE_SYMBOL = '(file)';
+
+interface FileDeclarations {
+  sourceFile: ts.SourceFile;
+  declaredSymbols: DeclaredSymbol[];
+  isTest: boolean;
+}
+
 export class SourceWalker {
   readonly #repositoryRoot: string;
   readonly #shared: SharedState;
@@ -34,13 +42,18 @@ export class SourceWalker {
   walkProgram(program: ts.Program): void {
     const context = new SourceContext(program.getTypeChecker(), this.#repositoryRoot, this.#shared);
     const sourceFiles = program.getSourceFiles().filter((sourceFile) => context.isAnalyzedFile(sourceFile) && !this.#shared.analyzedFiles.has(sourceFile.fileName));
-    const declaredByFile = sourceFiles.map((sourceFile) => ({ sourceFile, declaredSymbols: listDeclaredSymbols(sourceFile, context.toRelativePath(sourceFile)) }));
+    const declaredByFile: FileDeclarations[] = sourceFiles.map((sourceFile) => ({ sourceFile, declaredSymbols: listDeclaredSymbols(sourceFile, context.toRelativePath(sourceFile)), isTest: context.isTestFile(sourceFile) }));
 
-    collectRequestForwarders(declaredByFile.flatMap((entry) => entry.declaredSymbols), context);
+    collectRequestForwarders(declaredByFile.filter((entry) => !entry.isTest).flatMap((entry) => entry.declaredSymbols), context);
 
-    for (const { sourceFile, declaredSymbols } of declaredByFile) {
+    for (const { sourceFile, declaredSymbols, isTest } of declaredByFile) {
       this.#shared.analyzedFiles.add(sourceFile.fileName);
-      walkSourceFile(sourceFile, declaredSymbols, context);
+
+      if (isTest) {
+        walkTestFile(sourceFile, declaredSymbols, context);
+      } else {
+        walkSourceFile(sourceFile, declaredSymbols, context);
+      }
     }
   }
 
@@ -50,22 +63,38 @@ export class SourceWalker {
   }
 }
 
+function addDeclaredSymbol(declared: DeclaredSymbol, context: SourceContext): void {
+  const doc = describeSymbolDoc(declared, context.checker);
+
+  context.builder.addSymbol({
+    id: declared.id,
+    kind: declared.kind,
+    name: declared.name,
+    location: context.locate(declared.node),
+    body_hash: computeBodyHash([declared.node]),
+    ...(doc === undefined ? {} : { doc }),
+  });
+}
+
 function walkSourceFile(sourceFile: ts.SourceFile, declaredSymbols: readonly DeclaredSymbol[], context: SourceContext): void {
   for (const declared of declaredSymbols) {
-    const doc = describeSymbolDoc(declared, context.checker);
-
-    context.builder.addSymbol({
-      id: declared.id,
-      kind: declared.kind,
-      name: declared.name,
-      location: context.locate(declared.node),
-      body_hash: computeBodyHash([declared.node]),
-      ...(doc === undefined ? {} : { doc }),
-    });
+    addDeclaredSymbol(declared, context);
     SYMBOL_COLLECTORS.forEach((collector) => collector.collect(declared, context));
   }
 
   FILE_COLLECTORS.forEach((collector) => collector.collect(sourceFile, context));
+}
+
+function walkTestFile(sourceFile: ts.SourceFile, declaredSymbols: readonly DeclaredSymbol[], context: SourceContext): void {
+  const fileId = `ts:${context.toRelativePath(sourceFile)}:${TEST_FILE_SYMBOL}`;
+
+  for (const declared of declaredSymbols) {
+    addDeclaredSymbol(declared, context);
+    collectReferences(declared.id, declared.body, context);
+  }
+
+  context.builder.addSymbol({ id: fileId, kind: 'function', name: TEST_FILE_SYMBOL, location: context.locate(sourceFile), body_hash: computeBodyHash([sourceFile]) });
+  collectReferences(fileId, sourceFile, context);
 }
 
 function linkInterfaceCalls(interfaceCalls: readonly EdgeEntry[], builder: SnapshotBuilder): void {

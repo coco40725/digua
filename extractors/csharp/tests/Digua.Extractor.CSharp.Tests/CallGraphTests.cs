@@ -74,10 +74,16 @@ public sealed class CallGraphTests(ExtractedSnapshot snapshot)
     }
 
     [Fact]
-    public void TestProject_IsNotAnalyzed()
+    public void TestProject_IsAnalyzedLikeAnyOtherProject()
     {
         var projectPaths = snapshot.Root.GetProperty("projects").EnumerateArray().Select(project => project.GetProperty("path").GetString()).ToList();
 
-        Assert.Equal(["Shop.Host/Shop.Host.csproj", "Shop.Jobs/Shop.Jobs.csproj", "Shop/Shop.csproj"], projectPaths);
+        Assert.Equal(["Shop.Host/Shop.Host.csproj", "Shop.Jobs/Shop.Jobs.csproj", "Shop.Tests/Shop.Tests.csproj", "Shop/Shop.csproj"], projectPaths);
+    }
+
+    [Fact]
+    public void TestMethod_IsLinkedToTheCodeItTests()
+    {
+        Assert.True(snapshot.HasEdge("calls", "exact", "OrderTests.Discount_TakesTenPercentOff", "DiscountRule.Compute(System.Decimal)"));
     }
 }

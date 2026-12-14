@@ -90,6 +90,7 @@ pub fn compose_report_extensions(
         traced_symbols: inputs.traced_symbols,
         architecture_config: inputs.architecture_config,
         guard_sources: inputs.guard_sources,
+        test_classes: inputs.test_classes,
     }
 }
 
