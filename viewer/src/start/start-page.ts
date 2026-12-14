@@ -4,6 +4,8 @@ export interface ServeSession {
   startPage: boolean;
   reportTitle: string | null;
   projectName: string | null;
+  baseBranch: string | null;
+  headBranch: string | null;
 }
 
 export type ServedView = 'start' | 'viewer';
@@ -100,12 +102,22 @@ const STAGES: readonly { key: string; label: string }[] = [
 
 const REMOTE_PREFIX = 'origin/';
 
+const stripRemote = (branch: string) => (branch.startsWith(REMOTE_PREFIX) ? branch.slice(REMOTE_PREFIX.length) : branch);
+
 const asText = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
 export function parseServeSession(text: string): ServeSession {
-  const fields = JSON.parse(text) as { start_page?: boolean; report?: { title?: string; project?: string } | null };
+  const fields = JSON.parse(text) as { start_page?: boolean; report?: { title?: string; project?: string; base?: string; head?: string } | null };
+  const base = asText(fields.report?.base);
+  const head = asText(fields.report?.head);
 
-  return { startPage: fields.start_page === true, reportTitle: asText(fields.report?.title), projectName: asText(fields.report?.project) };
+  return {
+    startPage: fields.start_page === true,
+    reportTitle: asText(fields.report?.title),
+    projectName: asText(fields.report?.project),
+    baseBranch: base === null ? null : stripRemote(base),
+    headBranch: head === null ? null : stripRemote(head),
+  };
 }
 
 export function isStartPath(pathname: string): boolean {
@@ -200,7 +212,6 @@ export function buildBranchJob(repository: string, head: string, base: string): 
   return { repository, base, head, merge_request: null, title: `${base} → ${head}` };
 }
 
-const stripRemote = (branch: string) => (branch.startsWith(REMOTE_PREFIX) ? branch.slice(REMOTE_PREFIX.length) : branch);
 
 export function findDefaultHead(branches: readonly string[], base: string | null): string {
   const baseName = base === null ? null : stripRemote(base);

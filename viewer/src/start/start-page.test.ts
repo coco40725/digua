@@ -46,6 +46,15 @@ describe('哪個畫面', () => {
     expect(opened.reportTitle).toBe('#12 Add login');
     expect(opened.projectName).toBe('shop');
   });
+
+  it('session 帶回這份報告比的 branch，去掉 origin/ 開頭；舊版 serve 沒給就是 null', () => {
+    const branches = parseServeSession('{"start_page":true,"report":{"title":"系統架構：origin/develop","project":"ims","base":"origin/develop","head":"origin/develop"}}');
+    const older = parseServeSession('{"start_page":true,"report":{"title":"#12 Add login","project":"shop"}}');
+
+    expect(branches.headBranch).toBe('develop');
+    expect(branches.baseBranch).toBe('develop');
+    expect(older.headBranch).toBeNull();
+  });
 });
 
 describe('要分析的兩端', () => {

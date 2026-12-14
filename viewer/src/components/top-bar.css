@@ -46,6 +46,16 @@ h1 {
   white-space: nowrap;
 }
 
+.revision .branch {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.revision .sha {
+  margin-left: 4px;
+  font-size: var(--text-xs);
+}
+
 .segmented {
   display: flex;
   padding: 3px;

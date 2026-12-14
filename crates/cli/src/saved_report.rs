@@ -5,6 +5,7 @@ use digua_core::ui_language::UiLanguage;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::change_request::ChangeRequest;
 use crate::opened_report::OpenedReport;
 use crate::report_cache::compute_project_folder;
 use crate::report_source::ReportSource;
@@ -25,6 +26,8 @@ pub struct SavedReport {
     rerun: Option<Value>,
     #[serde(skip)]
     folder: PathBuf,
+    #[serde(skip)]
+    change: Option<ChangeRequest>,
 }
 
 impl SavedReport {
@@ -75,6 +78,7 @@ impl SavedReport {
             folder: self.folder,
             title: self.title,
             repository: repository.to_path_buf(),
+            change: self.change,
         }
     }
 }
@@ -128,6 +132,7 @@ fn describe_report(
         saved_at: read_saved_at(&report_folder),
         outdated: !source.is_current_build(analyzer_fingerprint),
         rerun: source.describe_rerun(repository),
+        change: source.request,
         title: source.title,
         summary: source.summary,
         folder: report_folder,

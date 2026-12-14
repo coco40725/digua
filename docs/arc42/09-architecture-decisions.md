@@ -1845,6 +1845,19 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **落點**　`viewer/src/components/ActivityRail.vue` 的 `railItems`
 
+## 9.116 最上面那一列寫出報告比的是哪個 branch
+
+**決定**　起始頁模式下，`/api/session` 的 `report` 多兩個欄位 `base`、`head`，是這份報告的 `ChangeRequest` 裡的 branch（例如 `origin/develop`）。`OpenedReport` 多帶一個 `change`：剛分析完的從 `AnalysisJob::change` 來，從「最近開過的報告」重新打開的從 `source.json` 的 `request` 來。畫面拿掉開頭的 `origin/`，最上面那一列在系統架構寫「系統架構 develop 6d64e26」，commit 編號變小變淡；審 MR 寫「develop → feature/login」，兩端的 commit 編號放在滑鼠停留的提示裡。
+
+**為什麼**　使用者看著「系統架構 6d64e26」，不知道自己在哪個 branch。branch 名稱一直都存在 `source.json` 的 `request` 裡，只是沒傳到畫面上。
+
+**代價**
+
+- `digua serve --report` 和單獨開 `report.html` 沒有 session，最上面那一列照舊只寫 commit 編號。
+- 舊版 digua 做的報告，`source.json` 沒有 `request` 時也一樣只寫 commit 編號。
+
+**落點**　`crates/cli/src/opened_report.rs` 的 `OpenedReport::change`；`analysis_job.rs` 的 `finish_job`；`saved_report.rs` 的 `SavedReport::change`、`into_opened`；`start_session.rs` 的 `describe_session`；`crates/cli/tests/start_page.rs`；`viewer/src/start/start-page.ts` 的 `parseServeSession`、`ServeSession`；`viewer/src/main.ts`、`App.vue`、`components/TopBar.vue`、`top-bar.css`
+
 ## 9.117 循環寫成檔案接檔案的路徑，每個成員都帶資料夾，再寫出拿掉哪一處能解開
 
 **決定**　檢核頁的循環相依每一列、地圖上點循環框打開的側欄，都多一段同樣的說明（`buildCycleRoute` 算、`CycleRouteSummary` 畫）：

@@ -250,7 +250,7 @@ sequenceDiagram
     Browser->>serve: 按「回起始頁」回到 GET /start
 ```
 
-起始頁和 viewer 是同一個伺服器、同一份範本：`/api/session` 回 `start_page: true` 時，路徑是 `/start` 或還沒開報告就顯示起始頁，否則顯示 viewer。接請求的部分照 9.55 維持單執行緒，所以列 MR 時伺服器要等 gh、glab 跑完才回其他請求；多開的只有分析那一條執行緒，它跟伺服器共用一份狀態（目前的分析、開著的報告），每換一步就更新 stage：`fetch`、`resolve`、`extract_base`、`extract_head`、`compose`。還沒開報告時，報告的 API 回 409。
+起始頁和 viewer 是同一個伺服器、同一份範本：`/api/session` 回 `start_page: true` 時，路徑是 `/start` 或還沒開報告就顯示起始頁，否則顯示 viewer；開著的報告會一起帶標題、專案名和比的兩個 branch（9.116）。接請求的部分照 9.55 維持單執行緒，所以列 MR 時伺服器要等 gh、glab 跑完才回其他請求；多開的只有分析那一條執行緒，它跟伺服器共用一份狀態（目前的分析、開著的報告），每換一步就更新 stage：`fetch`、`resolve`、`extract_base`、`extract_head`、`compose`。還沒開報告時，報告的 API 回 409。
 
 報告開著的時候，畫面會請伺服器在背景跟 origin 比對（9.93）。比對跟分析一樣在另一條執行緒跑，接請求的主執行緒只看狀態、決定要不要開執行緒，不等 git。兩條執行緒的 `git fetch` 共用一把鎖，不會同時寫同一個 repo 的 ref。fetch 只更新 `origin/` 開頭的 remote-tracking ref 和 digua 自己的 `refs/digua/`，跟分析時一樣，不動使用者的工作目錄、本機 branch 和設定。換了一份報告（包括重新分析完），比對的結果就清掉；之前還在跑的那次比完也不會寫回來。比對失敗時，下一次提早到 15 秒後，連續失敗就每次加倍，最多等到原本的間隔；畫面照伺服器給的 `retry_in_seconds` 再問。`digua serve --report` 打開的報告，只要 `source.json` 記了 repo 和 branch，也走同一段比對，只是沒有「重新分析」。
 

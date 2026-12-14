@@ -7,7 +7,7 @@ import { countCountedUnits, type UnitKind } from '../view-data/review-units';
 import LanguageSwitch from './LanguageSwitch.vue';
 import StartPageLink from './StartPageLink.vue';
 
-const props = defineProps<{ detached: boolean; startPage?: boolean; projectName?: string }>();
+const props = defineProps<{ detached: boolean; startPage?: boolean; projectName?: string; baseBranch?: string; headBranch?: string }>();
 const emit = defineEmits<{ help: []; dock: [] }>();
 const { t } = useI18n();
 const state = useReviewContext();
@@ -110,8 +110,14 @@ function emitHelp(): void {
     <span class="logo" aria-hidden="true">D</span>
     <h1>digua</h1>
     <span v-if="resolvedProject" class="project-name" :title="resolvedProject">{{ resolvedProject }}</span>
-    <span v-if="isArchitectureOnly" class="revision">{{ t('shell.topBar.architecture') }} <span class="code">{{ formatSha(state.report.head) }}</span></span>
-    <span v-else class="revision"><span class="code">{{ formatSha(state.report.base) }}</span> → <span class="code">{{ formatSha(state.report.head) }}</span></span>
+    <span v-if="isArchitectureOnly" class="revision">
+      {{ t('shell.topBar.architecture') }}
+      <span v-if="headBranch" class="code branch">{{ headBranch }}</span>
+      <span class="code" :class="{ sha: headBranch }">{{ formatSha(state.report.head) }}</span>
+    </span>
+    <span v-else class="revision" :title="`${formatSha(state.report.base)} → ${formatSha(state.report.head)}`">
+      <span class="code" :class="{ branch: baseBranch }">{{ baseBranch ?? formatSha(state.report.base) }}</span> → <span class="code" :class="{ branch: headBranch }">{{ headBranch ?? formatSha(state.report.head) }}</span>
+    </span>
     <div v-if="!isArchitectureOnly" class="segmented" role="tablist" :aria-label="t('shell.topBar.modes')">
       <button v-for="option in modes" :key="option.mode" role="tab" :disabled="option.mode === 'review'" :aria-selected="state.mode.value === option.mode" :class="{ active: state.mode.value === option.mode }" @click="selectMode(option.mode)">
         {{ option.label }}<span v-if="option.mode === 'review'" class="wip-tag">{{ t('shell.topBar.wip') }}</span>

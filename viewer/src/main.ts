@@ -80,7 +80,7 @@ function waitSessionRetry(delayMs: number): Promise<void> {
 
 async function readServeSession(): Promise<ServeSession> {
   if (!isServed()) {
-    return { startPage: false, reportTitle: null, projectName: null };
+    return { startPage: false, reportTitle: null, projectName: null, baseBranch: null, headBranch: null };
   }
 
   let lastStatus: number | undefined;
@@ -93,7 +93,7 @@ async function readServeSession(): Promise<ServeSession> {
     }
 
     if (response.status === 404) {
-      return { startPage: false, reportTitle: null, projectName: null };
+      return { startPage: false, reportTitle: null, projectName: null, baseBranch: null, headBranch: null };
     }
 
     lastStatus = response.status;
@@ -126,7 +126,7 @@ async function startApp(): Promise<void> {
   }
 
   const text = await readReportText();
-  const app = createApp(App, { report: parseViewData(text), role, served: isServed(), startPage: session.startPage, projectName: session.projectName ?? undefined }).use(i18n);
+  const app = createApp(App, { report: parseViewData(text), role, served: isServed(), startPage: session.startPage, projectName: session.projectName ?? undefined, baseBranch: session.baseBranch ?? undefined, headBranch: session.headBranch ?? undefined }).use(i18n);
 
   if (role === 'main') {
     const router = createPlaceRouter();

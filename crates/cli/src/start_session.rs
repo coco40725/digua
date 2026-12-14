@@ -136,7 +136,14 @@ impl StartSession {
                 .and_then(|name| name.to_str())
                 .map(str::to_owned);
 
-            json!({ "title": report.title, "project": project })
+            let change = report.change.as_ref();
+
+            json!({
+                "title": report.title,
+                "project": project,
+                "base": change.map(|request| &request.base),
+                "head": change.map(|request| &request.head),
+            })
         });
 
         respond_json(200, &json!({ "start_page": true, "report": opened_report }))
