@@ -1831,6 +1831,20 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **落點**　`viewer/src/components/ChecksFindingRow.vue`、`ChecksCycleSites.vue`、`DependencyCycleLegs.vue`、`ChecksDetailPanel.vue`、`DependencyEdgeDetails.vue`、`checks-pane.css`；`viewer/src/view-data/dependency-edge-details.ts` 的 `selectDetailLevel`、`DependencyCycleEdgeDetail`；`dependency-edge-sites.ts` 的 `toSystemUseKind`；`viewer/src/view-data/dependency-edge-details.test.ts`；`viewer/src/i18n/*/guards.ts` 的 `detail.showSites`、`detail.hideSites`
 
+## 9.115 左側欄的「畫布」按鈕固定一個圖示，面板內容跟著主畫面的分頁
+
+> 改掉 9.113「動態主分頁」的圖示部分；面板內容怎麼跟著畫面切換照舊。
+
+**決定**　`ActivityRail` 的畫布按鈕只有一種樣子：圖示固定是畫布、名稱固定是「畫布」，系統架構放第一顆，審 MR 放最後一顆。按鈕不再跟著畫面換成「本層導覽」「局部圖已選」「資料庫」的圖示。按下去打開的面板照舊跟著主畫面上方的分頁：看相依地圖是本層導覽，看局部圖是已選清單，看資料庫是資料表清單；面板標題寫出現在是哪一種。
+
+**為什麼**　使用者看到左側欄同一個位置的圖示一下是相依地圖、一下是資料庫，以為是不同的東西在跳。試過拆成五顆固定按鈕（本層導覽、局部圖已選、資料庫、路徑、檔案），但主畫面上方已經有「相依地圖／局部圖／資料庫」一排分頁，左側欄再各放一顆，同一件事有兩個入口。切換畫面交給上方分頁，左側欄只負責「打開跟目前畫面有關的清單」，一顆就夠。
+
+**代價**
+
+- 只看左側欄的圖示，看不出面板裡現在是哪一種清單，要看面板標題或上方分頁。
+
+**落點**　`viewer/src/components/ActivityRail.vue` 的 `railItems`
+
 ## 9.117 循環寫成檔案接檔案的路徑，每個成員都帶資料夾，再寫出拿掉哪一處能解開
 
 **決定**　檢核頁的循環相依每一列、地圖上點循環框打開的側欄，都多一段同樣的說明（`buildCycleRoute` 算、`CycleRouteSummary` 畫）：
