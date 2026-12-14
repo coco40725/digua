@@ -48,6 +48,8 @@ export default {
     filterEntry: '上層入口',
     filterLeaf: '底層共用',
     noMatches: '沒有符合篩選條件的單元',
+    autoNote: '這一層有 {count} 個單元，{threshold} 個以上預設用探索。',
+    showGraph: '改看整張圖',
     pickPrompt: '從左側「本層單元」選一張卡片，查看它的上游與下游',
     orderHint: '依呼叫方向由上往下分組，上組用到下組',
     rankTop: '最上游 · 呼叫起點',

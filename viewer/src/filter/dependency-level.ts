@@ -30,10 +30,10 @@ export interface DependencyLevelView {
 
 export type DependencyLayout = 'graph' | 'explorer';
 
-export const MATRIX_UNIT_THRESHOLD = 15;
+export const EXPLORER_UNIT_THRESHOLD = 25;
 
 export function selectDefaultLayout(level: Pick<DependencyLevel, 'scope' | 'units'>): DependencyLayout {
-  return level.scope !== undefined && level.scope !== null && level.units.length > MATRIX_UNIT_THRESHOLD ? 'explorer' : 'graph';
+  return level.scope !== undefined && level.scope !== null && level.units.length >= EXPLORER_UNIT_THRESHOLD ? 'explorer' : 'graph';
 }
 
 function findLevel(map: DependencyMap, scope: string | null): DependencyLevel | undefined {

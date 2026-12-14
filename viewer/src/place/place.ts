@@ -64,6 +64,10 @@ export function selectScopeLayout(scope: string | null, rules: Pick<PlaceRules, 
   return scope !== null && rules.denseScopes.has(scope) ? 'explorer' : 'graph';
 }
 
+export function isDefaultExplorer(architecture: Pick<ArchitecturePlace, 'scope' | 'layout'>, rules: Pick<PlaceRules, 'denseScopes'>): boolean {
+  return architecture.layout === undefined && selectScopeLayout(architecture.scope, rules) === 'explorer';
+}
+
 function normalizeLayout(scope: string | null, layout: DependencyLayout | undefined, rules: PlaceRules): DependencyLayout | undefined {
   return scope === null || layout === selectScopeLayout(scope, rules) ? undefined : layout;
 }

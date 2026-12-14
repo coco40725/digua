@@ -132,6 +132,8 @@ test.describe('系統架構', () => {
 
     await layouts.getByRole('button', { name: '探索' }).click();
     await expect(page).toHaveURL(/matrix=2/);
+    await expect(page.locator('.explorer-view')).toBeVisible();
+    await expect(page.locator('.explorer-auto-note')).toHaveCount(0);
 
     await page.goBack();
     await expect(layouts.getByRole('button', { name: '圖' })).toHaveAttribute('aria-pressed', 'true');

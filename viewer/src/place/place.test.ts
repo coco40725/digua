@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createViewData } from '../test/view-data-fixtures';
 import { computeReportMark, listNumberedIds } from './numbered-ids';
-import { createFirstPlace, normalizePlace, type Place, type PlaceRules } from './place';
+import { createFirstPlace, isDefaultExplorer, normalizePlace, type Place, type PlaceRules } from './place';
 import { decodePlace, encodePlace, formatPlaceRoute, isSamePlace } from './place-route';
 import { buildPlaceNumbers } from './place-rules';
 
@@ -255,5 +255,12 @@ describe('一層畫成圖還是探索', () => {
     const explorer = normalizePlace(placeAt({ scope: 'backend:Shop.Api', layout: 'explorer' }), rules);
 
     expect(isSamePlace(graph, explorer, NUMBERS)).toBe(false);
+  });
+
+  it('只有單元多、照預設切到探索時才算自動切換；自己選的探索或圖都不算', () => {
+    expect(isDefaultExplorer({ scope: DENSE }, rules)).toBe(true);
+    expect(isDefaultExplorer({ scope: DENSE, layout: 'graph' }, rules)).toBe(false);
+    expect(isDefaultExplorer({ scope: 'backend:Shop.Api', layout: 'explorer' }, rules)).toBe(false);
+    expect(isDefaultExplorer({ scope: 'backend:Shop.Api' }, rules)).toBe(false);
   });
 });

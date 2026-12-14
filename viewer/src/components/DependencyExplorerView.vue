@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useReviewContext } from '../composables/useReviewState';
 import type { BoundaryItem } from '../filter/dependency-boundary';
-import type { DependencyLevelView } from '../filter/dependency-level';
+import { EXPLORER_UNIT_THRESHOLD, type DependencyLevelView } from '../filter/dependency-level';
 import type { TraceDirection } from '../filter/edge-trace';
 import {
   buildDependencyExplorer,
@@ -12,6 +12,7 @@ import {
   type ExplorerRelation,
 } from '../layout/dependency-explorer';
 import type { DependencyEdge, DependencyUnit } from '../view-data/architecture';
+import { isDefaultExplorer } from '../place/place';
 import { formatCycleSelectionId, formatEdgeSelectionId } from '../view-data/dependency-edge-details';
 import DependencyExplorerCycles from './DependencyExplorerCycles.vue';
 import DependencyExplorerStage from './DependencyExplorerStage.vue';
@@ -23,6 +24,12 @@ const state = useReviewContext();
 const stagesBox = ref<HTMLElement>();
 
 const explorer = computed(() => state.dependencyExplorer.value ?? buildDependencyExplorer(props.level));
+const isAutoExplorer = computed(() => isDefaultExplorer(state.place.place.value.architecture, state.place.rules));
+const autoNote = computed(() => t('canvas.dependency.explorer.autoNote', { count: explorer.value.units.length, threshold: EXPLORER_UNIT_THRESHOLD }));
+
+function showGraph(): void {
+  state.dependencyLayout.value = 'graph';
+}
 
 const focusEntries = computed<{ focus: ExplorerFocus; direction: TraceDirection }[]>(() => {
   const pinnedEntries = [...state.dependencyPinnedIds.value.entries()]
@@ -103,6 +110,10 @@ function openRelationTarget(relation: ExplorerRelation): void {
 
 <template>
   <div class="explorer-view">
+    <div v-if="isAutoExplorer" class="explorer-auto-note" role="status" aria-live="polite">
+      <span>{{ autoNote }}</span>
+      <button type="button" class="auto-note-action" @click="showGraph">{{ t('canvas.dependency.explorer.showGraph') }}</button>
+    </div>
     <DependencyExplorerCycles :cycles="explorer.cycles" :focus-id="primaryFocusId" @pick="selectFocus" @inspect="inspectCycle" />
     <div v-if="focusEntries.length > 0" ref="stagesBox" class="explorer-stages">
       <div v-for="entry in focusEntries" :key="entry.focus.unit.id" class="explorer-stage-wrap" :data-stage-unit="entry.focus.unit.id">

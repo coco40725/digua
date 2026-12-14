@@ -8,6 +8,39 @@
   background: var(--bg);
 }
 
+.explorer-auto-note {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: var(--text-xs);
+}
+
+.auto-note-action {
+  padding: 3px 10px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auto-note-action:hover {
+  background: var(--card-hover);
+}
+
+.auto-note-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .explorer-empty {
   margin: auto;
   padding: var(--space-5);

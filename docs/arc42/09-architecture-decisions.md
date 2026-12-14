@@ -1792,6 +1792,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.112 超過 15 個單元的大層預設改用「探索」視圖（循環置頂帶 ＋ 左側分層清單 ＋ 右側三欄聚焦圖）
 
+> 門檻改成 25 個以上，自動切換時畫面上方寫出原因，見 9.126。
+
 **決定**　展開的一層超過 `MATRIX_UNIT_THRESHOLD`（15）個單元時，預設版面從 `matrix` 改為 `explorer`（網址查詢參數 `matrix=2`，保留 `matrix=0` 圖、`matrix=1` 矩陣相容）；路徑面板提供「圖／探索／矩陣」三段切換。探索視圖分三塊：有循環時最上方固定展開循環摘要與建議切斷邊；左側依 core 的 `rank` 與 `isolated` 分層列清單並支援搜尋與條件篩選；右側一次只畫單一焦點單元的直接上游與下游（三欄卡片加 SVG 貝茲曲線箭頭），點任一內部相鄰卡、左側項目或循環成員時同步寫入網址 `card` 參數，直接交由瀏覽器上一頁／下一頁切換焦點（符合 9.94）。
 
 **為什麼**　在 37 個類別（如 `Ims.Service/MesSync`）到 221 個檔案的大資料夾裡，直接畫全圖會線條打結，原本預設的 N×N 矩陣又超過九成空白且要對照欄號查名字，閱讀負擔太高。把結構總覽交給左側分層清單、循環異常固定置頂、右側只畫單一焦點的直接上下游，既避免全圖混亂、又保證循環相依不會漏看，也不必查編號表；矩陣仍保留在切換器裡供需要全域鳥瞰時使用。
@@ -2015,3 +2017,18 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 自己寫的 GraphQL parser 只檢查語法夠不夠找欄位；參數值和變數定義只跳過不驗證，少數不合法的字串可能被當成 GraphQL。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/GraphqlTestRequestCollector.cs`、`GraphqlDocumentReader.cs`、`GraphqlParser.cs`、`GraphqlTokens.cs`、`GraphqlToken.cs`、`GraphqlTokenKind.cs`、`GraphqlSelection.cs`、`GraphqlSelectionKind.cs`、`GraphqlDefinition.cs`、`GraphqlOperationTarget.cs`、`CollectorSet.cs`；`Snapshot/OutboundRequestEntry.cs`、`SnapshotBuilder.cs` 的 `AddOutboundRequest`、`SnapshotDocument.cs`；`fixtures/csharp/call-graph/Shop.Tests/CatalogGraphqlTests.cs`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/GraphqlTestRequestTests.cs`；`extractors/typescript/src/collectors/import-picks.ts` 的 `findPickedExports`、`reference-collector.ts` 的 `recordImportedExports`、`lazy-routes.ts`；`extractors/typescript/test/lazy-routes.test.ts`；`crates/core/src/view/architecture/rendered_classes.rs` 的 `collect_rendered_classes`；`test_coverage_builder.rs` 的 `build_test_coverage`、`add_rendered_classes`；`architecture_builder.rs` 的 `build_architecture_view`；`report_inputs.rs`、`report_extensions.rs` 的 `rendered_classes`；`crates/cli/src/analyze_arguments.rs` 的 `split_tests`；`crates/core/tests/test_coverage.rs`、`rendered_classes.rs`
+
+## 9.126 25 個單元以上才自動切到探索，切換時畫面上方寫出原因
+
+> 補 9.112：門檻從「超過 15 個」改成「25 個以上」，並且不再無聲切換。
+
+**決定**　`EXPLORER_UNIT_THRESHOLD`（原本的 `MATRIX_UNIT_THRESHOLD`）從 15 改成 25，比較改成「大於等於」：展開的一層有 25 個以上單元才預設用探索，24 個以下照樣畫成圖。自動切到探索時（網址沒有寫 `matrix`，這一層的預設又是探索，`isDefaultExplorer`），探索畫面最上方多一條說明列：「這一層有 38 個單元，25 個以上預設用探索。」旁邊一顆「改看整張圖」直接切回圖。說明列一直留著，不會自己消失，用 `role="status"`、`aria-live="polite"` 讓螢幕閱讀器念出來但不搶焦點。自己按「探索」切過去的（網址寫了 `matrix=2`）不顯示。「圖｜探索」切換鈕上不另外標「自動」。
+
+**為什麼**　使用者覺得超過 15 個就切到探索太早，而且切換時畫面沒有任何說明，像是偷偷換掉。照 ui-ux-pro-max：toast 要在 3 到 5 秒後自己消失（`toast-dismiss`），看卡片的時候很容易錯過；每次問要不要切換會被習慣性按掉。改成照 `undo-support` 的做法：先照預設切換，同時留一個一鍵改回的按鈕，說明寫在切換發生的那一層畫面上。
+
+**代價**
+
+- 從圖切回探索時，網址回到預設（不寫 `matrix`），說明列會再出現一次。
+- 24 個單元的層畫成圖時卡片很多，線比以前容易擠。
+
+**落點**　`viewer/src/filter/dependency-level.ts` 的 `EXPLORER_UNIT_THRESHOLD`、`selectDefaultLayout`；`viewer/src/place/place.ts` 的 `isDefaultExplorer`；`viewer/src/components/DependencyExplorerView.vue`、`dependency-explorer.css` 的 `.explorer-auto-note`；`viewer/src/i18n/*/dependency.ts` 的 `explorer.autoNote`、`explorer.showGraph`；`viewer/src/filter/dependency-level.test.ts`、`viewer/src/place/place.test.ts`、`viewer/e2e/architecture.e2e.ts`

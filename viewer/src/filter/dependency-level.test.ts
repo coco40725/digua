@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demoText from '../../demo/report.json?raw';
 import type { DependencyMap, DependencyUnit } from '../view-data/architecture';
 import { parseViewData } from '../view-data/parse-view-data';
-import { MATRIX_UNIT_THRESHOLD, selectDefaultLayout, selectDependencyLevel } from './dependency-level';
+import { EXPLORER_UNIT_THRESHOLD, selectDefaultLayout, selectDependencyLevel } from './dependency-level';
 
 const createUnit = (id: string, kind: DependencyUnit['kind'], parent?: string): DependencyUnit => ({
   id, name: id.split(/[:/]/).at(-1) ?? id, kind, region: 'backend', parent, class_count: 1,
@@ -122,8 +122,9 @@ describe('一層預設怎麼畫', () => {
   const createLevel = (count: number, scope?: string) => ({ scope, units: Array.from({ length: count }, (_, index) => ({ id: `u${index}`, rank: 0 })) });
 
   it('展開的一層超過門檻才預設用探索模式，最上層一律是圖', () => {
-    expect(selectDefaultLayout(createLevel(MATRIX_UNIT_THRESHOLD, 'frontend:eform'))).toBe('graph');
-    expect(selectDefaultLayout(createLevel(MATRIX_UNIT_THRESHOLD + 1, 'frontend:eform'))).toBe('explorer');
-    expect(selectDefaultLayout(createLevel(MATRIX_UNIT_THRESHOLD + 1))).toBe('graph');
+    expect(EXPLORER_UNIT_THRESHOLD).toBe(25);
+    expect(selectDefaultLayout(createLevel(EXPLORER_UNIT_THRESHOLD - 1, 'frontend:eform'))).toBe('graph');
+    expect(selectDefaultLayout(createLevel(EXPLORER_UNIT_THRESHOLD, 'frontend:eform'))).toBe('explorer');
+    expect(selectDefaultLayout(createLevel(EXPLORER_UNIT_THRESHOLD))).toBe('graph');
   });
 });

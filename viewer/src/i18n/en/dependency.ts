@@ -46,6 +46,8 @@ export default {
     filterEntry: 'Top entries',
     filterLeaf: 'Shared leaves',
     noMatches: 'No units match this filter',
+    autoNote: 'This level has {count} units; levels with {threshold} or more open in Explore.',
+    showGraph: 'Show the whole map',
     pickPrompt: 'Pick a unit from the list on the left to see its upstream and downstream',
     orderHint: 'Grouped top-down by call order: upper groups use lower ones',
     rankTop: 'Top · Call entry points',
