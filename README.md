@@ -118,15 +118,23 @@ Both scripts check `SHA256SUMS` before replacing anything. If you'd rather not r
 <details>
 <summary>Or build from source</summary>
 
-You need Rust (`rust-toolchain.toml` pins the version), .NET SDK 10.0.100 or later and Node 22.18 or later.
+You need Rust (`rust-toolchain.toml` pins the version), .NET SDK 10.0.100 or later, Node 22.18 or later and pnpm. Run these in the repository root:
 
 ```bash
 cargo build --release
 dotnet build extractors/csharp/Digua.Extractor.CSharp.sln -c Release
-npm ci --prefix extractors/typescript && npm run build --prefix extractors/typescript
+pnpm --dir extractors/typescript install --frozen-lockfile
+pnpm --dir extractors/typescript run build
 ```
 
-The binary is `./target/release/digua`; digua finds the extractors in this repository's build outputs.
+The binary is `./target/release/digua`; digua finds the extractors in this repository's build outputs. The page is already built into `crates/cli/assets/report-template.html`, so you don't need to build `viewer` to run digua. Check that both extractors are found, then start it:
+
+```bash
+./target/release/digua doctor    # "C# extractor" and "TypeScript extractor" should show paths under extractors/
+./target/release/digua serve
+```
+
+The binary and the two extractors are built separately: after pulling new commits, run all four build commands again.
 
 </details>
 

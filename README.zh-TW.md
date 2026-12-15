@@ -118,15 +118,23 @@ irm https://raw.githubusercontent.com/coco40725/digua/main/install.ps1 | iex
 <details>
 <summary>或從原始碼 build</summary>
 
-需要 Rust（`rust-toolchain.toml` 會自動指定版本）、.NET SDK 10.0.100 以上、Node 22.18 以上。
+需要 Rust（`rust-toolchain.toml` 會自動指定版本）、.NET SDK 10.0.100 以上、Node 22.18 以上和 pnpm。在 repo 根目錄跑：
 
 ```bash
 cargo build --release
 dotnet build extractors/csharp/Digua.Extractor.CSharp.sln -c Release
-npm ci --prefix extractors/typescript && npm run build --prefix extractors/typescript
+pnpm --dir extractors/typescript install --frozen-lockfile
+pnpm --dir extractors/typescript run build
 ```
 
-執行檔在 `./target/release/digua`，digua 會在這個 repo 的 build 輸出裡找 extractor。
+執行檔在 `./target/release/digua`，digua 會在這個 repo 的 build 輸出裡找 extractor。頁面已經包在 `crates/cli/assets/report-template.html` 裡，只是要跑 digua 的話不用 build `viewer`。先確認兩個 extractor 都找得到，再啟動：
+
+```bash
+./target/release/digua doctor    # 「C# extractor」和「TypeScript extractor」兩行要指到 extractors/ 底下的檔案
+./target/release/digua serve
+```
+
+執行檔和兩個 extractor 是分開 build 的，pull 新的 commit 之後，上面四行 build 指令都要重跑。
 
 </details>
 
