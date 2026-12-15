@@ -116,6 +116,13 @@
       "items": {
         "$ref": "#/$defs/dispatch"
       }
+    },
+    "channel_touches": {
+      "description": "head 這版碰到瀏覽器通道的地方，給 digua query mechanism 長機制用",
+      "type": "array",
+      "items": {
+        "$ref": "snapshot.schema.json#/$defs/channel_touch"
+      }
     }
   },
   "$defs": {

@@ -72,7 +72,7 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 | 4 | `trace` | 往上追入口、往下收表；整個 codebase 的頁面路線和後端呼叫樹；SQL 解析 | `trace_impact`（產出 `ImpactReport`）、`trace/route_trace.rs`、`trace/sql.rs` |
 | 5 | `view` | `ViewData` 的型別和產生器：`review` 是 MR 審核，`architecture` 是整個 codebase（含分層的相依地圖）；`feature` 從起點沿著 ViewData 的邊往上往下走，交出走到的節點 | `ViewData`、`build_view_data`、`build_view_graph`、`build_review_units`、`build_architecture_view`、`build_dependency_map`、`walk_feature_subgraph` |
 | 6 | `summary` | render 的文字版：ViewData 寫成 `summary.md` | `render_summary` |
-| 6 | `query` | AI 那一側：從 ViewData 重建一張 `CodeGraph` 再回答查詢、找筆記掛點；用關鍵字列出起點候選，把筆記或焦點的目標換成 ViewData 的節點，組出焦點（`Focus`，寫成 `focus.json`）；交出相依地圖的一層 | `build_view_graph_index`、`find_symbols`、`resolve_note_target`、`list_seed_candidates`、`list_target_nodes`、`resolve_focus_target`、`build_focus`、`find_dependency_level` |
+| 6 | `query` | AI 那一側：從 ViewData 重建一張 `CodeGraph` 再回答查詢、找筆記掛點；用關鍵字列出起點候選，把筆記或焦點的目標換成 ViewData 的節點，組出焦點（`Focus`，寫成 `focus.json`）；交出相依地圖的一層；從起點長出前端機制（9.136） | `build_view_graph_index`、`find_symbols`、`resolve_note_target`、`list_seed_candidates`、`list_target_nodes`、`resolve_focus_target`、`build_focus`、`find_dependency_level`、`build_mechanism` |
 
 `summary` 和 `query` 放在 `view` 上面，參數只收 `ViewData`，不收快照或 `ImpactReport`。`ImpactReport` 是 `trace` 交給 `view` 的中間結果，不寫進報告。
 

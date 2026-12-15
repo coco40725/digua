@@ -1,0 +1,112 @@
+use crate::schema::{ChannelKind, ChannelTouch};
+
+/// 機制的起點：一種通道、通道名稱裡的一段字、或 symbol id（含路徑）裡的一段字；比對不分大小寫。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MechanismSeed {
+    Kind(ChannelKind),
+    Channel(String),
+    Symbol(String),
+}
+
+const KIND_NAMES: [(&str, ChannelKind); 6] = [
+    ("storage", ChannelKind::Storage),
+    ("connectivity", ChannelKind::Connectivity),
+    ("lifecycle", ChannelKind::Lifecycle),
+    ("event", ChannelKind::Event),
+    ("timer", ChannelKind::Timer),
+    ("background", ChannelKind::Background),
+];
+
+impl MechanismSeed {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let Some((prefix, value)) = text.split_once(':') else {
+            return Err(format!("{text} needs a kind:, channel: or symbol: prefix"));
+        };
+        let lowered_value = value.trim().to_lowercase();
+
+        match prefix.trim() {
+            "kind" => parse_kind(&lowered_value).map(Self::Kind),
+            "channel" => Ok(Self::Channel(lowered_value)),
+            "symbol" => Ok(Self::Symbol(lowered_value)),
+            _ => Err(format!(
+                "{prefix} is not a seed type; use kind:, channel: or symbol:"
+            )),
+        }
+    }
+
+    /// 這個起點對不對得到一個通道讀寫點；種類和通道只對直接碰到的，symbol 也對包一層轉來的。
+    #[must_use]
+    pub fn is_matching_touch(&self, touch: &ChannelTouch) -> bool {
+        let is_direct = touch.via.is_none();
+
+        match self {
+            Self::Kind(kind) => is_direct && touch.kind == *kind,
+            Self::Channel(text) => is_direct && touch.channel.to_lowercase().contains(text),
+            Self::Symbol(text) => touch.from.to_lowercase().contains(text),
+        }
+    }
+
+    #[must_use]
+    pub fn symbol_text(&self) -> Option<&str> {
+        match self {
+            Self::Symbol(text) => Some(text),
+            Self::Kind(_) | Self::Channel(_) => None,
+        }
+    }
+}
+
+fn parse_kind(value: &str) -> Result<ChannelKind, String> {
+    KIND_NAMES
+        .iter()
+        .find(|(name, _)| *name == value)
+        .map(|(_, kind)| *kind)
+        .ok_or_else(|| {
+            format!(
+                "{value} is not a channel kind; use storage, connectivity, lifecycle, event, timer or background"
+            )
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::schema::{ChannelKeySource, ChannelKind, ChannelOperation, ChannelTouch};
+
+    use super::MechanismSeed;
+
+    fn create_touch(via: Option<&str>) -> ChannelTouch {
+        ChannelTouch {
+            from: "ts:src/drafts.ts:readDraft".to_owned(),
+            kind: ChannelKind::Storage,
+            op: ChannelOperation::Read,
+            api: "localStorage.getItem".to_owned(),
+            channel: "localStorage:app.draft".to_owned(),
+            key_source: ChannelKeySource::Parameter,
+            key_function: None,
+            via: via.map(str::to_owned),
+            handlers: Vec::new(),
+            evidence: None,
+        }
+    }
+
+    #[test]
+    fn a_seed_names_its_type_before_the_colon() {
+        assert_eq!(
+            MechanismSeed::parse("kind:Storage"),
+            Ok(MechanismSeed::Kind(ChannelKind::Storage))
+        );
+        assert!(MechanismSeed::parse("kind:disk").is_err());
+        assert!(MechanismSeed::parse("file:drafts").is_err());
+        assert!(MechanismSeed::parse("drafts").is_err());
+    }
+
+    #[test]
+    fn a_touch_through_a_wrapper_matches_only_a_symbol_seed() {
+        let forwarded = create_touch(Some("ts:src/storage.ts:readStored"));
+        let channel_seed = MechanismSeed::Channel("app.draft".to_owned());
+        let symbol_seed = MechanismSeed::Symbol("readdraft".to_owned());
+
+        assert!(channel_seed.is_matching_touch(&create_touch(None)));
+        assert!(!channel_seed.is_matching_touch(&forwarded));
+        assert!(symbol_seed.is_matching_touch(&forwarded));
+    }
+}

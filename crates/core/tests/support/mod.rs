@@ -27,6 +27,7 @@ pub fn build_snapshot(symbols: Vec<Symbol>, edges: Vec<Edge>) -> Snapshot {
         database_kinds: Vec::new(),
         boundary_configs: Vec::new(),
         dispatches: Vec::new(),
+        channel_touches: Vec::new(),
     }
 }
 

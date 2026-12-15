@@ -35,6 +35,7 @@ pub fn build_view_graph_index(view: &ViewData) -> CodeGraph {
         database_kinds: Vec::new(),
         boundary_configs: Vec::new(),
         dispatches: view.dispatches.clone(),
+        channel_touches: Vec::new(),
     };
 
     let mut graph = CodeGraph::new(&snapshot);

@@ -3,14 +3,16 @@ use std::path::PathBuf;
 use clap::Args;
 use digua_core::graph::CodeGraph;
 use digua_core::query::{
-    DependencyLookup, SymbolMatch, build_view_graph_index, describe_symbol, find_dependency_level,
-    find_route, find_symbols, list_seed_candidates, list_table_users,
+    DependencyLookup, MechanismSeed, SymbolMatch, build_mechanism, build_view_graph_index,
+    describe_symbol, find_dependency_level, find_route, find_symbols, list_seed_candidates,
+    list_table_users,
 };
 use digua_core::trace::trace_symbol_reach;
 use digua_core::ui_language::UiLanguage;
 use digua_core::view::ViewData;
 use serde_json::{Value, json};
 
+use crate::mechanism_text::render_mechanism;
 use crate::plain_text::render_answer;
 use crate::report_folder::load_view_data;
 use crate::report_locator::resolve_report_folder;
@@ -20,12 +22,12 @@ const AMBIGUOUS_EXIT_CODE: u8 = 2;
 /// `digua query`: answer one question from the view data in a report folder.
 #[derive(Args)]
 pub struct QueryCommand {
-    /// Question kind: symbol (docs, callers, callees), impact (entry points, tables), table,
-    /// route, search (seeds for digua focus), or deps (the dependency map).
-    #[arg(value_parser = ["symbol", "impact", "table", "route", "search", "deps"])]
+    /// Question kind: symbol, impact, table, route, search (seeds for digua focus),
+    /// deps (the dependency map), or mechanism (storage and events grown from seeds).
+    #[arg(value_parser = ["symbol", "impact", "table", "route", "search", "deps", "mechanism"])]
     kind: String,
-    /// A symbol name or id, a table, a route, a search keyword, or for deps the unit to open;
-    /// deps without it answers the top level.
+    /// A symbol, table, route, keyword, or deps unit (none for the top level); for mechanism,
+    /// seeds split by spaces: kind:<kind>, channel:<text>, symbol:<text>.
     needle: Option<String>,
     /// The output folder of `digua analyze`; defaults to the report open in the running `digua serve`.
     #[arg(long)]
@@ -39,9 +41,36 @@ impl QueryCommand {
     pub fn run(&self, language: UiLanguage) -> Result<(String, u8), String> {
         let report_folder = resolve_report_folder(self.report.as_deref())?;
         let view_data = load_view_data(&report_folder)?;
+
+        if self.kind == "mechanism" {
+            return self.answer_mechanism(&view_data, language);
+        }
+
         let (answer, exit_code) = self.answer(&view_data)?;
 
         Ok((render_answer(&answer, &self.format, language), exit_code))
+    }
+
+    fn answer_mechanism(
+        &self,
+        view_data: &ViewData,
+        language: UiLanguage,
+    ) -> Result<(String, u8), String> {
+        let seed_text = self.needle.as_deref().ok_or_else(|| {
+            "digua query mechanism needs seeds, e.g. \"kind:connectivity channel:draft\"".to_owned()
+        })?;
+        let seeds = seed_text
+            .split_whitespace()
+            .map(MechanismSeed::parse)
+            .collect::<Result<Vec<MechanismSeed>, String>>()?;
+        let graph = build_view_graph_index(view_data);
+        let mechanism = build_mechanism(view_data, &graph, &seeds);
+
+        if self.format == "text" {
+            return Ok((render_mechanism(&mechanism, language), 0));
+        }
+
+        Ok((json!(mechanism).to_string(), 0))
     }
 
     fn answer(&self, view_data: &ViewData) -> Result<(Value, u8), String> {

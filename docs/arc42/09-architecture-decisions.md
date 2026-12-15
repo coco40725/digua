@@ -2217,3 +2217,22 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　只記 symbol 裡面的，模組最上層直接執行的程式碼不記（11.49）。key 只往回追 3 層變數，再遠就記成動態。函式庫自己的監聽只靠名字和第一個參數是連線、生命週期的事件名認。
 
 **落點**　`extractors/typescript/src/reader/platform-types.ts` 的 `PLATFORM_TYPES_TEXT`、`program-factory.ts` 的 `EMBEDDED_FILES`；`collectors/platform-touch.ts`、`channel-keys.ts`、`channel-touches.ts`、`channel-forwarders.ts`、`event-handlers.ts`、`interface-members.ts` 的 `linkContextualObjects`；`snapshot/snapshot-model.ts` 的 `ChannelTouch`；`schemas/snapshot.schema.json` 的 `channel_touch`；測試 `test/channel-touches.test.ts`、`test/injected-implementations.test.ts`
+
+## 9.136 `digua query mechanism` 從起點長出前端機制，core 算、CLI 只排版
+
+**決定**
+
+- **資料**：core 的 `Snapshot` 和 `ViewData` 多帶 `channel_touches`（9.135），合併時照樣接起來；ViewData 帶 head 這版的，查詢從報告就能算，不用再讀快照。
+- **起點**：`kind:<種類>`、`channel:<字>`、`symbol:<字>`，不分大小寫。種類和通道只對直接碰到的讀寫點；`symbol:` 也對包一層轉來的（`via`），專案自己包的機制才找得到。
+- **長出去**：起點裡的儲存讀寫點，沿著同一個通道往外找兩輪，只收直接碰到的。同一個通道是：通道字串一樣、同一個 key 函式，或同一個儲存區裡兩個 key 樣式都至少有 4 個固定字元、而且可能對到同一個 key（`*` 當萬用字元比對）。
+- **樹**：監聽和檢查的地方從 `handlers`（沒有就從自己）往下找呼叫、`renders`、`implements` 最多 12 層，命中直接碰到儲存、送出 API 請求或機制裡其他點的 symbol，最多 40 個；寫入的地方往上找呼叫者最多 4 層，停在頁面、入口、沒人呼叫或在監聽的地方，最多 8 個。兩種都只留通往命中點的最短路線，組成一棵樹。API 請求是 `requests` 邊，加上引用到有請求的 symbol（GraphQL 文件）的那一層。
+- **斷點**：透過函式庫監聽、key 執行時才決定、key 是參數而沒有呼叫端轉進來，各自列出來，不當成沒有。
+- **測試**：機制裡讀寫點所在的類別（前端是檔案），照系統架構的測試對照（`tests_by_class`）列出測到它們的測試檔。
+- **排除**：測試和 `mock`、`mocks` 資料夾不算正式程式碼，讀寫點和走訪都跳過。
+- **輸出**：JSON 給 agent；`--format text` 由 CLI 的 `render_mechanism` 排成樹，只有一條路的接成一行。
+
+**為什麼**　使用者要的是通用工具，不只給一個專案用，所以起點和連結只用平台 API 和 key 的樣子，不用專案取的名字；自己包的機制用 `symbol:` 起點接進來。算法放在 core，之後 viewer 要畫機制時讀同一份結果，不會兩邊各算一次而講不一樣（第 4 章規則 3）。
+
+**代價**　只有前端（TypeScript）有通道資料。觸發後呼叫誰要靠 extractor 認得出 handler，經過沒有型別的值就斷（11.50）。key 樣式比對是近似：兩個樣式「可能」是同一個 key 就連起來，固定字太短的只認完全一樣的通道。畫面還沒有機制的檢視。
+
+**落點**　`crates/core/src/schema/channel_touch.rs`、`channel_kind.rs`、`channel_operation.rs`、`channel_key_source.rs`、`snapshot.rs`、`merge.rs`、`view/view_data.rs`、`view/view_builder.rs`；`crates/core/src/query/mechanism_builder.rs` 的 `build_mechanism`、`mechanism_seed.rs`、`channel_link.rs` 的 `is_linked_channel`、`mechanism_index.rs`、`mechanism_tree.rs` 的 `walk_mechanism_tree`、`tree_direction.rs`；`crates/cli/src/query_command.rs` 的 `answer_mechanism`、`mechanism_text.rs` 的 `render_mechanism`；`schemas/view-data.schema.json` 的 `channel_touches`；`docs/agent-guide.md` 第 8 節；測試 `crates/core/tests/mechanism.rs`

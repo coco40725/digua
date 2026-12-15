@@ -339,3 +339,15 @@ GitHub 的 `ubuntu-latest` 換成 Ubuntu 26.04 之後，viewer 用的 Playwright
 `channel_touches`（9.135）只走 symbol 的本體。模組載入時就執行的 `window.addEventListener('online', …)`、最上層的 `localStorage.getItem(…)` 沒有 symbol 可以掛，目前不記，機制會少一段起點。要補的話，給模組一個代表載入的 symbol，或把這類讀寫點掛在檔案上。key 的判斷也是經驗法則：變數只追 3 層；追到呼叫就當 `key-function`，不管那個函式是不是真的在組 key；認不出的運算式（條件運算、屬性存取這些）只要算得出樣式就記成 `constant`，算不出才是 `dynamic`。
 
 **落點**　`extractors/typescript/src/collectors/channel-touches.ts` 的 `collectChannelTouches`；`channel-keys.ts` 的 `classifyKeySource`
+
+### 11.50 經過 React hook 拿到的值沒有型別，觸發後呼叫誰追不到
+
+TypeScript extractor 不讀 `node_modules`（9.22），`useState(() => new ForemanFigureQueue(…))`、`useCallback(…)` 這類 hook 的回傳值都是 `any`。監聽事件後呼叫這種值的方法（`session.sendAfterReconnect()`、`figureQueue.flush()`），`handlers` 認不出來，呼叫圖也沒有這條邊，`query mechanism` 的樹停在監聽的 symbol 自己。在 inspection-management-system 上，`useOpenedInstance` 和 `useForemanFigureSave` 監聽 `online` 之後做什麼都因此看不到。要補的話，在內嵌宣告裡給 `react` 一份最小的 hook 型別（`useState`、`useCallback`、`useMemo`、`useRef`），但要先確認不會改到現有的呼叫圖和外部呼叫判斷。
+
+**落點**　`extractors/typescript/src/reader/platform-types.ts`、`utility-types.ts`；`collectors/event-handlers.ts` 的 `listHandlerTargets`
+
+### 11.51 畫面還沒有機制的檢視
+
+`query mechanism` 的結果目前只有 CLI 和 agent 讀得到。viewer 不能自己走圖（第 4 章規則 3），要畫機制得先決定是 `digua serve` 開一個端點即時算，還是分析時先算好常用的起點寫進 ViewData。
+
+**落點**　`crates/core/src/query/mechanism_builder.rs` 的 `build_mechanism`；`crates/cli/src/serve_command.rs`

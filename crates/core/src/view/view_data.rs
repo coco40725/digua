@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::schema::{Dispatch, ExternalCall, SchemaTable, SymbolDoc};
+use crate::schema::{ChannelTouch, Dispatch, ExternalCall, SchemaTable, SymbolDoc};
 use crate::trace::{ChangeTrace, TableImpact};
 use crate::view::architecture::ArchitectureView;
 use crate::view::review::ReviewView;
@@ -42,6 +42,8 @@ pub struct ViewData {
     pub source_url: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dispatches: Vec<Dispatch>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub channel_touches: Vec<ChannelTouch>,
 }
 
 /// 目前的 `ViewData` 格式版本；讀到不同版本的報告要重新分析。

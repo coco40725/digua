@@ -267,6 +267,32 @@ digua query deps backend:Shop.Api/Orders  # 再往下：子資料夾和直接放
 - `violations` 是違反專案自己邊界規則的線。digua 讀被分析的 repo 裡的 dependency-cruiser 設定（`.dependency-cruiser.cjs`、`.js`、`.json`），逐一判斷每個 import：線上的 `rules` 是線底下每個 import 都有被檢查時，檢查它的規則；`violated_rules` 是被違反的規則。兩個都是 `boundary_rules` 的位置，名稱和說明在那裡。`boundary_configs` 寫出每份設定檔讀得出來沒有、哪些規則因為條件不只路徑（例如 `circular`）而略過。ArchUnitNET、NetArchTest 這類寫在測試程式裡的規則讀不出方向，不會出現在線上。跟使用者講「這條線有沒有守住」時，以 `rules` 為準。
 - 名稱對到好幾個單元時結束碼 2，附候選，挑一個 `id` 再問。
 
+## 8. 看一個機制怎麼運作
+
+使用者問「離線時資料存哪」「怎麼知道連上線、連上後做什麼」「草稿什麼時候清掉」這種跨好幾個檔案的機制時，用 `query mechanism`。它不認專案自己取的名字，認的是前端碰到瀏覽器平台 API 的地方（localStorage、sessionStorage、`online`／`offline`、`visibilitychange` 這類事件、`navigator.onLine`、自訂事件、計時器、service worker），從起點沿著同一個儲存 key 和呼叫往外長：
+
+```bash
+digua query mechanism "kind:connectivity kind:lifecycle channel:unsaved"
+digua query mechanism "symbol:ForemanFigureQueue" --format text
+```
+
+起點用空白隔開，可以混著用：
+
+- `kind:<種類>`：`storage`、`connectivity`、`lifecycle`、`event`、`timer`、`background`。
+- `channel:<字>`：通道名稱裡有這段字，例如 `channel:draft` 對到 `localStorage:app.*.draft`。
+- `symbol:<字>`：symbol id 裡有這段字（id 含檔案路徑，所以也能寫檔名）。專案自己包的機制用這個起點；名字對得到的 symbol（最多 5 個）另外畫出上下游。
+
+回答的欄位：
+
+- `channels`：用到的通道和碰到它的每個地方（`op` 是讀、寫、刪、掃、監聽、檢查等）。儲存的 key 寫成樣式，`*` 是執行時才決定的部分。兩個 key 有夠長的固定字、而且可能是同一個 key，或是同一個 key 函式產生的，就算同一個通道，會一起長進來。
+- `triggers`：每個監聽或檢查的地方，`flows` 是事件觸發後呼叫的函式一路往下（最多 12 層），停在直接碰到儲存（`stores`）或送出 API 請求（`requests`）的 symbol。認不出觸發後呼叫誰時，樹根是監聽的 symbol 自己。
+- `writers`：每個寫進儲存的地方，`callers` 往上找呼叫者（最多 4 層），停在頁面、入口、沒人呼叫的地方或監聽事件的地方。
+- `starts`：`symbol:` 起點的 `callers` 和 `callees` 兩棵樹。
+- `breaks`：靜態讀不準的地方：透過函式庫監聽（`library-listener`）、key 執行時才決定（`dynamic-key`）、key 是參數而呼叫端也讀不出來（`unresolved-parameter`）。回答使用者時要講出來，不要當成沒有。
+- `tests`：測到機制裡檔案的測試，`classes` 是測到其中幾個。
+
+包一層的函式（例如 `readStored(key)` 裡呼叫 `localStorage.getItem(key)`），呼叫它的地方也會記一筆，`via` 是那個包裝函式，key 換成呼叫端傳的值。測試和 `mock` 資料夾裡的程式不算。讀不到 `node_modules`，所以經過 React hook 拿到的值（例如 `useState(() => new Queue())`）沒有型別，觸發後呼叫它的方法追不到，樹會比實際短。
+
 ## 寫筆記的原則
 
 - 只寫查得到的事實和你的推論，推論要講清楚是推論。digua 本身不下「安全」「可以 merge」這種結論，筆記也不要替使用者下。

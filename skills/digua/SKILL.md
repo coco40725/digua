@@ -39,6 +39,7 @@ digua 把 codebase 從頁面、API 一路追到資料表和外部服務，存成
 | 改了它會影響哪些入口與資料表 | `digua query impact <名稱>` |
 | 這張表被誰讀寫 | `digua query table <表名>`，畫圖就 `digua focus --name <表名> --seed table:<表名> --depth 1` |
 | 誰依賴誰、有沒有循環 | `digua query deps [<單元>]` |
+| 某個機制怎麼運作（離線、草稿、連線恢復後做什麼） | `digua query mechanism "kind:connectivity channel:<字> symbol:<字>"` |
 | 清除畫面聚焦 | `digua focus --clear` |
 | 審這個 MR | 先讀 `digua context` 回傳之 `report` 目錄裡的 `summary.md`，再照上面查 |
 

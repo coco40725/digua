@@ -34,6 +34,7 @@ mod http_request;
 mod http_response;
 mod install_swap;
 mod lint_complexity;
+mod mechanism_text;
 mod merge_request;
 mod merge_request_link;
 mod merge_request_lookup;

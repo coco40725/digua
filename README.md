@@ -236,6 +236,7 @@ The buttons in the panel header dock it on the right or at the bottom and hide i
 | `digua query symbol\|impact\|table\|route <name>` | A method, the impact of changing it, who reads or writes a table, the route of a page or API |
 | `digua query search <keyword>` | Starting points for a focus: symbols, routes, tables and classes matching a keyword |
 | `digua query deps [<unit>]` | One level of the layered dependency map: units, ranks per region, every edge, cycles, and edges that break the project's own boundary rules (dependency-cruiser) |
+| `digua query mechanism "<seeds>"` | Grow a front-end mechanism from seeds: the storage and events it uses, what runs after a trigger, who writes it, and what static analysis cannot tell |
 | `digua focus --seed <target> [--show card:<key>] [--expand …] [--select …] [--name <name>]` | Focus the architecture map: digua expands each seed down to tables and up to pages and APIs, and you can list cards, members and selections directly |
 | `digua focus --clear` | Back to the full map |
 | `digua note add --target <target> --text "…"` | Pin a note onto the page |

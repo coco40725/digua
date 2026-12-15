@@ -27,6 +27,7 @@ pub fn merge_snapshots(revision: &str, snapshots: Vec<Snapshot>) -> Snapshot {
         database_kinds: Vec::new(),
         boundary_configs: Vec::new(),
         dispatches: Vec::new(),
+        channel_touches: Vec::new(),
     };
 
     for snapshot in snapshots {
@@ -62,4 +63,5 @@ fn extend_snapshot(merged: &mut Snapshot, snapshot: Snapshot) {
     merged.database_kinds.extend(snapshot.database_kinds);
     merged.boundary_configs.extend(snapshot.boundary_configs);
     merged.dispatches.extend(snapshot.dispatches);
+    merged.channel_touches.extend(snapshot.channel_touches);
 }

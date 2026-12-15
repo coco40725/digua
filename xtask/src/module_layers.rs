@@ -50,6 +50,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "runner",
                 "schema_files",
                 "plain_text",
+                "mechanism_text",
                 "report_folder",
                 "clock",
                 "http_request",
