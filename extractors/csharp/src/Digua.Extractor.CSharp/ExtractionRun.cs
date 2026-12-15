@@ -41,8 +41,9 @@ public static class ExtractionRun
         foreach (var project in projects)
         {
             var status = project.IsLoaded ? ProjectStatus.Analyzed : ProjectStatus.Skipped;
+            var references = project.References.Count > 0 ? project.References : null;
 
-            builder.AddProject(new ProjectEntry(project.RelativePath, project.AssemblyName, status, project.SkipReason));
+            builder.AddProject(new ProjectEntry(project.RelativePath, project.AssemblyName, status, project.SkipReason, references));
         }
     }
 

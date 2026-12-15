@@ -103,7 +103,7 @@ export default {
     },
     boundaries: {
       title: '分層與相依邊界',
-      description: '檢查「誰可以相依誰」：讀專案自己的 dependency-cruiser 規則，逐一判斷每個 import 有沒有被規則檢查、有沒有違反。寫在測試程式裡的規則（ArchUnitNET、NetArchTest）讀不出方向，只列出來源。回到相依地圖打開「邊界防線」，可以看到哪些線有規則檢查。',
+      description: '檢查「誰可以相依誰」：讀專案自己的 dependency-cruiser 規則，逐一判斷每個 import 有沒有被規則檢查、有沒有違反。後端兩個專案之間的線，照 .csproj 的 ProjectReference 判斷：反方向編譯不過，所以算有規則檢查；同一個專案裡的資料夾之間編譯器管不到，不算。寫在測試程式裡的規則（ArchUnitNET、NetArchTest）讀不出方向，只列出來源。回到相依地圖打開「邊界防線」，可以看到哪些線有規則檢查。',
     },
     testCoverage: {
       title: '關鍵路徑測試覆蓋',

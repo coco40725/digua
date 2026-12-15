@@ -32,6 +32,7 @@ fn build_frontend(edges: &[(&str, &str)]) -> Snapshot {
         assembly: None,
         status: ProjectStatus::Analyzed,
         reason: None,
+        references: Vec::new(),
     }];
 
     snapshot

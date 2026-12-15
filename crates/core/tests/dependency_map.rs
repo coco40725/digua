@@ -27,6 +27,7 @@ fn build_project(path: &str, assembly: Option<&str>) -> ProjectEntry {
         assembly: assembly.map(str::to_owned),
         status: ProjectStatus::Analyzed,
         reason: None,
+        references: Vec::new(),
     }
 }
 
@@ -911,4 +912,76 @@ fn a_line_without_any_rule_is_neither_guarded_nor_a_violation() {
 
     assert!(edge.rules.is_empty());
     assert!(!edge.violation);
+}
+
+fn build_referencing_backend(references: &[(&str, &[&str])]) -> Snapshot {
+    let mut snapshot = build_layered_backend();
+
+    for project in &mut snapshot.projects {
+        let listed = references
+            .iter()
+            .find(|(assembly, _)| project.assembly.as_deref() == Some(*assembly));
+
+        project.references = listed.map_or_else(Vec::new, |(_, targets)| {
+            targets.iter().map(|target| (*target).to_owned()).collect()
+        });
+    }
+
+    snapshot
+}
+
+fn describe_edge_rules(map: &DependencyMap, edge: &DependencyEdge) -> Vec<String> {
+    edge.rules
+        .iter()
+        .map(|index| &map.boundary_rules[*index])
+        .map(|rule| format!("{} {}", rule.tool, rule.config))
+        .collect()
+}
+
+#[test]
+fn a_line_between_projects_is_guarded_by_the_project_reference_it_compiles_through() {
+    let map = build_map(&build_referencing_backend(&[
+        ("Ims.Api", &["Ims.Service"]),
+        ("Ims.Service", &["Ims.Core"]),
+    ]));
+    let root = map.find_level(None).unwrap();
+    let api_to_service = find_edge(root, "backend:Ims.Api", "backend:Ims.Service").unwrap();
+    let service_to_core = find_edge(root, "backend:Ims.Service", "backend:Ims.Core").unwrap();
+
+    assert_eq!(
+        describe_edge_rules(&map, api_to_service),
+        ["ProjectReference Ims.Api/Ims.Api.csproj"]
+    );
+    assert_eq!(
+        describe_edge_rules(&map, service_to_core),
+        ["ProjectReference Ims.Service/Ims.Service.csproj"]
+    );
+    assert!(!api_to_service.violation);
+}
+
+#[test]
+fn a_line_to_a_project_missing_from_the_references_is_not_guarded() {
+    let map = build_map(&build_referencing_backend(&[("Ims.Api", &["Ims.Service"])]));
+    let root = map.find_level(None).unwrap();
+    let api_to_infrastructure =
+        find_edge(root, "backend:Ims.Api", "backend:Ims.Infrastructure").unwrap();
+
+    assert!(api_to_infrastructure.rules.is_empty());
+}
+
+#[test]
+fn a_line_between_folders_of_one_project_is_not_guarded_by_its_references() {
+    let map = build_map(&build_referencing_backend(&[(
+        "Ims.Service",
+        &["Ims.Core", "Ims.Service"],
+    )]));
+    let service = map.find_level(Some("backend:Ims.Service")).unwrap();
+    let orders_to_pricing = find_edge(
+        service,
+        "backend:Ims.Service/Orders",
+        "backend:Ims.Service/Pricing",
+    )
+    .unwrap();
+
+    assert!(orders_to_pricing.rules.is_empty());
 }

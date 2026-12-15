@@ -50,6 +50,7 @@ fn build_web() -> Snapshot {
         assembly: None,
         status: ProjectStatus::Analyzed,
         reason: None,
+        references: Vec::new(),
     }];
 
     snapshot

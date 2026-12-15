@@ -47,12 +47,23 @@ public sealed class BuildReplayReader(string artifactsDirectory) : IProjectReade
             return CreateSkipped(repositoryRoot, outcome, outcome.FailureReason);
         }
 
-        return new ProjectResult(ToRelativePath(repositoryRoot, outcome.ProjectPath), compilation.AssemblyName, true, null);
+        return new ProjectResult(ToRelativePath(repositoryRoot, outcome.ProjectPath), compilation.AssemblyName, true, null, ListReferencedProjects(compilation));
     }
 
     private static ProjectResult CreateSkipped(string repositoryRoot, BuildOutcome outcome, string? reason)
     {
-        return new ProjectResult(ToRelativePath(repositoryRoot, outcome.ProjectPath), null, false, reason);
+        return new ProjectResult(ToRelativePath(repositoryRoot, outcome.ProjectPath), null, false, reason, []);
+    }
+
+    private static IReadOnlyList<string> ListReferencedProjects(Compilation compilation)
+    {
+        return compilation.References
+            .OfType<CompilationReference>()
+            .Select(reference => reference.Compilation.AssemblyName)
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToList();
     }
 
     private static string ToRelativePath(string repositoryRoot, string projectPath) => Path.GetRelativePath(repositoryRoot, projectPath).Replace('\\', '/');

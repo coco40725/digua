@@ -30,6 +30,7 @@ fn build_project(path: &str, assembly: Option<&str>) -> ProjectEntry {
         assembly: assembly.map(str::to_owned),
         status: ProjectStatus::Analyzed,
         reason: None,
+        references: Vec::new(),
     }
 }
 

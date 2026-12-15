@@ -50,6 +50,7 @@ fn build_shop_snapshot(extra_symbols: Vec<Symbol>) -> Snapshot {
         assembly: Some("Shop.Api".to_owned()),
         status: ProjectStatus::Analyzed,
         reason: None,
+        references: Vec::new(),
     }];
 
     snapshot

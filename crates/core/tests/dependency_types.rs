@@ -49,6 +49,7 @@ fn build_project(name: &str) -> ProjectEntry {
         assembly: Some(name.to_owned()),
         status: ProjectStatus::Analyzed,
         reason: None,
+        references: Vec::new(),
     }
 }
 
@@ -197,6 +198,7 @@ fn a_function_plugged_into_an_interface_is_used_by_the_file_that_plugs_it_in() {
         assembly: None,
         status: ProjectStatus::Analyzed,
         reason: None,
+        references: Vec::new(),
     }];
 
     let map = build_map(&snapshot);
@@ -251,6 +253,7 @@ fn a_request_sent_through_a_wrapper_leaves_from_the_wrapper_unit() {
             assembly: None,
             status: ProjectStatus::Analyzed,
             reason: None,
+            references: Vec::new(),
         },
     ];
     snapshot.outbound_requests = vec![OutboundRequest {

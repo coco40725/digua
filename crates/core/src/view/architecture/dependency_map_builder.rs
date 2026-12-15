@@ -39,7 +39,10 @@ pub fn build_dependency_map(
         scoped_edges: ScopedEdges::new(&references, &tree, &externals),
         references,
         tree,
-        boundaries: BoundaryIndex::new(&head.boundary_configs),
+        boundaries: BoundaryIndex::new(
+            &head.boundary_configs,
+            (&head.projects, map_class_assemblies(&graph)),
+        ),
     };
     let group_scopes = sources
         .tree
@@ -65,6 +68,22 @@ pub fn build_dependency_map(
         boundary_rules: sources.boundaries.rules,
         boundary_configs: sources.boundaries.configs,
     }
+}
+
+fn map_class_assemblies(graph: &SystemGraph) -> BTreeMap<String, String> {
+    graph
+        .placements
+        .values()
+        .filter_map(|placement| {
+            let assembly = graph
+                .projects
+                .get(placement.project_index)?
+                .assembly
+                .clone()?;
+
+            Some((placement.class_key.clone(), assembly))
+        })
+        .collect()
 }
 
 fn count_nested_cycles(tree: &mut UnitTree, levels: &[DependencyLevel]) {

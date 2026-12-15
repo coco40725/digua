@@ -39,6 +39,7 @@ fn build_backend(symbol_ids: &[&str], edges: Vec<Edge>) -> Snapshot {
             assembly: Some((*name).to_owned()),
             status: ProjectStatus::Analyzed,
             reason: None,
+            references: Vec::new(),
         })
         .collect();
 

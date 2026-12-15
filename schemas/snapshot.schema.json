@@ -212,6 +212,13 @@
         },
         "reason": {
           "type": "string"
+        },
+        "references": {
+          "type": "array",
+          "description": "C# 專案編譯時參考到的 repo 內專案（組件名稱），已含傳遞參考",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },

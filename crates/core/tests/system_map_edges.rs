@@ -29,6 +29,7 @@ fn build_shop(db_set_id: &str) -> Snapshot {
         assembly: Some("Shop.Api".to_owned()),
         status: ProjectStatus::Analyzed,
         reason: None,
+        references: Vec::new(),
     }];
     snapshot.db_access = vec![DbAccess {
         via: Some(db_set_id.to_owned()),

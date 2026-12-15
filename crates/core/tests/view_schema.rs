@@ -349,6 +349,7 @@ fn build_ruled_frontend() -> Snapshot {
         assembly: None,
         status: ProjectStatus::Analyzed,
         reason: None,
+        references: Vec::new(),
     }];
     snapshot.boundary_configs = vec![BoundaryConfig {
         tool: "dependency-cruiser".to_owned(),
@@ -417,6 +418,7 @@ fn build_cycle_snapshot() -> Snapshot {
             assembly: Some(name.to_owned()),
             status: ProjectStatus::Analyzed,
             reason: None,
+            references: Vec::new(),
         })
         .collect();
 

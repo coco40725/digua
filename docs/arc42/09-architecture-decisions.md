@@ -2039,6 +2039,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 > 取代 9.81 的宣告分層；「邊界防線」原本靠名字比對，改成看規則真的檢查了哪些 import。
 
+> 後端專案之間的線改由 `ProjectReference` 檢查，見 9.128；下面「後端的線一律算沒有守住」只剩同一個專案裡的線。
+
 **決定**
 
 - **拿掉 `.digua/architecture.yml`**：cli 不再讀它，core 的 `DeclaredLayers`、`ArchitectureConfig`、`ArchitectureConfigFile`、`ArchitectureConfigCoverage`、單元上的 `layer`、`coverage.architecture_config`、`schemas/architecture-config.schema.json` 一起拿掉。畫面上「第 N 層」的標籤也拿掉。
@@ -2060,3 +2062,23 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 舊的報告裡沒有 `boundary_rules`，要重新分析，邊界防線才會有線是綠的。
 
 **落點**　`extractors/typescript/src/collectors/boundary-config.ts` 的 `findBoundaryConfigPath`、`readBoundaryConfig`；`boundary-checks.ts` 的 `listFileImports`、`checkRule`；`source-walker.ts` 的 `collectBoundaryChecks`；`snapshot/snapshot-model.ts` 的 `BoundaryConfigEntry`；`extractors/typescript/test/boundary-rules.test.ts`；`schemas/snapshot.schema.json` 的 `boundary_configs`；`crates/core/src/schema/boundary_config.rs`、`boundary_rule.rs`、`boundary_check.rs`、`boundary_config_status.rs`；`crates/core/src/view/architecture/boundary_index.rs` 的 `BoundaryIndex`、`boundary_verdict.rs`、`boundary_rule_summary.rs`、`boundary_config_summary.rs`；`dependency_map_builder.rs` 的 `mark_boundary_edges`；`scoped_edges.rs` 的 `list_class_pairs`；`dependency_edge.rs` 的 `rules`、`violated_rules`；`dependency_map.rs` 的 `boundary_rules`、`boundary_configs`；`crates/core/src/query/dependency_answer.rs`；`schemas/view-data.schema.json`；`crates/core/tests/dependency_map.rs`、`view_schema.rs`；`crates/cli/src/guard_sources.rs` 的 `is_architecture_test_name`；`crates/cli/tests/dependency_query.rs`；`viewer/src/filter/edge-guards.ts`、`architecture-guards.ts` 的 `readBoundaryState`、`resolveBoundaryStatus`、`describeBoundarySummary`；`viewer/src/view-data/class-uses.ts` 的 `isArchitectureTestName`；`viewer/src/components/DependencyCanvas.vue`、`DependencyEdgeDetails.vue`、`DependencyTrail.vue`
+
+## 9.128 後端專案之間的線，算被 `ProjectReference` 檢查
+
+**決定**
+
+- **C# extractor 交出每個專案參考了哪些專案**：快照的 `projects` 每一筆多一個 `references`，列出這個專案編譯時參考到的 repo 內專案（組件名稱）。資料取自 Roslyn 的 `CompilationReference`，也就是重播 `dotnet build` 時 csc 實際拿到的參考，傳遞參考、`DisableTransitiveProjectReferences` 都已經照 MSBuild 算好；NuGet 套件和框架不列。沒有參考的專案不寫這個欄位。
+- **每個有參考的專案算一條邊界規則**：工具是 `ProjectReference`，設定檔是那個 `.csproj`，名稱是 `ProjectReference`，說明寫 `Ims.Api → Ims.Core, Ims.Service`。檢核頁的設定檔清單也多一筆，狀態是讀得出來。
+- **怎麼算「檢查」**：一對類別分屬兩個專案，而且目標專案在起點專案的參考清單裡，這一對就算被起點專案那條規則檢查。同一個專案裡的兩個類別一律不算，就算清單裡出現自己也一樣。這種規則不會有違反：程式能編譯，就一定照參考的方向。
+- **類別屬於哪個專案**：`dependency_map_builder.rs` 用系統地圖每個成員的位置（`MemberPlacement` 的 `project_index`）對出類別的組件名稱，交給 `BoundaryIndex`。
+
+**為什麼**　9.127 之後 IMS 後端的線一條綠的都沒有，使用者問後端的邊界是不是都沒有測試在擋。專案之間其實一直有編譯器在擋：沒參考就用不到，兩個專案也不能互相參考，所以反方向一定編譯不過。這跟 dependency-cruiser 的規則一樣是「真的會擋下來的東西」，使用者決定直接當成邊界規則，跟 dependency-cruiser 用同一種綠色。從 Roslyn 拿參考而不是解析 `.csproj`，是因為傳遞參考、條件式的 `ItemGroup`、`Directory.Build.props` 都要照 MSBuild 的規則算，csc 拿到的那份就是算完的結果。
+
+**代價**
+
+- `ProjectReference` 是「允許清單」，不是「禁止清單」：有人在 `.csproj` 多加一行參考，原本不該有的方向就合法了，digua 照樣標綠。它保證的是不會反過來、專案之間沒有循環，不保證方向是設計上要的。
+- 同一個專案裡資料夾之間的線，編譯器管不到，照舊要靠 dependency-cruiser 或讀得出方向的架構測試。
+- 改完之後，IMS（`967b4031a`）讀到 4 條 `ProjectReference` 規則；後端 580 條線裡有 290 條是綠的，全部是專案之間的線，剩下 290 條全是同一個專案裡資料夾之間的線。
+- 舊的報告沒有 `references`，要重新分析；extractor 改版會讓起始頁自動重跑（9.93）。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Reader/BuildReplayReader.cs` 的 `ListReferencedProjects`，`Reader/ProjectResult.cs`，`Snapshot/ProjectEntry.cs`，`ExtractionRun.cs` 的 `AddProjects`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ProjectReferenceTests.cs`；`schemas/snapshot.schema.json` 的 `project.references`；`crates/core/src/schema/project_entry.rs`；`crates/core/src/view/architecture/boundary_index.rs` 的 `BoundaryIndex::new`、`add_project_references`、`find_reference_covering`；`dependency_map_builder.rs` 的 `map_class_assemblies`；`crates/core/tests/dependency_map.rs`；`viewer/src/i18n/*/guards.ts` 的 `checks.boundaries.description`
