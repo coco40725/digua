@@ -32,7 +32,7 @@ test.describe('系統架構', () => {
   });
 
   test('介面和實作之間的線寫「實作」，類別卡寫出 implements，不畫成互相呼叫', async ({ page }) => {
-    await page.getByPlaceholder('找檔案或類別…').fill('OrderRepository');
+    await page.getByPlaceholder('找檔案、類別或成員…').fill('OrderRepository');
     await page.keyboard.press('Enter');
     await page.locator('.dependency-canvas').getByRole('button', { name: '在局部圖打開 OrderRepository' }).click();
     await expect(page.getByText('implements IOrderRepository')).toBeVisible();
@@ -155,7 +155,7 @@ test.describe('系統架構', () => {
     const map = page.locator('.dependency-canvas');
     const trail = page.getByRole('navigation', { name: '相依地圖的位置' });
 
-    await page.getByPlaceholder('找檔案或類別…').fill('OrderRepository');
+    await page.getByPlaceholder('找檔案、類別或成員…').fill('OrderRepository');
     await page.keyboard.press('Enter');
     await expect(trail.locator('[aria-current]')).toHaveText('Orders');
     await expect(map.locator('.dep-card.located')).toHaveAccessibleName('標出 OrderRepository 的連線');

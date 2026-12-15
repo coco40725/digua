@@ -97,6 +97,7 @@ function openActiveHit(): void {
         @mouseenter="selectHit(index)"
       >
         <span class="hit-name">{{ hit.name }}</span>
+        <span v-if="hit.member" class="hit-member code">{{ t('canvas.search.member', { member: hit.member }) }}</span>
         <span class="hit-where">{{ hit.project }} · {{ hit.path }}</span>
       </li>
     </ul>
@@ -160,6 +161,12 @@ input:focus-visible {
 .hit-name {
   color: var(--ink-strong);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.hit-member {
+  color: var(--ink);
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 

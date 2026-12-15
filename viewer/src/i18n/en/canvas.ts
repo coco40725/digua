@@ -222,8 +222,9 @@ export default {
   },
   dependency,
   search: {
-    label: 'Find a file or class and open it in Focus',
-    placeholder: 'Find a file or class…',
-    none: 'No match for “{query}”. Try part of a file or class name.',
+    label: 'Find a file, class or member and open it in Focus',
+    placeholder: 'Find a file, class or member…',
+    none: 'No match for “{query}”. Try part of a file, class or function name.',
+    member: 'Member {member}',
   },
 };

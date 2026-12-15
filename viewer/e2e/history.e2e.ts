@@ -86,7 +86,7 @@ test.describe('瀏覽器的上一頁、下一頁', () => {
     await expect(page).toHaveURL(/schema=/);
     await expect(schemaTab).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('.schema-pane')).toBeVisible();
-    await page.getByPlaceholder('找檔案或類別…').fill('OrderService');
+    await page.getByPlaceholder('找檔案、類別或成員…').fill('OrderService');
     await page.keyboard.press('Enter');
     await expect(trail.locator('[aria-current]')).toHaveText('Orders');
     await expect(page).toHaveURL(/card=\d+/);

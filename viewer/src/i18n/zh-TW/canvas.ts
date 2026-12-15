@@ -223,8 +223,9 @@ export default {
   },
   dependency,
   search: {
-    label: '找檔案或類別，直接開局部圖',
-    placeholder: '找檔案或類別…',
-    none: '找不到「{query}」，試試檔名或類別名的一部分',
+    label: '找檔案、類別或成員，直接開局部圖',
+    placeholder: '找檔案、類別或成員…',
+    none: '找不到「{query}」，試試檔名、類別名或函式名的一部分',
+    member: '成員 {member}',
   },
 } satisfies typeof en;

@@ -2135,3 +2135,21 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 舊的報告沒有 `complexity_rules`，要重新分析才看得到。
 
 **落點**　`crates/cli/src/complexity_scan.rs` 的 `load_complexity_rules`；`lint_complexity.rs` 的 `parse_lint_json`、`parse_lint_script`、`LINT_RULES`；`dotnet_complexity.rs` 的 `parse_editorconfig`、`parse_code_metrics`、`DOTNET_RULES`；`repo_file.rs` 的 `RepoFile`；`guard_sources.rs` 的 `load_guard_sources`；`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`；`analyze_arguments.rs` 的 `compose_extensions`；`crates/core/src/view/architecture/complexity_rule.rs`、`complexity_metric.rs`、`rule_severity.rs`；`crates/core/src/view/coverage.rs` 的 `complexity_rules`；`crates/core/tests/view_schema.rs`；`schemas/view-data.schema.json` 的 `complexity_rule`；`viewer/src/filter/complexity-guards.ts`、`complexity-sheet.ts`、`architecture-guards.ts` 的 `buildGuardChecks`；`viewer/src/components/ChecksComplexityCard.vue`、`ChecksComplexityLimits.vue`、`checks-complexity.css`；`viewer/src/i18n/*/guards.ts` 的 `complexity`
+
+## 9.131 「找檔案或類別」也比對單字開頭、成員和路徑
+
+**決定**　畫布標題列的搜尋（`viewer/src/filter/class-search.ts` 的 `findClasses`）原本只拿類別名或檔名做不分大小寫的連續子字串比對，改成：
+
+- **比對方式**（`search-match.ts` 的 `isSearchMatch`）：字串裡直接有就算；拿掉空白、`_`、`-`、`.`、`/` 之後有也算；不然把名字照駝峰、底線、數字切成單字，查詢字能依序拆成幾個單字的開頭就算，中間可以跳過單字，每段至少兩個字（`localstorage` 對到 `localUnsavedStorage.ts`，`storage` 不會對到 `STORE_ANSWERS`）。查詢有空白時每個字都要對到，順序不拘。
+- **找哪裡**：先找名字，名字對不到再找成員（`members`），再找路徑。排序是名字開頭相符、名字裡有、名字單字開頭、成員、路徑，同一級短的名字在前。成員對到的結果多一行寫出是哪個成員。
+- 結果上限從 8 筆改成 20 筆，清單本來就可以捲動。
+
+**為什麼**　使用者想找 localStorage 相關的程式，打 `localstorage` 什麼都找不到：相關的檔案叫 `localUnsavedStorage.ts`，類別裡的成員叫 `FormLocalUnsavedStorage`，連續子字串都對不到，而成員和路徑原本根本不比對。
+
+**代價**
+
+- 單字開頭的比對比較寬，可能多出不相干的結果；排在名字直接相符的後面，影響不大。
+- 搜尋只看報告裡有的名字、成員和路徑。程式裡直接呼叫 `window.localStorage` 這種瀏覽器 API，extractor 沒有記下來，搜尋找不到；要找得到得先讓 TypeScript extractor 記錄全域 API 的使用。
+- 每打一個字都要走過所有類別的成員，4838 個類別、16500 個成員的報告，一次大約 20 到 80 ms。
+
+**落點**　`viewer/src/filter/search-match.ts` 的 `isSearchMatch`；`class-search.ts` 的 `findClasses`、`ClassHit.member`；`viewer/src/components/ClassSearch.vue`；`viewer/src/i18n/*/canvas.ts` 的 `search`；測試 `search-match.test.ts`、`class-search.test.ts`
