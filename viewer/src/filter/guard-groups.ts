@@ -1,5 +1,6 @@
 import { translate } from '../i18n/translate';
 import type { GuardSource } from '../view-data/architecture';
+import type { ComplexitySheet } from './complexity-sheet';
 
 export interface GuardSourceGroup {
   id: string;
@@ -7,6 +8,8 @@ export interface GuardSourceGroup {
   subtitle: string;
   governedUnits: string[];
   sources: GuardSource[];
+  complexitySheets?: ComplexitySheet[];
+  missingHint?: string;
 }
 
 export function countSourceRules(sources: readonly GuardSource[]): number {

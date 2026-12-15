@@ -1,6 +1,7 @@
 import { translate } from '../i18n/translate';
 import type { ComplexityRule, GuardSource } from '../view-data/architecture';
 import type { ViewData } from '../view-data/view-data';
+import { buildComplexitySheets } from './complexity-sheet';
 import type { GuardSourceGroup } from './guard-groups';
 
 type ComplexityRegion = ComplexityRule['region'];
@@ -53,14 +54,29 @@ function groupRuleSources(rules: readonly ComplexityRule[]): GuardSource[] {
   return [...sourcesByConfig.values()];
 }
 
+function buildMissingGroup(region: ComplexityRegion): GuardSourceGroup {
+  const title = translate(`guards.complexity.region.${region}`);
+
+  return { id: `complexity-${region}`, title, subtitle: translate('guards.complexity.missing.label'), governedUnits: [], sources: [], missingHint: translate(`guards.complexity.missing.hint.${region}`) };
+}
+
+function listRegionGroups(rules: readonly ComplexityRule[], regions: readonly ComplexityRegion[]): GuardSourceGroup[] {
+  const isMissing = (region: ComplexityRegion) => regions.includes(region) && countActiveRules(rules, region) === 0;
+  const missing = REGIONS.filter(isMissing).map(buildMissingGroup);
+  const configured = REGIONS.filter((region) => !isMissing(region)).flatMap((region) => buildRegionGroup(rules, region) ?? []);
+
+  return [...missing, ...configured];
+}
+
 function buildRegionGroup(rules: readonly ComplexityRule[], region: ComplexityRegion): GuardSourceGroup | undefined {
-  const sources = groupRuleSources(rules.filter((rule) => rule.region === region));
+  const regionRules = rules.filter((rule) => rule.region === region);
+  const sources = groupRuleSources(regionRules);
 
   if (sources.length === 0) return undefined;
 
   const subtitle = translate('guards.topics.groupMeta', { files: sources.length, rules: countActiveRules(rules, region) });
 
-  return { id: `complexity-${region}`, title: translate(`guards.complexity.region.${region}`), subtitle, governedUnits: [], sources };
+  return { id: `complexity-${region}`, title: translate(`guards.complexity.region.${region}`), subtitle, governedUnits: [], sources, complexitySheets: buildComplexitySheets(regionRules) };
 }
 
 function describeRegionSummary(rules: readonly ComplexityRule[], region: ComplexityRegion): string {
@@ -81,7 +97,7 @@ export function buildComplexityCheck(report: ViewData): ComplexityCheck {
   const regions = listPresentRegions(report);
   const status = resolveStatus(rules, regions);
   const summary = status === 'uncovered' ? translate('guards.checkSummary.complexityUncovered') : regions.map((region) => describeRegionSummary(rules, region)).join(translate('guards.complexity.summarySeparator'));
-  const sourceGroups = REGIONS.map((region) => buildRegionGroup(rules, region)).filter((group): group is GuardSourceGroup => group !== undefined);
+  const sourceGroups = listRegionGroups(rules, regions);
 
   return { status, summary, sources: sourceGroups.flatMap((group) => group.sources), sourceGroups };
 }

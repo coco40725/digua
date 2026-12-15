@@ -156,6 +156,29 @@
   font-weight: 600;
 }
 
+.topic-card.missing {
+  border-color: color-mix(in srgb, var(--change) 45%, var(--border));
+}
+
+.topic-heading {
+  display: flex;
+  align-items: center;
+  padding: 2px 0;
+  color: var(--ink-strong);
+}
+
+.missing-label {
+  color: var(--change);
+}
+
+.missing-hint {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
 .topic-meta {
   flex: none;
   color: var(--muted);

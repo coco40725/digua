@@ -26,12 +26,12 @@ const TESTS_OFF: ComplexityRule = { region: 'frontend', tool: 'oxlint', config: 
 const BACKEND_CYCLOMATIC: ComplexityRule = { region: 'backend', tool: '.editorconfig', config: 'backend/.editorconfig', rule: 'CA1502', metric: 'cyclomatic', severity: 'warn', threshold: 25, default_threshold: true };
 
 describe('buildComplexityCheck', () => {
-  it('前端有設、後端沒有時標成注意，摘要分前後端寫', () => {
+  it('前端有設、後端沒有時標成注意，摘要分前後端寫，沒有設定的那一區排最前面寫原因', () => {
     const check = buildComplexityCheck(createReport([COGNITIVE, TSX_LINES, TESTS_OFF]));
 
     expect(check.status).toBe('warn');
     expect(check.summary).toBe('前端 2 條規則；後端沒有設定');
-    expect(check.sourceGroups.map((group) => group.title)).toEqual(['前端']);
+    expect(check.sourceGroups.map((group) => [group.title, group.subtitle, group.missingHint !== undefined])).toEqual([['後端', '沒有設定', true], ['前端', '1 份來源 · 2 條規則', false]]);
   });
 
   it('每條規則寫出量什麼、門檻、會不會擋下，另外設的路徑和關掉的路徑也寫出來', () => {
@@ -43,6 +43,12 @@ describe('buildComplexityCheck', () => {
       '認知複雜度（sonarjs/cognitive-complexity）在 **/*.test.ts, scripts/** 關掉',
       '圈複雜度（CA1502）上限 25（工具預設），超過只警告',
     ]);
+  });
+
+  it('只有前端專案時不列後端沒有設定', () => {
+    const check = buildComplexityCheck(createReport([COGNITIVE], [FRONTEND_PROJECT]));
+
+    expect(check.sourceGroups.map((group) => group.title)).toEqual(['前端']);
   });
 
   it('有程式的每一區都有設才算過關，只有前端專案時不看後端', () => {
