@@ -4,6 +4,8 @@ import type { DependencyCard, DependencyLevelView } from '../filter/dependency-l
 import type { DependencyEdge, DependencyUnit } from '../view-data/architecture';
 import { placeBoundedNodes, splitBoundedLevel } from './bounded-canvas';
 import { DEPENDENCY_CARD_HEIGHT } from './dependency-canvas';
+import { translatePlural } from '../i18n/translate';
+import { measureRenderedWidth } from './card-width';
 import { OUTSIDE_NAMES, placeOutsideNames, wrapLines, type OutsideRow } from './outside-names';
 
 const createUnit = (id: string, name = id): DependencyUnit => ({ id, name, kind: 'namespace', region: 'backend', class_count: 1, parent: 'scope' });
@@ -69,6 +71,23 @@ describe('卡片下緣外面的名字', () => {
     expect(card?.height).toBe(bounded.names.byCard.get('a')?.height);
     expect(card?.height).toBeLessThan(bounded.names.byCard.get('a')?.fullHeight ?? 0);
     expect(card?.height).toBeGreaterThan(DEPENDENCY_CARD_HEIGHT);
+  });
+
+  it('「還有 N 個」跟名字一起折行，放不下就自己一行，畫出來的行數跟算的一樣', () => {
+    const lineWidth = 232 - 2 * 14 - 2 - OUTSIDE_NAMES.icon;
+    const measure = (text: string) => Math.ceil(measureRenderedWidth(text, OUTSIDE_NAMES.font, 'ui'));
+
+    for (const length of [4, 8, 12, 16]) {
+      const outside = Array.from({ length: 9 }, (_, index) => createUnit(`o${index}`, `${'n'.repeat(length)}${index}`));
+      const level = createLevel([createCard('a', 0)], outside, outside.map((unit) => link('a', unit.id)));
+      const row = placeOutsideNames(splitDependencyBoundary(level)).byCard.get('a')?.shortRows[0];
+      const last = row?.lines.at(-1);
+      const lastWidth = (last?.names ?? []).reduce((sum, name) => sum + measure(name.text) + OUTSIDE_NAMES.gap, 0) + measure(translatePlural('canvas.dependency.boundary.more', row?.hidden ?? 0)) + 14;
+
+      expect(row?.hidden).toBeGreaterThan(0);
+      expect(row?.lines.length).toBeLessThanOrEqual(OUTSIDE_NAMES.maxLines);
+      expect(lastWidth).toBeLessThanOrEqual(lineWidth);
+    }
   });
 
   it('照寬度折行，一個放不下的名字自己一行', () => {

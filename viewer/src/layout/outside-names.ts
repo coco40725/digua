@@ -80,7 +80,8 @@ const countSpans = (widths: readonly number[]) => wrapLines(widths, LINE_WIDTH, 
 
 function wrapNames(direction: BoundaryDirection, names: readonly OutsideName[], hidden: number): OutsideRow {
   const widths = names.map((name) => measureNameWidth(name.text));
-  const lines = wrapLines(widths, LINE_WIDTH, OUTSIDE_NAMES.gap).map((line) => ({ names: line.map((index) => names[index] as OutsideName), span: measureSpan(widths, line) }));
+  const withMore = hidden > 0 ? [...widths, measureNameWidth(describeMore(hidden)) + MORE_PADDING] : widths;
+  const lines = wrapLines(withMore, LINE_WIDTH, OUTSIDE_NAMES.gap).map((line) => ({ names: line.filter((index) => index < names.length).map((index) => names[index] as OutsideName), span: measureSpan(withMore, line) }));
 
   return { direction, lines, hidden };
 }
