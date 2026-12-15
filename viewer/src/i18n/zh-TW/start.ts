@@ -140,6 +140,11 @@ export default {
     resolveBranch: '找出 branch 的 commit',
     extractBranch: '讀這個 branch 的程式',
   },
+  extractStep: {
+    export: '匯出這個版本的檔案',
+    csharp: '跑 C# extractor（會先 build 專案）',
+    typescript: '跑 TypeScript extractor',
+  },
   forgeNotice: {
     listed: '{host} 上有 {count} 個開著的 {kind}。 | {host} 上有 {count} 個開著的 {kind}。',
     listedNone: '{host} 上沒有開著的 {kind}，可以自己挑 branch。',

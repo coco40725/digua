@@ -2,6 +2,7 @@
 
 mod agent_docs;
 mod analysis_job;
+mod analysis_progress;
 mod analysis_stage;
 mod analysis_status;
 mod analyze_arguments;
@@ -14,6 +15,7 @@ mod checksum_list;
 mod clock;
 mod context_command;
 mod doctor_command;
+mod extract_step;
 mod extractor_paths;
 mod focus_command;
 mod folder_listing;

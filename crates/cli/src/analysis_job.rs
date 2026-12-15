@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use digua_core::ui_language::UiLanguage;
 use serde::Deserialize;
 
+use crate::analysis_progress::AnalysisProgress;
 use crate::analysis_stage::AnalysisStage;
 use crate::analysis_status::AnalysisStatus;
 use crate::analyze_arguments::{AnalyzeArguments, run_analyze};
@@ -54,7 +55,7 @@ impl AnalysisJob {
 
         state.analysis = AnalysisStatus::Running {
             title: job.title.clone(),
-            stage: AnalysisStage::Fetch,
+            progress: AnalysisStage::Fetch.into(),
             architecture_only: job.change.architecture_only,
         };
         let fetch_gate = Arc::clone(&state.fetch_gate);
@@ -64,8 +65,8 @@ impl AnalysisJob {
         let job_state = Arc::clone(shared_state);
 
         std::thread::spawn(move || {
-            let report_stage = |stage: AnalysisStage| mark_stage(&job_state, stage);
-            let outcome = job.run(&cache_root, &fingerprint, &fetch_gate, &report_stage);
+            let report_progress = |progress: AnalysisProgress| mark_progress(&job_state, progress);
+            let outcome = job.run(&cache_root, &fingerprint, &fetch_gate, &report_progress);
 
             finish_job(&job_state, (job.title, job.repository, job.change), outcome);
         });
@@ -78,12 +79,12 @@ impl AnalysisJob {
         cache_root: &Path,
         fingerprint: &AnalyzerFingerprint,
         fetch_gate: &Mutex<()>,
-        report_stage: &dyn Fn(AnalysisStage),
+        report_progress: &dyn Fn(AnalysisProgress),
     ) -> Result<(PathBuf, bool), String> {
         let origin_url = git::find_origin_url(&self.repository)?;
 
         self.fetch_branches(origin_url.is_some(), fetch_gate)?;
-        report_stage(AnalysisStage::Resolve);
+        report_progress(AnalysisStage::Resolve.into());
 
         let (base_sha, head_sha) = self.resolve_change()?;
         let report_folder = self.compute_report_folder(cache_root);
@@ -109,7 +110,7 @@ impl AnalysisJob {
             origin_url.as_deref(),
         );
 
-        run_analyze(&arguments, self.language, report_stage)?;
+        run_analyze(&arguments, self.language, report_progress)?;
         self.save_source(&report_folder, (base_sha, head_sha), analyzer_fingerprint)?;
 
         Ok((report_folder, false))
@@ -319,7 +320,7 @@ pub fn lock_state(shared_state: &Mutex<StartState>) -> MutexGuard<'_, StartState
     shared_state.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn mark_stage(shared_state: &Mutex<StartState>, next_stage: AnalysisStage) {
+fn mark_progress(shared_state: &Mutex<StartState>, next_progress: AnalysisProgress) {
     let mut start_state = lock_state(shared_state);
 
     if let AnalysisStatus::Running {
@@ -330,7 +331,7 @@ fn mark_stage(shared_state: &Mutex<StartState>, next_stage: AnalysisStage) {
     {
         start_state.analysis = AnalysisStatus::Running {
             title: title.clone(),
-            stage: next_stage,
+            progress: next_progress,
             architecture_only: *architecture_only,
         };
     }

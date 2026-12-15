@@ -7,6 +7,7 @@ import {
   selectServedView,
   describeForgeNotice,
   findDefaultHead,
+  listExtractSteps,
   listStageSteps,
   parseAnalysisStatus,
   parseChangeListing,
@@ -101,7 +102,7 @@ describe('提示與進度', () => {
   it('失敗的分析帶著訊息', () => {
     const status = parseAnalysisStatus('{"state":"failed","title":"broken","message":"no-such-branch is not a commit"}');
 
-    expect(status).toEqual({ state: 'failed', title: 'broken', stage: null, message: 'no-such-branch is not a commit', reused: false, architectureOnly: false });
+    expect(status).toEqual({ state: 'failed', title: 'broken', stage: null, steps: [], step: null, message: 'no-such-branch is not a commit', reused: false, architectureOnly: false });
   });
 });
 
@@ -159,6 +160,20 @@ describe('只看架構', () => {
       title: '系統架構：origin/main',
       architecture_only: true,
     });
+  });
+
+  it('讀程式那一步帶著子步驟，正在跑的之前都算做完', () => {
+    const status = parseAnalysisStatus('{"state":"running","title":"系統架構：main","stage":"extract_head","steps":["export","csharp","typescript"],"step":"csharp","architecture_only":true}');
+    const substeps = listExtractSteps(status.steps, status.step);
+
+    expect(substeps.map((step) => step.label)).toEqual(['匯出這個版本的檔案', '跑 C# extractor（會先 build 專案）', '跑 TypeScript extractor']);
+    expect(substeps.map((step) => step.state)).toEqual(['done', 'current', 'waiting']);
+  });
+
+  it('沒帶子步驟的狀態列不出子步驟', () => {
+    const status = parseAnalysisStatus('{"state":"running","title":"main → feature","stage":"resolve"}');
+
+    expect(listExtractSteps(status.steps, status.step)).toEqual([]);
   });
 
   it('進度不列讀 base 那一步，讀到程式時前兩步算做完', () => {

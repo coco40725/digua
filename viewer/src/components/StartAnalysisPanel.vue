@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { listStageSteps, type AnalysisStatus } from '../start/start-page';
+import { listExtractSteps, listStageSteps, type AnalysisStatus } from '../start/start-page';
 
 const props = defineProps<{ analysis: AnalysisStatus | undefined; error: string }>();
 const { t } = useI18n();
 const panel = ref<HTMLElement>();
 const steps = computed(() => listStageSteps(props.analysis?.stage ?? null, props.analysis?.architectureOnly ?? false));
+const extractSteps = computed(() => listExtractSteps(props.analysis?.steps ?? [], props.analysis?.step ?? null));
 const currentStep = computed(() => {
   const index = steps.value.findIndex((step) => step.state === 'current');
 
@@ -39,6 +40,12 @@ watch(() => props.analysis?.state, async (state) => {
       <li v-for="step in steps" :key="step.key" :class="step.state">
         <span class="stage-mark" aria-hidden="true" />{{ step.label }}
         <span v-if="step.state === 'current'" class="sr-only">{{ t('start.analysisPanel.inProgress') }}</span>
+        <ol v-if="step.state === 'current' && extractSteps.length > 0" class="substeps">
+          <li v-for="substep in extractSteps" :key="substep.key" :class="substep.state">
+            <span class="stage-mark" aria-hidden="true" />{{ substep.label }}
+            <span v-if="substep.state === 'current'" class="sr-only">{{ t('start.analysisPanel.inProgress') }}</span>
+          </li>
+        </ol>
       </li>
     </ol>
     <p class="hint">{{ t('start.analysisPanel.hint') }}</p>

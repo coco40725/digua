@@ -14,7 +14,9 @@ use digua_core::view::{
     ReportExtensions, ReportInputs, build_view_data, compose_report_extensions,
 };
 
+use crate::analysis_progress::AnalysisProgress;
 use crate::analysis_stage::AnalysisStage;
+use crate::extract_step::ExtractStep;
 use crate::git;
 use crate::guard_sources::load_guard_sources;
 use crate::host_platform::HostPlatform;
@@ -57,11 +59,11 @@ pub struct AnalyzeArguments {
 pub fn run_analyze(
     arguments: &AnalyzeArguments,
     language: UiLanguage,
-    report_stage: &dyn Fn(AnalysisStage),
+    report_progress: &dyn Fn(AnalysisProgress),
 ) -> Result<PathBuf, String> {
     let given_extractors = list_extractors(arguments)?;
 
-    report_stage(AnalysisStage::Resolve);
+    report_progress(AnalysisStage::Resolve.into());
 
     let head = git::resolve_commit(&arguments.repo, &arguments.head)?;
     let base = git::find_merge_base(&arguments.repo, &arguments.base, &head)?;
@@ -76,12 +78,12 @@ pub fn run_analyze(
         &extractors,
         (&base, &head),
         workspace.path(),
-        report_stage,
+        report_progress,
     )
     .map(split_tests)?;
     let impact_report = trace_impact(&base_snapshot, &head_snapshot);
 
-    report_stage(AnalysisStage::Compose);
+    report_progress(AnalysisStage::Compose.into());
 
     let traced_symbols = impact_report.traced_symbols();
     let extensions = compose_extensions(
@@ -102,34 +104,25 @@ pub fn run_analyze(
 }
 
 fn extract_revisions(
-    (arguments, language): (&AnalyzeArguments, UiLanguage),
+    context: (&AnalyzeArguments, UiLanguage),
     extractors: &[(ExtractorRuntime, PathBuf)],
     (base, head): (&str, &str),
     workspace: &Path,
-    report_stage: &dyn Fn(AnalysisStage),
+    report_progress: &dyn Fn(AnalysisProgress),
 ) -> Result<(Snapshot, Snapshot), String> {
     let head_tree = workspace.join("head");
+    let head_revision = (AnalysisStage::ExtractHead, head, head_tree.as_path());
 
     if base == head {
-        report_stage(AnalysisStage::ExtractHead);
-
-        let head_snapshot = extract_revision((arguments, language), extractors, head, &head_tree)?;
+        let head_snapshot = extract_revision(context, extractors, head_revision, report_progress)?;
 
         return Ok((head_snapshot.clone(), head_snapshot));
     }
 
-    report_stage(AnalysisStage::ExtractBase);
-
-    let base_snapshot = extract_revision(
-        (arguments, language),
-        extractors,
-        base,
-        &workspace.join("base"),
-    )?;
-
-    report_stage(AnalysisStage::ExtractHead);
-
-    let head_snapshot = extract_revision((arguments, language), extractors, head, &head_tree)?;
+    let base_tree = workspace.join("base");
+    let base_revision = (AnalysisStage::ExtractBase, base, base_tree.as_path());
+    let base_snapshot = extract_revision(context, extractors, base_revision, report_progress)?;
+    let head_snapshot = extract_revision(context, extractors, head_revision, report_progress)?;
 
     Ok((base_snapshot, head_snapshot))
 }
@@ -235,9 +228,14 @@ fn select_runnable_extractors(
 fn extract_revision(
     (arguments, language): (&AnalyzeArguments, UiLanguage),
     extractors: &[(ExtractorRuntime, PathBuf)],
-    revision: &str,
-    tree_root: &Path,
+    (stage, revision, tree_root): (AnalysisStage, &str, &Path),
+    report_progress: &dyn Fn(AnalysisProgress),
 ) -> Result<Snapshot, String> {
+    let steps = list_extract_steps(extractors);
+    let report_step =
+        |current_step| report_progress(AnalysisProgress::new(stage, steps.clone(), current_step));
+
+    report_step(ExtractStep::Export);
     std::fs::create_dir_all(tree_root)
         .map_err(|error| format!("{} could not be created: {error}", tree_root.display()))?;
     git::export_tree(&arguments.repo, revision, tree_root)?;
@@ -245,9 +243,19 @@ fn extract_revision(
     let snapshots = extractors
         .iter()
         .map(|(runtime, extractor)| {
+            report_step(runtime.extract_step());
+
             runner::run_extractor((*runtime, extractor), tree_root, revision, language)
         })
         .collect::<Result<Vec<Snapshot>, String>>()?;
 
     Ok(merge_snapshots(revision, snapshots))
+}
+
+fn list_extract_steps(extractors: &[(ExtractorRuntime, PathBuf)]) -> Vec<ExtractStep> {
+    let extractor_steps = extractors.iter().map(|(runtime, _)| runtime.extract_step());
+
+    std::iter::once(ExtractStep::Export)
+        .chain(extractor_steps)
+        .collect()
 }

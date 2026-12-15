@@ -1,6 +1,7 @@
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
+use crate::extract_step::ExtractStep;
 use crate::program_search::list_program_candidates;
 use crate::user_dirs::UserDirs;
 
@@ -27,6 +28,13 @@ pub enum ExtractorRuntime {
 }
 
 impl ExtractorRuntime {
+    pub fn extract_step(self) -> ExtractStep {
+        match self {
+            Self::Dotnet => ExtractStep::Csharp,
+            Self::Node => ExtractStep::Typescript,
+        }
+    }
+
     pub fn program(self) -> String {
         self.locate().map_or_else(
             || self.program_name().to_owned(),

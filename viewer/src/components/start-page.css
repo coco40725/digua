@@ -1415,6 +1415,7 @@
 
   .stages li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }
@@ -1443,6 +1444,30 @@
   .stages .current .stage-mark {
     border-color: var(--accent);
     animation: stage-pulse 1.2s ease-in-out infinite;
+  }
+
+  .stages .substeps {
+    display: flex;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0 0 0 calc(10px + var(--space-2));
+    list-style: none;
+    font-weight: 400;
+  }
+
+  .stages .substeps .waiting {
+    color: var(--faint);
+  }
+
+  .stages .substeps .current {
+    font-weight: 500;
+  }
+
+  .stages .substeps .stage-mark {
+    width: 8px;
+    height: 8px;
   }
 
 

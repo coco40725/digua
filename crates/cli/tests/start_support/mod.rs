@@ -51,8 +51,9 @@ impl StartPageFixture {
         let extractor = self.extractor_file();
         let calls_file = self.extractor_calls_file();
         let script = format!(
-            "#!/bin/sh\ncase \"$1\" in --*) cat '{}' 2>/dev/null; exit 0;; esac\ncat > /dev/null\necho call >> '{}'\nprintf '%s' '{EMPTY_SNAPSHOT}'\n",
+            "#!/bin/sh\ncase \"$1\" in --*) cat '{}' 2>/dev/null; exit 0;; esac\ncat > /dev/null\nwhile [ -e '{}' ]; do sleep 0.05; done\necho call >> '{}'\nprintf '%s' '{EMPTY_SNAPSHOT}'\n",
             self.runtime_version_file().display(),
+            self.extractor_hold_file().display(),
             calls_file.display()
         );
 
@@ -72,6 +73,10 @@ impl StartPageFixture {
 
     pub fn runtime_version_file(&self) -> PathBuf {
         self.root.path().join("runtime-version")
+    }
+
+    pub fn extractor_hold_file(&self) -> PathBuf {
+        self.root.path().join("extractor-hold")
     }
 
     pub fn extractor_calls_file(&self) -> PathBuf {
@@ -322,6 +327,21 @@ pub fn read_json(address: &str, path: &str) -> TestResult<Value> {
     }
 
     Ok(serde_json::from_str(&body)?)
+}
+
+pub fn load_analysis_running_extractor(address: &str) -> TestResult<Value> {
+    let started = Instant::now();
+
+    loop {
+        let analysis = read_json(address, "/api/analysis")?;
+        let is_extracting = analysis["step"].is_string() && analysis["step"] != "export";
+
+        if is_extracting || started.elapsed() > ANALYSIS_TIMEOUT {
+            return Ok(analysis);
+        }
+
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }
 
 pub fn load_settled_analysis(address: &str) -> TestResult<Value> {

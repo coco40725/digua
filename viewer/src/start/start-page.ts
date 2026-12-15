@@ -53,6 +53,8 @@ export interface AnalysisStatus {
   state: AnalysisState;
   title: string;
   stage: string | null;
+  steps: string[];
+  step: string | null;
   message: string | null;
   reused: boolean;
   architectureOnly: boolean;
@@ -153,6 +155,8 @@ export function parseAnalysisStatus(text: string): AnalysisStatus {
     state: fields.state as AnalysisState,
     title: asText(fields.title) ?? '',
     stage: asText(fields.stage),
+    steps: Array.isArray(fields.steps) ? fields.steps.filter((step): step is string => typeof step === 'string') : [],
+    step: asText(fields.step),
     message: asText(fields.message),
     reused: fields.reused === true,
     architectureOnly: fields.architecture_only === true,
@@ -166,17 +170,32 @@ const ARCHITECTURE_STAGES: readonly { key: string; label: string }[] = [
   { key: 'compose', label: translate('start.stage.compose') },
 ];
 
-export function listStageSteps(stage: string | null, architectureOnly = false): StageStep[] {
-  const stages = architectureOnly ? ARCHITECTURE_STAGES : STAGES;
-  const currentIndex = stages.findIndex((step) => step.key === stage);
+const EXTRACT_STEP_LABELS: Readonly<Record<string, string>> = {
+  export: translate('start.extractStep.export'),
+  csharp: translate('start.extractStep.csharp'),
+  typescript: translate('start.extractStep.typescript'),
+};
 
-  return stages.map((step, index) => {
+function markSteps(entries: readonly { key: string; label: string }[], currentKey: string | null): StageStep[] {
+  const currentIndex = entries.findIndex((step) => step.key === currentKey);
+
+  return entries.map((step, index) => {
     if (index < currentIndex) {
       return { ...step, state: 'done' };
     }
 
     return { ...step, state: index === currentIndex ? 'current' : 'waiting' };
   });
+}
+
+export function listStageSteps(stage: string | null, architectureOnly = false): StageStep[] {
+  return markSteps(architectureOnly ? ARCHITECTURE_STAGES : STAGES, stage);
+}
+
+export function listExtractSteps(steps: readonly string[], currentStep: string | null): StageStep[] {
+  const entries = steps.map((key) => ({ key, label: EXTRACT_STEP_LABELS[key] ?? key }));
+
+  return markSteps(entries, currentStep);
 }
 
 export const describeRequestKind = (listing: ChangeListing) => (listing.forge === 'github' ? 'PR' : 'MR');

@@ -19,6 +19,8 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
         layers: &[
             &["test_paths"],
             &[
+                "analysis_stage",
+                "extract_step",
                 "report_summary",
                 "web_socket_headers",
                 "terminal_exit",
@@ -48,7 +50,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "clock",
                 "http_request",
                 "http_response",
-                "analysis_stage",
+                "analysis_progress",
                 "forge_remote",
                 "merge_request",
                 "report_cache",

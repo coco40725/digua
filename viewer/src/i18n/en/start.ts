@@ -138,6 +138,11 @@ export default {
     resolveBranch: "Find the branch's commit",
     extractBranch: "Read this branch's code",
   },
+  extractStep: {
+    export: 'Export the files of this revision',
+    csharp: 'Run the C# extractor (builds the projects first)',
+    typescript: 'Run the TypeScript extractor',
+  },
   forgeNotice: {
     listed: '{host} has {count} open {kind}. | {host} has {count} open {kind}s.',
     listedNone: 'No open {kind}s on {host}. Pick branches yourself.',
