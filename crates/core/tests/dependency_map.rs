@@ -2,7 +2,8 @@ mod support;
 
 use digua_core::schema::{
     BoundaryCheck, BoundaryConfig, BoundaryConfigStatus, BoundaryRule, Edge, EdgeKind,
-    ExternalCall, ExternalCallKind, ProjectEntry, ProjectStatus, Snapshot, Symbol,
+    ExternalCall, ExternalCallKind, NamespaceRule, NamespaceRuleMode, ProjectEntry, ProjectStatus,
+    Snapshot, Symbol,
 };
 use digua_core::trace::trace_impact;
 use digua_core::view::architecture::{
@@ -823,6 +824,7 @@ fn create_rule(name: &str, checks: &[(&str, &str, bool)]) -> BoundaryRule {
                 violation: *violation,
             })
             .collect(),
+        namespaces: None,
     }
 }
 
@@ -984,4 +986,78 @@ fn a_line_between_folders_of_one_project_is_not_guarded_by_its_references() {
     .unwrap();
 
     assert!(orders_to_pricing.rules.is_empty());
+}
+
+fn build_namespace_ruled_backend(mode: NamespaceRuleMode, from: &[&str], to: &[&str]) -> Snapshot {
+    let mut snapshot = build_layered_backend();
+    let rule = BoundaryRule {
+        name: "OrderRules.Orders_StayApart".to_owned(),
+        comment: None,
+        checks: Vec::new(),
+        namespaces: Some(NamespaceRule {
+            mode,
+            from: from.iter().map(|name| (*name).to_owned()).collect(),
+            to: to.iter().map(|name| (*name).to_owned()).collect(),
+        }),
+    };
+
+    snapshot.boundary_configs = vec![BoundaryConfig {
+        tool: "ArchUnitNET".to_owned(),
+        path: "Ims.Tests/OrderRules.cs".to_owned(),
+        status: BoundaryConfigStatus::Read,
+        reason: None,
+        rules: vec![rule],
+        skipped_rules: Vec::new(),
+    }];
+
+    snapshot
+}
+
+fn find_service_edge<'map>(map: &'map DependencyMap, to: &str) -> Option<&'map DependencyEdge> {
+    let service = map.find_level(Some("backend:Ims.Service"))?;
+
+    find_edge(service, "backend:Ims.Service/Orders", to)
+}
+
+#[test]
+fn a_forbid_rule_checks_the_line_to_its_target_namespace_and_marks_the_use_as_a_violation() {
+    let map = build_map(&build_namespace_ruled_backend(
+        NamespaceRuleMode::Forbid,
+        &["Ims.Service.Orders"],
+        &["Ims.Service.Pricing"],
+    ));
+    let orders_to_pricing = find_service_edge(&map, "backend:Ims.Service/Pricing").unwrap();
+
+    assert_eq!(orders_to_pricing.rules, [0].into_iter().collect());
+    assert!(orders_to_pricing.violation);
+    assert_eq!(map.boundary_rules[0].tool, "ArchUnitNET");
+}
+
+#[test]
+fn a_forbid_rule_does_not_check_a_line_to_a_namespace_it_does_not_name() {
+    let map = build_map(&build_namespace_ruled_backend(
+        NamespaceRuleMode::Forbid,
+        &["Ims.Service.Orders"],
+        &["Ims.Core.Rules"],
+    ));
+    let orders_to_pricing = find_service_edge(&map, "backend:Ims.Service/Pricing").unwrap();
+
+    assert!(orders_to_pricing.rules.is_empty());
+    assert!(!orders_to_pricing.violation);
+}
+
+#[test]
+fn an_only_rule_checks_every_line_from_its_namespace_and_flags_targets_outside_the_list() {
+    let map = build_map(&build_namespace_ruled_backend(
+        NamespaceRuleMode::Only,
+        &["Ims.Service.Orders"],
+        &["Ims.Service.Pricing"],
+    ));
+    let orders_to_pricing = find_service_edge(&map, "backend:Ims.Service/Pricing").unwrap();
+    let orders_to_core = find_service_edge(&map, "backend:Ims.Core").unwrap();
+
+    assert_eq!(orders_to_pricing.rules, [0].into_iter().collect());
+    assert!(!orders_to_pricing.violation);
+    assert_eq!(orders_to_core.rules, [0].into_iter().collect());
+    assert!(orders_to_core.violation);
 }

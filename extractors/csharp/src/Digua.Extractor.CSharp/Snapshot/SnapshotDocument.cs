@@ -15,4 +15,5 @@ public sealed record SnapshotDocument(
     IReadOnlyList<ExternalCallEntry> ExternalCalls,
     IReadOnlyList<SchemaTableEntry> SchemaTables,
     IReadOnlyList<GraphqlFieldEntry> GraphqlFields,
-    IReadOnlyList<string> DatabaseKinds);
+    IReadOnlyList<string> DatabaseKinds,
+    IReadOnlyList<BoundaryConfigEntry>? BoundaryConfigs);

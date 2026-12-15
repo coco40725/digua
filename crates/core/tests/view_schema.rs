@@ -360,6 +360,7 @@ fn build_ruled_frontend() -> Snapshot {
             name: "components-not-model".to_owned(),
             comment: Some("components only take props".to_owned()),
             checks: vec![check],
+            namespaces: None,
         }],
         skipped_rules: vec!["no-circular".to_owned()],
     }];

@@ -15,7 +15,7 @@ public sealed class ExtractedSnapshot
 {
     public ExtractedSnapshot()
     {
-        var fixtureRoot = FindFixtureRoot();
+        var fixtureRoot = FindFixtureRoot("call-graph");
         var request = JsonSerializer.Serialize(new { protocol_version = 1, repository_root = fixtureRoot, revision = "fixture" });
         var snapshotText = RunExtractor(request);
 
@@ -147,11 +147,11 @@ public sealed class ExtractedSnapshot
         }
     }
 
-    private static string FindFixtureRoot()
+    public static string FindFixtureRoot(string fixtureName)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            var candidate = Path.Combine(directory.FullName, "fixtures", "csharp", "call-graph");
+            var candidate = Path.Combine(directory.FullName, "fixtures", "csharp", fixtureName);
 
             if (Directory.Exists(candidate))
             {
@@ -159,6 +159,6 @@ public sealed class ExtractedSnapshot
             }
         }
 
-        throw new DirectoryNotFoundException("fixtures/csharp/call-graph not found above the test output directory");
+        throw new DirectoryNotFoundException($"fixtures/csharp/{fixtureName} not found above the test output directory");
     }
 }

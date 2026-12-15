@@ -116,7 +116,7 @@
       "items": {
         "$ref": "#/$defs/boundary_config"
       },
-      "description": "repo 裡讀到的邊界規則設定檔（目前只有 dependency-cruiser），每條規則列出它檢查到的檔案 import"
+      "description": "repo 裡讀到的邊界規則：dependency-cruiser 設定檔，每條規則列出它檢查到的檔案 import；ArchUnitNET、NetArchTest 的測試檔，每條規則列出它管的 namespace"
     }
   },
   "$defs": {
@@ -749,12 +749,41 @@
         }
       }
     },
+    "namespace_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "from",
+        "to"
+      ],
+      "description": "ArchUnitNET、NetArchTest 的一條相依規則換成 repo 裡的 namespace：forbid 是 from 不能用 to，only 是 from 只能用 to",
+      "properties": {
+        "mode": {
+          "enum": [
+            "forbid",
+            "only"
+          ]
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "boundary_rule": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "name",
-        "checks"
+        "name"
       ],
       "properties": {
         "name": {
@@ -768,8 +797,12 @@
           "items": {
             "$ref": "#/$defs/boundary_check"
           }
+        },
+        "namespaces": {
+          "$ref": "#/$defs/namespace_rule"
         }
-      }
+      },
+      "description": "dependency-cruiser 的規則帶 checks（檢查到的 import），ArchUnitNET、NetArchTest 的規則帶 namespaces"
     },
     "boundary_config": {
       "type": "object",
@@ -782,7 +815,11 @@
       ],
       "properties": {
         "tool": {
-          "const": "dependency-cruiser"
+          "enum": [
+            "dependency-cruiser",
+            "ArchUnitNET",
+            "NetArchTest"
+          ]
         },
         "path": {
           "type": "string"
@@ -807,7 +844,7 @@
           "items": {
             "type": "string"
           },
-          "description": "條件不只 path、pathNot（例如 circular、dependencyTypes），或 severity 是 off、regex 寫錯的規則"
+          "description": "讀不出方向的規則：dependency-cruiser 是條件不只 path、pathNot（例如 circular、dependencyTypes），或 severity 是 off、regex 寫錯；ArchUnitNET、NetArchTest 是條件不只 namespace，或參數不是常數"
         }
       }
     }

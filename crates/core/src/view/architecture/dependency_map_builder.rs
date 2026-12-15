@@ -4,9 +4,9 @@ use crate::link::LinkedRequests;
 use crate::schema::{ExternalCall, Snapshot};
 use crate::view::ViewEdge;
 use crate::view::architecture::{
-    BoundaryIndex, ClassReference, CycleBreak, DependencyEdge, DependencyLevel, DependencyMap,
-    DependencyUnit, DependencyUnitKind, ExternalGroupIndex, LevelOrder, LevelRanks, RankedUnit,
-    ReferenceTarget, ScopedEdges, SystemGraph, SystemMap, UnitTree,
+    BoundaryIndex, ClassOrigin, ClassReference, CycleBreak, DependencyEdge, DependencyLevel,
+    DependencyMap, DependencyUnit, DependencyUnitKind, ExternalGroupIndex, LevelOrder, LevelRanks,
+    RankedUnit, ReferenceTarget, ScopedEdges, SystemGraph, SystemMap, UnitTree,
 };
 
 struct LevelSources {
@@ -41,7 +41,7 @@ pub fn build_dependency_map(
         tree,
         boundaries: BoundaryIndex::new(
             &head.boundary_configs,
-            (&head.projects, map_class_assemblies(&graph)),
+            (&head.projects, map_class_origins(&graph)),
         ),
     };
     let group_scopes = sources
@@ -70,18 +70,18 @@ pub fn build_dependency_map(
     }
 }
 
-fn map_class_assemblies(graph: &SystemGraph) -> BTreeMap<String, String> {
+fn map_class_origins(graph: &SystemGraph) -> BTreeMap<String, ClassOrigin> {
     graph
         .placements
         .values()
         .filter_map(|placement| {
-            let assembly = graph
-                .projects
-                .get(placement.project_index)?
-                .assembly
-                .clone()?;
+            let project = graph.projects.get(placement.project_index)?;
+            let origin = ClassOrigin {
+                assembly: project.assembly.clone()?,
+                namespace: placement.module.clone(),
+            };
 
-            Some((placement.class_key.clone(), assembly))
+            Some((placement.class_key.clone(), origin))
         })
         .collect()
 }

@@ -16,6 +16,7 @@ public sealed class SnapshotBuilder
     private readonly List<SchemaTableEntry> schemaTables = [];
     private readonly List<GraphqlFieldEntry> graphqlFields = [];
     private readonly List<string> databaseKinds = [];
+    private readonly List<BoundaryConfigEntry> boundaryConfigs = [];
 
     public bool HasSymbol(string id) => symbolsById.ContainsKey(id);
 
@@ -49,13 +50,22 @@ public sealed class SnapshotBuilder
 
     public void AddDatabaseKinds(IEnumerable<string> kinds) => databaseKinds.AddRange(kinds);
 
+    public void AddBoundaryConfig(BoundaryConfigEntry config) => boundaryConfigs.Add(config);
+
     public SnapshotDocument Build(string revision, ExtractorIdentity identity)
     {
         var symbols = symbolsById.Values.OrderBy(symbol => symbol.Id, StringComparer.Ordinal).ToList();
         var typeDeclarations = typeDeclarationsById.Values.OrderBy(declaration => declaration.Id, StringComparer.Ordinal).ToList();
         var externalCalls = externalCallsByKey.Values.OrderBy(call => call.From, StringComparer.Ordinal).ThenBy(call => call.Target, StringComparer.Ordinal).ToList();
 
-        return new SnapshotDocument(SchemaVersion, revision, identity, [.. projects], symbols, typeDeclarations, ListAnalyzedEdges(), [.. dbAccessEntries], [.. unresolvedEntries], [.. outboundRequests], externalCalls, [.. schemaTables], [.. graphqlFields], [.. databaseKinds]);
+        return new SnapshotDocument(SchemaVersion, revision, identity, [.. projects], symbols, typeDeclarations, ListAnalyzedEdges(), [.. dbAccessEntries], [.. unresolvedEntries], [.. outboundRequests], externalCalls, [.. schemaTables], [.. graphqlFields], [.. databaseKinds], ListBoundaryConfigs());
+    }
+
+    private List<BoundaryConfigEntry>? ListBoundaryConfigs()
+    {
+        return boundaryConfigs.Count == 0
+            ? null
+            : boundaryConfigs.OrderBy(config => config.Path, StringComparer.Ordinal).ThenBy(config => config.Tool, StringComparer.Ordinal).ToList();
     }
 
     private static bool IsEarlier(SourceLocation candidate, SourceLocation known)

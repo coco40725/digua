@@ -16,7 +16,7 @@ export default {
     drawerTitle: 'Boundary guard',
     drawerGuarded: 'Every import under this line is checked by a boundary rule',
     drawerUnguarded: 'Not fully checked by boundary rules',
-    drawerUnguardedHint: 'At least one import under this line is not checked by any boundary rule. Only dependency-cruiser rules can be read; rules written as code in ArchUnitNET or NetArchTest do not count.',
+    drawerUnguardedHint: 'At least one reference under this line is not checked by any boundary rule. Readable rules are dependency-cruiser, ProjectReference between backend projects, and ArchUnitNET or NetArchTest rules in their fluent form with constant arguments.',
     drawerViolated: 'Broken rules',
   },
   status: {
@@ -101,7 +101,7 @@ export default {
     },
     boundaries: {
       title: 'Layer & module boundaries',
-      description: 'Checks who may depend on whom: reads the project\'s own dependency-cruiser rules and judges every import against them. A line between two backend projects counts as checked by the .csproj ProjectReference it compiles through, since the reverse direction would not compile; lines between folders of one project are not, because the compiler does not see folders. Rules written as test code (ArchUnitNET, NetArchTest) have no readable direction and are only listed. Turn on "Boundary guards" on the map to see which lines a rule checks.',
+      description: 'Checks who may depend on whom: reads the project\'s own dependency-cruiser rules and judges every import against them. A line between two backend projects counts as checked by the .csproj ProjectReference it compiles through, since the reverse direction would not compile; lines between folders of one project are not, because the compiler does not see folders. ArchUnitNET and NetArchTest rules in tests are read when written in the fluent form of the tools themselves with constant arguments, and every class reference is judged by namespace; rules that filter by more than namespace, take non-constant arguments, or sit inside a helper the project wrote have no readable direction and are only listed. Turn on "Boundary guards" on the map to see which lines a rule checks.',
     },
     testCoverage: {
       title: 'Critical path test coverage',

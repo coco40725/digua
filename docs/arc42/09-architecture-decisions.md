@@ -2041,6 +2041,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 > 後端專案之間的線改由 `ProjectReference` 檢查，見 9.128；下面「後端的線一律算沒有守住」只剩同一個專案裡的線。
 
+> ArchUnitNET、NetArchTest 照標準寫法、參數是常數的規則讀得出方向了，見 9.129；下面「ArchUnitNET、NetArchTest 讀不出方向」只剩不照標準寫法的。
+
 **決定**
 
 - **拿掉 `.digua/architecture.yml`**：cli 不再讀它，core 的 `DeclaredLayers`、`ArchitectureConfig`、`ArchitectureConfigFile`、`ArchitectureConfigCoverage`、單元上的 `layer`、`coverage.architecture_config`、`schemas/architecture-config.schema.json` 一起拿掉。畫面上「第 N 層」的標籤也拿掉。
@@ -2082,3 +2084,27 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 舊的報告沒有 `references`，要重新分析；extractor 改版會讓起始頁自動重跑（9.93）。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Reader/BuildReplayReader.cs` 的 `ListReferencedProjects`，`Reader/ProjectResult.cs`，`Snapshot/ProjectEntry.cs`，`ExtractionRun.cs` 的 `AddProjects`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ProjectReferenceTests.cs`；`schemas/snapshot.schema.json` 的 `project.references`；`crates/core/src/schema/project_entry.rs`；`crates/core/src/view/architecture/boundary_index.rs` 的 `BoundaryIndex::new`、`add_project_references`、`find_reference_covering`；`dependency_map_builder.rs` 的 `map_class_assemblies`；`crates/core/tests/dependency_map.rs`；`viewer/src/i18n/*/guards.ts` 的 `checks.boundaries.description`
+
+## 9.129 測試裡用 ArchUnitNET、NetArchTest 標準寫法寫的規則，換成 namespace 判斷每一對類別
+
+**決定**
+
+- **只讀兩套工具本身的 fluent 寫法**：C# extractor 的 `ArchitectureRuleCollector` 找出每一串最後一步是 ArchUnitNET 或 NetArchTest 方法的呼叫（看方法所在的 namespace 開頭是 `ArchUnitNET` 或 `NetArchTest`），攤開成一步一步，再照工具各自的讀法拆出「哪些 namespace」和「不能用／只能用哪些 namespace」：
+  - ArchUnitNET：`Types()`（或 `Classes()` 等）→ `That()` → `ResideInNamespace`、`ResideInNamespaceOrBelow`、`ResideInNamespaceMatching`，用 `And()`、`Or()` 接 → `Should().NotDependOnAny(…)`、`NotDependOnAnyTypesThat()…`、`ShouldNot().DependOnAny(…)` 算「不能用」，`OnlyDependOn(…)`、`OnlyDependOnTypesThat()…` 算「只能用」。`NotDependOnAny` 的參數可以是寫在別處的欄位或區域變數（`Types().That()….As("Forms")`），`Because(…)` 的文字當說明。
+  - NetArchTest：`Types.InAssembly(…)` → `That()` → `ResideInNamespace`、`ResideInNamespaceMatching` → `ShouldNot().HaveDependencyOn(Any)(…)`、`Should().NotHaveDependencyOn(Any)(…)` 算「不能用」，`Should().OnlyHaveDependenciesOn(…)` 算「只能用」。
+- **比對照工具自己的意思**（2026-12-15 在 ArchUnitNET 0.13.5、NetArchTest 1.3.2 實測）：ArchUnitNET 的 `ResideInNamespace` 要完全相同，`OrBelow` 是相同或在底下（照段落切）；NetArchTest 的 `ResideInNamespace` 是字串開頭相同、不看段落，`HaveDependencyOn` 是相同或在底下；兩套的 `Matching` 都是 regex 對到一段就算。extractor 用 .NET 的 regex 把規則換成 repo 裡實際有的 namespace 清單，快照的規則多一個 `namespaces`（`mode` 是 `forbid` 或 `only`，加上 `from`、`to`），core 不用再跑 regex。
+- **參數只追語言層的常數**（`ConstantText`）：字串常數、`const`、插值、相加、只指定一次的區域變數、`static readonly` 欄位、`[GeneratedRegex(...)]` 方法或 `new Regex(...)` 欄位的 `.ToString()`，以及 xUnit `[InlineData]`、NUnit `[TestCase]`、MSTest `[DataRow]` 帶進來的參數，每一組資料列各算一條規則，名稱後面加上參數，例如 `EngineRules.Forms_DoNotUseEachOther(Orders, Returns)`。參數不往呼叫端追。
+- **讀不出來的照樣列出來**：條件不只 namespace（例如 `HaveNameEndingWith`）、參數不是常數、沒有 `That()`、一條規則接了好幾個條件，或用了其他相依條件，寫進 `skipped_rules`，格式是「規則名稱: 原因」。不是相依規則的串接（命名規則之類）不列。
+- **core 怎麼判斷**：`BoundaryIndex` 用每張類別卡的組件和 namespace（`ClassOrigin`，取自系統地圖上成員的位置）。一對類別的起點 namespace 在規則的 `from` 裡時：「不能用」的規則在終點 namespace 落在 `to` 裡時才算檢查，同時算違反；「只能用」的規則一律算檢查，終點不在 `to` 裡就算違反。跟 dependency-cruiser、`ProjectReference` 一樣，一條線底下每一對都有規則檢查才算守住。
+
+**為什麼**　使用者在後端 namespace 之間用 ArchUnitNET 擋邊界，9.127 之後這些規則讀不出方向，後端資料夾之間的線一律算沒有守住。使用者要求讀法換到任何專案都要讀得到，所以不支援 IMS 自己包的 `CodeDependencies.ListDependencies(...)`，只讀兩套工具本身的寫法，IMS 會改寫成標準寫法。參數不往呼叫端追，是因為包裝函式被呼叫好幾次時，各次的參數會被併在一起，例如 `Forbid("A", "B")`、`Forbid("C", "D")` 會變成「A、C 不能用 B、D」，規則就錯了；常數、`[GeneratedRegex]`、資料列都是語言或測試框架本身的寫法，換到哪個專案意思都一樣。換成 namespace 清單的工作放在 extractor，是因為 regex 要照 .NET 的語法跑，core 用 Rust 的 regex 會跟 ArchUnitNET 的結果對不上。
+
+**代價**
+
+- 規則只看 namespace。用型別名稱、繼承、attribute 挑型別的規則都讀不出來，只列在略過的清單裡。
+- 違反是 digua 用自己的邊算的：ArchUnitNET 看的是 IL 裡所有的相依，digua 的邊只有呼叫、引用一個值、實作、覆寫這幾種，欄位或參數的型別、`typeof` 這類只出現在宣告裡的相依不算，所以 digua 標出的違反只會比真的跑測試少。「只能用」的規則照字面算：連同一個 namespace 裡的類別互相用到也算違反，跟 ArchUnitNET 一樣。
+- `NetArchTest` 的 `HaveDependencyOn` 寫的是型別全名時，對不到任何 namespace，這條規則什麼都不檢查。
+- 規則要寫在有被分析的測試專案裡；測試專案 build 失敗時它的規則讀不到，跟其他 C# 程式一樣標在 `projects` 的略過原因裡。
+- IMS（`967b4031a`）的後端規則都包在 `CodeDependencies` 裡，改寫成標準寫法之前，後端 namespace 之間的線照舊沒有守住。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ArchitectureRuleCollector.cs`、`ArchUnitNetRules.cs`、`NetArchTestRules.cs`、`PredicateReader.cs`、`ConstantText.cs`、`DataRows.cs`、`FluentChain.cs`、`FluentStep.cs`、`NamespaceMatcher.cs`、`NamespaceMatchKind.cs`、`NamespaceSelection.cs`、`RuleReading.cs`、`RuleReadResult.cs`；`Snapshot/BoundaryConfigEntry.cs`、`BoundaryRuleEntry.cs`、`NamespaceRuleEntry.cs`；`fixtures/csharp/architecture-rules/`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ArchitectureRuleTests.cs`；`schemas/snapshot.schema.json` 的 `namespace_rule`；`crates/core/src/schema/namespace_rule.rs`、`namespace_rule_mode.rs`；`crates/core/src/view/architecture/boundary_index.rs` 的 `judge_namespaces`、`class_origin.rs`，`dependency_map_builder.rs` 的 `map_class_origins`；`crates/core/tests/dependency_map.rs`；`crates/cli/tests/architecture_rules.rs`；`viewer/src/i18n/*/guards.ts`

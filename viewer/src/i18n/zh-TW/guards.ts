@@ -18,7 +18,7 @@ export default {
     drawerTitle: '邊界防線',
     drawerGuarded: '線底下每個 import 都有邊界規則檢查',
     drawerUnguarded: '沒有全部被邊界規則檢查',
-    drawerUnguardedHint: '這條線底下至少有一個 import 沒有任何邊界規則檢查；只讀得出 dependency-cruiser 規則的方向，ArchUnitNET、NetArchTest 這類寫在程式裡的規則不算。',
+    drawerUnguardedHint: '這條線底下至少有一個引用沒有任何邊界規則檢查。讀得出方向的規則有：dependency-cruiser、後端專案之間的 ProjectReference，以及照標準寫法、參數是常數的 ArchUnitNET 和 NetArchTest 規則。',
     drawerViolated: '違反的規則',
   },
   status: {
@@ -103,7 +103,7 @@ export default {
     },
     boundaries: {
       title: '分層與相依邊界',
-      description: '檢查「誰可以相依誰」：讀專案自己的 dependency-cruiser 規則，逐一判斷每個 import 有沒有被規則檢查、有沒有違反。後端兩個專案之間的線，照 .csproj 的 ProjectReference 判斷：反方向編譯不過，所以算有規則檢查；同一個專案裡的資料夾之間編譯器管不到，不算。寫在測試程式裡的規則（ArchUnitNET、NetArchTest）讀不出方向，只列出來源。回到相依地圖打開「邊界防線」，可以看到哪些線有規則檢查。',
+      description: '檢查「誰可以相依誰」：讀專案自己的 dependency-cruiser 規則，逐一判斷每個 import 有沒有被規則檢查、有沒有違反。後端兩個專案之間的線，照 .csproj 的 ProjectReference 判斷：反方向編譯不過，所以算有規則檢查；同一個專案裡的資料夾之間編譯器管不到，不算。測試裡用 ArchUnitNET、NetArchTest 寫的規則，照它們本身的寫法、參數是常數的，換成 namespace 逐一判斷每個類別的引用；條件不只 namespace、參數不是常數，或包在專案自己寫的函式裡的，讀不出方向，只列出來源。回到相依地圖打開「邊界防線」，可以看到哪些線有規則檢查。',
     },
     testCoverage: {
       title: '關鍵路徑測試覆蓋',
