@@ -333,3 +333,9 @@ GitHub 的 `ubuntu-latest` 換成 Ubuntu 26.04 之後，viewer 用的 Playwright
 檢核說明底下可折疊的支援清單（9.132）寫死在 viewer 的 `ChecksSupport.vue` 和 i18n 裡，不是從 Rust 端讀規則的程式產生的。Rust 端多認一種工具或規則（`lint_complexity.rs` 的 `LINT_RULES`、`dotnet_complexity.rs` 的 `DOTNET_RULES`、`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`、`ROSLYN_ANALYZERS`），畫面上的清單不會跟著變，要手動一起改。要根治的話，core 把認得的工具清單寫進 ViewData，畫面照它列。
 
 **落點**　`viewer/src/components/ChecksSupport.vue` 的 `SUPPORT`；`viewer/src/i18n/*/guards.ts` 的 `support`
+
+### 11.49 模組最上層碰到的通道沒有記
+
+`channel_touches`（9.135）只走 symbol 的本體。模組載入時就執行的 `window.addEventListener('online', …)`、最上層的 `localStorage.getItem(…)` 沒有 symbol 可以掛，目前不記，機制會少一段起點。要補的話，給模組一個代表載入的 symbol，或把這類讀寫點掛在檔案上。key 的判斷也是經驗法則：變數只追 3 層；追到呼叫就當 `key-function`，不管那個函式是不是真的在組 key；認不出的運算式（條件運算、屬性存取這些）只要算得出樣式就記成 `constant`，算不出才是 `dynamic`。
+
+**落點**　`extractors/typescript/src/collectors/channel-touches.ts` 的 `collectChannelTouches`；`channel-keys.ts` 的 `classifyKeySource`

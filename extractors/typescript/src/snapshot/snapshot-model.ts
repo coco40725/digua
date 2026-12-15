@@ -88,6 +88,25 @@ export interface BoundaryConfigEntry {
   skipped_rules?: string[];
 }
 
+export type ChannelKind = 'storage' | 'connectivity' | 'lifecycle' | 'event' | 'timer' | 'background';
+
+export type ChannelOperation = 'read' | 'write' | 'remove' | 'scan' | 'listen' | 'check' | 'emit' | 'open' | 'schedule' | 'register';
+
+export type ChannelKeySource = 'literal' | 'template' | 'constant' | 'key-function' | 'parameter' | 'dynamic' | 'library';
+
+export interface ChannelTouch {
+  from: string;
+  kind: ChannelKind;
+  op: ChannelOperation;
+  api: string;
+  channel: string;
+  key_source: ChannelKeySource;
+  key_function?: string;
+  via?: string;
+  handlers?: string[];
+  evidence?: Evidence;
+}
+
 export interface ProjectEntry {
   path: string;
   status: 'analyzed' | 'skipped';
@@ -112,4 +131,5 @@ export interface SnapshotDocument {
   outbound_requests: OutboundRequest[];
   external_calls: ExternalCall[];
   boundary_configs?: BoundaryConfigEntry[];
+  channel_touches?: ChannelTouch[];
 }

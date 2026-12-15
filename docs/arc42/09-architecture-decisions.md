@@ -2202,3 +2202,18 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　只認 `AddHostedService<T>()` 的泛型寫法；用 factory（`AddHostedService(sp => ...)`）或直接實作 `IHostedService` 的不算，後者連入口都還不認。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ServiceRegistrations.cs` 的 `AddHostedService`、`FindHostedService`；`CompilationWalker.cs` 的 `AttachHostedRegistration`；`Snapshot/EntrypointEntry.cs`；`crates/core/src/schema/entrypoint.rs`、`view/architecture/system_entrypoint.rs`、`system_graph.rs`；`schemas/snapshot.schema.json` 的 `entrypoint`、`view-data.schema.json` 的 `system_entrypoint`；`viewer/src/view-data/entry-origin.ts` 的 `describeEntryOrigin`、`components/NeighborTreePanel.vue` 的 `upstreamNote`；測試 `HostedServiceTests.cs`、`crates/core/tests/system_map_edges.rs`、`viewer/src/view-data/entry-origin.test.ts`
+
+## 9.135 TypeScript extractor 記下碰到瀏覽器通道的地方（`channel_touches`），用型別認平台 API
+
+**決定**
+
+- **平台型別**：9.22 的內嵌宣告多一份 `platform-types.ts`，只宣告機制會用到的幾個瀏覽器型別和全域變數（`Storage`、`EventTarget`、`Navigator.onLine`、`IDBFactory`、`CacheStorage`、`ServiceWorkerContainer`、`BroadcastChannel`、`window`、`localStorage`、`setInterval` 這些）。認 API 看接收者的型別是不是這份宣告裡的型別，不看變數名字；把 `localStorage` 存進別的變數再呼叫一樣認得到。
+- **通道讀寫點**：每個 symbol 裡碰到的通道記一筆 `channel_touch`：種類（儲存、連線、生命週期、自訂事件、計時器、背景）、動作（讀、寫、刪、掃、監聽、檢查、送出、開、排程、註冊）、用的 API、通道名稱（`localStorage:draft:${…}` 這種 `區域:key` 樣式）、key 從哪來（字面值、樣板、常數、key 函式、參數、動態、函式庫）。監聽的話另記觸發後呼叫的函式（`handlers`），接到具名函式、inline arrow 裡呼叫的函式和元件裡的區域 closure（含 `useCallback` 包的）。
+- **包一層的函式**：參數直接拿去當 key 的函式（`saveDraft(key)` 裡呼叫 `localStorage.setItem(key, …)`），呼叫它的地方也記一筆，API 寫成「`setItem` via `saveDraft`」，`via` 是包裝函式的 id，key 換成呼叫端傳的值，跟 `request-forwarders.ts` 的作法一樣。
+- **注入的實作**：沒有宣告型別、但有上下文型別的物件字面值（例如傳給參數、從函式回傳的 `{ save: (...) => ... }`），也照它的型別接 `implements` 邊；裡面的函式沒有自己的 symbol，就接到函式本體呼叫的函式（resolution `delegate`）。
+
+**為什麼**　使用者想知道「離線機制做得怎樣」：離線時資料存哪、怎麼知道連上線、連上後做什麼。這些散在各處，靠的是平台 API 和同一個 key，呼叫圖上看不到。要做成通用工具，不能認專案自己取的名字，所以認平台型別；專案自己包的機制，靠包一層函式和 key 函式接回去。
+
+**代價**　只記 symbol 裡面的，模組最上層直接執行的程式碼不記（11.49）。key 只往回追 3 層變數，再遠就記成動態。函式庫自己的監聽只靠名字和第一個參數是連線、生命週期的事件名認。
+
+**落點**　`extractors/typescript/src/reader/platform-types.ts` 的 `PLATFORM_TYPES_TEXT`、`program-factory.ts` 的 `EMBEDDED_FILES`；`collectors/platform-touch.ts`、`channel-keys.ts`、`channel-touches.ts`、`channel-forwarders.ts`、`event-handlers.ts`、`interface-members.ts` 的 `linkContextualObjects`；`snapshot/snapshot-model.ts` 的 `ChannelTouch`；`schemas/snapshot.schema.json` 的 `channel_touch`；測試 `test/channel-touches.test.ts`、`test/injected-implementations.test.ts`

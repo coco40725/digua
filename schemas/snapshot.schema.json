@@ -124,6 +124,13 @@
       "items": {
         "$ref": "#/$defs/dispatch"
       }
+    },
+    "channel_touches": {
+      "description": "程式碼碰到平台通道的地方：讀寫哪個儲存 key、監聽或發出哪個事件、檢查連線狀態、排程。機制視圖從這些點沿著同一個通道和呼叫往外長",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/channel_touch"
+      }
     }
   },
   "$defs": {
@@ -881,6 +888,85 @@
           "$ref": "#/$defs/evidence"
         },
         "registration": {
+          "$ref": "#/$defs/evidence"
+        }
+      }
+    },
+    "channel_touch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "kind",
+        "op",
+        "api",
+        "channel",
+        "key_source"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "storage",
+            "connectivity",
+            "lifecycle",
+            "event",
+            "timer",
+            "background"
+          ]
+        },
+        "op": {
+          "enum": [
+            "read",
+            "write",
+            "remove",
+            "scan",
+            "listen",
+            "check",
+            "emit",
+            "open",
+            "schedule",
+            "register"
+          ]
+        },
+        "api": {
+          "description": "呼叫的平台 API，例如 localStorage.setItem、window.addEventListener",
+          "type": "string"
+        },
+        "channel": {
+          "description": "通道：儲存區加 key 樣式（localStorage:ims.*.draft，* 是執行時才決定的部分）、event:名稱、navigator.onLine、timer:interval",
+          "type": "string"
+        },
+        "key_source": {
+          "description": "key 怎麼讀出來的：字面值、模板、常數、key 函式、參數（往呼叫端找到的）、讀不出來、套件包裝（只對得上事件名稱）",
+          "enum": [
+            "literal",
+            "template",
+            "constant",
+            "key-function",
+            "parameter",
+            "dynamic",
+            "library"
+          ]
+        },
+        "key_function": {
+          "description": "產生 key 的函式；同一個 key 函式產生的 key 算同一個通道",
+          "type": "string"
+        },
+        "via": {
+          "description": "包一層的函式：這一筆是呼叫它時，它裡面碰到的通道，key 換成呼叫端傳的值",
+          "type": "string"
+        },
+        "handlers": {
+          "description": "監聽時，事件觸發後呼叫的函式",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
           "$ref": "#/$defs/evidence"
         }
       }

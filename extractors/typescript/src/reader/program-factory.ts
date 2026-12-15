@@ -1,6 +1,7 @@
 import path from 'node:path';
 import ts from 'typescript';
 import { listInferredSourceFiles, type ProjectCandidate } from './project-discovery.ts';
+import { PLATFORM_TYPES_FILE_NAME, PLATFORM_TYPES_TEXT } from './platform-types.ts';
 import { UTILITY_TYPES_FILE_NAME, UTILITY_TYPES_TEXT } from './utility-types.ts';
 
 export interface ProjectProgram {
@@ -8,6 +9,11 @@ export interface ProjectProgram {
   program: ts.Program;
   referencedConfigPaths: string[];
 }
+
+const EMBEDDED_FILES: ReadonlyMap<string, string> = new Map([
+  [UTILITY_TYPES_FILE_NAME, UTILITY_TYPES_TEXT],
+  [PLATFORM_TYPES_FILE_NAME, PLATFORM_TYPES_TEXT],
+]);
 
 const ANALYSIS_OPTIONS: ts.CompilerOptions = { noLib: true, types: [], noEmit: true, skipLibCheck: true };
 
@@ -52,12 +58,13 @@ function createAnalysisProgram(rootNames: readonly string[], options: ts.Compile
   const fileExists = host.fileExists.bind(host);
   const readFile = host.readFile.bind(host);
 
-  host.getSourceFile = (fileName, languageVersion, onError, shouldCreate) =>
-    path.resolve(fileName) === UTILITY_TYPES_FILE_NAME
-      ? ts.createSourceFile(fileName, UTILITY_TYPES_TEXT, languageVersion)
-      : readSourceFile(fileName, languageVersion, onError, shouldCreate);
-  host.fileExists = (fileName) => path.resolve(fileName) === UTILITY_TYPES_FILE_NAME || fileExists(fileName);
-  host.readFile = (fileName) => (path.resolve(fileName) === UTILITY_TYPES_FILE_NAME ? UTILITY_TYPES_TEXT : readFile(fileName));
+  host.getSourceFile = (fileName, languageVersion, onError, shouldCreate) => {
+    const embedded = EMBEDDED_FILES.get(path.resolve(fileName));
 
-  return ts.createProgram({ rootNames: [...rootNames, UTILITY_TYPES_FILE_NAME], options, host });
+    return embedded === undefined ? readSourceFile(fileName, languageVersion, onError, shouldCreate) : ts.createSourceFile(fileName, embedded, languageVersion);
+  };
+  host.fileExists = (fileName) => EMBEDDED_FILES.has(path.resolve(fileName)) || fileExists(fileName);
+  host.readFile = (fileName) => EMBEDDED_FILES.get(path.resolve(fileName)) ?? readFile(fileName);
+
+  return ts.createProgram({ rootNames: [...rootNames, ...EMBEDDED_FILES.keys()], options, host });
 }

@@ -1,4 +1,4 @@
-import type { BoundaryCheckEntry, BoundaryConfigEntry, EdgeEntry, ExternalCall, OutboundRequest, ProjectEntry, SnapshotDocument, SymbolEntry, UnresolvedEntry } from './snapshot-model.ts';
+import type { BoundaryCheckEntry, BoundaryConfigEntry, ChannelTouch, EdgeEntry, ExternalCall, OutboundRequest, ProjectEntry, SnapshotDocument, SymbolEntry, UnresolvedEntry } from './snapshot-model.ts';
 
 function mergeTouchLines(known: EdgeEntry, added: EdgeEntry): EdgeEntry {
   const knownLines = known.evidence?.touch_lines;
@@ -22,6 +22,7 @@ export class SnapshotBuilder {
   readonly #requests: OutboundRequest[] = [];
   readonly #sendersBySource = new Map<string, string>();
   readonly #externalCallsByKey = new Map<string, ExternalCall>();
+  readonly #channelTouchesByKey = new Map<string, ChannelTouch>();
 
   addProject(project: ProjectEntry): void {
     this.#projects.push(project);
@@ -129,6 +130,23 @@ export class SnapshotBuilder {
     });
   }
 
+  addChannelTouch(touch: ChannelTouch): void {
+    const key = [touch.from, touch.channel, touch.op, touch.evidence?.path ?? '', touch.evidence?.line ?? 0].join('|');
+
+    if (!this.#channelTouchesByKey.has(key)) {
+      this.#channelTouchesByKey.set(key, touch);
+    }
+  }
+
+  replaceChannelTouches(touches: readonly ChannelTouch[]): void {
+    this.#channelTouchesByKey.clear();
+    touches.forEach((touch) => this.addChannelTouch(touch));
+  }
+
+  listChannelTouches(): ChannelTouch[] {
+    return [...this.#channelTouchesByKey.values()];
+  }
+
   listExternalCalls(): ExternalCall[] {
     return [...this.#externalCallsByKey.values()];
   }
@@ -146,6 +164,7 @@ export class SnapshotBuilder {
       outbound_requests: this.listRequests(),
       external_calls: this.listExternalCalls(),
       ...(this.#boundaryConfigsByPath.size === 0 ? {} : { boundary_configs: [...this.#boundaryConfigsByPath.values()] }),
+      ...(this.#channelTouchesByKey.size === 0 ? {} : { channel_touches: this.listChannelTouches() }),
     };
   }
 }

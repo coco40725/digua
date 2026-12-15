@@ -1,6 +1,7 @@
 import path from 'node:path';
 import ts from 'typescript';
 import type { BoundaryConfigRead } from './boundary-config.ts';
+import type { ForwardedTouch } from './channel-forwarders.ts';
 import type { SnapshotBuilder } from '../snapshot/snapshot-builder.ts';
 import type { HttpTemplate } from './http-requests.ts';
 import type { RouteMount } from './route-mounts.ts';
@@ -19,6 +20,7 @@ export interface SharedState {
   routeMounts: RouteMount[];
   forwarderNames: Set<string>;
   interfaceCalls: EdgeEntry[];
+  channelForwarders: Map<string, ForwardedTouch[]>;
 }
 
 export class SourceContext {
@@ -30,6 +32,7 @@ export class SourceContext {
   readonly routeMounts: RouteMount[];
   readonly forwarderNames: Set<string>;
   readonly interfaceCalls: EdgeEntry[];
+  readonly channelForwarders: Map<string, ForwardedTouch[]>;
   readonly boundaryConfigs: Map<string, BoundaryConfigRead>;
   readonly calleeIdsByCall = new WeakMap<ts.Node, string | undefined>();
   readonly #relativePathsByFile = new WeakMap<ts.SourceFile, string>();
@@ -44,6 +47,7 @@ export class SourceContext {
     this.routeMounts = shared.routeMounts;
     this.forwarderNames = shared.forwarderNames;
     this.interfaceCalls = shared.interfaceCalls;
+    this.channelForwarders = shared.channelForwarders;
     this.boundaryConfigs = shared.boundaryConfigs;
   }
 

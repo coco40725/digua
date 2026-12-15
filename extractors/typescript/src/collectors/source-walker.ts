@@ -5,6 +5,8 @@ import type { BoundaryConfigEntry, EdgeEntry } from '../snapshot/snapshot-model.
 import { checkRule, listFileImports } from './boundary-checks.ts';
 import { findBoundaryConfigPath, readBoundaryConfig, type BoundaryConfigRead } from './boundary-config.ts';
 import { computeBodyHash } from './body-hasher.ts';
+import { collectChannelForwarders } from './channel-forwarders.ts';
+import { collectChannelTouches } from './channel-touches.ts';
 import type { Collector } from './collector.ts';
 import { listDeclaredSymbols, listParameters, type DeclaredSymbol } from './declared-symbol.ts';
 import { collectImplementations } from './interface-members.ts';
@@ -21,6 +23,7 @@ const SYMBOL_COLLECTORS: readonly Collector<DeclaredSymbol>[] = [
   { collect: (declared, context) => collectReferences(declared.id, declared.body, context) },
   { collect: (declared, context) => collectRequests(declared.id, declared.body, context, isForwarder(declared.id, context) ? listParameters(declared.node) : []) },
   { collect: (declared, context) => collectSdkCalls(declared.id, declared.body, context) },
+  { collect: collectChannelTouches },
 ];
 
 const FILE_COLLECTORS: readonly Collector<ts.SourceFile>[] = [{ collect: collectRoutes }, { collect: collectImplementations }];
@@ -39,7 +42,7 @@ export class SourceWalker {
 
   constructor(repositoryRoot: string, builder: SnapshotBuilder) {
     this.#repositoryRoot = repositoryRoot;
-    this.#shared = { builder, analyzedFiles: new Set<string>(), boundaryConfigs: new Map(), httpForwarders: new Map(), graphqlForwarders: new Map(), routeMounts: [], forwarderNames: new Set(), interfaceCalls: [] };
+    this.#shared = { builder, analyzedFiles: new Set<string>(), boundaryConfigs: new Map(), httpForwarders: new Map(), graphqlForwarders: new Map(), routeMounts: [], forwarderNames: new Set(), interfaceCalls: [], channelForwarders: new Map() };
   }
 
   walkProgram(program: ts.Program, projectPath: string): void {
@@ -47,7 +50,10 @@ export class SourceWalker {
     const sourceFiles = program.getSourceFiles().filter((sourceFile) => context.isAnalyzedFile(sourceFile) && !this.#shared.analyzedFiles.has(sourceFile.fileName));
     const declaredByFile: FileDeclarations[] = sourceFiles.map((sourceFile) => ({ sourceFile, declaredSymbols: listDeclaredSymbols(sourceFile, context.toRelativePath(sourceFile)), isTest: context.isTestFile(sourceFile) }));
 
-    collectRequestForwarders(declaredByFile.filter((entry) => !entry.isTest).flatMap((entry) => entry.declaredSymbols), context);
+    const productionSymbols = declaredByFile.filter((entry) => !entry.isTest).flatMap((entry) => entry.declaredSymbols);
+
+    collectRequestForwarders(productionSymbols, context);
+    collectChannelForwarders(productionSymbols, context);
 
     for (const { sourceFile, declaredSymbols, isTest } of declaredByFile) {
       this.#shared.analyzedFiles.add(sourceFile.fileName);
