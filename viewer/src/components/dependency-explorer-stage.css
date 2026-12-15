@@ -257,6 +257,15 @@
   overflow-wrap: anywhere;
 }
 
+.focus-top :deep(.details-button) {
+  margin-left: auto;
+  opacity: 1;
+}
+
+.focus-top :deep(.details-button) + .focus-remove {
+  margin-left: 0;
+}
+
 .focus-remove {
   display: inline-flex;
   align-items: center;

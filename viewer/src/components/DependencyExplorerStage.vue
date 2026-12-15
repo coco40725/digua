@@ -5,6 +5,7 @@ import type { DependencyEdge } from '../view-data/architecture';
 import type { TraceDirection } from '../filter/edge-trace';
 import type { ExplorerFocus, ExplorerRelation, ExplorerRelationTone } from '../layout/dependency-explorer';
 import BreakableText from './BreakableText.vue';
+import DetailsButton from './DetailsButton.vue';
 import DependencyExplorerRelation from './DependencyExplorerRelation.vue';
 import IconButton from './IconButton.vue';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
@@ -22,7 +23,7 @@ const MARKERS: readonly CurveColor[] = ['in', 'out', 'problem', 'outside', 'data
 const ARROW_GAP = 2;
 
 const props = defineProps<{ focus: ExplorerFocus; direction?: TraceDirection; prefix: string; selected: boolean; locatedId?: string; locateTick: number; describeKinds: (edge: DependencyEdge) => string }>();
-const emit = defineEmits<{ pick: [unitId: string]; remove: []; openFocus: []; openRelation: [relation: ExplorerRelation]; inspect: [relation: ExplorerRelation]; inspectCycle: [cycleIndex: number, focusUnitId: string] }>();
+const emit = defineEmits<{ pick: [unitId: string]; remove: []; openFocus: []; details: []; openRelation: [relation: ExplorerRelation]; inspect: [relation: ExplorerRelation]; inspectCycle: [cycleIndex: number, focusUnitId: string] }>();
 const { t } = useI18n();
 
 const stageBox = ref<HTMLElement>();
@@ -181,6 +182,10 @@ function markHoveredKey(key: string | undefined): void {
 function emitOpenFocus(): void {
   emit('openFocus');
 }
+
+function emitDetails(): void {
+  emit('details');
+}
 </script>
 
 <template>
@@ -259,6 +264,7 @@ function emitOpenFocus(): void {
               :title="t('canvas.dependency.explorer.inspectCycle')"
               @click="inspectFocusCycle"
             >{{ t('canvas.dependency.explorer.badgeCycle') }}</button>
+            <DetailsButton v-if="isClass" @press="emitDetails" />
             <IconButton class="focus-remove" icon="close" :size="12" :label="t('details.neighbors.remove')" :title="t('details.neighbors.remove')" @click="emitRemove" />
           </div>
           <h2 class="focus-title"><BreakableText :text="unit.name" /></h2>

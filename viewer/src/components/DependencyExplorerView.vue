@@ -95,6 +95,10 @@ function inspectCycle(cycleIndex: number, focusUnitId?: string): void {
   state.select({ kind: 'dependency', id: formatCycleSelectionId(cycleIndex, focusUnitId) });
 }
 
+function showClassDetails(unitId: string): void {
+  state.select({ kind: 'class', id: unitId });
+}
+
 function openFocusUnit(unit: DependencyUnit): void {
   emit('openUnit', unit);
 }
@@ -128,6 +132,7 @@ function openRelationTarget(relation: ExplorerRelation): void {
           @pick="selectFocus"
           @remove="removeFocus(entry.focus.unit.id)"
           @open-focus="openFocusUnit(entry.focus.unit.card.unit)"
+          @details="showClassDetails(entry.focus.unit.id)"
           @open-relation="openRelationTarget"
           @inspect="inspectRelation"
           @inspect-cycle="inspectCycle"

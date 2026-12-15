@@ -284,6 +284,7 @@ const markHovered = (nodeId: string) => { hoveredId.value = nodeId; };
 const markHoveredNode = ({ node }: NodeMouseEvent) => { if (HOVER_TYPES.has(node.type)) markHovered(node.id); };
 const markHoveredItem = (item: BoundaryItem | undefined) => { hoveredItem.value = item; };
 const showEdgeDetail = (selectionId: string) => { state.select({ kind: 'dependency', id: selectionId }); };
+const showClassDetails = (unit: DependencyUnit | undefined) => { if (unit !== undefined) state.select({ kind: 'class', id: unit.id }); };
 const showCycleDetail = (cycleIndex: number) => { state.select({ kind: 'dependency', id: formatCycleSelectionId(cycleIndex) }); };
 const removeHover = () => { hoveredId.value = undefined; };
 function openExternalGroup(external: ExternalGroup | undefined): void {
@@ -335,6 +336,7 @@ const fitLevelView = () => { void placeLevelInView(); };
           :lit-name="litName"
           @pin="togglePinned(data.id)"
           @press="openDependencyUnit(data.unit)"
+          @details="showClassDetails(data.unit)"
           @toggle="toggleExpanded(data.id)"
           @detail="showEdgeDetail"
           @focusin="markHovered(data.id)"

@@ -200,6 +200,20 @@
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
+.title-row :deep(.details-button) {
+  margin-left: auto;
+}
+
+.title-row :deep(.details-button) + .open-button {
+  margin-left: 0;
+}
+
+.dep-card:hover :deep(.details-button),
+.dep-card.pinned :deep(.details-button),
+.dep-card:focus-within :deep(.details-button) {
+  opacity: 1;
+}
+
 .open-button:hover {
   border-color: var(--accent);
   background: var(--accent-soft);

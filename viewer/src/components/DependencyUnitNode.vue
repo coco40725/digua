@@ -7,10 +7,11 @@ import type { CardOutside } from '../layout/outside-names';
 import { describeUnitCard } from '../layout/unit-card-text';
 import BreakableText from './BreakableText.vue';
 import DependencyCardNames from './DependencyCardNames.vue';
+import DetailsButton from './DetailsButton.vue';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 
 const props = defineProps<{ node: PlacedDependencyNode; parentName?: string; selected: boolean; lit: boolean; dimmed: boolean; pinned: boolean; located: boolean; outside?: CardOutside; expanded?: boolean; litName?: string; detailed?: boolean }>();
-const emit = defineEmits<{ pin: []; press: []; toggle: []; detail: [text: string] }>();
+const emit = defineEmits<{ pin: []; press: []; toggle: []; detail: [text: string]; details: [] }>();
 const { t } = useI18n();
 const unit = computed(() => props.node.unit);
 const isClass = computed(() => unit.value?.kind === 'class');
@@ -58,6 +59,10 @@ function emitDetail(text: string): void {
 function emitToggle(): void {
   emit('toggle');
 }
+
+function emitDetails(): void {
+  emit('details');
+}
 </script>
 
 <template>
@@ -82,6 +87,7 @@ function emitToggle(): void {
       </span>
       <span class="title-row">
         <BreakableText class="title nodrag nopan" :text="displayName" />
+        <DetailsButton v-if="isClass" @press="emitDetails" />
         <button
           v-if="node.expandable || isClass"
           type="button"

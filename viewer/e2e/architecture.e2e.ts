@@ -99,6 +99,18 @@ test.describe('系統架構', () => {
     await expect(trail.locator('[aria-current]')).toHaveText('相依地圖');
   });
 
+  test('類別卡上的詳細資料按鈕在右邊打開類別的詳細資料，不加進局部圖', async ({ page }) => {
+    const map = page.locator('.dependency-canvas');
+    const trail = page.getByRole('navigation', { name: '相依地圖的位置' });
+
+    await map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true }).click();
+    await map.getByRole('button', { name: '打開 Orders 的下一層', exact: true }).click();
+    await map.locator('.dep-card', { hasText: 'OrderAudit' }).getByRole('button', { name: '看細節' }).click();
+    await expect(page.locator('.side-drawer .content')).toContainText('OrderAudit');
+    await expect(page.getByRole('heading', { name: '局部圖：OrderAudit' })).toHaveCount(0);
+    await expect(trail.locator('[aria-current]')).toHaveText('Orders');
+  });
+
   test('展開一層後資料夾卡的名字後面加斜線，下面寫出各種卡的張數；最上層照舊', async ({ page }) => {
     const map = page.locator('.dependency-canvas');
 
