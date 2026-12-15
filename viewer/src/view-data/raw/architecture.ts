@@ -37,13 +37,14 @@ export interface SystemProject {
   modules: SystemModule[];
 }
 
-interface SystemEntrypoint {
+export interface SystemEntrypoint {
   id: string;
   kind: SystemEntrypointKind;
   label: string;
   class: string;
   member: string;
   renders?: { class: string; member: string }[];
+  registration?: { path: string; line: number };
 }
 
 export interface SystemMap {

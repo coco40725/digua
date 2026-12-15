@@ -86,6 +86,7 @@ fn build_entry(kind: EntrypointKind, label: &str, class: &str, member: &str) -> 
         class: class.to_owned(),
         member: member.to_owned(),
         renders: Vec::new(),
+        registration: None,
     }
 }
 

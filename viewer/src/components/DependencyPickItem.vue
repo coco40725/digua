@@ -7,6 +7,7 @@ import { TRACE_DIRECTIONS, TRACE_HINTS, TRACE_LABELS } from '../filter/edge-trac
 import type { NeighborCard } from '../view-data/card-neighbors';
 import BreakableText from './BreakableText.vue';
 import IconButton from './IconButton.vue';
+import { describeEntryOrigin } from '../view-data/entry-origin';
 import NeighborTreePanel from './NeighborTreePanel.vue';
 import UiIcon, { type UiIconName } from './UiIcon.vue';
 
@@ -24,6 +25,7 @@ const { t } = useI18n();
 const level = computed(() => state.rawDependencyLevel.value);
 const direction = computed(() => state.dependencyPinnedIds.value.get(props.unitId) ?? 'both');
 const neighbors = computed(() => (level.value === undefined ? undefined : collectDependencyNeighbors(level.value, props.unitId)));
+const upstreamNote = computed(() => describeEntryOrigin(state.report, props.unitId));
 const foldLabel = computed(() => (props.open ? t('details.pick.collapseLabel', { name: props.name }) : t('details.pick.expandLabel', { name: props.name })));
 const foldTitle = computed(() => (props.open ? t('details.pick.collapseTitle') : t('details.pick.expandTitle')));
 const foldIcon = computed((): UiIconName => (props.open ? 'chevron-down' : 'chevron-right'));
@@ -92,6 +94,7 @@ function removePick(): void {
         :can-pick-card="true"
         :is-shown="isCardShown"
         :is-locked="isCardLocked"
+        :upstream-note="upstreamNote"
         @toggle-group="state.toggleDependencyGroup"
         @expand-groups="state.expandDependencyGroups"
         @collapse-groups="state.collapseDependencyGroups"

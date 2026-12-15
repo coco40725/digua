@@ -165,6 +165,12 @@ export default {
     directionsLabel: '{name} 的線',
   },
   neighbors: {
+    entryJob: '背景服務，程式啟動時執行，所以沒有上游',
+    entryJobRegistered: '背景服務，在 {file}:{line} 註冊，程式啟動時執行，所以沒有上游',
+    entryPage: '頁面 {label}，使用者打開這個網址時進來，所以沒有上游',
+    entryRequest: '入口 {label}，由外部請求呼叫，所以沒有上游',
+    entryMain: '程式進入點，所以沒有上游',
+    entryMany: '有 {count} 個入口，由外部觸發，所以沒有上游',
     upstream: '上游',
     downstream: '下游',
     sideLabel: '{side} {count} 張 | {side} {count} 張',

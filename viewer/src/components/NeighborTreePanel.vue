@@ -18,6 +18,7 @@ const props = defineProps<{
   isLocked: (cardId: string) => boolean;
   lockedTag?: string;
   lockedHint?: (name: string) => string;
+  upstreamNote?: string;
 }>();
 
 const emit = defineEmits<{
@@ -70,7 +71,7 @@ const forwardPickCard = (neighbor: NeighborCard) => emit('pickCard', neighbor);
     <section v-for="side in SIDES" :key="side" class="side" :class="side" :aria-label="t('details.neighbors.sideLabel', { side: SIDE_LABELS[side], count: listSide(side).length }, listSide(side).length)">
       <div class="side-head">
         <span class="side-label">{{ SIDE_LABELS[side] }} {{ listSide(side).length }}</span>
-        <span v-if="listSide(side).length === 0" class="none">{{ t('details.neighbors.none') }}</span>
+        <span v-if="listSide(side).length === 0 && !(side === 'up' && upstreamNote)" class="none">{{ t('details.neighbors.none') }}</span>
         <span class="side-actions">
           <button v-if="hasClosedGroup(side)" type="button" class="link" @click="expandSideGroups(side)">{{ t('details.neighbors.expandAll') }}</button>
           <button v-if="hasOpenGroup(side)" type="button" class="link muted-link" @click="collapseSideGroups(side)">{{ t('details.neighbors.collapseAll') }}</button>
@@ -78,6 +79,7 @@ const forwardPickCard = (neighbor: NeighborCard) => emit('pickCard', neighbor);
           <button v-if="canToggle && listShownToggleableIds(side).length >= 2" type="button" class="link muted-link" @click="hideSideCards(side)">{{ t('details.neighbors.hideAll') }}</button>
         </span>
       </div>
+      <p v-if="side === 'up' && upstreamNote && listSide(side).length === 0" class="entry-note">{{ upstreamNote }}</p>
       <PickNeighborBranch
         v-if="listSide(side).length > 0"
         :scope-key="scopeKey"
@@ -123,6 +125,14 @@ const forwardPickCard = (neighbor: NeighborCard) => emit('pickCard', neighbor);
 
 .side.up .side-label {
   color: var(--upstream);
+}
+
+.entry-note {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .none {

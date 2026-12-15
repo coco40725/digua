@@ -8,6 +8,7 @@ public static class CommandRegistrations
     {
         services.AddScoped<ICommandHandler<SaveCellsCommand, string>, SaveCellsHandler>();
         services.AddScoped(typeof(ICellNotifier), typeof(PushCellNotifier));
+        services.AddHostedService<CellCleanupService>();
 
         return services;
     }

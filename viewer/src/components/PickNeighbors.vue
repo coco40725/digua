@@ -5,6 +5,7 @@ import { useReviewContext } from '../composables/useReviewState';
 import { locateTraceStart } from '../filter/edge-trace';
 import { mapNeighborPaths } from '../filter/neighbor-groups';
 import type { NeighborCard } from '../view-data/card-neighbors';
+import { describeEntryOrigin } from '../view-data/entry-origin';
 import NeighborTreePanel from './NeighborTreePanel.vue';
 
 const props = defineProps<{ targetId: string }>();
@@ -25,6 +26,11 @@ const lockedFocusIds = computed(() => {
   const starts = state.traceStarts.value;
 
   return new Set(cards.value.filter((card) => starts.has(card.id) || card.members.some((row) => starts.has(row.id))).map((card) => card.id));
+});
+const upstreamNote = computed(() => {
+  const [classPart, member] = props.targetId.replace(/^class:/, '').split('#');
+
+  return classPart === undefined ? undefined : describeEntryOrigin(state.report, classPart, member);
 });
 const lockedTag = computed(() => (isFocus.value ? t('details.neighbors.pickedTag') : undefined));
 
@@ -130,6 +136,7 @@ function locateNeighbor(neighbor: NeighborCard): void {
     :is-locked="isCardLocked"
     :locked-tag="lockedTag"
     :locked-hint="describeLockedCard"
+    :upstream-note="upstreamNote"
     @toggle-group="toggleGroup"
     @expand-groups="expandGroups"
     @collapse-groups="collapseGroups"

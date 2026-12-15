@@ -105,7 +105,7 @@ public static class CompilationWalker
     private static void RecordMember(IMethodSymbol method, SyntaxNode declaration, SyntaxNode referenceScope, SourceContext context)
     {
         var id = SymbolIds.CreateId(method);
-        var entrypoint = EntrypointRules.FindEntrypoint(context.EntrypointRules, method);
+        var entrypoint = AttachHostedRegistration(EntrypointRules.FindEntrypoint(context.EntrypointRules, method), method, context);
         var symbol = new SymbolEntry(
             id,
             entrypoint?.Kind == EntrypointKind.Graphql ? SymbolKind.Resolver : ClassifySymbol(method),
@@ -117,6 +117,16 @@ public static class CompilationWalker
 
         context.Builder.AddSymbol(symbol);
         ReferenceCollector.CollectReferences(id, referenceScope, context);
+    }
+
+    private static EntrypointEntry? AttachHostedRegistration(EntrypointEntry? entrypoint, IMethodSymbol method, SourceContext context)
+    {
+        if (entrypoint?.Kind != EntrypointKind.Job)
+        {
+            return entrypoint;
+        }
+
+        return entrypoint with { Registration = context.Dispatch.FindHostedService(method.ContainingType) };
     }
 
     private static void WalkTopLevelStatements(SyntaxNode root, SourceContext context)

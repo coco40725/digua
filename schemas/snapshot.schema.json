@@ -249,6 +249,10 @@
         },
         "route": {
           "type": "string"
+        },
+        "registration": {
+          "description": "背景服務註冊給 host 啟動的那一行",
+          "$ref": "#/$defs/evidence"
         }
       }
     },

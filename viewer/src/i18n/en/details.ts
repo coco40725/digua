@@ -163,6 +163,12 @@ export default {
     directionsLabel: 'Edges for {name}',
   },
   neighbors: {
+    entryJob: 'Background service started with the app, so nothing upstream',
+    entryJobRegistered: 'Background service registered at {file}:{line} and started with the app, so nothing upstream',
+    entryPage: 'Page {label}, opened from its URL, so nothing upstream',
+    entryRequest: 'Entry point {label}, called by outside requests, so nothing upstream',
+    entryMain: 'Program entry point, so nothing upstream',
+    entryMany: '{count} entry points triggered from outside, so nothing upstream',
     upstream: 'Upstream',
     downstream: 'Downstream',
     sideLabel: '{side}: {count} card | {side}: {count} cards',

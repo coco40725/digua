@@ -54,6 +54,7 @@ pub fn build_entrypoint(id: &str, route: &str) -> Symbol {
     symbol.entrypoint = Some(Entrypoint {
         kind: EntrypointKind::Http,
         route: route.to_owned(),
+        registration: None,
     });
 
     symbol
@@ -96,6 +97,7 @@ pub fn build_typed_entrypoint(id: &str, route: &str, kind: EntrypointKind) -> Sy
         entrypoint: Some(Entrypoint {
             kind,
             route: route.to_owned(),
+            registration: None,
         }),
         ..build_symbol(id, "entry")
     }

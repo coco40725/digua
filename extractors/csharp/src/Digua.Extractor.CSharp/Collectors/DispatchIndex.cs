@@ -38,6 +38,8 @@ public sealed class DispatchIndex
         return index;
     }
 
+    public EvidenceEntry? FindHostedService(INamedTypeSymbol type) => registrations.FindHostedService(ConcreteTypes.CreateTypeKey(type));
+
     public SemanticModel? FindModel(SyntaxTree tree) => compilationsByTree.TryGetValue(tree, out var compilation) ? compilation.GetSemanticModel(tree) : null;
 
     public DispatchTarget? FindTarget(IMethodSymbol method, INamedTypeSymbol? thisType)

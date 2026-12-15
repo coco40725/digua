@@ -88,6 +88,7 @@ impl<'snapshot> SystemGraph<'snapshot> {
             class: placement.class_key.clone(),
             member: placement.member.clone(),
             renders: list_render_refs(entrypoint.kind, &placements),
+            registration: entrypoint.registration.clone(),
         })
     }
 

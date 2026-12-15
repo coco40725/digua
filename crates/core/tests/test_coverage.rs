@@ -109,6 +109,7 @@ fn maps_direct_and_helper_test_coverage_and_flags_high_risk_uncovered() {
             class: "billing-service".to_owned(),
             member: "Charge".to_owned(),
             renders: Vec::new(),
+            registration: None,
         }],
     };
 
@@ -163,6 +164,7 @@ fn class_implementing_referenced_interface_is_not_flagged_as_orphan() {
             class: "controller".to_owned(),
             member: "List".to_owned(),
             renders: Vec::new(),
+            registration: None,
         }],
     };
     let lineage = BTreeMap::from([(

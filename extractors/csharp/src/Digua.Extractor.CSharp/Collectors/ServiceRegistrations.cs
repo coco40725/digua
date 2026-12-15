@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Digua.Extractor.CSharp.Collectors;
 
-/// <summary>正式程式的 DI 註冊：AddScoped&lt;I, T&gt;()、AddScoped(typeof(I), typeof(T)) 把哪個服務型別交給哪個實作；測試專案換的假實作不算。</summary>
+/// <summary>正式程式的 DI 註冊：AddScoped&lt;I, T&gt;()、AddScoped(typeof(I), typeof(T)) 把哪個服務型別交給哪個實作，AddHostedService&lt;T&gt;() 註冊哪個背景服務；測試專案換的假實作不算。</summary>
 public sealed class ServiceRegistrations
 {
     private static readonly HashSet<string> RegistrationMethods =
@@ -13,7 +13,10 @@ public sealed class ServiceRegistrations
         "AddKeyedScoped", "AddKeyedTransient", "AddKeyedSingleton", "TryAddKeyedScoped", "TryAddKeyedTransient", "TryAddKeyedSingleton",
     ];
 
+    private const string HostedServiceMethod = "AddHostedService";
+
     private readonly Dictionary<string, List<ServiceRegistration>> registrationsByService = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, EvidenceEntry> hostedServicesByType = new(StringComparer.Ordinal);
 
     public static ServiceRegistrations Collect(IEnumerable<Compilation> compilations, string repositoryRoot)
     {
@@ -32,10 +35,14 @@ public sealed class ServiceRegistrations
 
     public IReadOnlyList<ServiceRegistration> ListRegistrations(string serviceKey) => registrationsByService.GetValueOrDefault(serviceKey) ?? [];
 
+    public EvidenceEntry? FindHostedService(string typeKey) => hostedServicesByType.GetValueOrDefault(typeKey);
+
     private void CollectTree(SyntaxTree tree, SemanticModel model, string relativePath)
     {
         foreach (var invocation in tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
+            AddHostedService(invocation, model, relativePath);
+
             var pair = FindRegisteredPair(invocation, model);
 
             if (pair is null)
@@ -55,6 +62,18 @@ public sealed class ServiceRegistrations
 
             registrations.Add(registration);
         }
+    }
+
+    private void AddHostedService(InvocationExpressionSyntax invocation, SemanticModel model, string relativePath)
+    {
+        if (model.GetSymbolInfo(invocation).Symbol is not IMethodSymbol { Name: HostedServiceMethod, TypeArguments.Length: 1 } method)
+        {
+            return;
+        }
+
+        var line = invocation.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+
+        hostedServicesByType.TryAdd(ConcreteTypes.CreateTypeKey(method.TypeArguments[0]), new EvidenceEntry(relativePath, line));
     }
 
     private static (ITypeSymbol Service, ITypeSymbol Implementation)? FindRegisteredPair(InvocationExpressionSyntax invocation, SemanticModel model)

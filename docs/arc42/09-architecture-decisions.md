@@ -2188,3 +2188,17 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 樣板方法的特化成員有自己的邊，相依地圖上具體 handler 會多出基底那一段用到的東西（同一個專案裡的居多）。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DispatchIndex.cs` 的 `FindTarget`、`ListTemplates`；`DispatchMembers.cs` 的 `FindImplementation`、`CreateSpecializedId`；`ServiceRegistrations.cs`；`ConcreteTypes.cs`；`InheritedTemplates.cs` 的 `CollectTemplates`；`ReferenceCollector.cs` 的 `AddDispatch`；`Snapshot/DispatchEntry.cs`；`schemas/snapshot.schema.json` 的 `dispatch`；`crates/core/src/schema/dispatch.rs` 的 `Dispatch`；`crates/core/src/graph/dispatched_calls.rs` 的 `DispatchedCalls`；`callee_index.rs`、`caller_index.rs`；`crates/core/src/view/architecture/system_map_builder.rs` 的 `add_dispatch_uses`、`system_use.rs` 的 `registration`；`viewer/src/view-data/dispatch-edges.ts` 的 `describeDispatchEdge`、`describeRegistration`，`layout/focus-canvas.ts` 的 `listRegistrationsByTarget`、`layout/edge-style.ts` 的 `RUNS_LINE`、`filter/legend-entries.ts`；測試 `crates/core/tests/system_map_edges.rs`、`viewer/src/layout/focus-dispatch.test.ts`；測試 `extractors/csharp/tests/Digua.Extractor.CSharp.Tests/DispatchTests.cs`、fixture `fixtures/csharp/call-graph/Shop/Commands/`
+
+## 9.134 沒有上游的入口寫出它為什麼是起點；背景服務帶註冊它的那一行
+
+**決定**
+
+- **extractor**：`ServiceRegistrations` 另外記 `AddHostedService<T>()`（`FindHostedService`）；記背景服務入口（`BackgroundServiceRule`）時，`CompilationWalker` 的 `AttachHostedRegistration` 把那一行寫進入口的 `registration`。沒註冊的照舊是入口，只是沒有 `registration`。
+- **core**：`Entrypoint` 和系統地圖的 `SystemEntrypoint` 多帶 `registration`。
+- **畫面**：選取清單（局部圖的、相依地圖的）的「上游」是空的，而且選的是入口時，不只寫「沒有」，寫出原因：背景服務寫「背景服務，在 ApiServiceCollectionExtensions.cs:104 註冊，程式啟動時執行，所以沒有上游」，API 寫「入口 Mutation.saveFormInstance，由外部請求呼叫」，頁面寫「頁面 /records，使用者打開這個網址時進來」，程式進入點另寫；選整個類別而它有好幾個入口時寫個數（`describeEntryOrigin`）。
+
+**為什麼**　使用者看到 `ReportSyncService` 上游是 0，問「沒有上游嗎」。它是 `BackgroundService`，由 host 在程式啟動時執行，程式碼裡本來就沒有人呼叫它；畫面只寫「沒有」，看不出這是正確的，也看不出它從哪裡被啟動。
+
+**代價**　只認 `AddHostedService<T>()` 的泛型寫法；用 factory（`AddHostedService(sp => ...)`）或直接實作 `IHostedService` 的不算，後者連入口都還不認。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ServiceRegistrations.cs` 的 `AddHostedService`、`FindHostedService`；`CompilationWalker.cs` 的 `AttachHostedRegistration`；`Snapshot/EntrypointEntry.cs`；`crates/core/src/schema/entrypoint.rs`、`view/architecture/system_entrypoint.rs`、`system_graph.rs`；`schemas/snapshot.schema.json` 的 `entrypoint`、`view-data.schema.json` 的 `system_entrypoint`；`viewer/src/view-data/entry-origin.ts` 的 `describeEntryOrigin`、`components/NeighborTreePanel.vue` 的 `upstreamNote`；測試 `HostedServiceTests.cs`、`crates/core/tests/system_map_edges.rs`、`viewer/src/view-data/entry-origin.test.ts`
