@@ -850,7 +850,8 @@
             "requests",
             "reads",
             "writes",
-            "maps"
+            "maps",
+            "runs"
           ]
         },
         "member": {
@@ -858,6 +859,10 @@
         },
         "target_member": {
           "type": "string"
+        },
+        "registration": {
+          "description": "實際執行（runs）由哪一行 DI 註冊決定",
+          "$ref": "#/$defs/dispatch_evidence"
         }
       }
     },
@@ -1076,7 +1081,8 @@
             "requests",
             "reads",
             "writes",
-            "maps"
+            "maps",
+            "runs"
           ]
         },
         "member": {

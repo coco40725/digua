@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::link::LinkedRequests;
-use crate::schema::{Snapshot, Symbol, SymbolKind, TypeDeclaration};
+use crate::schema::{Dispatch, Snapshot, Symbol, SymbolKind, TypeDeclaration};
 use crate::view::ViewEdge;
 use crate::view::architecture::{
     ClassKind, MemberPlacement, ProjectLookup, SystemClass, SystemGraph, SystemMap, SystemModule,
@@ -45,6 +45,7 @@ pub fn build_system_map(
 
     remove_untraced_member_docs(&mut drafts, &graph, traced_symbols);
     add_edge_uses(&mut drafts, view_edges, &graph);
+    add_dispatch_uses(&mut drafts, &head.dispatches, &graph);
 
     SystemMap {
         entrypoints: graph.collect_entrypoints(),
@@ -195,6 +196,7 @@ fn map_edge_use(
             kind,
             member: Some(source.member.clone()),
             target_member: None,
+            registration: None,
         });
     };
 
@@ -206,7 +208,44 @@ fn map_edge_use(
         kind,
         member: Some(source.member.clone()),
         target_member: Some(destination.member.clone()),
+        registration: None,
     })
+}
+
+fn add_dispatch_uses(
+    drafts: &mut BTreeMap<String, ClassDraft>,
+    dispatches: &[Dispatch],
+    graph: &SystemGraph,
+) {
+    for dispatch in dispatches {
+        let (Some(source), Some(destination)) = (
+            graph.placements.get(&dispatch.from),
+            graph.placements.get(&dispatch.to),
+        ) else {
+            continue;
+        };
+
+        if source.class_key != destination.class_key {
+            push_use(
+                drafts,
+                source,
+                create_runs_use((source, destination), dispatch),
+            );
+        }
+    }
+}
+
+fn create_runs_use(
+    (source, destination): (&MemberPlacement, &MemberPlacement),
+    dispatch: &Dispatch,
+) -> SystemUse {
+    SystemUse {
+        target: format!("{CLASS_TARGET_PREFIX}{}", destination.class_key),
+        kind: SystemUseKind::Runs,
+        member: Some(source.member.clone()),
+        target_member: Some(destination.member.clone()),
+        registration: dispatch.registration.clone(),
+    }
 }
 
 fn is_outside_target(target: &str) -> bool {

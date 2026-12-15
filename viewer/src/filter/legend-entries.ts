@@ -1,7 +1,7 @@
 import { translate } from '../i18n/translate';
 export type LegendMark =
   | 'badge-added' | 'badge-modified' | 'badge-removed'
-  | 'line-calls' | 'line-references' | 'line-writes'
+  | 'line-calls' | 'line-references' | 'line-writes' | 'line-runs'
   | 'line-upstream' | 'line-downstream'
   | 'dependency-plain' | 'dependency-external' | 'dependency-violation' | 'cell-cycle';
 
@@ -18,6 +18,7 @@ const FLOW_LINE_GROUP: LegendGroup = {
     { mark: 'line-calls', label: translate('canvas.legend.calls') },
     { mark: 'line-references', label: translate('canvas.legend.references') },
     { mark: 'line-writes', label: translate('canvas.legend.writes') },
+    { mark: 'line-runs', label: translate('canvas.legend.runs') },
   ],
 };
 

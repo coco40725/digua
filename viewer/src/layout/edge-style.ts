@@ -26,6 +26,7 @@ export type EdgeDirection = 'up' | 'down';
 const PLAIN_LINE: EdgeLine = { width: 1.5 };
 const INDIRECT_LINE: EdgeLine = { dash: '5 4', width: 1.5 };
 const WRITE_LINE: EdgeLine = { width: 2.5 };
+const RUNS_LINE: EdgeLine = { dash: '2 3', width: 2 };
 const FOCUSED_EXTRA_WIDTH = 1;
 const DATABASE_KINDS = new Set(['foreign-key', 'structure']);
 const DEPENDENCY_PREFIX = 'dependency-';
@@ -41,6 +42,7 @@ const EDGE_LINES: Record<string, EdgeLine> = {
   references: INDIRECT_LINE,
   maps: INDIRECT_LINE,
   writes: WRITE_LINE,
+  runs: RUNS_LINE,
   'foreign-key': { dash: '3 4', width: 1.25 },
   structure: { dash: '3 4', width: 1.25 },
 };

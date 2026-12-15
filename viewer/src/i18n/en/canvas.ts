@@ -64,6 +64,7 @@ export default {
     calls: 'Calls & reads',
     references: 'Implements & references',
     writes: 'Writes',
+    runs: 'Runs (implementation picked by DI)',
     hintArchitecture: 'Check a route on the left, or click a class or method, to draw its lines. Press ⓘ for details.',
     hintReview: 'Only cards are drawn at first. Click cards or methods to draw their lines; you can pick several. Press ⓘ for details.',
   },
@@ -73,6 +74,9 @@ export default {
     interface: 'interface',
     baseClass: 'base class',
     through: 'through',
+    runs: 'runs',
+    registeredAt: 'DI registration: {file}:{line}',
+    caller: 'caller',
   },
   trace: {
     down: 'Downstream',

@@ -330,6 +330,7 @@ fn map_edge_use(
                     kind,
                     member,
                     target_member,
+                    registration: None,
                 },
             )
         });
@@ -349,6 +350,7 @@ fn map_edge_use(
                 kind,
                 member,
                 target_member: None,
+                registration: None,
             },
         )
     })

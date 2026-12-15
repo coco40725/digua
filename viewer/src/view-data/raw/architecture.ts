@@ -1,7 +1,7 @@
 import type { ReviewChangeKind } from '../change-kinds';
 
 type SystemRegion = 'frontend' | 'backend';
-export type SystemUseKind = 'reads' | 'writes' | 'maps' | 'calls' | 'references' | 'requests' | 'implements' | 'overrides';
+export type SystemUseKind = 'reads' | 'writes' | 'maps' | 'calls' | 'references' | 'requests' | 'implements' | 'overrides' | 'runs';
 type SystemEntrypointKind = 'page' | 'http' | 'grpc' | 'graphql' | 'job' | 'main';
 export type CatalogSectionKind = 'page' | 'api' | 'job';
 export type RouteEndKind = 'write' | 'read' | 'service';
@@ -11,6 +11,7 @@ export interface SystemUse {
   kind: SystemUseKind;
   member?: string;
   target_member?: string;
+  registration?: { path: string; line: number };
 }
 
 export interface SystemClass {

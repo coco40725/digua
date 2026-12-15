@@ -63,7 +63,7 @@ function groupSameMemberHops(hops: readonly PathHop[]): PathHop[][] {
   }, []);
 }
 
-const DISPATCH_VERBS: Partial<Record<string, string>> = { implements: translate('canvas.dispatch.implements'), overrides: translate('canvas.dispatch.overrides') };
+const DISPATCH_VERBS: Partial<Record<string, string>> = { implements: translate('canvas.dispatch.implements'), overrides: translate('canvas.dispatch.overrides'), runs: translate('canvas.dispatch.runs') };
 
 export function describeRunningClass(run: readonly PathHop[]): string {
   const last = run.at(-1) as PathHop;

@@ -25,6 +25,7 @@ export default {
       maps: 'maps',
       implements: 'implements',
       overrides: 'overrides',
+      runs: 'runs',
     },
   },
   layout: {
@@ -100,6 +101,7 @@ export default {
     maps: 'maps {count}',
     implements: 'implements {count}',
     overrides: 'overrides {count}',
+    runs: 'runs {count}',
   },
   external: {
     database: 'Database',

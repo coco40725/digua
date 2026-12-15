@@ -17,7 +17,7 @@ import UiIcon from './UiIcon.vue';
 const props = defineProps<{ selectionId: string }>();
 const state = useReviewContext();
 const { t } = useI18n();
-const KIND_ORDER: readonly SystemUseKind[] = ['calls', 'requests', 'references', 'implements', 'overrides', 'reads', 'writes', 'maps'];
+const KIND_ORDER: readonly SystemUseKind[] = ['calls', 'requests', 'references', 'implements', 'overrides', 'reads', 'writes', 'maps', 'runs'];
 
 const detail = computed(() => buildDependencyDetails(state.report, state.dependencyLevel.value, props.selectionId));
 const cycleRoute = computed(() => {

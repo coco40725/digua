@@ -15,6 +15,7 @@ pub enum PathHopKind {
     Reads,
     Writes,
     Maps,
+    Runs,
 }
 
 impl From<SystemUseKind> for PathHopKind {
@@ -28,6 +29,7 @@ impl From<SystemUseKind> for PathHopKind {
             SystemUseKind::Reads => Self::Reads,
             SystemUseKind::Writes => Self::Writes,
             SystemUseKind::Maps => Self::Maps,
+            SystemUseKind::Runs => Self::Runs,
         }
     }
 }

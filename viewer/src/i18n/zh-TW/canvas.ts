@@ -65,6 +65,7 @@ export default {
     calls: '呼叫／讀取',
     references: '實作／參考',
     writes: '寫入',
+    runs: '實際執行（DI 決定的實作）',
     hintArchitecture: '勾選左邊的路徑，或點類別、方法，就會畫線；按 ⓘ 看細節',
     hintReview: '平常只畫卡片；點卡片或方法才畫線，可以複選；按 ⓘ 看細節',
   },
@@ -74,6 +75,9 @@ export default {
     interface: '介面',
     baseClass: '父類別',
     through: '經過',
+    runs: '實際執行',
+    registeredAt: 'DI 註冊：{file}:{line}',
+    caller: '呼叫端',
   },
   trace: {
     down: '下游',

@@ -31,6 +31,7 @@ fn create_use(target: &str, kind: SystemUseKind) -> SystemUse {
         kind,
         member: None,
         target_member: None,
+        registration: None,
     }
 }
 

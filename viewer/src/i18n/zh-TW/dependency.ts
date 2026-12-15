@@ -27,6 +27,7 @@ export default {
       maps: '對應資料表',
       implements: '實作',
       overrides: '覆寫',
+      runs: '實際執行',
     },
   },
   layout: {
@@ -102,6 +103,7 @@ export default {
     maps: '對應資料表 {count}',
     implements: '實作 {count}',
     overrides: '覆寫 {count}',
+    runs: '實際執行 {count}',
   },
   external: {
     database: '資料庫',

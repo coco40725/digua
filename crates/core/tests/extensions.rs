@@ -342,12 +342,14 @@ fn system_map_uses_name_the_calling_member_and_the_called_member() {
                 kind: SystemUseKind::Calls,
                 member: Some("UpdateAsync".to_owned()),
                 target_member: Some("SaveAsync".to_owned()),
+                registration: None,
             },
             SystemUse {
                 target: "external:payments.example.com".to_owned(),
                 kind: SystemUseKind::Calls,
                 member: Some("UpdateAsync".to_owned()),
                 target_member: None,
+                registration: None,
             },
         ]
     );
@@ -372,6 +374,7 @@ fn system_map_keeps_interface_dispatch_apart_from_calls() {
             kind: SystemUseKind::Implements,
             member: Some("SaveAsync".to_owned()),
             target_member: Some("SaveAsync".to_owned()),
+            registration: None,
         }]
     );
 }
@@ -618,6 +621,7 @@ fn ef_core_access_goes_through_the_db_set_and_the_db_set_maps_to_the_table() {
             kind: SystemUseKind::Writes,
             member: Some("SaveAsync".to_owned()),
             target_member: Some("Orders".to_owned()),
+            registration: None,
         }]
     );
     assert_eq!(
@@ -627,6 +631,7 @@ fn ef_core_access_goes_through_the_db_set_and_the_db_set_maps_to_the_table() {
             kind: SystemUseKind::Maps,
             member: Some("Orders".to_owned()),
             target_member: None,
+            registration: None,
         }]
     );
 }
@@ -643,6 +648,7 @@ fn hand_written_sql_reaches_the_table_directly() {
             kind: SystemUseKind::Writes,
             member: Some("SaveAsync".to_owned()),
             target_member: None,
+            registration: None,
         }]
     );
 }

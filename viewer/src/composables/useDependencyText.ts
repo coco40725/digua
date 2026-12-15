@@ -2,7 +2,7 @@ import { useI18n } from 'vue-i18n';
 import type { DependencyEdge, SystemUseKind } from '../view-data/architecture';
 import type { ViewData } from '../view-data/view-data';
 
-const KIND_ORDER: readonly SystemUseKind[] = ['calls', 'requests', 'references', 'implements', 'overrides', 'reads', 'writes', 'maps'];
+const KIND_ORDER: readonly SystemUseKind[] = ['calls', 'requests', 'references', 'implements', 'overrides', 'reads', 'writes', 'maps', 'runs'];
 
 export function useDependencyText(report: ViewData) {
   const { t } = useI18n();

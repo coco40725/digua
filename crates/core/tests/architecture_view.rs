@@ -39,6 +39,7 @@ fn build_use(
         kind,
         member: Some(member.to_owned()),
         target_member: target_member.map(str::to_owned),
+        registration: None,
     }
 }
 
@@ -48,6 +49,7 @@ fn build_lineage_use(target: &str, kind: SystemUseKind) -> SystemUse {
         kind,
         member: None,
         target_member: None,
+        registration: None,
     }
 }
 

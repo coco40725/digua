@@ -3,11 +3,14 @@ mod support;
 use std::collections::BTreeSet;
 
 use digua_core::link::LinkedRequests;
-use digua_core::schema::{DbAccess, ProjectEntry, ProjectStatus, Snapshot, Symbol};
+use digua_core::schema::{
+    DbAccess, Dispatch, Evidence, ProjectEntry, ProjectStatus, Snapshot, Symbol,
+};
 use digua_core::trace::trace_impact;
 use digua_core::view::architecture::{SystemUse, SystemUseKind, build_system_map};
 use digua_core::view::{
-    ReportInputs, ViewData, ViewEdge, ViewEdgeKind, build_view_data, compose_report_extensions,
+    ReportExtensions, ReportInputs, ViewData, ViewEdge, ViewEdgeKind, build_view_data,
+    compose_report_extensions,
 };
 use support::{build_db_access, build_snapshot, build_symbol};
 
@@ -76,6 +79,7 @@ fn sql_through_a_db_set_outside_every_project_reads_the_table_directly() {
         kind: SystemUseKind::Reads,
         member: Some("Load".to_owned()),
         target_member: None,
+        registration: None,
     };
 
     assert!(has_direct_read(&view));
@@ -132,5 +136,45 @@ fn map_projects_only_head_edges_and_skips_lines_found_in_the_base() {
     assert_eq!(
         call_targets,
         ["cs:Shop.Api.Orders.OrderService>class:cs:Shop.Api.Orders.OrderRepository"]
+    );
+}
+
+#[test]
+fn dispatch_adds_a_runs_use_to_the_running_class_with_its_registration() {
+    const HANDLER: &str = "cs:Shop.Api:M:Shop.Api.Orders.LoadHandler.Execute";
+    const CONTRACT: &str = "cs:Shop.Api:M:Shop.Api.Orders.IHandler.Execute";
+    let registration = Evidence {
+        path: "backend/Shop.Api/Startup.cs".to_owned(),
+        line: 12,
+        touch_lines: Vec::new(),
+    };
+    let mut snapshot = build_shop(KNOWN_DB_SET);
+
+    snapshot.symbols.push(Symbol {
+        name: "LoadHandler.Execute".to_owned(),
+        ..build_symbol(HANDLER, "same")
+    });
+    snapshot.dispatches = vec![Dispatch {
+        from: SERVICE.to_owned(),
+        via: CONTRACT.to_owned(),
+        to: HANDLER.to_owned(),
+        evidence: None,
+        registration: Some(registration.clone()),
+    }];
+
+    let report = trace_impact(&snapshot, &snapshot);
+    let view = build_view_data(&report, (&snapshot, &snapshot), ReportExtensions::default());
+    let runs_use = SystemUse {
+        target: "class:cs:Shop.Api.Orders.LoadHandler".to_owned(),
+        kind: SystemUseKind::Runs,
+        member: Some("Load".to_owned()),
+        target_member: Some("Execute".to_owned()),
+        registration: Some(registration),
+    };
+
+    assert!(
+        list_service_uses(&view).contains(&runs_use),
+        "{:?}",
+        list_service_uses(&view)
     );
 }

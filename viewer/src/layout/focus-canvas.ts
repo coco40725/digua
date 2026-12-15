@@ -1,6 +1,6 @@
 import { translate } from '../i18n/translate';
 import { mapClassLineage } from '../view-data/class-lineage';
-import { describeDispatchEdge } from '../view-data/dispatch-edges';
+import { describeDispatchEdge, describeRegistration } from '../view-data/dispatch-edges';
 import { classifyMember } from '../view-data/card-icons';
 import { measureCardHeight, type CardModel, type CardRow, type EdgeModel } from '../view-data/card-model';
 import type { LayoutGroup, LayoutStructure } from '../view-data/layout-groups';
@@ -152,7 +152,7 @@ function describeCardLocation(placed: PlacedClass): string | undefined {
   return folder === placed.folder ? undefined : folder;
 }
 
-function buildClassCard(placed: PlacedClass, involved: ReadonlySet<string>, request: FocusRequest): CardModel {
+function buildClassCard(placed: PlacedClass, involved: ReadonlySet<string>, request: FocusRequest, footer: readonly string[]): CardModel {
   const id = `${CLASS_PREFIX}${placed.cls.key}`;
   const expanded = request.expandedCards.has(id);
   const { memberRows, hidden } = listMemberRows(placed, involved, expanded);
@@ -161,8 +161,8 @@ function buildClassCard(placed: PlacedClass, involved: ReadonlySet<string>, requ
 
   return {
     id, kind, title: placed.cls.name, tag: TAGS_BY_KIND[kind], detail: placed.cls.path.split('/').at(-1) ?? placed.cls.path,
-    location: describeCardLocation(placed), lineage: mapClassLineage(request.report).get(placed.cls.key), region: placed.project.region, members: memberRows, footer: [], changed: false, dimmed: false, dashed: false,
-    expandable: moreLabel !== undefined, expanded, moreLabel, x: 0, y: 0, height: measureCardHeight(memberRows.length + (moreLabel ? 1 : 0)),
+    location: describeCardLocation(placed), lineage: mapClassLineage(request.report).get(placed.cls.key), region: placed.project.region, members: memberRows, footer: [...footer], changed: false, dimmed: false, dashed: false,
+    expandable: moreLabel !== undefined, expanded, moreLabel, x: 0, y: 0, height: measureCardHeight(memberRows.length + (moreLabel ? 1 : 0), footer.length),
   };
 }
 
@@ -175,6 +175,19 @@ function buildTargetCard(target: string, report: ViewData): CardModel {
   const calls = listServiceCalls(report, service);
 
   return { id: target, kind: 'external', title: service, tag: EXTERNAL_TAGS[calls[0]?.kind ?? 'http'], detail: describeServiceDetail(calls), region: classifyExternalRegion(calls[0]?.kind), members: [], footer: [], changed: false, dimmed: false, dashed: false, expandable: false, expanded: false, x: 0, y: 0, height: measureCardHeight(0) };
+}
+
+function listRegistrationsByTarget(uses: readonly FocusUse[]): Map<string, string[]> {
+  const registrationsByTarget = new Map<string, string[]>();
+
+  for (const { use } of uses.filter((entry) => entry.use.kind === 'runs' && entry.use.registration !== undefined)) {
+    const label = describeRegistration(use.registration!);
+    const known = registrationsByTarget.get(use.target) ?? [];
+
+    registrationsByTarget.set(use.target, known.includes(label) ? known : [...known, label]);
+  }
+
+  return registrationsByTarget;
 }
 
 function buildUseEdge(entry: FocusUse, cards: ReadonlyMap<string, CardModel>): EdgeModel | undefined {
@@ -298,7 +311,8 @@ export function buildFocusStructure(request: FocusRequest): LayoutStructure {
   [...request.starts.keys()].forEach((startId) => nodes.addStart(startId, index));
 
   const uses = request.shown === undefined ? collectNeighborUses(request, index, nodes) : collectShownUses(request.shown, index, nodes);
-  const classCards = [...nodes.placedById.values()].map((placed) => buildClassCard(placed, nodes.involvedByClass.get(placed.cls.key) ?? new Set(), request));
+  const registrations = listRegistrationsByTarget(uses);
+  const classCards = [...nodes.placedById.values()].map((placed) => buildClassCard(placed, nodes.involvedByClass.get(placed.cls.key) ?? new Set(), request, registrations.get(`${CLASS_PREFIX}${placed.cls.key}`) ?? []));
   const cards = [...classCards, ...[...nodes.targets].map((target) => buildTargetCard(target, request.report))];
   const cardsById = new Map(cards.map((card) => [card.id, card]));
   const edges = [...new Map(uses.flatMap((entry) => buildUseEdge(entry, cardsById) ?? []).map((edge) => [edge.id, edge])).values()];
