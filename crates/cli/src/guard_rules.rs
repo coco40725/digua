@@ -6,12 +6,6 @@ const FRAMEWORK_ESLINT_RULES: &[(&str, &str)] = &[
     ("eslint-plugin-vue", "eslint-plugin-vue"),
     ("plugin:vue", "plugin:vue"),
     ("vue/max-template-depth", "vue/max-template-depth"),
-    (
-        "sonarjs/cognitive-complexity",
-        "sonarjs/cognitive-complexity",
-    ),
-    ("max-depth", "max-depth"),
-    ("max-lines", "max-lines"),
 ];
 const BOUNDARY_ESLINT_RULES: &[&str] = &["boundaries/", "no-restricted-imports"];
 const ROSLYN_ANALYZERS: &[&str] = &[

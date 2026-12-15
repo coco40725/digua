@@ -38,6 +38,9 @@ export default {
     noTests: 'No tests',
   },
   checkSummary: {
+    complexityRegion: '{region} rules: {count}',
+    complexityRegionNone: '{region}: none set',
+    complexityUncovered: 'No complexity rules found',
     cyclesFound: '{count} circular dependency groups found',
     cyclesClear: 'No circular dependencies found',
     boundariesViolated: '{count} lines break a boundary rule',
@@ -107,10 +110,38 @@ export default {
       title: 'Critical path test coverage',
       description: 'Maps repository test classes to production classes and flags entrypoints, database writers, and external callers with zero test references.',
     },
+    complexity: {
+      title: 'Code complexity',
+      description: 'Lists the complexity rules in the lint configuration: the limit, whether going over it blocks or only warns, and which paths get their own limit or turn it off. Only oxlint and ESLint configs and C# .editorconfig or .globalconfig (limits from CodeMetricsConfig.txt) are read; digua sets no limit of its own and points out a front end or back end with none.',
+    },
     frameworkGuards: {
       title: 'Framework & code invariant guards',
       description: 'Focuses on framework misuse and code/design invariants (separate from dependency layers): groups ESLint framework rules, Roslyn Analyzers, and rule tests by topic; marked uncovered if absent.',
     },
+  },
+  complexity: {
+    metric: {
+      cyclomatic: 'Cyclomatic complexity',
+      cognitive: 'Cognitive complexity',
+      depth: 'Nesting depth',
+      statements: 'Statements',
+      function_lines: 'Function lines',
+      file_lines: 'File lines',
+      params: 'Parameters',
+    },
+    severity: {
+      error: 'blocks when exceeded',
+      warn: 'only warns when exceeded',
+    },
+    region: {
+      frontend: 'Front end',
+      backend: 'Back end',
+    },
+    ruleLimit: '{metric} ({rule}) at most {threshold}, {severity}',
+    ruleDefaultLimit: '{metric} ({rule}) at most {threshold} (tool default), {severity}',
+    ruleOff: '{metric} ({rule}) off in {files}',
+    ruleScoped: '{limit}, only in {files}',
+    summarySeparator: '; ',
   },
   drawer: {
     title: 'Guards & tests',

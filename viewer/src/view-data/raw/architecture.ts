@@ -205,6 +205,21 @@ export interface BoundaryConfigSummary {
 
 type GuardSourceKind = 'dependency_boundary' | 'architecture_test' | 'framework_guard';
 
+type ComplexityMetric = 'cyclomatic' | 'cognitive' | 'depth' | 'statements' | 'function_lines' | 'file_lines' | 'params';
+type RuleSeverity = 'error' | 'warn' | 'off';
+
+export interface ComplexityRule {
+  region: 'frontend' | 'backend';
+  tool: string;
+  config: string;
+  rule: string;
+  metric: ComplexityMetric;
+  severity: RuleSeverity;
+  threshold?: number;
+  default_threshold?: boolean;
+  files?: string[];
+}
+
 export interface GuardSource {
   kind: GuardSourceKind;
   tool: string;

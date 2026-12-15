@@ -32,6 +32,7 @@ pub fn build_view_data(
 
     let coverage = Coverage {
         guard_sources: extensions.guard_sources,
+        complexity_rules: extensions.complexity_rules,
         ..build_coverage(report)
     };
 
@@ -119,5 +120,6 @@ fn build_coverage(report: &ImpactReport) -> Coverage {
         unmatched_request_targets: report.unmatched_request_targets.clone(),
         unreached: report.unreached.clone(),
         guard_sources: Vec::new(),
+        complexity_rules: Vec::new(),
     }
 }

@@ -1,6 +1,7 @@
 import { translate } from '../i18n/translate';
 import type { BoundaryConfigSummary, BoundaryRuleSummary, ClassKind, DependencyEdge, DependencyLevel, DependencyUnit, GuardSource, SystemClass, TestCoverage, TestReference } from '../view-data/architecture';
 import { listArchitectureTestSources, mapClassRiskFacts, resolveTestCoverage, type ClassRiskFacts } from '../view-data/class-uses';
+import { buildComplexityCheck } from './complexity-guards';
 import type { ViewData } from '../view-data/view-data';
 import { countSourceRules, groupGuardSources, type GuardSourceGroup } from './guard-groups';
 
@@ -310,6 +311,7 @@ function buildGuardChecks(report: ViewData, levels: readonly DependencyLevel[], 
   const violationFindings = listViolationFindings(levels, lookup.unitsById, boundaries.rules);
   const coverageFindings = buildCoverageFindings(coverage.high_risk_uncovered ?? [], lookup);
   const frameworkSources = collectFrameworkSources(report);
+  const complexity = buildComplexityCheck(report);
 
   return {
     boundarySources,
@@ -317,6 +319,7 @@ function buildGuardChecks(report: ViewData, levels: readonly DependencyLevel[], 
       { id: 'cycles', category: 'dependency', status: cycleFindings.length > 0 ? 'block' : 'pass', titleKey: 'guards.checks.cycles.title', descriptionKey: 'guards.checks.cycles.description', summary: cycleFindings.length > 0 ? translate('guards.checkSummary.cyclesFound', { count: cycleFindings.length }) : translate('guards.checkSummary.cyclesClear'), sources: [], sourceGroups: [], findings: cycleFindings },
       { id: 'boundaries', category: 'dependency', status: resolveBoundaryStatus(violationFindings, boundaries), titleKey: 'guards.checks.boundaries.title', descriptionKey: 'guards.checks.boundaries.description', summary: describeBoundarySummary(boundarySources, violationFindings, boundaries), sources: boundarySources, sourceGroups: groupGuardSources(boundarySources), findings: violationFindings },
       { id: 'test-coverage', category: 'coverage', status: resolveCoverageStatus(coverage, coverageFindings), titleKey: 'guards.checks.testCoverage.title', descriptionKey: 'guards.checks.testCoverage.description', summary: describeCoverageSummary(coverage, coverageFindings), sources: [], sourceGroups: [], findings: coverageFindings },
+      { id: 'complexity', category: 'framework', status: complexity.status, titleKey: 'guards.checks.complexity.title', descriptionKey: 'guards.checks.complexity.description', summary: complexity.summary, sources: complexity.sources, sourceGroups: complexity.sourceGroups, findings: [] },
       { id: 'framework-guards', category: 'framework', status: frameworkSources.length > 0 ? 'pass' : 'uncovered', titleKey: 'guards.checks.frameworkGuards.title', descriptionKey: 'guards.checks.frameworkGuards.description', summary: describeFrameworkSummary(frameworkSources), sources: frameworkSources, sourceGroups: groupGuardSources(frameworkSources), findings: [] },
     ],
   };

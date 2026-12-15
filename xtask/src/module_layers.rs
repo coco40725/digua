@@ -21,6 +21,9 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
             &[
                 "analysis_stage",
                 "extract_step",
+                "repo_file",
+                "lint_complexity",
+                "dotnet_complexity",
                 "report_summary",
                 "web_socket_headers",
                 "terminal_exit",
@@ -43,6 +46,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "git",
                 "architecture_config",
                 "guard_sources",
+                "complexity_scan",
                 "runner",
                 "schema_files",
                 "plain_text",

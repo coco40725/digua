@@ -1,4 +1,4 @@
-import type { ArchitectureView, GuardSource } from './architecture';
+import type { ArchitectureView, ComplexityRule, GuardSource } from './architecture';
 import type { ColumnAccess, DatabaseKind, ExternalCall, SchemaTable, SymbolDoc } from '../details';
 import type { ChangeKind, ReviewChangeKind } from '../change-kinds';
 
@@ -71,6 +71,7 @@ interface Coverage {
   unmatched_request_targets: string[];
   unreached: string[];
   guard_sources?: GuardSource[];
+  complexity_rules?: ComplexityRule[];
 }
 
 export interface EntrypointPath {

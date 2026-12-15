@@ -89,6 +89,7 @@ pub fn compose_report_extensions(
         source_url: inputs.source_url,
         traced_symbols: inputs.traced_symbols,
         guard_sources: inputs.guard_sources,
+        complexity_rules: inputs.complexity_rules,
         test_classes: inputs.test_classes,
         rendered_classes: inputs.rendered_classes,
     }

@@ -25,7 +25,8 @@ describe('buildArchitectureGuards', () => {
     expect(guards.checks.find((check) => check.id === 'framework-guards')?.status).toBe('uncovered');
     expect(guards.checks.find((check) => check.id === 'test-coverage')?.status).toBe('uncovered');
     expect(guards.checks.find((check) => check.id === 'cycles')?.status).toBe('pass');
-    expect(guards.counts.uncovered).toBe(3);
+    expect(guards.checks.find((check) => check.id === 'complexity')?.status).toBe('uncovered');
+    expect(guards.counts.uncovered).toBe(4);
   });
 
   it('recognizes real repo guard sources and rolls up unit coverage and cycle severities', () => {

@@ -155,6 +155,12 @@
           "items": {
             "$ref": "#/$defs/guard_source"
           }
+        },
+        "complexity_rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/complexity_rule"
+          }
         }
       }
     },
@@ -1602,6 +1608,67 @@
           }
         },
         "governed_units": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "complexity_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "專案 lint 設定裡的一條複雜度規則：files 是只套用在哪些路徑（沒有就是整份設定），default_threshold 表示門檻是工具預設",
+      "required": [
+        "region",
+        "tool",
+        "config",
+        "rule",
+        "metric",
+        "severity"
+      ],
+      "properties": {
+        "region": {
+          "enum": [
+            "frontend",
+            "backend"
+          ]
+        },
+        "tool": {
+          "type": "string"
+        },
+        "config": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "metric": {
+          "enum": [
+            "cyclomatic",
+            "cognitive",
+            "depth",
+            "statements",
+            "function_lines",
+            "file_lines",
+            "params"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warn",
+            "off"
+          ]
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "default_threshold": {
+          "const": true
+        },
+        "files": {
           "type": "array",
           "items": {
             "type": "string"

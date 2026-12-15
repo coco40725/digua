@@ -16,10 +16,12 @@ use digua_core::view::{
 
 use crate::analysis_progress::AnalysisProgress;
 use crate::analysis_stage::AnalysisStage;
+use crate::complexity_scan::load_complexity_rules;
 use crate::extract_step::ExtractStep;
 use crate::git;
 use crate::guard_sources::load_guard_sources;
 use crate::host_platform::HostPlatform;
+use crate::repo_file::RepoFile;
 use crate::report;
 use crate::runner::{self, ExtractorRuntime};
 use crate::runtime_need::select_extractors;
@@ -165,9 +167,12 @@ fn compose_extensions(
         eprintln!("digua: skipped a SQL statement it could not parse: {statement}");
     }
 
-    let guard_sources = load_guard_sources(head_tree);
+    let repo_files = RepoFile::list(head_tree);
+    let guard_sources = load_guard_sources(&repo_files);
+    let complexity_rules = load_complexity_rules(&repo_files);
     let inputs = ReportInputs {
         guard_sources,
+        complexity_rules,
         schema_tables: merged_schema.tables,
         repository_diff: git::load_repository_diff(&arguments.repo, base, head)?,
         source_url: arguments.source_url.clone(),

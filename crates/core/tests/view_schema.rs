@@ -6,6 +6,9 @@ use digua_core::schema::{
 };
 use digua_core::schema::{Edge, EdgeKind, EntrypointKind, Evidence, ProjectEntry, ProjectStatus};
 use digua_core::trace::trace_impact;
+use digua_core::view::architecture::{
+    ComplexityMetric, ComplexityRule, RuleSeverity, SystemRegion,
+};
 use digua_core::view::{
     ReportExtensions, ReportInputs, build_view_data, compose_report_extensions,
 };
@@ -385,6 +388,44 @@ fn boundary_rules_and_the_lines_they_check_match_the_schema() {
     assert_eq!(
         dependencies["boundary_configs"][0]["skipped_rules"][0],
         "no-circular"
+    );
+    assert_eq!(validate_view_data(&view_data), None);
+}
+
+#[test]
+fn complexity_rules_from_the_lint_config_match_the_schema() {
+    let snapshot = build_ruled_frontend();
+    let report = trace_impact(&snapshot, &snapshot);
+    let exempted = ComplexityRule {
+        region: SystemRegion::Frontend,
+        tool: "oxlint".to_owned(),
+        config: "web/.oxlintrc.json".to_owned(),
+        rule: "sonarjs/cognitive-complexity".to_owned(),
+        metric: ComplexityMetric::Cognitive,
+        severity: RuleSeverity::Off,
+        threshold: None,
+        default_threshold: false,
+        files: vec!["**/*.test.ts".to_owned()],
+    };
+    let limited = ComplexityRule {
+        severity: RuleSeverity::Error,
+        threshold: Some(15),
+        default_threshold: true,
+        files: Vec::new(),
+        ..exempted.clone()
+    };
+    let inputs = ReportInputs {
+        complexity_rules: vec![limited, exempted],
+        ..ReportInputs::default()
+    };
+    let extensions = compose_report_extensions(&snapshot, &snapshot, inputs);
+    let view_data =
+        serde_json::to_value(build_view_data(&report, (&snapshot, &snapshot), extensions))
+            .unwrap_or(Value::Null);
+
+    assert_eq!(
+        view_data["coverage"]["complexity_rules"][0]["threshold"],
+        15
     );
     assert_eq!(validate_view_data(&view_data), None);
 }

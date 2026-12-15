@@ -40,6 +40,9 @@ export default {
     noTests: '尚無測試',
   },
   checkSummary: {
+    complexityRegion: '{region} {count} 條規則',
+    complexityRegionNone: '{region}沒有設定',
+    complexityUncovered: '沒有找到複雜度規則',
     cyclesFound: '發現 {count} 組循環相依',
     cyclesClear: '未發現循環相依',
     boundariesViolated: '{count} 條線違反邊界規則',
@@ -109,10 +112,38 @@ export default {
       title: '關鍵路徑測試覆蓋',
       description: '盤點專案測試類別涵蓋到哪些生產類別，並特別標出「對外入口點、寫入資料庫、呼叫外部服務」卻完全沒有測試涵蓋的高風險類別。',
     },
+    complexity: {
+      title: '程式複雜度',
+      description: '列出專案 lint 設定裡的複雜度規則：門檻多少、超過時擋下還是只警告、哪些路徑另外設或關掉。只讀 oxlint、ESLint 的設定，和 C# 的 .editorconfig、.globalconfig（門檻取 CodeMetricsConfig.txt）；digua 不自己訂門檻，前端或後端沒有設的就標出來。',
+    },
     frameworkGuards: {
       title: '框架與程式碼規範防呆',
       description: '專注檢查「框架誤用與專案規範」（不含純相依分層）：依主題收合呈現 ESLint 框架規則、Roslyn Analyzers 與架構規範測試；沒寫則標為未覆蓋。',
     },
+  },
+  complexity: {
+    metric: {
+      cyclomatic: '圈複雜度',
+      cognitive: '認知複雜度',
+      depth: '巢狀深度',
+      statements: '陳述式數',
+      function_lines: '函式行數',
+      file_lines: '檔案行數',
+      params: '參數數量',
+    },
+    severity: {
+      error: '超過就擋下',
+      warn: '超過只警告',
+    },
+    region: {
+      frontend: '前端',
+      backend: '後端',
+    },
+    ruleLimit: '{metric}（{rule}）上限 {threshold}，{severity}',
+    ruleDefaultLimit: '{metric}（{rule}）上限 {threshold}（工具預設），{severity}',
+    ruleOff: '{metric}（{rule}）在 {files} 關掉',
+    ruleScoped: '{limit}，只套用在 {files}',
+    summarySeparator: '；',
   },
   drawer: {
     title: '防線與測試',

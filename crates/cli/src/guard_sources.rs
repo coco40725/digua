@@ -8,24 +8,8 @@ use crate::guard_rules::{
     parse_eslint_framework_rules, parse_module_layers_rules, parse_roslyn_analyzers,
     parse_test_rules,
 };
+use crate::repo_file::{RepoFile, load_small_text};
 
-const MAX_SCAN_DEPTH: usize = 6;
-const MAX_READ_BYTES: u64 = 256 * 1024;
-const SKIPPED_DIRS: &[&str] = &[
-    ".git",
-    "node_modules",
-    "target",
-    "bin",
-    "obj",
-    "dist",
-    "build",
-    "coverage",
-    ".next",
-    ".nuxt",
-    ".vs",
-    ".idea",
-    "vendor",
-];
 const DEPCRUISE_NAMES: &[&str] = &[
     ".dependency-cruiser.cjs",
     ".dependency-cruiser.js",
@@ -45,57 +29,14 @@ const ARCH_TEST_WORDS: &[&str] = &[
 const ARCH_TEST_WORD_PAIRS: &[(&str, &str)] =
     &[("graph", "rules"), ("code", "rules"), ("design", "rules")];
 
-pub fn load_guard_sources(tree_root: &Path) -> Vec<GuardSource> {
+pub fn load_guard_sources(files: &[RepoFile]) -> Vec<GuardSource> {
     let mut sources = BTreeSet::new();
 
-    walk_directory(tree_root, tree_root, 0, &mut sources);
+    for file in files {
+        classify_file(&file.path, (&file.name, &file.relative_path), &mut sources);
+    }
 
     sources.into_iter().collect()
-}
-
-fn walk_directory(
-    tree_root: &Path,
-    directory: &Path,
-    depth: usize,
-    sources: &mut BTreeSet<GuardSource>,
-) {
-    if depth > MAX_SCAN_DEPTH {
-        return;
-    }
-
-    let Ok(entries) = std::fs::read_dir(directory) else {
-        return;
-    };
-
-    for entry in entries.flatten() {
-        inspect_entry(tree_root, &entry.path(), depth, sources);
-    }
-}
-
-fn inspect_entry(tree_root: &Path, path: &Path, depth: usize, sources: &mut BTreeSet<GuardSource>) {
-    let Some(name) = path.file_name().and_then(|file| file.to_str()) else {
-        return;
-    };
-
-    if path.is_dir() {
-        if !SKIPPED_DIRS.contains(&name) {
-            walk_directory(tree_root, path, depth + 1, sources);
-        }
-
-        return;
-    }
-
-    let Some(relative_path) = format_relative_path(tree_root, path) else {
-        return;
-    };
-
-    classify_file(path, (name, &relative_path), sources);
-}
-
-fn format_relative_path(tree_root: &Path, path: &Path) -> Option<String> {
-    let relative = path.strip_prefix(tree_root).ok()?;
-
-    Some(relative.to_string_lossy().replace('\\', "/"))
 }
 
 fn classify_file(
@@ -104,7 +45,7 @@ fn classify_file(
     sources: &mut BTreeSet<GuardSource>,
 ) {
     if DEPCRUISE_NAMES.contains(&name) {
-        let parsed = read_small_file(path).map_or_default(|text| parse_depcruise_rules(&text));
+        let parsed = load_small_text(path).map_or_default(|text| parse_depcruise_rules(&text));
 
         insert_source(
             sources,
@@ -113,7 +54,7 @@ fn classify_file(
             parsed,
         );
     } else if relative_path.ends_with("xtask/src/module_layers.rs") {
-        let parsed = read_small_file(path).map_or_default(|text| parse_module_layers_rules(&text));
+        let parsed = load_small_text(path).map_or_default(|text| parse_module_layers_rules(&text));
 
         insert_source(
             sources,
@@ -141,7 +82,7 @@ fn inspect_content_rules(
 }
 
 fn inspect_eslint_config(path: &Path, relative_path: &str, sources: &mut BTreeSet<GuardSource>) {
-    let Some(text) = read_small_file(path) else {
+    let Some(text) = load_small_text(path) else {
         return;
     };
     let boundary_rules = parse_eslint_boundary_rules(&text);
@@ -168,7 +109,7 @@ fn inspect_eslint_config(path: &Path, relative_path: &str, sources: &mut BTreeSe
 }
 
 fn inspect_dotnet_project(path: &Path, relative_path: &str, sources: &mut BTreeSet<GuardSource>) {
-    let Some(text) = read_small_file(path) else {
+    let Some(text) = load_small_text(path) else {
         return;
     };
     let referenced_projects = parse_csproj_references(&text);
@@ -227,7 +168,7 @@ fn inspect_test_file(
         return;
     }
 
-    let parsed = read_small_file(path).map_or_default(|text| parse_test_rules(&text));
+    let parsed = load_small_text(path).map_or_default(|text| parse_test_rules(&text));
 
     insert_source(
         sources,
@@ -243,7 +184,7 @@ fn inspect_csharp_arch_test(
     is_named_arch: bool,
     sources: &mut BTreeSet<GuardSource>,
 ) {
-    let Some(text) = read_small_file(path) else {
+    let Some(text) = load_small_text(path) else {
         return;
     };
     let parsed = parse_test_rules(&text);
@@ -325,16 +266,6 @@ fn is_test_source_file(name: &str) -> bool {
         || lowered.ends_with("test.cs")
 }
 
-fn read_small_file(path: &Path) -> Option<String> {
-    let metadata = std::fs::metadata(path).ok()?;
-
-    if metadata.len() > MAX_READ_BYTES {
-        return None;
-    }
-
-    std::fs::read_to_string(path).ok()
-}
-
 fn insert_source(
     sources: &mut BTreeSet<GuardSource>,
     kind: GuardSourceKind,
@@ -354,7 +285,7 @@ fn insert_source(
 mod tests {
     use digua_core::view::architecture::{GuardSource, GuardSourceKind};
 
-    use super::{is_architecture_test_name, load_guard_sources};
+    use super::{RepoFile, is_architecture_test_name, load_guard_sources};
 
     #[test]
     fn detects_real_boundary_configs_with_parsed_layer_rules_and_units() {
@@ -378,7 +309,8 @@ mod tests {
         )
         .unwrap();
 
-        let detected = load_guard_sources(root.path());
+        let repo_files = RepoFile::list(root.path());
+        let detected = load_guard_sources(&repo_files);
 
         assert!(detected.contains(&GuardSource {
             kind: GuardSourceKind::DependencyBoundary,
@@ -427,7 +359,7 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(load_guard_sources(root.path()), Vec::new());
+        assert_eq!(load_guard_sources(&RepoFile::list(root.path())), Vec::new());
     }
 
     #[test]

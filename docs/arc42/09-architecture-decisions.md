@@ -2108,3 +2108,30 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - IMS（`967b4031a`）的後端規則都包在 `CodeDependencies` 裡，改寫成標準寫法之前，後端 namespace 之間的線照舊沒有守住。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ArchitectureRuleCollector.cs`、`ArchUnitNetRules.cs`、`NetArchTestRules.cs`、`PredicateReader.cs`、`ConstantText.cs`、`DataRows.cs`、`FluentChain.cs`、`FluentStep.cs`、`NamespaceMatcher.cs`、`NamespaceMatchKind.cs`、`NamespaceSelection.cs`、`RuleReading.cs`、`RuleReadResult.cs`；`Snapshot/BoundaryConfigEntry.cs`、`BoundaryRuleEntry.cs`、`NamespaceRuleEntry.cs`；`fixtures/csharp/architecture-rules/`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ArchitectureRuleTests.cs`；`schemas/snapshot.schema.json` 的 `namespace_rule`；`crates/core/src/schema/namespace_rule.rs`、`namespace_rule_mode.rs`；`crates/core/src/view/architecture/boundary_index.rs` 的 `judge_namespaces`、`class_origin.rs`，`dependency_map_builder.rs` 的 `map_class_origins`；`crates/core/tests/dependency_map.rs`；`crates/cli/tests/architecture_rules.rs`；`viewer/src/i18n/*/guards.ts`
+
+## 9.130 檢核頁列出專案 lint 設定裡的複雜度規則，門檻由各專案設定
+
+**決定**
+
+- **只讀標準工具的標準設定格式**（`complexity_scan.rs` 的 `load_complexity_rules`）：
+  - oxlint 的 `.oxlintrc.json`（檔名以它結尾的都算）、ESLint 的 `.eslintrc.json`、`.eslintrc`：照 JSON 讀，先拿掉註解和結尾多的逗號。`rules` 是整份設定都套用的規則，`overrides` 每一塊帶自己的 `files`。
+  - ESLint 的 `eslint.config.*`、`.eslintrc.*`（JS）：不執行，只找規則名稱後面的字面值（有沒有加引號都認），值是常數或變數就略過；讀不出套用在哪些 `files`，一律算整份設定。
+  - C# 的 `.editorconfig`、`.globalconfig`：讀 `dotnet_diagnostic.<規則>.severity`，`[*.cs]`、`[*]` 這類整個專案的區段算整份設定，其他區段的 glob 寫進 `files`。CA1502 的門檻取 repo 裡任何一份 `CodeMetricsConfig.txt`（`CA1502: 10` 或 `CA1502(Method): 10`）。
+- **認哪些規則**（`lint_complexity.rs` 的 `LINT_RULES`、`dotnet_complexity.rs` 的 `DOTNET_RULES`）：JS 是 `complexity`、`sonarjs/cognitive-complexity`、`max-depth`、`max-statements`、`max-lines-per-function`、`max-lines`、`max-params`（oxlint 的 `eslint/` 前綴拿掉）；C# 是 CA1502、Sonar 的 S1541、S3776、S134、S138、S104、S107。每條規則記下量的是什麼（圈複雜度、認知複雜度、巢狀深度、陳述式數、函式行數、檔案行數、參數數量）。
+- **門檻和嚴重度照設定**：設定寫了門檻就用它；沒寫就用工具的預設值，並標 `default_threshold`。嚴重度 `error`／`deny`／2 算擋下，`warn`／`warning`／1 算警告，其他算關掉。整份設定都關掉的規則不列；只在某些路徑關掉的列成 `off`，畫面寫成「在哪些路徑關掉」。
+- **ViewData**：`coverage.complexity_rules`（`ComplexityRule`：區域、工具、設定檔、規則、量什麼、嚴重度、門檻、是不是預設、套用路徑）。lint 設定歸前端，`.editorconfig` 歸後端。
+- **檢核頁「程式複雜度」**（`viewer/src/filter/complexity-guards.ts` 的 `buildComplexityCheck`）：放在「框架與規範」分類。有程式的每一區（前端看有沒有前端專案，後端看有沒有 C# 專案）都有沒關掉的規則算過關；有規則但某一區沒有算注意；一條都沒有，或只有關掉的，算沒有覆蓋。來源照前端、後端分組，每條寫成「認知複雜度（sonarjs/cognitive-complexity）上限 15，超過就擋下，只套用在 …」。原本「框架與規範防呆」裡的 `sonarjs/cognitive-complexity`、`max-depth`、`max-lines` 移到這一項。
+- **repo 只走訪一次**：原本 `guard_sources.rs` 自己走訪 repo，改成 `repo_file.rs` 的 `RepoFile::list` 列一次，防線來源和複雜度規則都從這份清單讀。
+
+**為什麼**　使用者問複雜度要不要列入檢核、門檻是誰規定的。門檻沒有通用標準，各工具預設就不同（ESLint 的 `complexity` 是 20、CA1502 是 25），所以照 9.127、9.129 的原則：只認專案自己用標準工具設定的規則，digua 不自己訂門檻，也不自己算複雜度去判斷超標。讀法只看標準格式，換到任何專案都一樣讀得到（使用者明確要求）。不自己算複雜度，是因為各工具算法有差異（Sonar 和 oxlint 的認知複雜度實作就不同），digua 算出來的數字會跟專案自己的 lint 對不上；CI 用 lint 擋著的話 main 上本來就不會超標，digua 能補的是「哪裡沒擋、門檻多少、哪些路徑被關掉」。
+
+**代價**
+
+- ESLint 的 JS 設定只讀字面值：門檻寫成常數、從別的檔案 import、用函式組出規則的都讀不到；也讀不出每條規則套用在哪些 `files`。
+- 只認上面列的規則名稱。`max-nested-callbacks`、`vue/max-template-depth`、CA1505（可維護性指數）這類沒有列入；`vue/max-template-depth` 照舊在「框架與規範防呆」。
+- Sonar 的 S 規則要裝 SonarAnalyzer 才有作用，digua 只看 `.editorconfig` 有沒有設嚴重度，不檢查套件有沒有裝；Sonar 的門檻寫在 `SonarLint.xml` 時讀不到，一律算工具預設。`AnalysisMode`、`dotnet_analyzer_diagnostic.category-*` 這種一次開整類的設定也不算。
+- 嚴重度只看設定檔：`warn` 的規則在 CI 有沒有被 `--deny-warnings`、`TreatWarningsAsErrors` 當成錯誤擋下，digua 不判斷，照設定寫「超過只警告」。
+- `.editorconfig` 是一層層往下套用的，digua 不算哪一份套用到哪個專案，只照設定檔路徑列出來。
+- 舊的報告沒有 `complexity_rules`，要重新分析才看得到。
+
+**落點**　`crates/cli/src/complexity_scan.rs` 的 `load_complexity_rules`；`lint_complexity.rs` 的 `parse_lint_json`、`parse_lint_script`、`LINT_RULES`；`dotnet_complexity.rs` 的 `parse_editorconfig`、`parse_code_metrics`、`DOTNET_RULES`；`repo_file.rs` 的 `RepoFile`；`guard_sources.rs` 的 `load_guard_sources`；`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`；`analyze_arguments.rs` 的 `compose_extensions`；`crates/core/src/view/architecture/complexity_rule.rs`、`complexity_metric.rs`、`rule_severity.rs`；`crates/core/src/view/coverage.rs` 的 `complexity_rules`；`crates/core/tests/view_schema.rs`；`schemas/view-data.schema.json` 的 `complexity_rule`；`viewer/src/filter/complexity-guards.ts`、`architecture-guards.ts` 的 `buildGuardChecks`；`viewer/src/i18n/*/guards.ts` 的 `complexity`
