@@ -8,7 +8,7 @@ namespace Digua.Extractor.CSharp.Collectors;
 /// <summary>走訪一份 Compilation 裡 repo 自己的原始檔，收集 symbol 與邊。</summary>
 public static class CompilationWalker
 {
-    public static void WalkCompilation(Compilation compilation, string repositoryRoot, SnapshotBuilder builder, EfCoreModel efCoreModel, HttpBaseAddresses httpBaseAddresses, SearchDefaultIndexes searchDefaultIndexes, StringValueEvaluator stringValues, SqlTextResolver sqlText)
+    public static void WalkCompilation(Compilation compilation, string repositoryRoot, SnapshotBuilder builder, EfCoreModel efCoreModel, HttpBaseAddresses httpBaseAddresses, SearchDefaultIndexes searchDefaultIndexes, StringValueEvaluator stringValues, SqlTextResolver sqlText, DispatchIndex dispatch)
     {
         var sourceTrees = compilation.SyntaxTrees.Where(tree => IsRepositorySource(repositoryRoot, tree.FilePath));
         var hotChocolateRoots = HotChocolateRoots.Collect(compilation);
@@ -18,7 +18,7 @@ public static class CompilationWalker
         foreach (var tree in sourceTrees)
         {
             var relativePath = Path.GetRelativePath(repositoryRoot, tree.FilePath).Replace('\\', '/');
-            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, builder, hotChocolateRoots, minimalApiRoutes, efCoreModel, entrypointRules, httpBaseAddresses, searchDefaultIndexes, stringValues, sqlText);
+            var context = new SourceContext(compilation.GetSemanticModel(tree), relativePath, builder, hotChocolateRoots, minimalApiRoutes, efCoreModel, entrypointRules, httpBaseAddresses, searchDefaultIndexes, stringValues, sqlText, dispatch);
 
             WalkTree(tree.GetRoot(), context);
         }
@@ -203,6 +203,7 @@ public static class CompilationWalker
         if (context.Model.GetDeclaredSymbol(typeDeclaration) is INamedTypeSymbol type)
         {
             InheritanceCollector.CollectInheritance(type, context.Builder);
+            InheritedTemplates.CollectTemplates(type, context);
         }
     }
 

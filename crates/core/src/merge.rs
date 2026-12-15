@@ -26,6 +26,7 @@ pub fn merge_snapshots(revision: &str, snapshots: Vec<Snapshot>) -> Snapshot {
         graphql_fields: Vec::new(),
         database_kinds: Vec::new(),
         boundary_configs: Vec::new(),
+        dispatches: Vec::new(),
     };
 
     for snapshot in snapshots {
@@ -60,4 +61,5 @@ fn extend_snapshot(merged: &mut Snapshot, snapshot: Snapshot) {
     merged.graphql_fields.extend(snapshot.graphql_fields);
     merged.database_kinds.extend(snapshot.database_kinds);
     merged.boundary_configs.extend(snapshot.boundary_configs);
+    merged.dispatches.extend(snapshot.dispatches);
 }

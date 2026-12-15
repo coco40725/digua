@@ -117,6 +117,13 @@
         "$ref": "#/$defs/boundary_config"
       },
       "description": "repo 裡讀到的邊界規則：dependency-cruiser 設定檔，每條規則列出它檢查到的檔案 import；ArchUnitNET、NetArchTest 的測試檔，每條規則列出它管的 namespace"
+    },
+    "dispatches": {
+      "description": "呼叫介面或虛擬成員時實際執行的成員：from 呼叫 via，跑的是 to；registration 是決定它的 DI 註冊。追呼叫時這些呼叫改走 to",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dispatch"
+      }
     }
   },
   "$defs": {
@@ -845,6 +852,32 @@
             "type": "string"
           },
           "description": "讀不出方向的規則：dependency-cruiser 是條件不只 path、pathNot（例如 circular、dependencyTypes），或 severity 是 off、regex 寫錯；ArchUnitNET、NetArchTest 是條件不只 namespace，或參數不是常數"
+        }
+      }
+    },
+    "dispatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "via",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "via": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "registration": {
+          "$ref": "#/$defs/evidence"
         }
       }
     }

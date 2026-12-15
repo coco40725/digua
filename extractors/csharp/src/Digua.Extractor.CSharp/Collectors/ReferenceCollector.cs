@@ -70,6 +70,7 @@ public static class ReferenceCollector
         if (method is not null)
         {
             AddEdge(ownerId, method, EdgeResolution.Exact, invocation, context);
+            AddDispatch(ownerId, invocation, method, context);
             DbAccessCollector.CollectInvocation(ownerId, invocation, method, context);
             DapperContribAccess.CollectInvocation(ownerId, invocation, method, context);
             EfCoreAccessCollector.CollectInvocation(ownerId, invocation, method, context);
@@ -88,6 +89,24 @@ public static class ReferenceCollector
         var evidence = new EvidenceEntry(context.RelativePath, context.LocateLine(invocation));
 
         context.Builder.AddUnresolved(new UnresolvedEntry(ownerId, reason, detail.Length > DetailLength ? detail[..DetailLength] : detail, evidence));
+    }
+
+    private static void AddDispatch(string ownerId, InvocationExpressionSyntax invocation, IMethodSymbol method, SourceContext context)
+    {
+        if (DispatchMembers.IsBaseReceiver(invocation))
+        {
+            return;
+        }
+
+        var thisType = DispatchMembers.IsThisReceiver(invocation) ? context.ThisType : null;
+        var target = context.Dispatch.FindTarget(method, thisType);
+
+        if (target is not null)
+        {
+            var evidence = new EvidenceEntry(context.RelativePath, context.LocateLine(invocation));
+
+            context.Builder.AddDispatch(new DispatchEntry(ownerId, SymbolIds.CreateId(method), target.ToId, evidence, target.Registration));
+        }
     }
 
     private static IMethodSymbol? FindMethod(SyntaxNode node, SourceContext context)

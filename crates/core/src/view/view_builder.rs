@@ -56,6 +56,7 @@ pub fn build_view_data(
         diffs: extensions.diffs,
         external_calls: extensions.external_calls,
         source_url: extensions.source_url,
+        dispatches: head.dispatches.clone(),
     }
 }
 

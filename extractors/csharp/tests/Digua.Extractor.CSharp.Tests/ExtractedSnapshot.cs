@@ -29,6 +29,18 @@ public sealed class ExtractedSnapshot
 
     public IEnumerable<JsonElement> Symbols => Root.GetProperty("symbols").EnumerateArray();
 
+    public IEnumerable<JsonElement> Dispatches => Root.TryGetProperty("dispatches", out var dispatches) ? dispatches.EnumerateArray() : [];
+
+    public JsonElement? FindDispatch(string fromSuffix, string viaSuffix, string toSuffix)
+    {
+        var matches = Dispatches.Where(dispatch =>
+            dispatch.GetProperty("from").GetString()!.EndsWith(fromSuffix, StringComparison.Ordinal)
+            && dispatch.GetProperty("via").GetString()!.EndsWith(viaSuffix, StringComparison.Ordinal)
+            && dispatch.GetProperty("to").GetString()!.EndsWith(toSuffix, StringComparison.Ordinal));
+
+        return matches.Select(dispatch => (JsonElement?)dispatch).FirstOrDefault();
+    }
+
     public bool HasEdge(string kind, string resolution, string fromSuffix, string toSuffix)
     {
         return Edges.Any(edge =>

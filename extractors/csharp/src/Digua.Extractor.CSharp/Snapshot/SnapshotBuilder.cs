@@ -17,6 +17,7 @@ public sealed class SnapshotBuilder
     private readonly List<GraphqlFieldEntry> graphqlFields = [];
     private readonly List<string> databaseKinds = [];
     private readonly List<BoundaryConfigEntry> boundaryConfigs = [];
+    private readonly Dictionary<(string From, string Via, string To), DispatchEntry> dispatchesByKey = [];
 
     public bool HasSymbol(string id) => symbolsById.ContainsKey(id);
 
@@ -52,13 +53,15 @@ public sealed class SnapshotBuilder
 
     public void AddBoundaryConfig(BoundaryConfigEntry config) => boundaryConfigs.Add(config);
 
+    public void AddDispatch(DispatchEntry dispatch) => dispatchesByKey.TryAdd((dispatch.From, dispatch.Via, dispatch.To), dispatch);
+
     public SnapshotDocument Build(string revision, ExtractorIdentity identity)
     {
         var symbols = symbolsById.Values.OrderBy(symbol => symbol.Id, StringComparer.Ordinal).ToList();
         var typeDeclarations = typeDeclarationsById.Values.OrderBy(declaration => declaration.Id, StringComparer.Ordinal).ToList();
         var externalCalls = externalCallsByKey.Values.OrderBy(call => call.From, StringComparer.Ordinal).ThenBy(call => call.Target, StringComparer.Ordinal).ToList();
 
-        return new SnapshotDocument(SchemaVersion, revision, identity, [.. projects], symbols, typeDeclarations, ListAnalyzedEdges(), [.. dbAccessEntries], [.. unresolvedEntries], [.. outboundRequests], externalCalls, [.. schemaTables], [.. graphqlFields], [.. databaseKinds], ListBoundaryConfigs());
+        return new SnapshotDocument(SchemaVersion, revision, identity, [.. projects], symbols, typeDeclarations, ListAnalyzedEdges(), [.. dbAccessEntries], [.. unresolvedEntries], [.. outboundRequests], externalCalls, [.. schemaTables], [.. graphqlFields], [.. databaseKinds], ListBoundaryConfigs(), ListDispatches());
     }
 
     private List<BoundaryConfigEntry>? ListBoundaryConfigs()
@@ -66,6 +69,13 @@ public sealed class SnapshotBuilder
         return boundaryConfigs.Count == 0
             ? null
             : boundaryConfigs.OrderBy(config => config.Path, StringComparer.Ordinal).ThenBy(config => config.Tool, StringComparer.Ordinal).ToList();
+    }
+
+    private List<DispatchEntry>? ListDispatches()
+    {
+        return dispatchesByKey.Count == 0
+            ? null
+            : dispatchesByKey.Values.OrderBy(dispatch => dispatch.From, StringComparer.Ordinal).ThenBy(dispatch => dispatch.Via, StringComparer.Ordinal).ThenBy(dispatch => dispatch.To, StringComparer.Ordinal).ToList();
     }
 
     private static bool IsEarlier(SourceLocation candidate, SourceLocation known)

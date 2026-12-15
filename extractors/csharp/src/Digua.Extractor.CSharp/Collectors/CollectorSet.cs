@@ -16,7 +16,7 @@ public static class CollectorSet
 
         return
         [
-            new SourceCollector(efCoreModel, httpBaseAddresses, searchDefaultIndexes, stringValues, sqlText),
+            new SourceCollector(efCoreModel, httpBaseAddresses, searchDefaultIndexes, stringValues, sqlText, DispatchIndex.Collect(repository.Compilations, repository.RepositoryRoot)),
             new SchemaTableCollector(efCoreModel),
             new GraphqlFieldCollector(),
             new GraphqlTestRequestCollector(),

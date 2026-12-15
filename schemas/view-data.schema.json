@@ -110,6 +110,12 @@
     },
     "source_url": {
       "type": "string"
+    },
+    "dispatches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dispatch"
+      }
     }
   },
   "$defs": {
@@ -1804,6 +1810,57 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "dispatch_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "line"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "touch_lines": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "dispatch": {
+      "description": "head 這版介面或虛擬呼叫實際執行的成員：from 呼叫 via，跑的是 to；registration 是決定它的 DI 註冊",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "via",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "via": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/dispatch_evidence"
+        },
+        "registration": {
+          "$ref": "#/$defs/dispatch_evidence"
         }
       }
     }

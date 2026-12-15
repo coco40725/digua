@@ -16,4 +16,5 @@ public sealed record SnapshotDocument(
     IReadOnlyList<SchemaTableEntry> SchemaTables,
     IReadOnlyList<GraphqlFieldEntry> GraphqlFields,
     IReadOnlyList<string> DatabaseKinds,
-    IReadOnlyList<BoundaryConfigEntry>? BoundaryConfigs);
+    IReadOnlyList<BoundaryConfigEntry>? BoundaryConfigs,
+    IReadOnlyList<DispatchEntry>? Dispatches);

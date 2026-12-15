@@ -8,7 +8,7 @@ use digua_core::query::{
 };
 use serde_json::{Value, json};
 
-use digua_core::schema::{EdgeKind, EntrypointKind, Snapshot, SymbolDoc};
+use digua_core::schema::{Dispatch, EdgeKind, EntrypointKind, Snapshot, SymbolDoc};
 use digua_core::trace::{trace_impact, trace_symbol_reach};
 use digua_core::view::{
     ReportExtensions, ReportInputs, ViewData, build_view_data, compose_report_extensions,
@@ -139,4 +139,54 @@ fn symbol_query_returns_the_doc_of_a_symbol_off_every_impact_path() {
         description.doc.and_then(|doc| doc.summary).as_deref(),
         Some("runs nothing")
     );
+}
+
+#[test]
+fn impact_through_a_dispatched_interface_reaches_only_the_caller_that_runs_it() {
+    let interface_execute = "cs:Api:M:Shop.IHandler`2.Execute(`0)";
+    let save_handler = "cs:Api:M:Shop.SaveHandler.Execute(Shop.SaveCommand)";
+    let correct_handler = "cs:Api:M:Shop.CorrectHandler.Execute(Shop.CorrectCommand)";
+    let save_mutation = "cs:Api:M:Shop.Mutation.Save";
+    let correct_mutation = "cs:Api:M:Shop.Mutation.Correct";
+    let symbols = vec![
+        build_typed_entrypoint(save_mutation, "Mutation.save", EntrypointKind::Graphql),
+        build_typed_entrypoint(
+            correct_mutation,
+            "Mutation.correct",
+            EntrypointKind::Graphql,
+        ),
+        build_symbol(interface_execute, "contract"),
+        build_symbol(save_handler, "save"),
+        build_symbol(correct_handler, "correct"),
+    ];
+    let edges = vec![
+        build_edge(save_mutation, interface_execute, EdgeKind::Calls),
+        build_edge(correct_mutation, interface_execute, EdgeKind::Calls),
+        build_edge(interface_execute, save_handler, EdgeKind::Implements),
+        build_edge(interface_execute, correct_handler, EdgeKind::Implements),
+    ];
+    let mut snapshot = build_snapshot(symbols, edges);
+
+    snapshot.dispatches = vec![
+        build_dispatch(save_mutation, interface_execute, save_handler),
+        build_dispatch(correct_mutation, interface_execute, correct_handler),
+    ];
+
+    let report = trace_impact(&snapshot, &snapshot);
+    let view = build_view_data(&report, (&snapshot, &snapshot), ReportExtensions::default());
+    let reach = trace_symbol_reach(save_handler, &build_view_graph_index(&view));
+    let reached = serde_json::to_value(&reach.entrypoints).unwrap();
+
+    assert_eq!(reached.as_array().map(Vec::len), Some(1), "{reached}");
+    assert!(reached.to_string().contains(save_mutation));
+}
+
+fn build_dispatch(from: &str, via: &str, to: &str) -> Dispatch {
+    Dispatch {
+        from: from.to_owned(),
+        via: via.to_owned(),
+        to: to.to_owned(),
+        evidence: None,
+        registration: None,
+    }
 }

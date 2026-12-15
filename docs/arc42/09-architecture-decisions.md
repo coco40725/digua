@@ -34,13 +34,13 @@
 
 ## 9.4 DI 先做靜態掃描，不執行 app
 
-**決定**　DI 註冊用 Roslyn 掃 `AddScoped<I, T>()` 這類呼叫取得，不像 Projections 那樣實際啟動 app。尚未實作。
+**決定**　DI 註冊用 Roslyn 掃 `AddScoped<I, T>()` 這類呼叫取得，不像 Projections 那樣實際啟動 app。用在判斷介面呼叫實際跑哪個實作，見 9.133。
 
 **為什麼**　執行 app 的啟動程式碼需要設定檔、環境變數，甚至會嘗試連 DB；CI 裡失敗的原因多、速度慢。
 
 **代價**　掃不到用反射或 Scrutor 動態掃描組件的註冊。在那之前，介面有多個實作時會多報（11.2）。
 
-**落點**　`extractors/csharp/`（預定）
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ServiceRegistrations.cs` 的 `ServiceRegistrations`
 
 ## 9.5 SQL 解析放在 Rust
 
@@ -2165,3 +2165,25 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　支援清單是寫死在 `ChecksSupport.vue` 的 `SUPPORT` 和 i18n 裡，Rust 端認的規則（`lint_complexity.rs` 的 `LINT_RULES`、`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`、`ROSLYN_ANALYZERS`）改了要記得一起改。
 
 **落點**　`viewer/src/i18n/*/shell.ts` 的 `tabs.canvas`；`viewer/src/composables/useReviewState.ts` 的 `openChecks`；`viewer/src/components/LeftPanel.vue` 的 `showChecks`；`viewer/src/components/ChecksSupport.vue`、`ChecksDetailPanel.vue`；`viewer/src/i18n/*/guards.ts` 的 `support`、`checks.*.description`；測試 `viewer/e2e/architecture.e2e.ts`
+
+## 9.133 C# 的介面和虛擬呼叫另記實際執行的成員（`dispatches`），靜態的邊不動
+
+**決定**
+
+- **extractor 記 `dispatches`**：呼叫介面或虛擬成員時，用 Roslyn 拿到呼叫端完整的型別（例如 `ICommandHandler<SaveCellsCommand, FormInstance>`，不是開放泛型 `` ICommandHandler`2 ``），找 repo 裡實作這個型別、可以建立的類別（`ConcreteTypes`）。只有一個就記一筆；有好幾個時用正式程式的 DI 註冊縮小（`ServiceRegistrations`：`AddScoped`、`AddTransient`、`AddSingleton`、`TryAdd*`、`AddKeyed*` 的兩個泛型參數或兩個 `typeof`），縮到一個才記，並在 `registration` 寫出註冊在哪一行。分不出來就不記，照舊走介面。每筆寫 `from`（呼叫的人）、`via`（靜態呼叫的介面或虛擬成員）、`to`（實際跑的成員）、`evidence`（呼叫在哪一行）。
+- **繼承來的樣板方法在具體類別上另記一個成員**：具體類別繼承來的方法，裡面用 `this` 呼叫了這個類別覆寫的成員（例如 `CommandHandler<TCommand, TResult>.ExecuteAsync` 呼叫抽象的 `HandleAsync`），就在具體類別上記一個 `SaveCellsHandler.ExecuteAsync`：內容、位置、body hash 都是基底那一段，裡面的 `this` 呼叫用 `dispatches` 接到這個類別的覆寫（`InheritedTemplates`）。id 用具體類別的型別路徑加方法名和代換後的參數型別，所以架構圖把它放在 `SaveCellsHandler` 的卡上，不會多出一張類別卡。只經過一個沒有覆寫的私有 helper 才碰到覆寫成員的，也算（往下看兩層）。
+- **靜態的邊不動**：`Mutation` → `ICommandHandler.ExecuteAsync` 那條 `calls` 照舊留著，相依地圖、邊界規則照靜態相依算（Api 依賴的是介面，不是 Service 的實作類別）。
+- **core 追呼叫時改走 `to`**：`CalleeIndex`、`CallerIndex` 建立時，`from` 對 `via` 那條 `calls` 換成 `from` → `to`（`DispatchedCalls`）。往下追不會散到所有實作；往上追時，介面成員只剩沒被 dispatch 的呼叫者，實作的呼叫者就是真的會跑到它的那幾個。
+- **測試專案的註冊不算**：assembly 名稱照 `GraphqlTestRequestCollector.IsTestProjectName` 判斷，測試裡換成假實作的註冊不拿來判斷正式程式跑哪個。
+
+**為什麼**　使用者問 `[Service] ICommandHandler<SaveCellsCommand, FormInstance> handler` 是哪裡決定用哪個 handler。快照的 symbol id 用開放泛型，`` ICommandHandler`2.ExecuteAsync `` 用 `implements` 接到全部十幾個 handler，往下追全部散開、往上追每個 handler 都接到全部 mutation（11.2）。`SaveCellsHandler` 又只覆寫 `HandleAsync`，`ExecuteAsync` 是基底的樣板方法，基底呼叫抽象成員那一步也會散開。直接把靜態的邊改接到實作會讓相依地圖變成 Api 依賴 Service 的實作，所以另外記一份，只給追呼叫用。
+
+**代價**
+
+- 開放泛型的註冊（`AddScoped(typeof(IRepository<>), typeof(Repository<>))`）、factory 註冊（`AddScoped<I>(sp => new T())`）、Scrutor 掃組件、decorator 都讀不到，這些呼叫照舊散開。
+- 同一個服務在不同 host 註冊成不同實作時，算「有好幾個」，不記。
+- 樣板方法的特化成員會重複基底那一段的資料庫存取和外部呼叫，同一段程式在每個具體 handler 各算一次。
+- 只做 C#；TypeScript 的注入（物件實字填介面方法）還沒有對應。
+- 畫面還沒用到 `dispatches`：局部圖上的線、細節還看不到「實際跑哪個類別、由哪一行註冊決定」，agent 用 `digua query` 追路徑時才會走對。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DispatchIndex.cs` 的 `FindTarget`、`ListTemplates`；`DispatchMembers.cs` 的 `FindImplementation`、`CreateSpecializedId`；`ServiceRegistrations.cs`；`ConcreteTypes.cs`；`InheritedTemplates.cs` 的 `CollectTemplates`；`ReferenceCollector.cs` 的 `AddDispatch`；`Snapshot/DispatchEntry.cs`；`schemas/snapshot.schema.json` 的 `dispatch`；`crates/core/src/schema/dispatch.rs` 的 `Dispatch`；`crates/core/src/graph/dispatched_calls.rs` 的 `DispatchedCalls`；`callee_index.rs`、`caller_index.rs`；測試 `extractors/csharp/tests/Digua.Extractor.CSharp.Tests/DispatchTests.cs`、fixture `fixtures/csharp/call-graph/Shop/Commands/`

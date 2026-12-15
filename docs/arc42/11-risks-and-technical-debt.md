@@ -14,9 +14,9 @@ reflection、event、存在變數裡之後才呼叫的 delegate、跨服務的 H
 
 ### 11.2 介面有多個實作時會多報
 
-PoC 還沒有掃 DI 註冊（9.4）。往上追時，實作會經過介面方法，接到所有呼叫這個介面的地方；介面有多個實作時，實際執行的可能是另一個實作。結果是多報，不會漏報。要等掃了 DI 註冊，才分得出實際用的是哪一個。
+C# 的介面和虛擬呼叫，型別只有一個實作，或 DI 註冊縮到一個時，extractor 記成 `dispatches`，追呼叫改走實際的實作（9.133）。分不出來的還是會多報：開放泛型或 factory 註冊、Scrutor 掃組件、同一個服務在不同 host 註冊成不同實作。這些情況往上追時，實作會經過介面方法，接到所有呼叫這個介面的地方。結果是多報，不會漏報。TypeScript 還沒有對應的處理。
 
-**落點**　`crates/core/src/graph/caller_index.rs` 的 `CallerIndex`
+**落點**　`crates/core/src/graph/caller_index.rs` 的 `CallerIndex`；`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DispatchIndex.cs` 的 `FindTarget`
 
 ### 11.3 沒參考 Test SDK 的測試程式會被當成正式程式
 

@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::schema::{
-    BoundaryConfig, DbAccess, Edge, ExternalCall, ExtractorIdentity, GraphqlField, OutboundRequest,
-    ProjectEntry, SchemaTable, Symbol, TypeDeclaration, UnresolvedReference,
+    BoundaryConfig, DbAccess, Dispatch, Edge, ExternalCall, ExtractorIdentity, GraphqlField,
+    OutboundRequest, ProjectEntry, SchemaTable, Symbol, TypeDeclaration, UnresolvedReference,
 };
 
 /// extractor 對某一個版本輸出的完整快照。
@@ -31,4 +31,6 @@ pub struct Snapshot {
     pub database_kinds: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub boundary_configs: Vec<BoundaryConfig>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dispatches: Vec<Dispatch>,
 }

@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
-use crate::schema::{Edge, EdgeKind};
+use crate::graph::DispatchedCalls;
+use crate::schema::{Dispatch, Edge, EdgeKind};
 
 /// 每個 symbol 改了之後，往上一層會受影響的 symbol；`requests` 邊另外分開記。
 pub struct CallerIndex {
@@ -10,12 +11,23 @@ pub struct CallerIndex {
 
 impl CallerIndex {
     #[must_use]
-    pub fn new(edges: &[Edge]) -> Self {
+    pub fn new(edges: &[Edge], dispatches: &[Dispatch]) -> Self {
+        let dispatched_calls = DispatchedCalls::new(dispatches);
         let mut callers_by_id: BTreeMap<String, Vec<String>> = BTreeMap::new();
         let mut requesters_by_id: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
-        for edge in edges {
+        for edge in edges
+            .iter()
+            .filter(|edge| !dispatched_calls.is_replaced(edge))
+        {
             push_caller(&mut callers_by_id, edge);
+        }
+
+        for dispatch in dispatches {
+            callers_by_id
+                .entry(dispatch.to.clone())
+                .or_default()
+                .push(dispatch.from.clone());
         }
 
         for edge in edges.iter().filter(|edge| edge.kind == EdgeKind::Requests) {
@@ -52,4 +64,50 @@ fn push_caller(callers_by_id: &mut BTreeMap<String, Vec<String>>, edge: &Edge) {
         .entry(edge.to.clone())
         .or_default()
         .push(edge.from.clone());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::schema::EdgeResolution;
+
+    fn create_edge(from: &str, to: &str, kind: EdgeKind) -> Edge {
+        Edge {
+            from: from.to_owned(),
+            to: to.to_owned(),
+            kind,
+            resolution: EdgeResolution::Exact,
+            evidence: None,
+        }
+    }
+
+    #[test]
+    fn dispatched_caller_reaches_only_the_member_it_runs() {
+        let edges = [
+            create_edge("SaveMutation", "IHandler.Execute", EdgeKind::Calls),
+            create_edge("CorrectMutation", "IHandler.Execute", EdgeKind::Calls),
+            create_edge(
+                "IHandler.Execute",
+                "CorrectHandler.Execute",
+                EdgeKind::Implements,
+            ),
+        ];
+        let dispatches = [Dispatch {
+            from: "SaveMutation".to_owned(),
+            via: "IHandler.Execute".to_owned(),
+            to: "SaveHandler.Execute".to_owned(),
+            evidence: None,
+            registration: None,
+        }];
+        let callers = CallerIndex::new(&edges, &dispatches);
+
+        assert_eq!(
+            callers.list_callers("IHandler.Execute"),
+            ["CorrectMutation"]
+        );
+        assert_eq!(
+            callers.list_callers("SaveHandler.Execute"),
+            ["SaveMutation"]
+        );
+    }
 }

@@ -41,8 +41,8 @@ impl CodeGraph {
 
         Self {
             symbols_by_id,
-            callers: CallerIndex::new(&edges),
-            callees: CalleeIndex::new(&edges),
+            callers: CallerIndex::new(&edges, &snapshot.dispatches),
+            callees: CalleeIndex::new(&edges, &snapshot.dispatches),
             edges,
             entrypoints_by_id,
             sql_by_symbol: group_sql(snapshot),
