@@ -24,7 +24,6 @@ const { t } = useI18n();
 const level = computed(() => state.rawDependencyLevel.value);
 const direction = computed(() => state.dependencyPinnedIds.value.get(props.unitId) ?? 'both');
 const neighbors = computed(() => (level.value === undefined ? undefined : collectDependencyNeighbors(level.value, props.unitId)));
-const canSoloPick = computed(() => state.dependencyPinnedIds.value.size > 1);
 const foldLabel = computed(() => (props.open ? t('details.pick.collapseLabel', { name: props.name }) : t('details.pick.expandLabel', { name: props.name })));
 const foldTitle = computed(() => (props.open ? t('details.pick.collapseTitle') : t('details.pick.expandTitle')));
 const foldIcon = computed((): UiIconName => (props.open ? 'chevron-down' : 'chevron-right'));
@@ -52,10 +51,6 @@ function removePick(): void {
   state.removeDependencyUnit(props.unitId);
 }
 
-function selectOnlyPick(): void {
-  state.selectDependencyUnit(props.unitId);
-  state.showDependencyCard({ scope: state.dependencyScope.value, card: props.unitId });
-}
 </script>
 
 <template>
@@ -87,7 +82,6 @@ function selectOnlyPick(): void {
       </div>
       <div class="hint-row">
         <p class="direction-hint">{{ TRACE_HINTS[direction] }}</p>
-        <button v-if="canSoloPick" type="button" class="only-pick" @click="selectOnlyPick">{{ t('details.pick.onlyThis') }}</button>
       </div>
       <NeighborTreePanel
         :scope-key="unitId"
@@ -244,19 +238,5 @@ function selectOnlyPick(): void {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-xs);
-}
-
-.only-pick {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.only-pick:hover {
-  text-decoration: underline;
 }
 </style>

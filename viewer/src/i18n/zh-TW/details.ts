@@ -162,7 +162,6 @@ export default {
     expandTitle: '展開方向與上下游',
     removeLabel: '取消選取 {name}',
     removeTitle: '取消這個選取',
-    onlyThis: '只看這張',
     directionsLabel: '{name} 的線',
   },
   neighbors: {

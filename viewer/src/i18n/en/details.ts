@@ -160,7 +160,6 @@ export default {
     expandTitle: 'Show direction, upstream and downstream',
     removeLabel: 'Deselect {name}',
     removeTitle: 'Deselect',
-    onlyThis: 'Only this',
     directionsLabel: 'Edges for {name}',
   },
   neighbors: {
