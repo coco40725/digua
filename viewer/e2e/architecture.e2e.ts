@@ -197,4 +197,17 @@ test.describe('系統架構', () => {
     await page.getByRole('tab', { name: /檢核/ }).click();
     await expect(detailTitle).toHaveText('關鍵路徑測試覆蓋');
   });
+
+  test('打開檢核時側欄切到導覽那一格，切到路徑就換回路徑清單', async ({ page }) => {
+    const rail = page.getByRole('navigation', { name: '側欄' });
+
+    await rail.getByRole('button', { name: '路徑' }).click();
+    await page.getByRole('tab', { name: /檢核/ }).click();
+
+    await expect(rail.getByRole('button', { name: '導覽' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('navigation', { name: '檢核' })).toBeVisible();
+
+    await rail.getByRole('button', { name: '路徑' }).click();
+    await expect(page.getByRole('navigation', { name: '檢核' })).toHaveCount(0);
+  });
 });

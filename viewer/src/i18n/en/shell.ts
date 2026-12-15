@@ -27,7 +27,7 @@ export default {
   tabs: {
     paths: 'Routes',
     files: 'Files',
-    canvas: 'Canvas',
+    canvas: 'Navigator',
     level: 'This level',
     picked: 'Picked',
     schema: 'Database',

@@ -2153,3 +2153,15 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 每打一個字都要走過所有類別的成員，4838 個類別、16500 個成員的報告，一次大約 20 到 80 ms。
 
 **落點**　`viewer/src/filter/search-match.ts` 的 `isSearchMatch`；`class-search.ts` 的 `findClasses`、`ClassHit.member`；`viewer/src/components/ClassSearch.vue`；`viewer/src/i18n/*/canvas.ts` 的 `search`；測試 `search-match.test.ts`、`class-search.test.ts`
+
+## 9.132 側欄「畫布」改名「導覽」，打開檢核切到這一格；檢核說明變短，支援的語言和工具收進可折疊的清單
+
+**決定**
+
+- **改名**：左邊圖示列的「畫布」分頁改叫「導覽」（`shell.tabs.canvas`，英文 Navigator）。這一格的內容跟著主畫面換：相依地圖是本層導覽、局部圖是已選的卡、資料庫是表格清單、檢核是檢核項目，「畫布」說不出它是什麼。
+- **打開檢核切到導覽**：`useGuardsState` 的 `openChecks` 跟打開資料庫一樣，把 `leftTab` 切到 `canvas` 並展開側欄；`LeftPanel.vue` 只在 `canvas` 這一格顯示檢核清單。原本不管停在哪一格都蓋成檢核清單，圖示列亮的是「路徑」，側欄卻是檢核，對不起來。
+- **說明變短**：「分層與相依邊界」「程式複雜度」「框架與程式碼規範防呆」的說明只寫這一項檢查什麼、怎麼判斷；哪個語言讀哪些工具、讀得到和讀不到的，移到說明底下可折疊的「支援哪些語言和工具」（`ChecksSupport.vue`，`<details>`，預設收起），照 TypeScript／JavaScript、C# 分開列（`guards.support`）。原本一段說明塞了七八個工具名和例外，使用者說太長。
+
+**代價**　支援清單是寫死在 `ChecksSupport.vue` 的 `SUPPORT` 和 i18n 裡，Rust 端認的規則（`lint_complexity.rs` 的 `LINT_RULES`、`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`、`ROSLYN_ANALYZERS`）改了要記得一起改。
+
+**落點**　`viewer/src/i18n/*/shell.ts` 的 `tabs.canvas`；`viewer/src/composables/useReviewState.ts` 的 `openChecks`；`viewer/src/components/LeftPanel.vue` 的 `showChecks`；`viewer/src/components/ChecksSupport.vue`、`ChecksDetailPanel.vue`；`viewer/src/i18n/*/guards.ts` 的 `support`、`checks.*.description`；測試 `viewer/e2e/architecture.e2e.ts`

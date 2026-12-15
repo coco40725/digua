@@ -327,3 +327,9 @@ GitHub 的 `ubuntu-latest` 換成 Ubuntu 26.04 之後，viewer 用的 Playwright
 檢核分頁開著、選了哪個檢查項目、展開了哪幾組，都只放在畫面的 state 裡（9.124），沒有進 `Place` 和網址。切到別的分頁再回來還在，但重新整理、上一頁、或把網址貼給別人，都會回到相依地圖和預設的「循環相依」。要做的話，`Place` 多一段檢核，`place-route.ts` 讀寫它，瀏覽器歷史的 e2e 要一起補。
 
 **落點**　`viewer/src/composables/useReviewState.ts` 的 `useGuardsState`；`viewer/src/place/place.ts`、`place-route.ts`
+
+### 11.48 檢核頁「支援哪些語言和工具」是手寫的清單
+
+檢核說明底下可折疊的支援清單（9.132）寫死在 viewer 的 `ChecksSupport.vue` 和 i18n 裡，不是從 Rust 端讀規則的程式產生的。Rust 端多認一種工具或規則（`lint_complexity.rs` 的 `LINT_RULES`、`dotnet_complexity.rs` 的 `DOTNET_RULES`、`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`、`ROSLYN_ANALYZERS`），畫面上的清單不會跟著變，要手動一起改。要根治的話，core 把認得的工具清單寫進 ViewData，畫面照它列。
+
+**落點**　`viewer/src/components/ChecksSupport.vue` 的 `SUPPORT`；`viewer/src/i18n/*/guards.ts` 的 `support`

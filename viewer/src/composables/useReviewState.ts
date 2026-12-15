@@ -131,6 +131,7 @@ function useGuardsState(
 
   function openChecks(): void {
     navigation.closeSchema();
+    layout.leftTab.value = 'canvas';
     layout.listCollapsed.value = false;
     checksOpen.value = true;
   }

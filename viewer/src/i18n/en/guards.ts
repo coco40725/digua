@@ -104,7 +104,7 @@ export default {
     },
     boundaries: {
       title: 'Layer & module boundaries',
-      description: 'Checks who may depend on whom: reads the project\'s own dependency-cruiser rules and judges every import against them. A line between two backend projects counts as checked by the .csproj ProjectReference it compiles through, since the reverse direction would not compile; lines between folders of one project are not, because the compiler does not see folders. ArchUnitNET and NetArchTest rules in tests are read when written in the fluent form of the tools themselves with constant arguments, and every class reference is judged by namespace; rules that filter by more than namespace, take non-constant arguments, or sit inside a helper the project wrote have no readable direction and are only listed. Turn on "Boundary guards" on the map to see which lines a rule checks.',
+      description: 'Checks who may depend on whom: uses the project\'s own dependency-cruiser, ArchUnitNET and NetArchTest rules and .csproj ProjectReference to see whether each dependency is covered by a rule and whether it breaks one. Turn on "Boundary guards" on the dependency map to see which lines are covered.',
     },
     testCoverage: {
       title: 'Critical path test coverage',
@@ -112,11 +112,47 @@ export default {
     },
     complexity: {
       title: 'Code complexity',
-      description: 'Lists the complexity rules in the lint configuration: the limit, whether going over it blocks or only warns, and which paths get their own limit or turn it off. Only oxlint and ESLint configs and C# .editorconfig or .globalconfig (limits from CodeMetricsConfig.txt) are read; digua sets no limit of its own and points out a front end or back end with none.',
+      description: 'Lists the complexity rules in the project\'s lint configs: the limit, whether going over blocks or only warns, and which paths get their own limit or turn it off. digua sets no limit of its own and points out a front end or back end with none.',
     },
     frameworkGuards: {
       title: 'Framework & code invariant guards',
-      description: 'Focuses on framework misuse and code/design invariants (separate from dependency layers): groups ESLint framework rules, Roslyn Analyzers, and rule tests by topic; marked uncovered if absent.',
+      description: 'Checks framework misuse and project conventions (not dependency layers): lists the rules the project sets by topic, and marks the check as not covered when there are none.',
+    },
+  },
+  support: {
+    title: 'Supported languages and tools',
+    language: {
+      typescript: 'TypeScript / JavaScript',
+      csharp: 'C#',
+    },
+    boundaries: {
+      typescript: {
+        depcruise: 'dependency-cruiser rules (.dependency-cruiser.cjs, .js, .json): every import is judged on whether a rule covers it and whether it breaks one.',
+      },
+      csharp: {
+        projectReference: '.csproj ProjectReference: a line between two projects counts as covered, since the reverse direction would not compile; lines between folders of one project do not, because the compiler does not see folders.',
+        archTests: 'ArchUnitNET and NetArchTest rules in tests: when written in the tools\' own fluent form with constant arguments, every class reference is judged by namespace.',
+        unreadable: 'Rules that filter by more than namespace, take non-constant arguments, or sit inside a helper the project wrote have no readable direction and are only listed.',
+      },
+    },
+    complexity: {
+      typescript: {
+        json: 'oxlint and ESLint JSON configs: rules, limits, and the paths they apply to or are turned off in.',
+        script: 'ESLint JS configs: only literal numbers after a rule name; the files a rule applies to cannot be read.',
+      },
+      csharp: {
+        editorconfig: '.editorconfig and .globalconfig dotnet_diagnostic.<rule>.severity: CA1502, and Sonar S1541, S3776, S134, S138, S104, S107.',
+        metrics: 'The CA1502 limit comes from CodeMetricsConfig.txt, 25 when not set.',
+      },
+    },
+    frameworkGuards: {
+      typescript: {
+        eslint: 'react-hooks, no-restricted-syntax, eslint-plugin-vue and vue/max-template-depth in ESLint configs.',
+      },
+      csharp: {
+        analyzers: 'Roslyn analyzers the project installs: BannedApiAnalyzers, SonarAnalyzer, Meziantou.Analyzer, Roslynator.',
+        archTests: 'Architecture tests written with ArchUnitNET or NetArchTest.',
+      },
     },
   },
   complexity: {

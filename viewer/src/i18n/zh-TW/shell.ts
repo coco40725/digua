@@ -29,7 +29,7 @@ export default {
   tabs: {
     paths: '路徑',
     files: '檔案',
-    canvas: '畫布',
+    canvas: '導覽',
     level: '本層導覽',
     picked: '局部圖已選',
     schema: '資料庫',

@@ -106,7 +106,7 @@ export default {
     },
     boundaries: {
       title: '分層與相依邊界',
-      description: '檢查「誰可以相依誰」：讀專案自己的 dependency-cruiser 規則，逐一判斷每個 import 有沒有被規則檢查、有沒有違反。後端兩個專案之間的線，照 .csproj 的 ProjectReference 判斷：反方向編譯不過，所以算有規則檢查；同一個專案裡的資料夾之間編譯器管不到，不算。測試裡用 ArchUnitNET、NetArchTest 寫的規則，照它們本身的寫法、參數是常數的，換成 namespace 逐一判斷每個類別的引用；條件不只 namespace、參數不是常數，或包在專案自己寫的函式裡的，讀不出方向，只列出來源。回到相依地圖打開「邊界防線」，可以看到哪些線有規則檢查。',
+      description: '檢查「誰可以相依誰」：照專案自己的 dependency-cruiser、ArchUnitNET、NetArchTest 規則和 .csproj 的 ProjectReference，看每條相依有沒有規則管、有沒有違反。到相依地圖打開「邊界防線」，看哪些線有規則管。',
     },
     testCoverage: {
       title: '關鍵路徑測試覆蓋',
@@ -114,11 +114,47 @@ export default {
     },
     complexity: {
       title: '程式複雜度',
-      description: '列出專案 lint 設定裡的複雜度規則：門檻多少、超過時擋下還是只警告、哪些路徑另外設或關掉。只讀 oxlint、ESLint 的設定，和 C# 的 .editorconfig、.globalconfig（門檻取 CodeMetricsConfig.txt）；digua 不自己訂門檻，前端或後端沒有設的就標出來。',
+      description: '列出專案 lint 設定裡的複雜度規則：門檻多少、超過時擋下還是只警告、哪些路徑另外設或關掉。digua 不自己訂門檻，前端或後端沒有設的就標出來。',
     },
     frameworkGuards: {
       title: '框架與程式碼規範防呆',
-      description: '專注檢查「框架誤用與專案規範」（不含純相依分層）：依主題收合呈現 ESLint 框架規則、Roslyn Analyzers 與架構規範測試；沒寫則標為未覆蓋。',
+      description: '檢查框架誤用與專案規範（不含相依分層）：依主題列出專案設的規則，沒有設就標成沒有覆蓋。',
+    },
+  },
+  support: {
+    title: '支援哪些語言和工具',
+    language: {
+      typescript: 'TypeScript／JavaScript',
+      csharp: 'C#',
+    },
+    boundaries: {
+      typescript: {
+        depcruise: 'dependency-cruiser 規則（.dependency-cruiser.cjs、.js、.json）：逐一判斷每個 import 有沒有規則管、有沒有違反。',
+      },
+      csharp: {
+        projectReference: '.csproj 的 ProjectReference：兩個專案之間的線算有規則管，反方向編譯不過；同一個專案裡資料夾之間的線編譯器管不到，不算。',
+        archTests: '測試裡的 ArchUnitNET、NetArchTest 規則：照工具本身的寫法、參數是常數的，換成 namespace 逐一判斷每個類別的引用。',
+        unreadable: '條件不只 namespace、參數不是常數，或包在專案自己寫的函式裡的規則，讀不出方向，只列出來源。',
+      },
+    },
+    complexity: {
+      typescript: {
+        json: 'oxlint、ESLint 的 JSON 設定：規則、門檻、套用和關掉的路徑都讀得到。',
+        script: 'ESLint 的 JS 設定：只讀規則後面寫死的數字，讀不出套用在哪些檔案。',
+      },
+      csharp: {
+        editorconfig: '.editorconfig、.globalconfig 的 dotnet_diagnostic.<規則>.severity：CA1502，和 Sonar 的 S1541、S3776、S134、S138、S104、S107。',
+        metrics: 'CA1502 的門檻取 CodeMetricsConfig.txt，沒寫是 25。',
+      },
+    },
+    frameworkGuards: {
+      typescript: {
+        eslint: 'ESLint 設定裡的 react-hooks、no-restricted-syntax、eslint-plugin-vue、vue/max-template-depth。',
+      },
+      csharp: {
+        analyzers: '專案裝的 Roslyn analyzer：BannedApiAnalyzers、SonarAnalyzer、Meziantou.Analyzer、Roslynator。',
+        archTests: '測試裡用 ArchUnitNET、NetArchTest 寫的架構規範測試。',
+      },
     },
   },
   complexity: {

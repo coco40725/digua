@@ -18,7 +18,7 @@ const state = useReviewContext();
 const isArchitecture = computed(() => state.mode.value === 'architecture');
 const activeTab = computed(() => state.layout.leftTab.value);
 const UNIT_TITLE_KEYS = { page: 'shell.leftPanel.affectedPages', api: 'shell.leftPanel.affectedApis' } as const;
-const showChecks = computed(() => isArchitecture.value && state.checksOpen.value);
+const showChecks = computed(() => isArchitecture.value && state.checksOpen.value && activeTab.value === 'canvas');
 const unitCount = computed(() => state.visibleUnits.value.filter((unit) => !unit.isTest).length);
 const isUnitList = computed(() => activeTab.value === 'paths' && !isArchitecture.value);
 const showSchemaList = computed(() => activeTab.value === 'canvas' && state.activeCanvasView.value === 'schema');

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import type { GuardCheck, GuardFinding } from '../filter/architecture-guards';
 import ChecksFindingGroups from './ChecksFindingGroups.vue';
 import ChecksSourceGroup from './ChecksSourceGroup.vue';
+import ChecksSupport from './ChecksSupport.vue';
 
 const props = defineProps<{ check: GuardCheck }>();
 const emit = defineEmits<{ locate: [finding: GuardFinding]; inspect: [finding: GuardFinding] }>();
@@ -42,6 +43,7 @@ function emitInspect(finding: GuardFinding): void {
         <span class="status-pill" :class="check.status">{{ t(`guards.status.${check.status}`) }}</span>
       </div>
       <p class="detail-desc">{{ t(check.descriptionKey) }}</p>
+      <ChecksSupport :check-id="check.id" />
     </div>
 
     <section v-if="hasSourceSection" class="detail-block">
