@@ -19,7 +19,7 @@ export default defineConfig(({ command }) => ({
   plugins: [vue(), viteSingleFile()],
   customLogger: command === 'build' ? createStrictLogger() : undefined,
   server: { fs: { allow: ['..'] } },
-  build: { target: 'es2020', cssCodeSplit: false, assetsInlineLimit: Number.MAX_SAFE_INTEGER },
+  build: { target: 'es2020', cssCodeSplit: false, assetsInlineLimit: Number.MAX_SAFE_INTEGER, rolldownOptions: { checks: { bundlerTimings: false } } },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],
