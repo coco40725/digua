@@ -29,21 +29,9 @@ function toggleLegend(): void {
           </li>
         </ul>
       </div>
-      <template v-if="view === 'dependencies'">
-        <p class="hint">{{ t('canvas.dependency.legend.hint') }}</p>
-        <ul class="notes">
-          <li>{{ t('canvas.dependency.legend.nestedCycles') }}</li>
-          <li>{{ t('canvas.dependency.legend.cycleLinks') }}</li>
-          <li>{{ t('canvas.dependency.legend.shelf') }}</li>
-          <li>{{ t('canvas.dependency.legend.skipped') }}</li>
-          <li>{{ t('canvas.dependency.legend.edges') }}</li>
-        </ul>
-      </template>
-      <template v-else-if="view === 'dependency-explorer'">
-        <p class="hint">{{ t('canvas.dependency.legend.explorerHint') }}</p>
-      </template>
+      <p v-if="view === 'dependency-explorer'" class="hint">{{ t('canvas.dependency.legend.explorerHint') }}</p>
       <p v-else-if="view === 'architecture'" class="hint">{{ t('canvas.legend.hintArchitecture') }}</p>
-      <p v-else class="hint">{{ t('canvas.legend.hintReview') }}</p>
+      <p v-else-if="view !== 'dependencies'" class="hint">{{ t('canvas.legend.hintReview') }}</p>
     </section>
     <button class="toggle" :aria-expanded="state.layout.legendOpen.value" @click="toggleLegend">
       {{ t('canvas.legend.title') }} <UiIcon :name="toggleIcon" :size="12" />

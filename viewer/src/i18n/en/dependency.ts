@@ -113,16 +113,10 @@ export default {
     moreTables: 'and {count} more; click to see them all | and {count} more; click to see them all',
   },
   legend: {
-    nestedCycles: '“N nested cycles”: open the card and its level plus the levels below it hold N cycles.',
-    cycleLinks: 'Cards in a cycle read “used by N · uses M”: inside the cycle, N units use it and it uses M.',
-    shelf: 'The dashed box of unlinked units: they only connect to units, databases or services outside this level, or have no lines at all, so they sit to the side instead of in the ranked layout.',
-    skipped: '“Not drawn”: test folders, test files, test projects, and files at the frontend project root or src root are not units and get no lines.',
-    edges: 'Click a line or cycle frame to inspect both sides and their source in the details drawer.',
     explorerHint: 'The list on the left groups every unit on this level by rank, and any cycles stay pinned at the top. Click a unit to focus it and see only its direct callers (purple) and callees (blue), with cycles and boundary rule breaks in pink.',
     plain: 'Uses',
     external: 'Uses a database or external service',
-    cycle: 'Inside a cycle: pink dashed frame; click the frame to inspect both sides',
+    cycle: 'Inside a cycle',
     violation: 'Breaks a boundary rule',
-    hint: 'Frontend and backend are each ranked top-down; cards higher up use cards below them. Units in a cycle are grouped in a pink dashed frame without cluttering internal arrows; click the frame to see the cycle path and both sides in the details drawer. On an opened level, units outside it sit in the strips above and below, and the bottom of each card names the outside units it touches in the same order (arrow up: used by, arrow down: uses). Click cards to pin and compare their lines (click again or the background to clear); use the button on the card for the next level or to open Focus.',
   },
 };
