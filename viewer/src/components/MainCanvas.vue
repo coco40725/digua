@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { computed, ref, watch } from 'vue';
+import { useCanvasTabSwitch } from '../composables/useCanvasTabSwitch';
 import { useReviewContext } from '../composables/useReviewState';
 import type { Selection } from '../composables/useCanvasNavigation';
 import { findMemberSymbol } from '../view-data/card-keys';
 import { findNode } from '../view-data/lookups';
 import type { Region } from '../view-data/regions';
-import { countFocusItems, selectCanvasTab } from '../filter/canvas-tabs';
 import { describeTraceStart } from '../filter/edge-trace';
 import CanvasLegend from './CanvasLegend.vue';
 import ChecksPane from './ChecksPane.vue';
@@ -84,18 +84,7 @@ const guardBadge = computed(() => {
   return { tone: 'pass', text: '✓' };
 });
 
-const focusCount = computed(() => countFocusItems(state.routeCount.value, state.traceStarts.value.size));
-
-watch(
-  focusCount,
-  (count, previousCount) => {
-    state.layout.canvasTab.value = selectCanvasTab(state.layout.canvasTab.value, previousCount ?? 0, count);
-
-    if (count > (previousCount ?? 0) && state.schemaOpen.value) {
-      state.closeSchema();
-    }
-  },
-);
+const { focusCount } = useCanvasTabSwitch(state);
 const focusWidth = ref(Math.round(window.innerWidth * 0.42));
 const ROUTE_FOCUS_SHARE = 0.6;
 

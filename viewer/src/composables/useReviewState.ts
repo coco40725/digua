@@ -181,7 +181,7 @@ function createReviewState(report: ViewData) {
   const focus = useAgentFocusCanvas(report, { ...navigation, place }, layout, entryCatalog.catalogPaths);
   const dependencyMap = useDependencyMap(report, place);
   const guardState = useGuardsState(report, navigation, layout, dependencyMap);
-  const locator = useCardLocator({ ...navigation, ...dependencyMap });
+  const locator = useCardLocator({ ...navigation, ...dependencyMap, closeChecks: guardState.closeChecks, canvasTab: layout.canvasTab });
 
   return { report, place, changes, units, ...unitView, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout, canvas, ...focus, ...dependencyMap, ...guardState, ...locator, ...schema, layoutPending, served: ref(false), serveOnline: ref(true) };
 }

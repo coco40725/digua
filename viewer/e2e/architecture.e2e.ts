@@ -1,10 +1,19 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 
 async function checkFirstRoute(page: Page): Promise<void> {
   await page.getByPlaceholder('找入口，或輸入表名').fill('PUT /orders');
   await page.locator('.entry-catalog').getByRole('button', { name: /^PUT \/orders\/\{id\}/ }).click();
   await page.locator('.entry-catalog').getByRole('checkbox').first().check();
+}
+
+async function expandUntilFile(tree: Locator, name: RegExp): Promise<void> {
+  for (let round = 0; round < 6 && (await tree.getByRole('button', { name }).count()) === 0; round++) {
+    const closed = tree.locator('li[role="treeitem"][aria-expanded="false"] > button.folder');
+
+    if ((await closed.count()) === 0) return;
+    await closed.first().click();
+  }
 }
 
 test.describe('系統架構', () => {
@@ -209,5 +218,45 @@ test.describe('系統架構', () => {
 
     await rail.getByRole('button', { name: '路徑' }).click();
     await expect(page.getByRole('navigation', { name: '檢核' })).toHaveCount(0);
+  });
+
+  test('從檢核分頁搜尋類別，切回相依地圖並標出那張卡', async ({ page }) => {
+    const mapTab = page.getByRole('tab', { name: '相依地圖' });
+
+    await page.getByRole('tab', { name: /檢核/ }).click();
+    await page.getByPlaceholder('找檔案、類別或成員…').fill('OrderRepository');
+    await page.keyboard.press('Enter');
+
+    await expect(mapTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.dependency-canvas .dep-card.located')).toHaveAccessibleName('標出 OrderRepository 的連線');
+  });
+
+  test('從檢核分頁點檔案樹裡的檔案，切回相依地圖', async ({ page }) => {
+    const mapTab = page.getByRole('tab', { name: '相依地圖' });
+    const tree = page.getByRole('tree', { name: '專案檔案' });
+
+    await page.getByRole('tab', { name: /檢核/ }).click();
+    await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: '檔案' }).click();
+    await expandUntilFile(tree, /OrderRepository/);
+    await tree.getByRole('button', { name: /OrderRepository/ }).first().click();
+
+    await expect(mapTab).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('分頁版面：已經選了一張卡，回地圖再勾路線，一樣切到局部圖', async ({ page }) => {
+    const map = page.locator('.dependency-canvas');
+    const focusTab = page.getByRole('tab', { name: /局部圖/ });
+    const mapTab = page.getByRole('tab', { name: '相依地圖' });
+
+    await page.getByRole('group', { name: '局部圖的位置' }).getByRole('button', { name: '分頁' }).click();
+    await map.getByRole('button', { name: '打開 Shop.Api 的下一層', exact: true }).click();
+    await map.getByRole('button', { name: '打開 Orders 的下一層', exact: true }).click();
+    await map.getByRole('button', { name: '在局部圖打開 OrderAudit' }).click();
+    await expect(focusTab).toHaveAttribute('aria-selected', 'true');
+    await mapTab.click();
+    await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: '路徑' }).click();
+    await checkFirstRoute(page);
+
+    await expect(focusTab).toHaveAttribute('aria-selected', 'true');
   });
 });
