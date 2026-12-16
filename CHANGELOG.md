@@ -1,5 +1,62 @@
 # Changelog
 
+## [0.3.0](https://github.com/coco40725/digua/compare/v0.2.1...v0.3.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* drop architecture.yml and mark lines guarded only by real dependency-cruiser checks
+
+### Features
+
+* count a line between two backend projects as guarded by ProjectReference ([748919b](https://github.com/coco40725/digua/commit/748919b6960cfc1ce3e8844aaddb049c3d8c66f6))
+* count classes reached through GraphQL strings and rendered pages as tested ([525b652](https://github.com/coco40725/digua/commit/525b652e9fa75192afe034a343a73f6c0bccdb26))
+* draw a mechanism in Focus from channels picked next to the routes ([596f25b](https://github.com/coco40725/digua/commit/596f25b5651a8837ad9cc1a97b0c3d8d6e9f93eb))
+* draw the implementation a call actually runs in Focus ([5bacbe1](https://github.com/coco40725/digua/commit/5bacbe124203c7924fc19860354123c486027564))
+* drop architecture.yml and mark lines guarded only by real dependency-cruiser checks ([e4ccbb7](https://github.com/coco40725/digua/commit/e4ccbb7a3fb8955ffbc436c8aa5938c80f52fd87))
+* explain why an entry point has nothing upstream ([1ca3b0a](https://github.com/coco40725/digua/commit/1ca3b0a0263d8a02c3db80f833326da4ebeff4f9))
+* **extractor-ts:** record where code touches browser channels ([9380ebb](https://github.com/coco40725/digua/commit/9380ebb9cf2b4521cff63d7366b64c4e3c241008))
+* follow C# interface and virtual calls to the member that runs ([ba7aaf2](https://github.com/coco40725/digua/commit/ba7aaf2cdc1cd70631c44be16e799ae4916c7596))
+* grow front-end mechanisms with digua query mechanism ([0216ba5](https://github.com/coco40725/digua/commit/0216ba54e475bbb176015b206ab91de8fe543851))
+* label only class implementations as "implements" ([0054d5b](https://github.com/coco40725/digua/commit/0054d5bac58d4d8b689ad842102860cb743b6f83))
+* list the complexity rules a project sets in its lint config on the checks page ([ada28f4](https://github.com/coco40725/digua/commit/ada28f45b0d1ae313f8ca07ffe58ec44500cda3c))
+* list the export and each extractor under the step that reads a branch ([4b0a37a](https://github.com/coco40725/digua/commit/4b0a37a7ee80702fa0e0443c854f82838bf34344))
+* list the rules that catch unused imports and usings on the checks page ([35325e1](https://github.com/coco40725/digua/commit/35325e1a1c8fe56043c5eeca9a49421523cade0f))
+* read ArchUnitNET and NetArchTest rules written in their fluent form ([4e20042](https://github.com/coco40725/digua/commit/4e20042eed67e72531bf0c77aa71ff87cbcac0c8))
+* read tests in both extractors and use them only for test coverage ([b072b44](https://github.com/coco40725/digua/commit/b072b443ed1f53696979227a952d54d088fd4c56))
+* reuse saved snapshots instead of extracting again ([4a71a46](https://github.com/coco40725/digua/commit/4a71a460be51d07a9d6e51f1e87d767393bcfb5e))
+* show which branches a report compares in the top bar ([e0e7244](https://github.com/coco40725/digua/commit/e0e724443480d8f8fb907f75a65f80f8de35bbc6))
+* **start:** show branch, short sha and commit date in the project overview ([52db0d3](https://github.com/coco40725/digua/commit/52db0d3ea4a8ccf73b06b0cd343fa1dff4eec410))
+* **viewer:** branch picker below its field, checks as top cards, no cycle fix hints ([ee9b477](https://github.com/coco40725/digua/commit/ee9b477cf4191c7161601672298bf2964b3e9044))
+* **viewer:** drop the "Only this" button from the picked list ([2433c84](https://github.com/coco40725/digua/commit/2433c840d4855b369cf17ba5ecab2007920d8efe))
+* **viewer:** drop the long explanations from the dependency map legend ([1a1f308](https://github.com/coco40725/digua/commit/1a1f308292468ff7e3bdb7335fd3f9e6f438edb9))
+* **viewer:** explain each dependency cycle file by file ([7bccbfa](https://github.com/coco40725/digua/commit/7bccbfa959a5d08379e8c036a1f8b2844135385d))
+* **viewer:** keep the shared prefix of a name, faded, instead of dropping it ([1a56943](https://github.com/coco40725/digua/commit/1a56943ae9541a13503840201e1ae8f29d422af7))
+* **viewer:** lay out the complexity rules as a table per config file ([4d26e63](https://github.com/coco40725/digua/commit/4d26e63d068ed62049d7dd77a5e755f572353b8d))
+* **viewer:** list checks in the left panel and group findings by level ([aa1e85a](https://github.com/coco40725/digua/commit/aa1e85a787f302b427112c8099b0d29a60e7de10))
+* **viewer:** match word starts, members and paths in the class search ([265db21](https://github.com/coco40725/digua/commit/265db21ca511ff30fd8bc5f7dc3bdf1563b52262))
+* **viewer:** open a class's details from its card on the dependency map ([50bfab3](https://github.com/coco40725/digua/commit/50bfab35ba0f5038139742ee40fcbda80a536ab9))
+* **viewer:** rename the canvas side tab to Navigator and fold tool lists ([b5f0d7c](https://github.com/coco40725/digua/commit/b5f0d7c54be2f226dc903ca2a31503246d3c141f))
+* **viewer:** say what a TypeScript file implements ([fbdc584](https://github.com/coco40725/digua/commit/fbdc5842a4e905d8e258f4aef4d52cf61dfba5c5))
+* **viewer:** switch a level to explore only at 25 units and say why ([444fc1c](https://github.com/coco40725/digua/commit/444fc1c3364b7f4a59071c4cd54ebde4e2ae72ca))
+
+
+### Bug Fixes
+
+* **cli:** unpack git archive in-process so non-ASCII file names survive on Windows ([93ced27](https://github.com/coco40725/digua/commit/93ced2768a5bc8b5c153f52b3185ec05d02cda6e))
+* **viewer:** draw a picked method's direct neighbours outside group cards ([dccd588](https://github.com/coco40725/digua/commit/dccd58812ad678a59ce5b78b204e537dbb7eada4))
+* **viewer:** drop the loose-file sentence from the cycle route summary ([cb5ad7d](https://github.com/coco40725/digua/commit/cb5ad7d1d90e9e3ee55db69ea4eeeb13b0326844))
+* **viewer:** hide Focus neighbours per side ([0c2bfdf](https://github.com/coco40725/digua/commit/0c2bfdf4081b165c27f78301009185514587e41a))
+* **viewer:** keep Focus open when the sidebar is collapsed ([4c0f185](https://github.com/coco40725/digua/commit/4c0f1855caa28b041424de7151294fb17102e899))
+* **viewer:** keep the canvas button in the side rail fixed ([50f12e5](https://github.com/coco40725/digua/commit/50f12e5edc60a17c6c96dfdd201bf6dcaac6c3cc))
+* **viewer:** leave a focus written before the page opened alone ([974617b](https://github.com/coco40725/digua/commit/974617b9a5952369735d379cd8121328b667233d))
+* **viewer:** list every check under its category without a status dot ([39d0fbe](https://github.com/coco40725/digua/commit/39d0fbeff9666d708d2a77935c90712c1d428095))
+* **viewer:** only mark checks that need a look ([5ddbb4b](https://github.com/coco40725/digua/commit/5ddbb4bd7b61103531efaec19397c2bb621b7177))
+* **viewer:** open the method itself from a method row's details ([4be6a82](https://github.com/coco40725/digua/commit/4be6a82c2731cc6601ea344c5c79f126c7781644))
+* **viewer:** say which way a collapsed Focus group points ([faeee96](https://github.com/coco40725/digua/commit/faeee96069520ab330b3afd7b4452a6c03e7cbc3))
+* **viewer:** switch to the tab that shows what was just picked ([14061ec](https://github.com/coco40725/digua/commit/14061ec12ac05fd5226bafc00bcc36b94db95c13))
+* **viewer:** wrap the "N more" chip together with the outside names ([77f3b31](https://github.com/coco40725/digua/commit/77f3b31307b6791e0208890912dee01588140fce))
+
 ## [0.2.1](https://github.com/coco40725/digua/compare/v0.2.0...v0.2.1) (2026-12-13)
 
 
