@@ -67,6 +67,21 @@ describe('collapseFocusStructure', () => {
     expect(expandedTwo.cards.map((card) => card.title)).toEqual(['IClock', 'class:m1', 'class:m2', 'class:m3', 'TaipeiClock', 'Forms', 'Ims.Api']);
   });
 
+  it('選了方法時，直接呼叫那個方法的卡單獨畫出來，群組卡只收剩下的', () => {
+    const rowId = 'cs:IClock#Now';
+    const withRow: LayoutStructure = {
+      ...structure,
+      edges: [...structure.edges, { ...createEdge('class:m1', focusId), id: 'm1>now', targetHandle: `in:${rowId}` }],
+    };
+    const collapsed = collapseFocusStructure(withRow, {
+      neighborsByCard, pathsByCard, expandedGroups: new Set(), startIds: new Set([focusId, rowId]),
+    });
+    const serviceGroup = collapsed.cards.find((card) => card.title === 'Ims.Service');
+
+    expect(collapsed.cards.map((card) => card.id)).toContain('class:m1');
+    expect(serviceGroup?.depthToggle?.label).toBe('展開下一層（4 張）');
+  });
+
   it('收起來的群組卡寫出方向：用到起點的', () => {
     const collapsed = collapseFocusStructure(structure, {
       neighborsByCard, pathsByCard, expandedGroups: new Set(), startIds: new Set([focusId]),

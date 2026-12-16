@@ -4,6 +4,7 @@ import type { CardNeighbors } from '../view-data/card-neighbors';
 import type { LayoutGroup, LayoutStructure } from '../view-data/layout-groups';
 import { REGION_LABELS, REGION_ORDER, type Region } from '../view-data/regions';
 import { wrapExpansionFrames, type FocusExpansion } from './focus-expansion-frames';
+import { listMethodNeighbors } from './method-neighbors';
 import { buildNeighborTree, formatNeighborGroupKey, type NeighborGroup } from './neighbor-groups';
 
 const FOCUS_GROUP_PREFIX = 'focus-group:';
@@ -25,6 +26,7 @@ interface CollapseState {
   expandedOwnerByCard: Map<string, string>;
   dispatchTargets: ReadonlyMap<string, ReadonlySet<string>>;
   usersByScope: ReadonlyMap<string, ReadonlySet<string>>;
+  methodNeighborIds: ReadonlySet<string>;
   expansions: Map<string, FocusExpansion>;
   ownerByGroupCard: Map<string, string>;
 }
@@ -171,10 +173,12 @@ function collectCollapsedGroup(group: NeighborGroup, depth: number, context: Sid
     return;
   }
 
-  const detail = recordExpansion(group, groupKey, members, context);
+  const collapsible = members.filter((card) => !state.methodNeighborIds.has(card.id));
+  const isCollapsed = !state.expandedGroups.has(groupKey) && !hasStart && collapsible.length >= 2;
+  const detail = recordExpansion(group, groupKey, isCollapsed ? collapsible : members, context);
 
-  if (!state.expandedGroups.has(groupKey) && !hasStart && members.length >= 2) {
-    placeGroupCard(buildCollapsedCard({ group, groupKey, depth, members, detail }), members, context);
+  if (isCollapsed) {
+    placeGroupCard(buildCollapsedCard({ group, groupKey, depth, members: collapsible, detail }), collapsible, context);
 
     return;
   }
@@ -300,7 +304,7 @@ export function collapseFocusStructure(structure: LayoutStructure, request: Focu
   const state: CollapseState = {
     cardsById, startCardIds, expandedGroups: request.expandedGroups, expandedLeafIds: new Set(startCardIds),
     collapsedByCard: new Map(), groupCards: new Map(), expandedOwnerByCard: new Map(),
-    dispatchTargets: mapDispatchTargets(structure.edges), usersByScope: mapUsersByScope(startCardIds, request), expansions: new Map(), ownerByGroupCard: new Map(),
+    dispatchTargets: mapDispatchTargets(structure.edges), usersByScope: mapUsersByScope(startCardIds, request), methodNeighborIds: listMethodNeighbors(structure.edges, request.startIds), expansions: new Map(), ownerByGroupCard: new Map(),
   };
   const sideTrees = listSideTrees(startCardIds, request, cardsById);
 
