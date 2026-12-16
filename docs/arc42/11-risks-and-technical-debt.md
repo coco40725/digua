@@ -330,7 +330,7 @@ GitHub 的 `ubuntu-latest` 換成 Ubuntu 26.04 之後，viewer 用的 Playwright
 
 ### 11.48 檢核頁「支援哪些語言和工具」是手寫的清單
 
-檢核說明底下可折疊的支援清單（9.132）寫死在 viewer 的 `ChecksSupport.vue` 和 i18n 裡，不是從 Rust 端讀規則的程式產生的。Rust 端多認一種工具或規則（`lint_complexity.rs` 的 `LINT_RULES`、`dotnet_complexity.rs` 的 `DOTNET_RULES`、`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`、`ROSLYN_ANALYZERS`），畫面上的清單不會跟著變，要手動一起改。要根治的話，core 把認得的工具清單寫進 ViewData，畫面照它列。
+檢核說明底下可折疊的支援清單（9.132）寫死在 viewer 的 `ChecksSupport.vue` 和 i18n 裡，不是從 Rust 端讀規則的程式產生的。Rust 端多認一種工具或規則（`lint_complexity.rs` 的 `LINT_RULES`、`lint_unused_imports.rs` 的 `UNUSED_IMPORT_RULES`、`PLUGIN_PRESETS`、`FLAT_PRESETS`、`dotnet_complexity.rs` 的 `DOTNET_RULES`、`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`、`ROSLYN_ANALYZERS`），畫面上的清單不會跟著變，要手動一起改。要根治的話，core 把認得的工具清單寫進 ViewData，畫面照它列。
 
 **落點**　`viewer/src/components/ChecksSupport.vue` 的 `SUPPORT`；`viewer/src/i18n/*/guards.ts` 的 `support`
 

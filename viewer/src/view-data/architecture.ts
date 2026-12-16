@@ -3,7 +3,7 @@ import type * as Raw from './raw/architecture';
 export type {
    BoundaryConfigSummary, BoundaryRuleSummary, BreakEdge, CatalogSectionKind, ClassKind, ClassLineage, ComplexityRule, CycleBreak, DependencyEdge, DependencyLevel, DependencyMap, DependencyUnit,
    ExternalGroup, GuardSource, MapProjectData, PathHop, RouteEnd, RouteEndKind,
-   SystemUse, SystemUseKind, TestCoverage, TestReference,
+   SystemUse, SystemUseKind, TestCoverage, TestReference, UnusedImportRule,
 } from './raw/architecture';
 
 export type SystemClass = Omit<Raw.SystemClass, 'uses'>;

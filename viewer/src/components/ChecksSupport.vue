@@ -13,6 +13,7 @@ interface SupportTopic {
 const SUPPORT: Record<string, SupportTopic> = {
   boundaries: { key: 'boundaries', points: { typescript: ['depcruise'], csharp: ['projectReference', 'archTests', 'unreadable'] } },
   complexity: { key: 'complexity', points: { typescript: ['json', 'script'], csharp: ['editorconfig', 'metrics'] } },
+  'unused-imports': { key: 'unusedImports', points: { typescript: ['eslint', 'tsc', 'knip'], csharp: ['ide0005', 'build'] } },
   'framework-guards': { key: 'frameworkGuards', points: { typescript: ['eslint'], csharp: ['analyzers', 'archTests'] } },
 };
 const LANGUAGES: readonly SupportLanguage[] = ['typescript', 'csharp'];

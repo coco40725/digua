@@ -4,15 +4,10 @@ use digua_core::view::architecture::ComplexityRule;
 
 use crate::dotnet_complexity::{parse_code_metrics, parse_editorconfig};
 use crate::lint_complexity::{parse_lint_json, parse_lint_script};
+use crate::lint_config_file::LintConfigFile;
 use crate::repo_file::RepoFile;
 
 const CODE_METRICS_NAME: &str = "CodeMetricsConfig.txt";
-const ESLINT_JSON_NAMES: [&str; 2] = [".eslintrc.json", ".eslintrc"];
-const ESLINT_SCRIPT_PREFIXES: [&str; 2] = ["eslint.config.", ".eslintrc."];
-const OXLINT_SUFFIX: &str = ".oxlintrc.json";
-const OXLINT_NAME: &str = "oxlintrc.json";
-const EDITORCONFIG_NAMES: [&str; 2] = [".editorconfig", ".globalconfig"];
-const GLOBALCONFIG_SUFFIX: &str = ".globalconfig";
 
 pub fn load_complexity_rules(files: &[RepoFile]) -> Vec<ComplexityRule> {
     let thresholds_by_rule = files
@@ -36,28 +31,18 @@ fn read_file_rules(
     file: &RepoFile,
     thresholds_by_rule: &BTreeMap<String, u32>,
 ) -> Vec<ComplexityRule> {
-    let name = file.name.as_str();
-    let source = (name, file.relative_path.as_str());
-    let text = || file.load_text().unwrap_or_default();
+    let Some(kind) = LintConfigFile::find(&file.name) else {
+        return Vec::new();
+    };
+    let text = file.load_text().unwrap_or_default();
+    let config = file.relative_path.as_str();
 
-    if name.ends_with(OXLINT_SUFFIX) || name == OXLINT_NAME {
-        return parse_lint_json(("oxlint", &file.relative_path), &text());
+    match kind {
+        LintConfigFile::OxlintJson => parse_lint_json(("oxlint", config), &text),
+        LintConfigFile::EslintJson => parse_lint_json(("eslint", config), &text),
+        LintConfigFile::EslintScript => parse_lint_script(("eslint", config), &text),
+        LintConfigFile::Editorconfig => {
+            parse_editorconfig((&file.name, config), &text, thresholds_by_rule)
+        }
     }
-
-    if ESLINT_JSON_NAMES.contains(&name) {
-        return parse_lint_json(("eslint", &file.relative_path), &text());
-    }
-
-    if ESLINT_SCRIPT_PREFIXES
-        .iter()
-        .any(|prefix| name.starts_with(prefix))
-    {
-        return parse_lint_script(("eslint", &file.relative_path), &text());
-    }
-
-    if EDITORCONFIG_NAMES.contains(&name) || name.ends_with(GLOBALCONFIG_SUFFIX) {
-        return parse_editorconfig(source, &text(), thresholds_by_rule);
-    }
-
-    Vec::new()
 }

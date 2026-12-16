@@ -222,6 +222,18 @@ export interface ComplexityRule {
   files?: string[];
 }
 
+export interface UnusedImportRule {
+  region: 'frontend' | 'backend';
+  tool: string;
+  config: string;
+  rule: string;
+  severity: RuleSeverity;
+  preset?: string;
+  enforced_in_build?: boolean;
+  documentation_file?: boolean;
+  files?: string[];
+}
+
 export interface GuardSource {
   kind: GuardSourceKind;
   tool: string;

@@ -27,6 +27,7 @@ use crate::runner::{self, ExtractorRuntime};
 use crate::runtime_need::select_extractors;
 use crate::saved_snapshots::SavedSnapshots;
 use crate::schema_files;
+use crate::unused_import_scan::load_unused_import_rules;
 
 type TestEvidence = (Vec<SystemClass>, BTreeMap<String, BTreeSet<String>>);
 
@@ -170,10 +171,10 @@ fn compose_extensions(
 
     let repo_files = RepoFile::list(head_tree);
     let guard_sources = load_guard_sources(&repo_files);
-    let complexity_rules = load_complexity_rules(&repo_files);
     let inputs = ReportInputs {
         guard_sources,
-        complexity_rules,
+        complexity_rules: load_complexity_rules(&repo_files),
+        unused_import_rules: load_unused_import_rules(&repo_files),
         schema_tables: merged_schema.tables,
         repository_diff: git::load_repository_diff(&arguments.repo, base, head)?,
         source_url: arguments.source_url.clone(),

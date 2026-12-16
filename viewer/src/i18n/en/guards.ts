@@ -45,6 +45,10 @@ export default {
     frameworkCovered: '{count} framework/rule guards ({rules} rules)',
     frameworkCoveredFiles: '{count} framework/rule guards detected',
     frameworkUncovered: 'No framework guard or architecture rule test detected',
+    unusedImportsRegion: '{region} rules: {count}',
+    unusedImportsRegionNone: '{region}: none set',
+    unusedImportsIdeOnly: '{region} rules: {count}, build does not block',
+    unusedImportsUncovered: 'No unused import rules found',
   },
   topics: {
     depcruise: 'Frontend dependency boundaries (dependency-cruiser)',
@@ -105,6 +109,10 @@ export default {
       title: 'Code complexity',
       description: 'Lists the complexity rules in the project\'s lint configs: the limit, whether going over blocks or only warns, and which paths get their own limit or turn it off. digua sets no limit of its own and points out a front end or back end with none.',
     },
+    unusedImports: {
+      title: 'Unused imports and usings',
+      description: 'Lists the rules in the project\'s settings that catch unused imports and usings: ESLint, oxlint, tsconfig noUnusedLocals, and C# IDE0005. digua does not look for unused imports itself and points out a front end or back end with no rule.',
+    },
     frameworkGuards: {
       title: 'Framework & code invariant guards',
       description: 'Checks framework misuse and project conventions (not dependency layers): lists the rules the project sets by topic, and marks the check as not covered when there are none.',
@@ -134,6 +142,17 @@ export default {
       csharp: {
         editorconfig: '.editorconfig and .globalconfig dotnet_diagnostic.<rule>.severity: CA1502, and Sonar S1541, S3776, S134, S138, S104, S107.',
         metrics: 'The CA1502 limit comes from CodeMetricsConfig.txt, 25 when not set.',
+      },
+    },
+    unusedImports: {
+      typescript: {
+        eslint: "ESLint and oxlint configs: no-unused-vars, {'@'}typescript-eslint/no-unused-vars, unused-imports/no-unused-imports. JS configs: only a literal severity after the rule name, plus the typescript-eslint recommended and strict presets.",
+        tsc: 'tsconfig compilerOptions.noUnusedLocals set to true; extends is not followed.',
+        knip: 'knip config files: knip finds unused files, exports and dependencies, not unused imports inside a file, so it is listed but does not count as a rule.',
+      },
+      csharp: {
+        ide0005: '.editorconfig and .globalconfig dotnet_diagnostic.IDE0005.severity.',
+        build: 'For IDE0005 to block the build, a .csproj or Directory.Build.props has to turn on both EnforceCodeStyleInBuild and GenerateDocumentationFile; otherwise it only shows in the IDE.',
       },
     },
     frameworkGuards: {
@@ -204,6 +223,38 @@ export default {
       allMetrics: 'All metrics',
       everywhere: 'All paths',
       metricSeparator: ', ',
+    },
+  },
+  unusedImports: {
+    severity: {
+      error: 'blocks',
+      warn: 'only warns',
+    },
+    level: {
+      error: 'an error',
+      warn: 'a warning',
+    },
+    rule: '{rule}: {severity}',
+    rulePreset: '{rule}: {severity}, turned on by {preset}',
+    ruleOff: '{rule}: turned off in {files}',
+    ruleScoped: '{text}, only in {files}',
+    build: {
+      enforced: '{rule}: {severity}, the build blocks too',
+      ideOnly: '{rule}: {level} in the IDE, the build does not block',
+      noDocumentation: '{rule}: {level} in the IDE, the build does not block without GenerateDocumentationFile',
+    },
+    knip: 'knip: finds unused files, exports and dependencies, not imports inside a file',
+    missing: {
+      label: 'none set',
+      hint: {
+        frontend: 'The front end has code, but no ESLint, oxlint or tsconfig setting catches unused imports, so this check needs a look. Turn on {presetRule} (the typescript-eslint recommended preset has it) or {importsRule}, or set noUnusedLocals: true in tsconfig.',
+        backend: 'The back end has C# projects, but no .editorconfig or .globalconfig sets IDE0005, so this check needs a look. Set dotnet_diagnostic.IDE0005.severity to warning or error, then turn on EnforceCodeStyleInBuild and GenerateDocumentationFile in Directory.Build.props so the build blocks it.',
+      },
+    },
+    ideOnly: {
+      label: 'build does not block',
+      hint: 'IDE0005 only shows in the IDE and the build does not block it, so this check needs a look. To block it in the build, set both EnforceCodeStyleInBuild and GenerateDocumentationFile to true in Directory.Build.props.',
+      hintDocumentation: 'EnforceCodeStyleInBuild is on, but without GenerateDocumentationFile IDE0005 does not run in the build, so this check needs a look. Set GenerateDocumentationFile to true in Directory.Build.props.',
     },
   },
   drawer: {

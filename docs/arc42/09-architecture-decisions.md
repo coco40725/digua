@@ -2136,6 +2136,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - **ViewData**：`coverage.complexity_rules`（`ComplexityRule`：區域、工具、設定檔、規則、量什麼、嚴重度、門檻、是不是預設、套用路徑）。lint 設定歸前端，`.editorconfig` 歸後端。
 - **檢核頁「程式複雜度」**（`viewer/src/filter/complexity-guards.ts` 的 `buildComplexityCheck`）：放在「框架與規範」分類。有程式的每一區（前端看有沒有前端專案，後端看有沒有 C# 專案）都有沒關掉的規則算過關；有規則但某一區沒有算注意；一條都沒有，或只有關掉的，算沒有覆蓋。有程式卻沒有規則的那一區，在來源清單最前面列一塊「後端：沒有設定」（「沒有設定」用注意的橘色），底下直接寫為什麼標成注意、可以設哪些規則（`buildMissingGroup`、`GuardSourceGroup.missingHint`），不用回頭對摘要才知道原因。來源照前端、後端分組，每份設定檔一張表（`complexity-sheet.ts` 的 `buildComplexitySheets`、`ChecksComplexityCard.vue`、`ChecksComplexityLimits.vue`）：一個指標一列，照檔案行數、函式行數、陳述式數、巢狀深度、參數數量、認知複雜度、圈複雜度排；左邊是指標名（下面小字寫規則名），右邊是帶單位的上限（「300 行」「3 層」），工具預設的門檻後面註明。同一條規則在某些路徑另設的上限，縮排放在同一列底下，寫「只套用在 …」。每條規則的嚴重度都一樣時，只在設定檔名旁邊寫一次（「每條規則超過都會擋下」），不一樣才每列各寫；擋下用中性的框，不用紅色，因為有擋是好事。關掉的規則照路徑合併，左欄一行一個路徑，右欄寫不檢查哪些指標，有檢查的指標全部關掉時寫「全部指標」。原本每條規則寫成一句「認知複雜度（sonarjs/cognitive-complexity）上限 15，超過就擋下，只套用在 …」，同一組測試路徑重複出現六次，使用者覺得難讀。原本「框架與規範防呆」裡的 `sonarjs/cognitive-complexity`、`max-depth`、`max-lines` 移到這一項。
 - **repo 只走訪一次**：原本 `guard_sources.rs` 自己走訪 repo，改成 `repo_file.rs` 的 `RepoFile::list` 列一次，防線來源和複雜度規則都從這份清單讀。
+- **讀設定檔的共用部分往下移**（9.143 加了第二種讀同樣設定檔的檢核）：認檔名放 `lint_config_file.rs` 的 `LintConfigFile::find`；拿掉 JSON 註解和多的逗號、`rules` 和 `overrides` 拆成一塊塊、嚴重度、JS 設定的字面值放 `lint_config_text.rs`；`.editorconfig` 的區段和 `dotnet_diagnostic.<規則>.severity` 放 `editorconfig_text.rs` 的 `list_diagnostic_settings`。讀法沒有變。
 
 **為什麼**　使用者問複雜度要不要列入檢核、門檻是誰規定的。門檻沒有通用標準，各工具預設就不同（ESLint 的 `complexity` 是 20、CA1502 是 25），所以照 9.127、9.129 的原則：只認專案自己用標準工具設定的規則，digua 不自己訂門檻，也不自己算複雜度去判斷超標。讀法只看標準格式，換到任何專案都一樣讀得到（使用者明確要求）。不自己算複雜度，是因為各工具算法有差異（Sonar 和 oxlint 的認知複雜度實作就不同），digua 算出來的數字會跟專案自己的 lint 對不上；CI 用 lint 擋著的話 main 上本來就不會超標，digua 能補的是「哪裡沒擋、門檻多少、哪些路徑被關掉」。
 
@@ -2148,7 +2149,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - `.editorconfig` 是一層層往下套用的，digua 不算哪一份套用到哪個專案，只照設定檔路徑列出來。
 - 舊的報告沒有 `complexity_rules`，要重新分析才看得到。
 
-**落點**　`crates/cli/src/complexity_scan.rs` 的 `load_complexity_rules`；`lint_complexity.rs` 的 `parse_lint_json`、`parse_lint_script`、`LINT_RULES`；`dotnet_complexity.rs` 的 `parse_editorconfig`、`parse_code_metrics`、`DOTNET_RULES`；`repo_file.rs` 的 `RepoFile`；`guard_sources.rs` 的 `load_guard_sources`；`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`；`analyze_arguments.rs` 的 `compose_extensions`；`crates/core/src/view/architecture/complexity_rule.rs`、`complexity_metric.rs`、`rule_severity.rs`；`crates/core/src/view/coverage.rs` 的 `complexity_rules`；`crates/core/tests/view_schema.rs`；`schemas/view-data.schema.json` 的 `complexity_rule`；`viewer/src/filter/complexity-guards.ts`、`complexity-sheet.ts`、`architecture-guards.ts` 的 `buildGuardChecks`；`viewer/src/components/ChecksComplexityCard.vue`、`ChecksComplexityLimits.vue`、`checks-complexity.css`；`viewer/src/i18n/*/guards.ts` 的 `complexity`
+**落點**　`crates/cli/src/complexity_scan.rs` 的 `load_complexity_rules`；`lint_complexity.rs` 的 `parse_lint_json`、`parse_lint_script`、`LINT_RULES`；`lint_config_file.rs` 的 `LintConfigFile`；`lint_config_text.rs` 的 `list_rule_blocks`、`parse_severity`、`find_script_values`；`editorconfig_text.rs` 的 `list_diagnostic_settings`；`dotnet_complexity.rs` 的 `parse_editorconfig`、`parse_code_metrics`、`DOTNET_RULES`；`repo_file.rs` 的 `RepoFile`；`guard_sources.rs` 的 `load_guard_sources`；`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`；`analyze_arguments.rs` 的 `compose_extensions`；`crates/core/src/view/architecture/complexity_rule.rs`、`complexity_metric.rs`、`rule_severity.rs`；`crates/core/src/view/coverage.rs` 的 `complexity_rules`；`crates/core/tests/view_schema.rs`；`schemas/view-data.schema.json` 的 `complexity_rule`；`viewer/src/filter/complexity-guards.ts`、`complexity-sheet.ts`、`architecture-guards.ts` 的 `buildGuardChecks`；`viewer/src/components/ChecksComplexityCard.vue`、`ChecksComplexityLimits.vue`、`checks-complexity.css`；`viewer/src/i18n/*/guards.ts` 的 `complexity`
 
 ## 9.131 「找檔案或類別」也比對單字開頭、成員和路徑
 
@@ -2340,3 +2341,35 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　方法細節裡看不到方法前後的程式碼，要按「看完整檔案」再看整個檔案的原始碼，自己找到那幾行。
 
 **落點**　`viewer/src/view-data/card-keys.ts` 的 `findMemberSymbol`；`lookups.ts` 的 `listNodes`；`viewer/src/components/SymbolDetails.vue` 的 `openFileDetails`；`SourcePreview.vue` 的 `fileToggle`；`viewer/src/view-data/card-keys.test.ts`；`viewer/e2e/architecture.e2e.ts`
+
+## 9.143 檢核頁列出專案抓未使用 import／using 的規則
+
+**決定**
+
+- 「框架與規範」多一項「未使用的 import／using」（id `unused-imports`）。digua 不自己找沒用到的 import，跟「程式複雜度」（9.130）一樣，只列專案自己設的規則。
+- **前端讀哪些**（`unused_import_scan.rs` 的 `load_unused_import_rules`、`lint_unused_imports.rs`）：
+  - oxlint、ESLint 的 JSON 設定（跟複雜度讀同一批檔案）：`no-unused-vars`、`@typescript-eslint/no-unused-vars`、`unused-imports/no-unused-imports`，oxlint 的 `eslint/` 前綴拿掉。`rules` 和 `overrides` 都讀；整份設定都關掉的不列，只在某些路徑關掉的列成 `off`。
+  - ESLint 的 JS 設定：同樣只找規則名稱後面的字面值。
+  - typescript-eslint 的預設組合會把 `@typescript-eslint/no-unused-vars` 開成 error：JSON 的 `extends` 裡有 `plugin:@typescript-eslint/` 加上 `recommended`、`recommended-type-checked`、`recommended-requiring-type-checking`、`strict`、`strict-type-checked`、`all`；JS 設定裡有加引號的同一串字，或 `tseslint.configs.` 加上 `recommended`、`recommendedTypeChecked`、`strict`、`strictTypeChecked`、`all`（`PLUGIN_PRESETS`、`FLAT_PRESETS`）。記成這條規則，`preset` 寫是哪個組合。同一份設定在最上層自己寫了這條規則，就以自己寫的為準，不再記預設組合。
+  - `tsconfig*.json` 的 `compilerOptions.noUnusedLocals` 是 `true`：記成工具 `tsc`、規則 `noUnusedLocals`、擋下（`parse_tsconfig`）。
+  - knip 的設定檔（`knip.json`、`knip.jsonc`、`.knip.json`、`.knip.jsonc`、`knip.ts`、`knip.js`、`knip.config.*`）：記成工具 `knip`。knip 找的是沒用到的檔案、export、套件，不看檔案裡的 import，所以畫面照樣列出來，但不算這一區有設規則。
+- **後端讀哪些**（`dotnet_unused_imports.rs`）：`.editorconfig`、`.globalconfig` 的 `dotnet_diagnostic.IDE0005.severity`，嚴重度照 9.130（`error` 擋下、`warning` 警告、其他算關掉）。repo 裡任何一份 `.csproj` 或 `Directory.Build.props` 把 `EnforceCodeStyleInBuild` 設成 `true` 就記 `enforced_in_build`，`GenerateDocumentationFile` 設成 `true` 就記 `documentation_file`（`parse_build_settings`）。兩個都要開，IDE0005 在 build 時才會跑。
+- **ViewData**：`coverage.unused_import_rules`（`UnusedImportRule`：區域、工具、設定檔、規則、嚴重度、預設組合、`enforced_in_build`、`documentation_file`、套用路徑）。
+- **狀態**（`viewer/src/filter/unused-import-guards.ts` 的 `buildUnusedImportCheck`），照 9.138 只有要看的標「注意」：
+  - 有程式的一區（判斷方式跟複雜度一樣）沒有沒關掉的規則（knip 不算），算沒有覆蓋。來源清單最前面列一塊「前端：沒有設定」，直接寫可以開哪些規則。
+  - 後端有開 IDE0005，但沒有一條兩個 build 設定都開，算注意。列一塊「後端：build 不會擋」，寫要在 `Directory.Build.props` 開哪個設定；有開 `EnforceCodeStyleInBuild` 但沒開 `GenerateDocumentationFile` 時只寫後者。
+  - 其他不標。
+- **明細**：照前端、後端分組，每份設定檔一張卡，一條規則一行：「規則：擋下／只警告」，預設組合寫「…預設開啟」，只在某些路徑關掉的寫「在哪些路徑關掉」；C# 寫「build 也會擋」，或「IDE 裡標成錯誤，build 不會擋」。支援清單在 `ChecksSupport.vue` 的 `unused-imports`。
+
+**為什麼**　使用者問未使用的 import／using 有沒有被檢查。跟複雜度一樣，CI 用 lint 擋著的話 main 上本來就不會有，digua 能補的是「哪裡沒擋」。C# 的 IDE0005 是最常見的坑：`.editorconfig` 設了 error，IDE 裡看起來有擋，build 卻不會跑這條規則，所以單獨標出來。typescript-eslint 的預設組合是大多數 TypeScript 專案開這條規則的方式，不認的話幾乎每個專案都會被誤標成沒設。
+
+**代價**
+
+- 預設組合只認上面列的寫法：把組合包在自己的函式裡、從別的檔案 import、用 `configs['recommended']` 寫的都認不到；`@eslint/js` 的 `recommended`（也會開 `no-unused-vars`）沒有認。
+- oxlint 沒寫設定時 `no-unused-vars` 預設是開著警告的，digua 沒有算，設定檔裡沒寫就當成沒有。
+- `tsconfig` 不跟著 `extends` 找，`noUnusedLocals` 寫在共用的 base 設定、而 base 不叫 `tsconfig*.json` 時讀不到。
+- C# 的 build 設定是整個 repo 算一次：任何一份 `.csproj` 有開就算全部都開，沒有照專案、照 `Condition` 分。
+- 只看設定檔，不判斷 CI 有沒有真的跑 lint、`tsc`、`dotnet build`。
+- 舊的報告沒有 `unused_import_rules`，要重新分析才看得到。
+
+**落點**　`crates/cli/src/unused_import_scan.rs` 的 `load_unused_import_rules`；`lint_unused_imports.rs` 的 `parse_lint_json`、`parse_lint_script`、`parse_tsconfig`、`create_knip_rule`、`PLUGIN_PRESETS`、`FLAT_PRESETS`；`dotnet_unused_imports.rs` 的 `parse_editorconfig`、`parse_build_settings`；`lint_config_file.rs` 的 `LintConfigFile`；`lint_config_text.rs`；`editorconfig_text.rs`；`analyze_arguments.rs` 的 `compose_extensions`；`crates/core/src/view/architecture/unused_import_rule.rs`；`crates/core/src/view/coverage.rs` 的 `unused_import_rules`；`crates/core/tests/view_schema.rs`；`schemas/view-data.schema.json` 的 `unused_import_rule`；`viewer/src/filter/unused-import-guards.ts`、`architecture-guards.ts` 的 `buildGuardChecks`；`viewer/src/components/ChecksSupport.vue` 的 `SUPPORT`；`viewer/src/i18n/*/guards.ts` 的 `unusedImports`

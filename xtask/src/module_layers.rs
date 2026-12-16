@@ -17,13 +17,20 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
     CrateLayers {
         source_root: "crates/cli/src/",
         layers: &[
-            &["test_paths"],
+            &[
+                "test_paths",
+                "lint_config_text",
+                "lint_config_file",
+                "editorconfig_text",
+            ],
             &[
                 "analysis_stage",
                 "extract_step",
                 "repo_file",
                 "lint_complexity",
                 "dotnet_complexity",
+                "lint_unused_imports",
+                "dotnet_unused_imports",
                 "report_summary",
                 "web_socket_headers",
                 "terminal_exit",
@@ -47,6 +54,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "architecture_config",
                 "guard_sources",
                 "complexity_scan",
+                "unused_import_scan",
                 "runner",
                 "schema_files",
                 "plain_text",

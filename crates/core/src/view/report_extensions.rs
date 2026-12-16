@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use crate::schema::{ExternalCall, SchemaTable, SymbolDoc};
 use crate::view::ColumnAccess;
-use crate::view::architecture::{ComplexityRule, GuardSource, SystemClass};
+use crate::view::architecture::{ComplexityRule, GuardSource, SystemClass, UnusedImportRule};
 
 /// viewer 補充用的資料：說明、資料表結構、資料庫種類與每張表在哪種資料庫、碰到的欄位、外部呼叫、diff、改動碰到的下游、原始碼連結、
 /// 影響路徑經過的 symbol；沒有資料的欄位不輸出。
@@ -34,6 +34,8 @@ pub struct ReportExtensions {
     pub guard_sources: Vec<GuardSource>,
     #[serde(skip)]
     pub complexity_rules: Vec<ComplexityRule>,
+    #[serde(skip)]
+    pub unused_import_rules: Vec<UnusedImportRule>,
     #[serde(skip)]
     pub test_classes: Vec<SystemClass>,
     #[serde(skip)]

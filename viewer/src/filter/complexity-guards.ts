@@ -16,7 +16,7 @@ export interface ComplexityCheck {
 
 const REGIONS: readonly ComplexityRegion[] = ['frontend', 'backend'];
 
-function listPresentRegions(report: ViewData): ComplexityRegion[] {
+export function listPresentRegions(report: ViewData): ComplexityRegion[] {
   const projects = report.coverage.projects;
   const present = { frontend: projects.some((project) => project.assembly === undefined), backend: projects.some((project) => project.assembly !== undefined) };
 

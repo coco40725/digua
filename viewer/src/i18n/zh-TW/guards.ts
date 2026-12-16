@@ -47,6 +47,10 @@ export default {
     frameworkCovered: '已偵測 {count} 份框架／規範防呆（共 {rules} 條）',
     frameworkCoveredFiles: '已偵測 {count} 份框架／規範防呆',
     frameworkUncovered: '未偵測到框架防呆或架構規範測試',
+    unusedImportsRegion: '{region} {count} 條規則',
+    unusedImportsRegionNone: '{region}沒有設定',
+    unusedImportsIdeOnly: '{region} {count} 條規則，build 不會擋',
+    unusedImportsUncovered: '沒有找到抓未使用 import 的規則',
   },
   topics: {
     depcruise: '前端相依邊界（dependency-cruiser）',
@@ -107,6 +111,10 @@ export default {
       title: '程式複雜度',
       description: '列出專案 lint 設定裡的複雜度規則：門檻多少、超過時擋下還是只警告、哪些路徑另外設或關掉。digua 不自己訂門檻，前端或後端沒有設的就標出來。',
     },
+    unusedImports: {
+      title: '未使用的 import／using',
+      description: '列出專案設定裡抓未使用 import／using 的規則：ESLint、oxlint、tsconfig 的 noUnusedLocals，C# 的 IDE0005。digua 不自己找沒用到的 import，前端或後端沒有設的就標出來。',
+    },
     frameworkGuards: {
       title: '框架與程式碼規範防呆',
       description: '檢查框架誤用與專案規範（不含相依分層）：依主題列出專案設的規則，沒有設就標成沒有覆蓋。',
@@ -136,6 +144,17 @@ export default {
       csharp: {
         editorconfig: '.editorconfig、.globalconfig 的 dotnet_diagnostic.<規則>.severity：CA1502，和 Sonar 的 S1541、S3776、S134、S138、S104、S107。',
         metrics: 'CA1502 的門檻取 CodeMetricsConfig.txt，沒寫是 25。',
+      },
+    },
+    unusedImports: {
+      typescript: {
+        eslint: "ESLint、oxlint 的設定：no-unused-vars、{'@'}typescript-eslint/no-unused-vars、unused-imports/no-unused-imports。JS 設定只讀規則後面寫死的嚴重度，另外認得 typescript-eslint 的 recommended、strict 預設組合。",
+        tsc: 'tsconfig 的 compilerOptions.noUnusedLocals 設成 true；不跟著 extends 找。',
+        knip: 'knip 的設定檔：knip 找的是沒用到的檔案、export、套件，不看檔案裡的 import，所以只列出來，不算有設規則。',
+      },
+      csharp: {
+        ide0005: '.editorconfig、.globalconfig 的 dotnet_diagnostic.IDE0005.severity。',
+        build: 'IDE0005 要在 build 時擋，.csproj 或 Directory.Build.props 要同時開 EnforceCodeStyleInBuild 和 GenerateDocumentationFile，沒開只在 IDE 裡顯示。',
       },
     },
     frameworkGuards: {
@@ -206,6 +225,38 @@ export default {
       allMetrics: '全部指標',
       everywhere: '全部路徑',
       metricSeparator: '、',
+    },
+  },
+  unusedImports: {
+    severity: {
+      error: '擋下',
+      warn: '只警告',
+    },
+    level: {
+      error: '錯誤',
+      warn: '警告',
+    },
+    rule: '{rule}：{severity}',
+    rulePreset: '{rule}：{severity}，{preset} 預設開啟',
+    ruleOff: '{rule}：在 {files} 關掉',
+    ruleScoped: '{text}，只套用在 {files}',
+    build: {
+      enforced: '{rule}：{severity}，build 也會擋',
+      ideOnly: '{rule}：IDE 裡標成{level}，build 不會擋',
+      noDocumentation: '{rule}：IDE 裡標成{level}，沒開 GenerateDocumentationFile，build 不會擋',
+    },
+    knip: 'knip：找沒用到的檔案、export、套件，不看檔案裡的 import',
+    missing: {
+      label: '沒有設定',
+      hint: {
+        frontend: '前端有程式，但 ESLint、oxlint、tsconfig 都沒有開抓未使用 import 的規則，所以這一項標成注意。可以開 {presetRule}（typescript-eslint 的 recommended 預設就有）、{importsRule}，或在 tsconfig 設 noUnusedLocals: true。',
+        backend: '後端有 C# 專案，但 .editorconfig、.globalconfig 沒有設 IDE0005，所以這一項標成注意。可以設 dotnet_diagnostic.IDE0005.severity = warning 或 error，再在 Directory.Build.props 開 EnforceCodeStyleInBuild 和 GenerateDocumentationFile，build 才會擋。',
+      },
+    },
+    ideOnly: {
+      label: 'build 不會擋',
+      hint: 'IDE0005 只在 IDE 裡顯示，build 不會擋，所以這一項標成注意。要在 build 擋下，在 Directory.Build.props 把 EnforceCodeStyleInBuild 和 GenerateDocumentationFile 都設成 true。',
+      hintDocumentation: '有開 EnforceCodeStyleInBuild，但沒開 GenerateDocumentationFile，IDE0005 在 build 時不會跑，所以這一項標成注意。在 Directory.Build.props 把 GenerateDocumentationFile 設成 true。',
     },
   },
   drawer: {

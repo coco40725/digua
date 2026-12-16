@@ -70,6 +70,7 @@ mod test_reference;
 mod test_split;
 mod type_index;
 mod unit_tree;
+mod unused_import_rule;
 mod weighted_arc;
 
 pub use architecture_builder::build_architecture_view;
@@ -126,6 +127,7 @@ pub use test_coverage_builder::build_test_coverage;
 pub use test_location::is_test_location;
 pub use test_reference::TestReference;
 pub use test_split::{collect_test_classes, strip_tests};
+pub use unused_import_rule::UnusedImportRule;
 pub use weighted_arc::WeightedArc;
 
 use class_reference::ClassReference;

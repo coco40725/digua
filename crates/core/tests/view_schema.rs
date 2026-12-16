@@ -7,7 +7,7 @@ use digua_core::schema::{
 use digua_core::schema::{Edge, EdgeKind, EntrypointKind, Evidence, ProjectEntry, ProjectStatus};
 use digua_core::trace::trace_impact;
 use digua_core::view::architecture::{
-    ComplexityMetric, ComplexityRule, RuleSeverity, SystemRegion,
+    ComplexityMetric, ComplexityRule, RuleSeverity, SystemRegion, UnusedImportRule,
 };
 use digua_core::view::{
     ReportExtensions, ReportInputs, build_view_data, compose_report_extensions,
@@ -426,6 +426,48 @@ fn complexity_rules_from_the_lint_config_match_the_schema() {
     assert_eq!(
         view_data["coverage"]["complexity_rules"][0]["threshold"],
         15
+    );
+    assert_eq!(validate_view_data(&view_data), None);
+}
+
+#[test]
+fn unused_import_rules_from_lint_and_build_settings_match_the_schema() {
+    let snapshot = build_ruled_frontend();
+    let report = trace_impact(&snapshot, &snapshot);
+    let preset = UnusedImportRule {
+        region: SystemRegion::Frontend,
+        tool: "eslint".to_owned(),
+        config: "web/eslint.config.js".to_owned(),
+        rule: "@typescript-eslint/no-unused-vars".to_owned(),
+        severity: RuleSeverity::Error,
+        preset: Some("tseslint.configs.recommended".to_owned()),
+        enforced_in_build: false,
+        documentation_file: false,
+        files: Vec::new(),
+    };
+    let using = UnusedImportRule {
+        region: SystemRegion::Backend,
+        tool: ".editorconfig".to_owned(),
+        config: ".editorconfig".to_owned(),
+        rule: "IDE0005".to_owned(),
+        severity: RuleSeverity::Off,
+        preset: None,
+        enforced_in_build: true,
+        documentation_file: true,
+        files: vec!["Migrations/**.cs".to_owned()],
+    };
+    let inputs = ReportInputs {
+        unused_import_rules: vec![preset, using],
+        ..ReportInputs::default()
+    };
+    let extensions = compose_report_extensions(&snapshot, &snapshot, inputs);
+    let view_data =
+        serde_json::to_value(build_view_data(&report, (&snapshot, &snapshot), extensions))
+            .unwrap_or(Value::Null);
+
+    assert_eq!(
+        view_data["coverage"]["unused_import_rules"][1]["enforced_in_build"],
+        true
     );
     assert_eq!(validate_view_data(&view_data), None);
 }
