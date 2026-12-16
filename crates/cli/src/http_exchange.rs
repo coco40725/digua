@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use digua_core::query::ViewContext;
+use digua_core::query::{ViewContext, answer_mechanism};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -8,9 +8,14 @@ use serde_json::{Value, json};
 use crate::http_request::HttpRequest;
 use crate::http_response::HttpResponse;
 use crate::report::render_serve_page;
-use crate::report_folder::{FOCUS_FILE, load_report_text, save_context};
+use crate::report_folder::{FOCUS_FILE, load_report_text, load_view_data, save_context};
 use crate::report_summary::VIEW_DATA_FILE;
 use crate::source_snippet::SourceSnippet;
+
+#[derive(Deserialize)]
+struct MechanismRequest {
+    seeds: String,
+}
 
 #[derive(Deserialize)]
 struct SourceRequest {
@@ -44,6 +49,7 @@ pub fn route_request(
         ("POST", "/api/context") => save_posted_context(request, report_directory, now),
         ("POST", "/api/source") => Ok(load_posted_source(request, report_directory, repository)),
         ("GET", "/api/focus") => serve_report_file(report_directory, FOCUS_FILE, Some("null")),
+        ("POST", "/api/mechanism") => answer_posted_mechanism(request, report_directory),
         _ => Ok(HttpResponse::new(404, TEXT, "not found")),
     };
 
@@ -140,6 +146,24 @@ fn load_posted_source(
         Ok(snippet) => respond_json(200, &json!(snippet)),
         Err((status, message)) => HttpResponse::new(status, TEXT, message),
     }
+}
+
+fn answer_posted_mechanism(
+    request: &HttpRequest,
+    report_directory: &Path,
+) -> Result<HttpResponse, String> {
+    let mechanism_request: MechanismRequest = match parse_json_body(request) {
+        Ok(parsed) => parsed,
+        Err(response) => return Ok(response),
+    };
+    let view_data = load_view_data(report_directory)?;
+
+    Ok(
+        match answer_mechanism(&view_data, &mechanism_request.seeds) {
+            Ok(mechanism) => respond_json(200, &json!(mechanism)),
+            Err(message) => HttpResponse::new(400, TEXT, message),
+        },
+    )
 }
 
 fn parse_context_update(body: &[u8], now: &str) -> Option<ViewContext> {

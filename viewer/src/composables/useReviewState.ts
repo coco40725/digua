@@ -17,6 +17,7 @@ import { useDependencyMap } from './useDependencyMap';
 import { useEntryCatalog } from './useEntryCatalog';
 import { useFileTree } from './useFileTree';
 import { useLayoutPrefs } from './useLayoutPrefs';
+import { useMechanismView } from './useMechanismView';
 import { usePathChoice } from './usePathChoice';
 import { usePlace, type PlaceStore } from './usePlace';
 import { usePlaceHistory } from './usePlaceHistory';
@@ -55,7 +56,7 @@ function useSchemaBrowserState(report: ViewData, navigation: ReturnType<typeof u
   return { schemaSummaries, activeSchemaTable, openFocusOnly };
 }
 
-function useAgentFocusCanvas(report: ViewData, navigation: ReturnType<typeof useCanvasNavigation> & { place: PlaceStore }, layout: ReturnType<typeof useLayoutPrefs>, catalogPaths: ComputedRef<ImpactPath[]>) {
+function useAgentFocusCanvas(report: ViewData, navigation: ReturnType<typeof useCanvasNavigation> & { place: PlaceStore }, layout: ReturnType<typeof useLayoutPrefs>, catalog: { catalogPaths: ComputedRef<ImpactPath[]>; mechanism: ReturnType<typeof useMechanismView> }) {
   const agent = useAgentRestriction({
     ...navigation,
     canvasTab: layout.canvasTab,
@@ -66,8 +67,8 @@ function useAgentFocusCanvas(report: ViewData, navigation: ReturnType<typeof use
       }
     },
   });
-  const focus = useFocusCanvas({ report, mode: navigation.mode, traceStarts: navigation.traceStarts, expandedCards: agent.focusExpandedCards, catalogPaths, architecturePathKeys: navigation.architecturePathKeys, shown: agent.agentShown });
-  const showFocus = computed(() => navigation.mode.value === 'architecture' && (navigation.traceStarts.value.size > 0 || focus.isRouteView.value));
+  const focus = useFocusCanvas({ report, mode: navigation.mode, traceStarts: navigation.traceStarts, expandedCards: agent.focusExpandedCards, catalogPaths: catalog.catalogPaths, architecturePathKeys: navigation.architecturePathKeys, mechanism: catalog.mechanism, shown: agent.agentShown });
+  const showFocus = computed(() => navigation.mode.value === 'architecture' && (navigation.traceStarts.value.size > 0 || focus.isRouteView.value || catalog.mechanism.isMechanismView.value));
   const isFocusTabActive = computed(() => showFocus.value && layout.focusLayout.value === 'tabs' && layout.canvasTab.value === 'focus');
   const isSplitFocus = computed(() => showFocus.value && layout.focusLayout.value === 'split');
   const activeCanvasView = computed<'level' | 'focus' | 'schema'>(() => {
@@ -90,7 +91,7 @@ function useAgentFocusCanvas(report: ViewData, navigation: ReturnType<typeof use
     { immediate: true },
   );
 
-  return { ...agent, ...focus, showFocus, isFocusTabActive, isSplitFocus, activeCanvasView };
+  return { ...agent, ...focus, ...catalog.mechanism, showFocus, isFocusTabActive, isSplitFocus, activeCanvasView };
 }
 
 function useUnitView(units: ReviewUnits, place: PlaceStore, navigation: ReturnType<typeof useCanvasNavigation>) {
@@ -178,7 +179,7 @@ function createReviewState(report: ViewData) {
   const layout = useLayoutPrefs();
   const schema = useSchemaBrowserState(report, navigation, layout);
   const canvas = useCanvasModel({ report, changes, layoutPending, ...navigation, ...unitView, changesOnly: layout.changesOnly });
-  const focus = useAgentFocusCanvas(report, { ...navigation, place }, layout, entryCatalog.catalogPaths);
+  const focus = useAgentFocusCanvas(report, { ...navigation, place }, layout, { catalogPaths: entryCatalog.catalogPaths, mechanism: useMechanismView({ report, mode: navigation.mode, catalog: entryCatalog.catalog, architecturePathKeys: navigation.architecturePathKeys }) });
   const dependencyMap = useDependencyMap(report, place);
   const guardState = useGuardsState(report, navigation, layout, dependencyMap);
   const locator = useCardLocator({ ...navigation, ...dependencyMap, closeChecks: guardState.closeChecks, canvasTab: layout.canvasTab });

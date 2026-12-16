@@ -3,9 +3,8 @@ use std::path::PathBuf;
 use clap::Args;
 use digua_core::graph::CodeGraph;
 use digua_core::query::{
-    DependencyLookup, MechanismSeed, SymbolMatch, build_mechanism, build_view_graph_index,
-    describe_symbol, find_dependency_level, find_route, find_symbols, list_seed_candidates,
-    list_table_users,
+    DependencyLookup, SymbolMatch, answer_mechanism, build_view_graph_index, describe_symbol,
+    find_dependency_level, find_route, find_symbols, list_seed_candidates, list_table_users,
 };
 use digua_core::trace::trace_symbol_reach;
 use digua_core::ui_language::UiLanguage;
@@ -59,12 +58,7 @@ impl QueryCommand {
         let seed_text = self.needle.as_deref().ok_or_else(|| {
             "digua query mechanism needs seeds, e.g. \"kind:connectivity channel:draft\"".to_owned()
         })?;
-        let seeds = seed_text
-            .split_whitespace()
-            .map(MechanismSeed::parse)
-            .collect::<Result<Vec<MechanismSeed>, String>>()?;
-        let graph = build_view_graph_index(view_data);
-        let mechanism = build_mechanism(view_data, &graph, &seeds);
+        let mechanism = answer_mechanism(view_data, seed_text)?;
 
         if self.format == "text" {
             return Ok((render_mechanism(&mechanism, language), 0));

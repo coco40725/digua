@@ -5,6 +5,7 @@ import { useReviewContext } from '../composables/useReviewState';
 import { filterSections } from '../filter/catalog-groups';
 import { groupCatalogSections } from '../view-data/entry-catalog';
 import CatalogSection from './CatalogSection.vue';
+import MechanismCatalog from './MechanismCatalog.vue';
 
 const { t } = useI18n();
 const state = useReviewContext();
@@ -12,6 +13,7 @@ const sections = groupCatalogSections(state.catalog);
 const query = ref('');
 const shownSections = computed(() => filterSections(sections, query.value));
 const drawnCount = computed(() => state.architecturePathKeys.value.size);
+const showMechanisms = computed(() => state.served.value && state.mechanismCatalog.length > 0);
 
 function removeDrawnPaths(): void {
   state.architecturePathKeys.value = new Set();
@@ -31,6 +33,7 @@ function removeDrawnPaths(): void {
     <p v-if="sections.length === 0" class="empty">{{ t('shell.entryCatalog.noEntries') }}</p>
     <p v-else-if="shownSections.length === 0" class="empty">{{ t('shell.entryCatalog.noMatch', { query }) }}</p>
     <CatalogSection v-for="section in shownSections" :key="section.label" :section="section" :searching="query.trim() !== ''" />
+    <MechanismCatalog v-if="showMechanisms" />
   </div>
 </template>
 

@@ -57,7 +57,7 @@ pub use level_unit_answer::LevelUnitAnswer;
 pub use mechanism::Mechanism;
 pub use mechanism_break::MechanismBreak;
 pub use mechanism_break_reason::MechanismBreakReason;
-pub use mechanism_builder::build_mechanism;
+pub use mechanism_builder::{answer_mechanism, build_mechanism};
 pub use mechanism_channel::MechanismChannel;
 pub use mechanism_index::MechanismIndex;
 pub use mechanism_seed::MechanismSeed;

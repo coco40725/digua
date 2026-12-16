@@ -34,6 +34,22 @@ impl MechanismSeed {
         }
     }
 
+    /// 解析空白分開的一串起點；一個都沒有也算錯。
+    pub fn parse_list(text: &str) -> Result<Vec<Self>, String> {
+        let seeds = text
+            .split_whitespace()
+            .map(Self::parse)
+            .collect::<Result<Vec<Self>, String>>()?;
+
+        if seeds.is_empty() {
+            return Err(
+                "a mechanism needs seeds, e.g. \"kind:connectivity channel:draft\"".to_owned(),
+            );
+        }
+
+        Ok(seeds)
+    }
+
     /// 這個起點對不對得到一個通道讀寫點；種類和通道只對直接碰到的，symbol 也對包一層轉來的。
     #[must_use]
     pub fn is_matching_touch(&self, touch: &ChannelTouch) -> bool {
@@ -97,6 +113,19 @@ mod tests {
         assert!(MechanismSeed::parse("kind:disk").is_err());
         assert!(MechanismSeed::parse("file:drafts").is_err());
         assert!(MechanismSeed::parse("drafts").is_err());
+    }
+
+    #[test]
+    fn a_seed_list_splits_on_spaces_and_needs_at_least_one_seed() {
+        assert_eq!(
+            MechanismSeed::parse_list(" kind:timer  channel:Draft "),
+            Ok(vec![
+                MechanismSeed::Kind(ChannelKind::Timer),
+                MechanismSeed::Channel("draft".to_owned()),
+            ])
+        );
+        assert!(MechanismSeed::parse_list("   ").is_err());
+        assert!(MechanismSeed::parse_list("kind:timer drafts").is_err());
     }
 
     #[test]

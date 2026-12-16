@@ -2248,7 +2248,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **為什麼**　使用者要的是通用工具，不只給一個專案用，所以起點和連結只用平台 API 和 key 的樣子，不用專案取的名字；自己包的機制用 `symbol:` 起點接進來。算法放在 core，之後 viewer 要畫機制時讀同一份結果，不會兩邊各算一次而講不一樣（第 4 章規則 3）。
 
-**代價**　只有前端（TypeScript）有通道資料。觸發後呼叫誰要靠 extractor 認得出 handler，經過沒有型別的值就斷（11.50）。key 樣式比對是近似：兩個樣式「可能」是同一個 key 就連起來，固定字太短的只認完全一樣的通道。畫面還沒有機制的檢視。
+**代價**　只有前端（TypeScript）有通道資料。觸發後呼叫誰要靠 extractor 認得出 handler，經過沒有型別的值就斷（11.50）。key 樣式比對是近似：兩個樣式「可能」是同一個 key 就連起來，固定字太短的只認完全一樣的通道。畫面的機制檢視見 9.144。
 
 **落點**　`crates/core/src/schema/channel_touch.rs`、`channel_kind.rs`、`channel_operation.rs`、`channel_key_source.rs`、`snapshot.rs`、`merge.rs`、`view/view_data.rs`、`view/view_builder.rs`；`crates/core/src/query/mechanism_builder.rs` 的 `build_mechanism`、`mechanism_seed.rs`、`channel_link.rs` 的 `is_linked_channel`、`mechanism_index.rs`、`mechanism_tree.rs` 的 `walk_mechanism_tree`、`tree_direction.rs`；`crates/cli/src/query_command.rs` 的 `answer_mechanism`、`mechanism_text.rs` 的 `render_mechanism`；`schemas/view-data.schema.json` 的 `channel_touches`；`docs/agent-guide.md` 第 8 節；測試 `crates/core/tests/mechanism.rs`
 
@@ -2373,3 +2373,29 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 舊的報告沒有 `unused_import_rules`，要重新分析才看得到。
 
 **落點**　`crates/cli/src/unused_import_scan.rs` 的 `load_unused_import_rules`；`lint_unused_imports.rs` 的 `parse_lint_json`、`parse_lint_script`、`parse_tsconfig`、`create_knip_rule`、`PLUGIN_PRESETS`、`FLAT_PRESETS`；`dotnet_unused_imports.rs` 的 `parse_editorconfig`、`parse_build_settings`；`lint_config_file.rs` 的 `LintConfigFile`；`lint_config_text.rs`；`editorconfig_text.rs`；`analyze_arguments.rs` 的 `compose_extensions`；`crates/core/src/view/architecture/unused_import_rule.rs`；`crates/core/src/view/coverage.rs` 的 `unused_import_rules`；`crates/core/tests/view_schema.rs`；`schemas/view-data.schema.json` 的 `unused_import_rule`；`viewer/src/filter/unused-import-guards.ts`、`architecture-guards.ts` 的 `buildGuardChecks`；`viewer/src/components/ChecksSupport.vue` 的 `SUPPORT`；`viewer/src/i18n/*/guards.ts` 的 `unusedImports`
+
+## 9.144 畫面的機制跟路徑同一層：`digua serve` 即時算，局部圖畫 core 的回答
+
+**決定**
+
+- **端點**：`digua serve` 多一支 `POST /api/mechanism`，body 是 `{"seeds": "kind:connectivity channel:unsaved"}`（`application/json`，Host 檢查照 9.55）。它讀開著的報告的 `view-data.json`，交給 core 的 `answer_mechanism`（`MechanismSeed::parse_list` 解析起點，`build_view_graph_index` 加 `build_mechanism` 長出機制），回的 JSON 跟 `digua query mechanism` 一模一樣；起點寫錯回 400 和解析的訊息，不是 JSON 回 415。`digua query mechanism` 也改走 `answer_mechanism`，兩邊不會各自解析。起始頁和 `--report` 兩種 serve 都經過 `route_request`，所以都有。
+- **左邊的清單**：系統架構「路徑」分頁在頁面、API、排程下面多一區「機制」，只在 `digua serve` 開的畫面、而且報告有 `channel_touches` 時出現。照種類分組（儲存、連線、生命週期、事件、計時器、背景），一個通道一列，寫出幾處直接碰到它（包一層轉來的不算，跟 `channel:` 起點一樣）。這只是把 ViewData 的 `channel_touches` 照通道數一數，不走圖。上面有一個搜尋框：打字過濾通道，按 Enter 或「用函式名找：…」加一個 `symbol:` 起點，給專案自己包的機制用。
+- **跟路線互斥，最後一個動作算數**：勾機制時清掉勾的路線，勾路線時清掉勾的機制。局部圖只會在三種模式之一：機制、路線、點卡片的自由焦點。在相依地圖上點卡片打開局部圖，也清掉機制。
+- **局部圖的機制模式**：勾的起點一變就送一次 `/api/mechanism`，舊的回答晚到就丟掉；等待時標題列寫「正在算機制」，失敗寫出原因。`buildMechanismStructure` 把回答換成卡片和線，全部放在一個「前端」框裡，照路線模式一樣用 ELK 排、不收合、不出現眼睛：
+  - 一個通道一張卡，標題是通道字串，種類字寫 `storage`、`connectivity` 這些，一列是一個碰到它的地方：動作、函式名、檔案和行號。
+  - 寫入者的呼叫者樹、觸發後的 `flows`、`symbol:` 起點的上下游，每個出現的函式一張卡，標題是名字，下一行是位置；它直接存了什麼（`write localStorage:…`）、送了哪支 API（`request POST /api/…`）各一列。
+  - 線：呼叫者到被呼叫者（`calls`）；寫入的函式到通道卡（`writes`）；通道卡到監聽、檢查的函式（`reads`，線上寫 `listen`、`check`）；監聽的函式到它觸發後的樹根，再照樹往下；樹上的步驟存進有卡的通道時多一條線回到那張卡（寫、刪是 `writes`，讀是從通道出來的 `reads`）。不另開新的線種類。
+  - 呼叫者樹停在頁面或入口（core 的規則）。那張卡的節點有 `entrypoint`、而且路徑清單裡有同一個入口時，卡底多一顆「在路徑打開」，按了換成勾那個入口的所有路線。
+  - 標題寫「機制：」加起點的名字，超過兩個寫「等 N 個」。下面列 `breaks`：誰、在哪一行、為什麼讀不準（透過函式庫監聽、key 執行時才決定、key 是參數讀不出來）。`tests` 不畫，也不寫。
+  - 點函式卡、函式列或通道卡上的列，跟路線卡一樣跳到相依地圖上那個檔案；ⓘ 在 ViewData 找得到那個函式時打開它的細節。通道卡本身沒有對應的檔案，點了不動。
+
+**為什麼**　使用者要的機制是「從一個 key 或事件出發，把彼此沒有呼叫關係的程式接起來」，跟路徑一樣是看系統的一種入口，所以放在路徑旁邊，畫在同一個局部圖。viewer 不能自己走圖（第 4 章規則 3），所以不在畫面上重算，而是問 core；即時算是因為在 IMS 的報告上連讀 `view-data.json` 大約 0.3 秒，不值得在分析時先算好、把結果寫進 ViewData（原本 11.51 列的另一條路）。卡片和線全部來自 core 的回答，回答裡的 id 都是 ViewData 的節點，人看到的跟 agent 用 `digua query mechanism` 查到的是同一份。
+
+**代價**
+
+- 只有 `digua serve` 開的畫面有；直接打開 `report.html` 沒有這一區。
+- 每次勾選都重讀一次 `view-data.json` 再算，報告很大時一般請求會排在它後面（11.42）。
+- `mechanism-canvas.ts` 的 `walkTree` 一層一層走的是 core 給的樹，不是 ViewData；`graphRules.test.ts` 的「walk 開頭的函式」為它開了唯一的例外。
+- 勾的機制沒有寫進網址，起點用空白分開，示範資料沒有通道（11.53）。
+
+**落點**　`crates/core/src/query/mechanism_builder.rs` 的 `answer_mechanism`，`mechanism_seed.rs` 的 `MechanismSeed::parse_list`；`crates/cli/src/http_exchange.rs` 的 `route_request`、`answer_posted_mechanism`，`query_command.rs` 的 `answer_mechanism`；`crates/cli/tests/serve.rs` 的 `mechanism_endpoint_*`；`viewer/src/view-data/mechanism.ts`、`mechanism-catalog.ts` 的 `buildMechanismCatalog`、`filterMechanismCatalog`；`viewer/src/layout/mechanism-canvas.ts` 的 `buildMechanismStructure`、`addRouteActions`、`findMechanismSymbol`、`listMechanismBreaks`、`describeMechanismTitle`；`viewer/src/composables/useMechanismView.ts`（`toggleMechanismSeed`、`openMechanismRoute`），`useFocusCanvas.ts` 的 `isFixedView`，`useCanvasTabSwitch.ts`；`viewer/src/components/MechanismCatalog.vue`、`MechanismSeedRow.vue`、`MechanismHead.vue`、`EntryCatalog.vue`、`FocusPane.vue` 的 `toggleCard`、`MainCanvas.vue` 的 `locateMechanismCard`；`viewer/src/test/graphRules.test.ts`；測試 `viewer/src/layout/mechanism-canvas.test.ts`、`viewer/src/view-data/mechanism-catalog.test.ts`、`viewer/e2e/mechanism.e2e.ts`

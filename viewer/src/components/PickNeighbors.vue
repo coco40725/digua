@@ -19,7 +19,7 @@ const cards = computed(() => sourceCanvas.value?.cards ?? []);
 const shownIds = computed(() => new Set(cards.value.map((card) => card.id)));
 const cardId = computed(() => locateTraceStart(cards.value, props.targetId)?.cardId);
 const neighbors = computed(() => (cardId.value === undefined ? undefined : sourceCanvas.value?.neighbors?.get(cardId.value)));
-const canToggle = computed(() => (isFocus.value ? !state.isRouteView.value : state.mode.value === 'review' && state.layout.changesOnly.value));
+const canToggle = computed(() => (isFocus.value ? !state.isRouteView.value && !state.isMechanismView.value : state.mode.value === 'review' && state.layout.changesOnly.value));
 const pathsByCard = computed(() => mapNeighborPaths(state.report));
 const reviewOpenGroups = ref<ReadonlySet<string>>(new Set());
 const openGroups = computed(() => (isFocus.value ? state.expandedFocusGroups.value : reviewOpenGroups.value));

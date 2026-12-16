@@ -5,13 +5,22 @@ use crate::graph::CodeGraph;
 use crate::query::{
     Mechanism, MechanismBreak, MechanismBreakReason, MechanismChannel, MechanismIndex,
     MechanismSeed, MechanismStart, MechanismStep, MechanismTest, MechanismTouch, MechanismTrigger,
-    MechanismWriter, TreeDirection, find_symbols, is_linked_channel, walk_mechanism_tree,
+    MechanismWriter, TreeDirection, build_view_graph_index, find_symbols, is_linked_channel,
+    walk_mechanism_tree,
 };
 use crate::schema::{ChannelKeySource, ChannelKind, ChannelOperation, ChannelTouch};
 use crate::view::ViewData;
 
 const LINK_ROUNDS: usize = 2;
 const MAX_STARTS: usize = 5;
+
+/// 把空白分開的起點字串解析後長出機制；`digua query mechanism` 和 `digua serve` 都走這裡。
+pub fn answer_mechanism(view: &ViewData, seed_text: &str) -> Result<Mechanism, String> {
+    let seeds = MechanismSeed::parse_list(seed_text)?;
+    let graph = build_view_graph_index(view);
+
+    Ok(build_mechanism(view, &graph, &seeds))
+}
 
 /// 從起點長出機制：先對到起點的讀寫點，沿著同一個儲存通道往外找兩輪，
 /// 再從監聽的地方往下、從寫入的地方往上追呼叫。

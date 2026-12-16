@@ -346,11 +346,15 @@ TypeScript extractor 不讀 `node_modules`（9.22），`useState(() => new Forem
 
 **落點**　`extractors/typescript/src/reader/platform-types.ts`、`utility-types.ts`；`collectors/event-handlers.ts` 的 `listHandlerTargets`
 
-### 11.51 畫面還沒有機制的檢視
+### 11.53 勾選的機制沒有寫進網址，起點用空白分開
 
-`query mechanism` 的結果目前只有 CLI 和 agent 讀得到。viewer 不能自己走圖（第 4 章規則 3），要畫機制得先決定是 `digua serve` 開一個端點即時算，還是分析時先算好常用的起點寫進 ViewData。
+左邊勾的機制只放在畫面的 state（`useMechanismView` 的 `mechanismSeeds`），沒有進 `Place` 和網址；勾的路線有。重新整理、上一頁、把網址貼給別人，都會回到沒勾機制的樣子。要做的話跟 11.47 一樣，`Place` 多一段機制起點，`place-route.ts` 讀寫它，瀏覽器歷史的 e2e 一起補。
 
-**落點**　`crates/core/src/query/mechanism_builder.rs` 的 `build_mechanism`；`crates/cli/src/serve_command.rs`
+`POST /api/mechanism` 收的是一整串用空白分開的起點（跟 `digua query mechanism` 一樣），通道名稱裡有空白時會被切成兩個起點，多半變成「沒有前綴」的 400。勾一個通道送的是 `channel:<整個通道字串>`，core 用「包含這段字」比對，所以 `localStorage:app.draft` 也會帶進 `localStorage:app.draft.v2`。
+
+示範資料（`fixtures/demo`、`viewer/demo/report.json`）沒有通道讀寫點。重產示範資料會一起丟掉 `TestRoutes.tsx` 的測試路由（現在的分析會先拆掉測試，9.141），`review-units.test.ts`、`file-tree.test.ts` 靠它，所以這次沒重產；機制的 e2e 改在測試裡把兩筆通道讀寫點加到示範資料的副本上。
+
+**落點**　`viewer/src/composables/useMechanismView.ts` 的 `toggleMechanismSeed`；`viewer/src/place/place.ts`、`place-route.ts`；`crates/core/src/query/mechanism_seed.rs` 的 `parse_list`；`viewer/e2e/mechanism.e2e.ts` 的 `DEMO_CHANNEL_TOUCHES`
 
 ### 11.52 只改前端的 commit，C# 照樣重新 build
 

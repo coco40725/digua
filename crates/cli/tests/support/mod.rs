@@ -51,9 +51,38 @@ fn build_shop_snapshot() -> Value {
     })
 }
 
+pub const DRAFT_WRITER: &str = "ts:src/drafts.ts:saveDraft";
+
+fn build_draft_snapshot() -> Value {
+    let mut snapshot = build_shop_snapshot();
+
+    if let Some(symbols) = snapshot["symbols"].as_array_mut() {
+        symbols.push(build_symbol(DRAFT_WRITER, "saveDraft", None));
+    }
+
+    snapshot["channel_touches"] = json!([{
+        "from": DRAFT_WRITER,
+        "kind": "storage",
+        "op": "write",
+        "api": "localStorage.setItem",
+        "channel": "localStorage:app.draft",
+        "key_source": "literal",
+    }]);
+
+    snapshot
+}
+
 pub fn write_report(report_directory: &Path) -> Result<(), String> {
+    write_snapshot_report(report_directory, build_shop_snapshot())
+}
+
+pub fn write_draft_report(report_directory: &Path) -> Result<(), String> {
+    write_snapshot_report(report_directory, build_draft_snapshot())
+}
+
+fn write_snapshot_report(report_directory: &Path, snapshot_value: Value) -> Result<(), String> {
     let snapshot: Snapshot =
-        serde_json::from_value(build_shop_snapshot()).map_err(|error| error.to_string())?;
+        serde_json::from_value(snapshot_value).map_err(|error| error.to_string())?;
     let report = trace_impact(&snapshot, &snapshot);
     let view_data = build_view_data(&report, (&snapshot, &snapshot), ReportExtensions::default());
     let view_data_text = serde_json::to_string(&view_data).map_err(|error| error.to_string())?;

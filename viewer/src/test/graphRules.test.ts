@@ -82,7 +82,9 @@ const RULES: readonly GraphRule[] = [
   {
     name: 'walk 開頭的函式',
     pattern: /\bfunction walk[A-Z]|\bwalk[A-Z]\w* = /,
-    allowed: {},
+    allowed: {
+      'src/layout/mechanism-canvas.ts': '走的是 core 算好的機制樹（/api/mechanism 的回答），把樹上每一層接成線；不讀 ViewData 的邊，也不多找任何節點',
+    },
   },
   {
     name: 'while 迴圈',

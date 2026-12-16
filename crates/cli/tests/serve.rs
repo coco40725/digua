@@ -218,3 +218,74 @@ fn a_launcher_window_first_says_that_closing_it_stops_digua() {
         "digua is running. Closing this window stops digua."
     );
 }
+
+fn send_mechanism(address: &str, content_type: &str, body: &str) -> String {
+    send_request(
+        address,
+        &format!(
+            "POST /api/mechanism HTTP/1.1\r\nHost: {address}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        ),
+    )
+    .unwrap_or_default()
+}
+
+#[test]
+fn mechanism_endpoint_answers_what_digua_query_mechanism_answers() {
+    let report = tempfile::tempdir().unwrap();
+
+    support::write_draft_report(report.path()).unwrap();
+
+    let server = start_server(report.path()).unwrap();
+    let posted = send_mechanism(
+        &server.address,
+        "application/json",
+        r#"{"seeds":"channel:app.draft"}"#,
+    );
+    let queried = support::run_digua(report.path(), &["query", "mechanism", "channel:app.draft"]);
+    let queried_answer = queried
+        .and_then(|output| support::parse_stdout(&output))
+        .unwrap();
+    let answer = split_body(&posted);
+
+    assert!(posted.starts_with("HTTP/1.1 200"), "{posted}");
+    assert_eq!(
+        answer["channels"][0]["touches"][0]["symbol"],
+        support::DRAFT_WRITER
+    );
+    assert_eq!(answer, queried_answer);
+}
+
+#[test]
+fn mechanism_endpoint_rejects_a_seed_without_a_type_but_answers_a_typed_one() {
+    let report = tempfile::tempdir().unwrap();
+
+    support::write_draft_report(report.path()).unwrap();
+
+    let server = start_server(report.path()).unwrap();
+    let rejected = send_mechanism(&server.address, "application/json", r#"{"seeds":"draft"}"#);
+    let answered = send_mechanism(
+        &server.address,
+        "application/json",
+        r#"{"seeds":"kind:storage"}"#,
+    );
+
+    assert!(rejected.starts_with("HTTP/1.1 400"), "{rejected}");
+    assert!(
+        rejected.contains("needs a kind:, channel: or symbol: prefix"),
+        "{rejected}"
+    );
+    assert!(answered.starts_with("HTTP/1.1 200"), "{answered}");
+}
+
+#[test]
+fn mechanism_endpoint_only_takes_json() {
+    let report = tempfile::tempdir().unwrap();
+
+    support::write_draft_report(report.path()).unwrap();
+
+    let server = start_server(report.path()).unwrap();
+    let plain = send_mechanism(&server.address, "text/plain", r#"{"seeds":"kind:storage"}"#);
+
+    assert!(plain.starts_with("HTTP/1.1 415"), "{plain}");
+}

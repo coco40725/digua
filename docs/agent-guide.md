@@ -291,6 +291,8 @@ digua query mechanism "symbol:ForemanFigureQueue" --format text
 - `breaks`：靜態讀不準的地方：透過函式庫監聽（`library-listener`）、key 執行時才決定（`dynamic-key`）、key 是參數而呼叫端也讀不出來（`unresolved-parameter`）。回答使用者時要講出來，不要當成沒有。
 - `tests`：測到機制裡檔案的測試，`classes` 是測到其中幾個。
 
+使用者用 `digua serve` 開著畫面時，系統架構「路徑」分頁下面有一區「機制」，勾一個通道（或打函式名加 `symbol:` 起點），局部圖就畫出同一份回答：畫面問的是 `POST /api/mechanism`，跟你跑 `digua query mechanism` 走的是同一支 core 程式。想讓使用者自己看，可以請他在那裡勾同樣的通道；`tests` 畫面上不畫。
+
 包一層的函式（例如 `readStored(key)` 裡呼叫 `localStorage.getItem(key)`），呼叫它的地方也會記一筆，`via` 是那個包裝函式，key 換成呼叫端傳的值。測試和 `mock` 資料夾裡的程式不算。讀不到 `node_modules`，所以經過 React hook 拿到的值（例如 `useState(() => new Queue())`）沒有型別，觸發後呼叫它的方法追不到，樹會比實際短。
 
 ## 寫筆記的原則

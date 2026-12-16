@@ -14,6 +14,7 @@ import DependencyCanvas from './DependencyCanvas.vue';
 import DependencyTrail from './DependencyTrail.vue';
 import FlowCanvas from './FlowCanvas.vue';
 import { findRouteDetailTarget, ROUTE_VIA_PREFIX } from '../layout/route-columns';
+import { describeMechanismTitle, isMechanismCard } from '../layout/mechanism-canvas';
 import FocusPane from './FocusPane.vue';
 import SchemaPane from './SchemaPane.vue';
 import SplitDivider from './SplitDivider.vue';
@@ -88,10 +89,14 @@ const { focusCount } = useCanvasTabSwitch(state);
 const focusWidth = ref(Math.round(window.innerWidth * 0.42));
 const ROUTE_FOCUS_SHARE = 0.6;
 
-watch(() => state.isRouteView.value, (isRoute) => {
+watch(() => state.isRouteView.value || state.isMechanismView.value, (isRoute) => {
   focusWidth.value = isRoute ? Math.max(focusWidth.value, Math.round(window.innerWidth * ROUTE_FOCUS_SHARE)) : focusWidth.value;
 });
 const focusTitle = computed(() => {
+  if (state.isMechanismView.value) {
+    return describeMechanismTitle(state.mechanismSeeds.value);
+  }
+
   if (state.routeCount.value > 0) {
     return t('canvas.main.routeCount', { count: state.routeCount.value }, state.routeCount.value);
   }
@@ -121,6 +126,8 @@ function locateRouteCard(cardId: string): void {
 const ROUTE_CARD = /^route-(page|api|hop|end):/;
 
 function openFocusCard(targetId: string): void {
+  state.removeMechanismSeeds();
+
   if (state.isRouteView.value) {
     state.architecturePathKeys.value = new Set();
   }
@@ -136,7 +143,21 @@ function openFocusCard(targetId: string): void {
   state.showReviewCard(targetId);
 }
 
+function locateMechanismCard(targetId: string): void {
+  const node = state.findMechanismNode(targetId);
+
+  if (node !== undefined) {
+    state.locateCanvasCard(`class:${node.card}`);
+  }
+}
+
 function toggleFocus(targetId: string): void {
+  if (isMechanismCard(targetId)) {
+    locateMechanismCard(targetId);
+
+    return;
+  }
+
   if (targetId.startsWith(ROUTE_VIA_PREFIX)) {
     state.toggleRouteVia(targetId);
 
@@ -197,6 +218,12 @@ function describeRouteDetails(cardId: string): Selection | 'schema' | undefined 
 }
 
 function describeDetails(targetId: string, cardId: string): Selection | 'schema' | undefined {
+  if (isMechanismCard(cardId)) {
+    const node = state.findMechanismNode(targetId);
+
+    return node && { kind: 'symbol', id: node.id };
+  }
+
   if (ROUTE_CARD.test(cardId)) {
     return describeRouteDetails(cardId);
   }

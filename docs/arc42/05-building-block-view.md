@@ -72,7 +72,7 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 | 4 | `trace` | 往上追入口、往下收表；整個 codebase 的頁面路線和後端呼叫樹；SQL 解析 | `trace_impact`（產出 `ImpactReport`）、`trace/route_trace.rs`、`trace/sql.rs` |
 | 5 | `view` | `ViewData` 的型別和產生器：`review` 是 MR 審核，`architecture` 是整個 codebase（含分層的相依地圖）；`feature` 從起點沿著 ViewData 的邊往上往下走，交出走到的節點 | `ViewData`、`build_view_data`、`build_view_graph`、`build_review_units`、`build_architecture_view`、`build_dependency_map`、`walk_feature_subgraph` |
 | 6 | `summary` | render 的文字版：ViewData 寫成 `summary.md` | `render_summary` |
-| 6 | `query` | AI 那一側：從 ViewData 重建一張 `CodeGraph` 再回答查詢、找筆記掛點；用關鍵字列出起點候選，把筆記或焦點的目標換成 ViewData 的節點，組出焦點（`Focus`，寫成 `focus.json`）；交出相依地圖的一層；從起點長出前端機制（9.136） | `build_view_graph_index`、`find_symbols`、`resolve_note_target`、`list_seed_candidates`、`list_target_nodes`、`resolve_focus_target`、`build_focus`、`find_dependency_level`、`build_mechanism` |
+| 6 | `query` | AI 那一側：從 ViewData 重建一張 `CodeGraph` 再回答查詢、找筆記掛點；用關鍵字列出起點候選，把筆記或焦點的目標換成 ViewData 的節點，組出焦點（`Focus`，寫成 `focus.json`）；交出相依地圖的一層；從起點長出前端機制（9.136） | `build_view_graph_index`、`find_symbols`、`resolve_note_target`、`list_seed_candidates`、`list_target_nodes`、`resolve_focus_target`、`build_focus`、`find_dependency_level`、`build_mechanism`、`answer_mechanism` |
 
 `summary` 和 `query` 放在 `view` 上面，參數只收 `ViewData`，不收快照或 `ImpactReport`。`ImpactReport` 是 `trace` 交給 `view` 的中間結果，不寫進報告。
 
@@ -112,7 +112,7 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 
 - `viewer/.dependency-cruiser.cjs`：七個純邏輯資料夾直接或間接都不碰 `vue` 開頭和 `@vue` 開頭的套件（Vue、Vue Flow、vue-i18n、vue-router），也不 import `composables`、`components`；只能往下 import（`i18n` → `view-data` → `filter` → `layout`，`place` 只用 `filter`、`view-data`，`start` 只用 `i18n`，`terminal` 不用其他資料夾）；`view-data/raw/` 只有 `view-data` 自己能 import；`composables` 不 import `components`，`components` 不 import `App.vue`；不准循環 import。
 - 型別切開：`view-data/raw/` 的型別有 `edges`、`uses`、`hops`、卡片的上下層這些關係欄位；`filter`、`layout` 拿到的是 `view-data` 轉過的型別，沒有這些欄位，想自己走圖也拿不到邊。
-- `viewer/src/test/graphRules.test.ts`：掃 `view-data`、`filter`、`layout`、`place`、`i18n`、`start` 和測試資料。讀 `.uses`、ViewData 的 `.edges`、`.hops`，或呼叫 `readRaw*` 解開完整型別，只有名單上的檔案可以，每個例外都寫了原因；用佇列或堆疊一層一層往外找、`walk` 開頭的函式一律不准；`while` 迴圈只有名單上的兩個檔可以。名單上的檔案不再用到時，測試也會紅，名單不會越積越多。這也是文字比對（11.44）。
+- `viewer/src/test/graphRules.test.ts`：掃 `view-data`、`filter`、`layout`、`place`、`i18n`、`start` 和測試資料。讀 `.uses`、ViewData 的 `.edges`、`.hops`，或呼叫 `readRaw*` 解開完整型別，只有名單上的檔案可以，每個例外都寫了原因；用佇列或堆疊一層一層往外找一律不准，`walk` 開頭的函式只有走 core 機制樹的 `layout/mechanism-canvas.ts` 可以（9.144）；`while` 迴圈只有名單上的兩個檔可以。名單上的檔案不再用到時，測試也會紅，名單不會越積越多。這也是文字比對（11.44）。
 
 ### `summary.md`
 

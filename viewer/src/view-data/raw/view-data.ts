@@ -142,6 +142,18 @@ export interface ReviewView {
   units: ReviewUnitData[];
 }
 
+export type ChannelKind = 'storage' | 'connectivity' | 'lifecycle' | 'event' | 'timer' | 'background';
+
+interface ChannelTouch {
+  from: string;
+  kind: ChannelKind;
+  api: string;
+  channel: string;
+  key_source: string;
+  key_function?: string;
+  via?: string;
+}
+
 export interface ViewData {
   version: number;
   base: string;
@@ -162,4 +174,5 @@ export interface ViewData {
   external_calls?: ExternalCall[];
   diffs?: Record<string, string>;
   source_url?: string;
+  channel_touches?: ChannelTouch[];
 }

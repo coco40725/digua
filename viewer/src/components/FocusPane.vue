@@ -7,18 +7,39 @@ import AgentFocusBar from './AgentFocusBar.vue';
 import CanvasLegend from './CanvasLegend.vue';
 import FocusOrigins from './FocusOrigins.vue';
 import FlowCanvas from './FlowCanvas.vue';
+import MechanismHead from './MechanismHead.vue';
 import UiIcon from './UiIcon.vue';
 
 defineProps<{ title: string; selectedId?: string; detailsFor: (targetId: string, cardId: string) => boolean }>();
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string] }>();
 const state = useReviewContext();
 const { t } = useI18n();
-const fitKey = computed(() => (state.isRouteView.value ? `routes:${state.architecturePathKeys.value.size}` : `${[...state.traceStarts.value.keys()][0] ?? ''}|${state.agentRestriction.value?.focus.created_at ?? ''}`));
-const isAgentView = computed(() => !state.isRouteView.value && state.latestAgentFocus.value !== undefined);
-const showOrigins = computed(() => !state.isRouteView.value && state.agentRestriction.value === undefined);
+const isMechanismView = computed(() => state.isMechanismView.value);
+const isFixedView = computed(() => state.isRouteView.value || isMechanismView.value);
+const fitKey = computed(() => {
+  if (isMechanismView.value) return `mechanism:${state.mechanismSeeds.value.join(' ')}|${state.mechanismStructure.value?.cards.length ?? 0}`;
+
+  return state.isRouteView.value ? `routes:${state.architecturePathKeys.value.size}` : `${[...state.traceStarts.value.keys()][0] ?? ''}|${state.agentRestriction.value?.focus.created_at ?? ''}`;
+});
+const isAgentView = computed(() => !isFixedView.value && state.latestAgentFocus.value !== undefined);
+const showOrigins = computed(() => !isFixedView.value && state.agentRestriction.value === undefined);
+const isMechanismPending = computed(() => isMechanismView.value && state.mechanismPending.value);
+const pendingText = computed(() => {
+  if (isMechanismPending.value) return t('canvas.mechanism.pending');
+
+  return state.focusPending.value ? t('canvas.layoutPending') : '';
+});
 
 function removeDrawnPaths(): void {
   state.architecturePathKeys.value = new Set();
+}
+
+function toggleCard(cardId: string): void {
+  if (isMechanismView.value && state.openMechanismRoute(cardId)) {
+    return;
+  }
+
+  state.toggleFocusExpansion(cardId);
 }
 
 function emitCard(cardId: string): void {
@@ -46,15 +67,18 @@ function emitDetails(targetId: string, cardId: string): void {
   <section class="focus-pane" :aria-label="t('canvas.focus.label')">
     <header class="focus-head">
       <div class="focus-title">
-        <h2 v-if="state.isRouteView.value">{{ t('canvas.focus.routesTitle', { count: state.architecturePathKeys.value.size }) }}</h2>
+        <h2 v-if="isMechanismView">{{ t('canvas.mechanism.title', { names: title }) }}</h2>
+        <h2 v-else-if="state.isRouteView.value">{{ t('canvas.focus.routesTitle', { count: state.architecturePathKeys.value.size }) }}</h2>
         <h2 v-else>{{ t('canvas.focus.title', { title }) }}</h2>
-        <p v-if="state.isRouteView.value">{{ t('canvas.focus.routesHint') }}</p>
+        <MechanismHead v-if="isMechanismView" />
+        <p v-else-if="state.isRouteView.value">{{ t('canvas.focus.routesHint') }}</p>
         <p v-else-if="state.agentRestriction.value">{{ t('canvas.agentFocus.hint') }}</p>
         <p v-else>{{ t('canvas.focus.focusHint') }}</p>
         <FocusOrigins v-if="showOrigins" />
       </div>
-      <span v-if="state.focusPending.value" class="focus-pending">{{ t('canvas.layoutPending') }}</span>
-      <button v-if="state.isRouteView.value" type="button" class="focus-close" :aria-label="t('canvas.focus.clearRoutes')" :title="t('canvas.focus.clearRoutes')" @click="removeDrawnPaths"><UiIcon name="close" /></button>
+      <span v-if="pendingText" class="focus-pending">{{ pendingText }}</span>
+      <button v-if="isMechanismView" type="button" class="focus-close" :aria-label="t('canvas.mechanism.clear')" :title="t('canvas.mechanism.clear')" @click="state.removeMechanismSeeds"><UiIcon name="close" /></button>
+      <button v-else-if="state.isRouteView.value" type="button" class="focus-close" :aria-label="t('canvas.focus.clearRoutes')" :title="t('canvas.focus.clearRoutes')" @click="removeDrawnPaths"><UiIcon name="close" /></button>
       <button v-else type="button" class="focus-close" :aria-label="t('canvas.focus.close')" :title="t('canvas.focus.closeTitle')" @click="state.removeTraceStarts"><UiIcon name="close" /></button>
     </header>
     <AgentFocusBar v-if="isAgentView" />
@@ -71,7 +95,7 @@ function emitDetails(targetId: string, cardId: string): void {
       @card="emitCard"
       @row="emitRow"
       @details="emitDetails"
-      @toggle="state.toggleFocusExpansion"
+      @toggle="toggleCard"
       @card-depth="state.applyFocusGroupOpen"
     >
       <CanvasLegend view="architecture" />
