@@ -40,23 +40,20 @@ function describeCurrent(check: GuardCheck): 'page' | undefined {
       <section v-for="group in nav.groups" :key="group.category" class="check-group">
         <h3 class="group-title">{{ t(`guards.category.${group.category}`) }}</h3>
         <button v-for="check in group.checks" :key="check.id" type="button" class="check-row" :class="{ active: describeCurrent(check) }" :aria-current="describeCurrent(check)" @click="selectCheck(check)">
-          <span class="status-dot" :class="check.status" aria-hidden="true" />
+          <span class="status-dot warn" aria-hidden="true" />
           <span class="check-name">{{ t(check.titleKey) }}</span>
-          <span class="check-status" :class="check.status">{{ t(`guards.status.${check.status}`) }}</span>
+          <span class="check-status warn">{{ t('guards.status.attention') }}</span>
           <span v-if="check.findings.length > 0" class="check-count">{{ check.findings.length }}</span>
         </button>
       </section>
       <section v-if="nav.passed.length > 0" class="check-group">
         <button type="button" class="passed-toggle" :aria-expanded="passedOpen" @click="togglePassed">
           <UiIcon :name="passedIcon" :size="12" />
-          <span class="status-dot pass" aria-hidden="true" />
-          {{ t('guards.nav.passed', { count: nav.passed.length }) }}
+          {{ t('guards.nav.others', { count: nav.passed.length }) }}
         </button>
         <template v-if="passedOpen">
           <button v-for="check in nav.passed" :key="check.id" type="button" class="check-row" :class="{ active: describeCurrent(check) }" :aria-current="describeCurrent(check)" @click="selectCheck(check)">
-            <span class="status-dot pass" aria-hidden="true" />
             <span class="check-name">{{ t(check.titleKey) }}</span>
-            <span class="check-status pass">{{ t('guards.status.pass') }}</span>
           </button>
         </template>
       </section>
@@ -146,10 +143,7 @@ function describeCurrent(check: GuardCheck): 'page' | undefined {
   border-radius: 50%;
 }
 
-.status-dot.block { background: var(--write); }
 .status-dot.warn { background: var(--change); }
-.status-dot.pass { background: var(--added); }
-.status-dot.uncovered { background: var(--muted); }
 
 .check-name {
   flex: 1;
@@ -164,9 +158,7 @@ function describeCurrent(check: GuardCheck): 'page' | undefined {
   font-weight: 600;
 }
 
-.check-status.block { color: var(--write); }
 .check-status.warn { color: var(--change); }
-.check-status.pass { color: var(--added); }
 
 .check-count {
   flex: none;

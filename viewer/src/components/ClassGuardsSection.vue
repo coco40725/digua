@@ -30,7 +30,7 @@ const guardSummaryCount = computed(() => coveringTests.value.length + classFindi
       <h4 v-if="classFindings.length > 0" class="guard-subtitle">{{ t('guards.drawer.issuesHeading') }}</h4>
       <ul v-if="classFindings.length > 0" class="entries">
         <li v-for="finding in classFindings" :key="finding.id" class="guard-item">
-          <span class="guard-pill" :class="finding.severity">{{ t(`guards.status.${finding.severity}`) }}</span>
+          <span class="guard-pill warn">{{ t('guards.status.attention') }}</span>
           <span class="guard-item-name">{{ finding.reason }}</span>
         </li>
       </ul>

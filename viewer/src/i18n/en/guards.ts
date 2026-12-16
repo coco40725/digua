@@ -1,10 +1,7 @@
 export default {
   tab: 'Checks',
   health: {
-    block: '{count} critical',
-    warn: '{count} warnings',
-    uncovered: '{count} uncovered',
-    allPass: 'All guards pass',
+    attention: '{count} to look at | {count} to look at',
     openChecks: 'Open guards and test coverage overview',
   },
   mapGuard: {
@@ -20,10 +17,7 @@ export default {
     drawerViolated: 'Broken rules',
   },
   status: {
-    block: 'Critical',
-    warn: 'Warning',
-    pass: 'Pass',
-    uncovered: 'Uncovered',
+    attention: 'Look at this',
   },
   category: {
     dependency: 'Dependencies',
@@ -31,7 +25,7 @@ export default {
     framework: 'Framework and conventions',
   },
   nav: {
-    passed: '{count} passed',
+    others: '{count} more',
   },
   summary: {
     testCoverage: 'Class test coverage',

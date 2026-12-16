@@ -21,20 +21,9 @@ const boundaryToggleLabel = computed(() => (state.showBoundaryGuards.value
 
 const healthPill = computed(() => {
   const { block, warn, uncovered } = state.guards.value.counts;
-  const parts: string[] = [];
+  const attention = block + warn + uncovered;
 
-  if (block > 0) parts.push(t('guards.health.block', { count: block }, block));
-  if (warn > 0) parts.push(t('guards.health.warn', { count: warn }, warn));
-
-  if (parts.length > 0) {
-    return { tone: block > 0 ? 'block' : 'warn', text: parts.join(' · ') };
-  }
-
-  if (uncovered > 0) {
-    return { tone: 'uncovered', text: t('guards.health.uncovered', { count: uncovered }, uncovered) };
-  }
-
-  return { tone: 'pass', text: t('guards.health.allPass') };
+  return attention > 0 ? { tone: 'warn', text: t('guards.health.attention', { count: attention }, attention) } : { tone: 'clear', text: t('guards.tab') };
 });
 
 function openRootScope(): void {
@@ -198,10 +187,7 @@ ol span[aria-current] {
   background: currentColor;
 }
 
-.health-pill.block { border-color: color-mix(in srgb, var(--write) 50%, var(--border)); background: color-mix(in srgb, var(--write) 12%, transparent); color: var(--write); }
 .health-pill.warn { border-color: color-mix(in srgb, var(--change) 50%, var(--border)); background: color-mix(in srgb, var(--change) 12%, transparent); color: var(--change); }
-.health-pill.pass { border-color: color-mix(in srgb, var(--added) 50%, var(--border)); background: color-mix(in srgb, var(--added) 12%, transparent); color: var(--added); }
-.health-pill.uncovered { color: var(--muted); }
 
 .guard-toggle {
   display: inline-flex;

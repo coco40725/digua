@@ -309,5 +309,4 @@
   line-height: 16px;
 }
 
-.guard-pill.block { background: color-mix(in srgb, var(--write) 20%, transparent); color: var(--write); }
 .guard-pill.warn { background: color-mix(in srgb, var(--change) 20%, transparent); color: var(--change); }

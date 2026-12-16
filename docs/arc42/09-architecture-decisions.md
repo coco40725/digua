@@ -1978,6 +1978,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.124 檢核的項目放進最左邊的側欄，finding 依所在的層分組
 
+> 畫面上的狀態字被 9.138 取代：只標「注意」，其他不標。檢查項目內部照舊分嚴重、注意、未覆蓋、過關，用來排順序。
+
 > 取代 9.120 的上方卡片。
 
 **決定**
@@ -2036,6 +2038,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **落點**　`viewer/src/filter/dependency-level.ts` 的 `EXPLORER_UNIT_THRESHOLD`、`selectDefaultLayout`；`viewer/src/place/place.ts` 的 `isDefaultExplorer`；`viewer/src/components/DependencyExplorerView.vue`、`dependency-explorer.css` 的 `.explorer-auto-note`；`viewer/src/i18n/*/dependency.ts` 的 `explorer.autoNote`、`explorer.showGraph`；`viewer/src/filter/dependency-level.test.ts`、`viewer/src/place/place.test.ts`、`viewer/e2e/architecture.e2e.ts`
 
 ## 9.127 拿掉 `.digua/architecture.yml`，邊界防線改成照 dependency-cruiser 規則逐一判斷每個 import
+
+> 畫面上的狀態字被 9.138 取代：只標「注意」，其他不標。檢查項目內部照舊分嚴重、注意、未覆蓋、過關，用來排順序。
 
 > 取代 9.81 的宣告分層；「邊界防線」原本靠名字比對，改成看規則真的檢查了哪些 import。
 
@@ -2110,6 +2114,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ArchitectureRuleCollector.cs`、`ArchUnitNetRules.cs`、`NetArchTestRules.cs`、`PredicateReader.cs`、`ConstantText.cs`、`DataRows.cs`、`FluentChain.cs`、`FluentStep.cs`、`NamespaceMatcher.cs`、`NamespaceMatchKind.cs`、`NamespaceSelection.cs`、`RuleReading.cs`、`RuleReadResult.cs`；`Snapshot/BoundaryConfigEntry.cs`、`BoundaryRuleEntry.cs`、`NamespaceRuleEntry.cs`；`fixtures/csharp/architecture-rules/`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/ArchitectureRuleTests.cs`；`schemas/snapshot.schema.json` 的 `namespace_rule`；`crates/core/src/schema/namespace_rule.rs`、`namespace_rule_mode.rs`；`crates/core/src/view/architecture/boundary_index.rs` 的 `judge_namespaces`、`class_origin.rs`，`dependency_map_builder.rs` 的 `map_class_origins`；`crates/core/tests/dependency_map.rs`；`crates/cli/tests/architecture_rules.rs`；`viewer/src/i18n/*/guards.ts`
 
 ## 9.130 檢核頁列出專案 lint 設定裡的複雜度規則，門檻由各專案設定
+
+> 畫面上的狀態字被 9.138 取代：只標「注意」，其他不標。檢查項目內部照舊分嚴重、注意、未覆蓋、過關，用來排順序。
 
 **決定**
 
@@ -2250,3 +2256,19 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　雙向的卡跟起點之間兩個方向都有線，下游群組照樣可能被 ELK 排到左邊，這次只修了字和張數。展開的群組裡又展開子群組時，子群組的框另外包一層，不會放進父群組的外框。
 
 **落點**　`viewer/src/filter/focus-collapse.ts` 的 `collapseFocusStructure`、`describeGroupDirection`、`describeDownstream`、`recordExpansion`、`mapUsersByScope`、`mapDispatchTargets`、`listSideTrees`；`viewer/src/filter/focus-expansion-frames.ts` 的 `wrapExpansionFrames`；`viewer/src/i18n/zh-TW/canvas.ts`、`en/canvas.ts` 的 `focus.group*`、`focus.expansion*`；`viewer/src/filter/focus-collapse.test.ts`
+
+## 9.138 檢核只標「注意」，其他不標
+
+**決定**
+
+- 檢核的狀態字只剩一種：「注意」。有發現問題（循環、違反邊界規則、關鍵類別沒測試）、某一區沒設規則、設定檔讀不出來、完全沒有規則，都標「注意」，用同一個橘色。其他項目什麼都不標，沒有綠色、沒有「過關」。
+- 側欄：要注意的項目照類別列，每列寫「注意」和 finding 數；其他的收成一列「其他 N 項」，點開只列名稱。
+- 相依地圖上方的檢核按鈕：有要注意的寫「N 項注意」，沒有就只寫「檢核」。
+- 明細標題旁、類別細節的關聯檢核項目，也只在要注意時標「注意」。
+- 內部照舊分嚴重、注意、未覆蓋、過關（`GuardStatus`），只拿來排順序和決定要不要標。
+
+**為什麼**　「過關」會讓人以為程式沒問題。但複雜度、框架防呆這幾項，digua 只看專案有沒有設規則，有沒有真的擋下來要看 CI；循環、邊界也只是 digua 讀得到的範圍裡沒發現。使用者要的是「哪裡要看」，所以只標要看的，其他不下結論。嚴重和未覆蓋分開標，使用者也分不太出差別，一起併進「注意」。
+
+**代價**　看不出要注意的是發現問題還是根本沒設規則，要點進明細看摘要。原本紅色的「嚴重」沒有了，有循環和只是沒設規則看起來一樣急。
+
+**落點**　`viewer/src/components/ChecksSidebar.vue`、`ChecksDetailPanel.vue`、`ClassGuardsSection.vue`、`DependencyTrail.vue` 的 `healthPill`、`checks-pane.css`、`details.css`；`viewer/src/i18n/zh-TW/guards.ts`、`en/guards.ts` 的 `status.attention`、`health.attention`、`nav.others`；`viewer/src/filter/check-nav.ts` 的 `buildCheckNav`

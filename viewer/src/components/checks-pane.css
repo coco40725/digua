@@ -56,10 +56,7 @@
   font-weight: 600;
 }
 
-.status-pill.block { background: color-mix(in srgb, var(--write) 18%, transparent); color: var(--write); }
 .status-pill.warn { background: color-mix(in srgb, var(--change) 18%, transparent); color: var(--change); }
-.status-pill.pass { background: color-mix(in srgb, var(--added) 16%, transparent); color: var(--added); }
-.status-pill.uncovered { background: var(--subtle); color: var(--muted); }
 
 .detail-block {
   display: flex;

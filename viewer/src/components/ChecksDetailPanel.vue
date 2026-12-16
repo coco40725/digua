@@ -40,7 +40,7 @@ function emitInspect(finding: GuardFinding): void {
     <div class="detail-head">
       <div class="detail-title-row">
         <h2>{{ t(check.titleKey) }}</h2>
-        <span class="status-pill" :class="check.status">{{ t(`guards.status.${check.status}`) }}</span>
+        <span v-if="check.status !== 'pass'" class="status-pill warn">{{ t('guards.status.attention') }}</span>
       </div>
       <p class="detail-desc">{{ t(check.descriptionKey) }}</p>
       <ChecksSupport :check-id="check.id" />

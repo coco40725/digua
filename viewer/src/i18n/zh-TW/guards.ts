@@ -3,10 +3,7 @@ import type en from '../en/guards';
 export default {
   tab: '檢核',
   health: {
-    block: '{count} 項嚴重',
-    warn: '{count} 項注意',
-    uncovered: '{count} 項未覆蓋',
-    allPass: '防線全部過關',
+    attention: '{count} 項注意 | {count} 項注意',
     openChecks: '打開防線與測試檢核總覽',
   },
   mapGuard: {
@@ -22,10 +19,7 @@ export default {
     drawerViolated: '違反的規則',
   },
   status: {
-    block: '嚴重',
-    warn: '注意',
-    pass: '過關',
-    uncovered: '未覆蓋',
+    attention: '注意',
   },
   category: {
     dependency: '相依',
@@ -33,7 +27,7 @@ export default {
     framework: '框架與規範',
   },
   nav: {
-    passed: '{count} 項過關',
+    others: '其他 {count} 項',
   },
   summary: {
     testCoverage: '類別測試覆蓋',
