@@ -3,6 +3,7 @@ import { measureCardHeight, type CardModel, type EdgeModel } from '../view-data/
 import type { CardNeighbors } from '../view-data/card-neighbors';
 import type { LayoutGroup, LayoutStructure } from '../view-data/layout-groups';
 import { REGION_LABELS, REGION_ORDER, type Region } from '../view-data/regions';
+import { wrapExpansionFrames, type FocusExpansion } from './focus-expansion-frames';
 import { buildNeighborTree, formatNeighborGroupKey, type NeighborGroup } from './neighbor-groups';
 
 const FOCUS_GROUP_PREFIX = 'focus-group:';
@@ -22,10 +23,15 @@ interface CollapseState {
   collapsedByCard: Map<string, string>;
   groupCards: Map<string, CardModel>;
   expandedOwnerByCard: Map<string, string>;
+  dispatchTargets: ReadonlyMap<string, ReadonlySet<string>>;
+  usersByScope: ReadonlyMap<string, ReadonlySet<string>>;
+  expansions: Map<string, FocusExpansion>;
+  ownerByGroupCard: Map<string, string>;
 }
 
 const EDGE_PRIORITY: Record<string, number> = { writes: 4, calls: 3, requests: 3, external: 2, reads: 1 };
 const SIDES = ['up', 'down'] as const;
+const DISPATCH_KINDS = new Set(['implements', 'overrides']);
 
 export function findFocusGroupKey(cardId: string): string | undefined {
   return cardId.startsWith(FOCUS_GROUP_PREFIX) ? cardId.slice(FOCUS_GROUP_PREFIX.length) : undefined;
@@ -51,7 +57,49 @@ function findGroupTagKey(region: Region, depth: number): 'canvas.tag.database' |
   return depth === 0 ? 'canvas.tag.project' : 'canvas.tag.folder';
 }
 
-function buildCollapsedCard(group: NeighborGroup, groupKey: string, depth: number, members: readonly CardModel[]): CardModel {
+interface DirectionCounts {
+  count: number;
+  implemented: number;
+  mutual: number;
+}
+
+function describeDownstream({ count, implemented, mutual }: DirectionCounts): string {
+  if (implemented === count && mutual === 0) {
+    return translatePlural('canvas.focus.groupImplementers', count, { count });
+  }
+
+  const implementedPart = implemented === 0 ? '' : translate('canvas.focus.groupImplementedPart', { implemented });
+  const mutualPart = mutual === 0 ? '' : translate('canvas.focus.groupMutualPart', { mutual });
+
+  return `${translatePlural('canvas.focus.groupUses', count, { count })}${implementedPart}${mutualPart}`;
+}
+
+function describeGroupDirection(side: string, scopeKey: string, members: readonly CardModel[], state: CollapseState): string {
+  const count = members.length;
+
+  if (side === 'up') {
+    return translatePlural('canvas.focus.groupUsers', count, { count });
+  }
+
+  const dispatched = state.dispatchTargets.get(scopeKey) ?? new Set<string>();
+  const users = state.usersByScope.get(scopeKey) ?? new Set<string>();
+
+  return describeDownstream({
+    count,
+    implemented: members.filter((card) => dispatched.has(card.id)).length,
+    mutual: members.filter((card) => users.has(card.id)).length,
+  });
+}
+
+interface CollapsedCardRequest {
+  group: NeighborGroup;
+  groupKey: string;
+  depth: number;
+  members: readonly CardModel[];
+  detail: string;
+}
+
+function buildCollapsedCard({ group, groupKey, depth, members, detail }: CollapsedCardRequest): CardModel {
   const first = members[0];
   const region: Region = first?.region ?? 'backend';
   const kind = classifyGroupKind(region, depth);
@@ -63,7 +111,7 @@ function buildCollapsedCard(group: NeighborGroup, groupKey: string, depth: numbe
     kind,
     title: group.name,
     tag: translate(tagKey),
-    detail: translatePlural('canvas.focus.groupCards', count, { count }),
+    detail,
     region,
     members: [],
     footer: [],
@@ -90,6 +138,27 @@ interface SideContext {
   scopeKey: string;
   side: string;
   state: CollapseState;
+  parentKey?: string;
+}
+
+function recordExpansion(group: NeighborGroup, groupKey: string, members: readonly CardModel[], context: SideContext): string {
+  const { scopeKey, side, state } = context;
+  const detail = describeGroupDirection(side, scopeKey, members, state);
+
+  state.expansions.set(groupKey, { name: group.name, detail });
+
+  return detail;
+}
+
+function placeGroupCard(groupCard: CardModel, members: readonly CardModel[], context: SideContext): void {
+  const { state, parentKey } = context;
+
+  state.groupCards.set(groupCard.id, groupCard);
+  members.forEach((card) => state.collapsedByCard.set(card.id, groupCard.id));
+
+  if (parentKey !== undefined) {
+    state.ownerByGroupCard.set(groupCard.id, parentKey);
+  }
 }
 
 function collectCollapsedGroup(group: NeighborGroup, depth: number, context: SideContext): void {
@@ -102,11 +171,10 @@ function collectCollapsedGroup(group: NeighborGroup, depth: number, context: Sid
     return;
   }
 
-  if (!state.expandedGroups.has(groupKey) && !hasStart && members.length >= 2) {
-    const groupCard = buildCollapsedCard(group, groupKey, depth, members);
+  const detail = recordExpansion(group, groupKey, members, context);
 
-    state.groupCards.set(groupCard.id, groupCard);
-    members.forEach((card) => state.collapsedByCard.set(card.id, groupCard.id));
+  if (!state.expandedGroups.has(groupKey) && !hasStart && members.length >= 2) {
+    placeGroupCard(buildCollapsedCard({ group, groupKey, depth, members, detail }), members, context);
 
     return;
   }
@@ -115,7 +183,7 @@ function collectCollapsedGroup(group: NeighborGroup, depth: number, context: Sid
     state.expandedLeafIds.add(entry.card.id);
     state.expandedOwnerByCard.set(entry.card.id, groupKey);
   });
-  group.groups.forEach((child) => collectCollapsedGroup(child, depth + 1, context));
+  group.groups.forEach((child) => collectCollapsedGroup(child, depth + 1, { ...context, parentKey: groupKey }));
 }
 
 function collectExpandedLeaves(group: NeighborGroup, context: SideContext): void {
@@ -180,30 +248,47 @@ function filterLayoutGroup(group: LayoutGroup, keptLeafIds: ReadonlySet<string>,
   return sharedOwner === undefined ? { ...group, children } : { ...group, depthKey: sharedOwner, anchorId: leafIds[0], children };
 }
 
-function buildCollapsedGroups(groups: readonly LayoutGroup[], keptLeafIds: ReadonlySet<string>, groupCards: readonly CardModel[], expandedOwnerByCard: ReadonlyMap<string, string>): LayoutGroup[] {
+function buildCollapsedGroups(groups: readonly LayoutGroup[], keptLeafIds: ReadonlySet<string>, state: CollapseState): LayoutGroup[] {
   const byRegion = new Map<Region, LayoutGroup>();
 
   for (const group of groups) {
-    const filtered = filterLayoutGroup(group, keptLeafIds, expandedOwnerByCard);
+    const filtered = filterLayoutGroup(group, keptLeafIds, state.expandedOwnerByCard);
 
     if (filtered !== undefined) {
       byRegion.set(filtered.region, filtered);
     }
   }
 
-  for (const card of groupCards) {
+  for (const card of state.groupCards.values()) {
     const regionGroup = byRegion.get(card.region) ?? { id: `group:${card.region}`, region: card.region, label: REGION_LABELS[card.region], level: 0, children: [] };
 
     regionGroup.children.push(card.id);
     byRegion.set(card.region, regionGroup);
   }
 
-  return REGION_ORDER.flatMap((region) => byRegion.get(region) ?? []);
+  return REGION_ORDER.flatMap((region) => {
+    const regionGroup = byRegion.get(region);
+
+    return regionGroup === undefined ? [] : [wrapExpansionFrames(regionGroup, state)];
+  });
+}
+
+function mapDispatchTargets(edges: readonly EdgeModel[]): Map<string, Set<string>> {
+  const targets = new Map<string, Set<string>>();
+
+  edges.filter((edge) => DISPATCH_KINDS.has(edge.kind)).forEach((edge) => targets.set(edge.source, new Set([...(targets.get(edge.source) ?? []), edge.target])));
+
+  return targets;
+}
+
+function mapUsersByScope(startCardIds: ReadonlySet<string>, request: FocusCollapseRequest): Map<string, Set<string>> {
+  return new Map([...startCardIds].map((scopeKey) => [scopeKey, new Set((request.neighborsByCard.get(scopeKey)?.up ?? []).map((neighbor) => neighbor.id))]));
 }
 
 function listSideTrees(startCardIds: ReadonlySet<string>, request: FocusCollapseRequest, cardsById: ReadonlyMap<string, CardModel>) {
   return [...startCardIds].flatMap((scopeKey) => SIDES.map((side) => {
-    const visible = (request.neighborsByCard.get(scopeKey)?.[side] ?? []).filter((neighbor) => cardsById.has(neighbor.id));
+    const downstream = new Set((request.neighborsByCard.get(scopeKey)?.down ?? []).map((neighbor) => neighbor.id));
+    const visible = (request.neighborsByCard.get(scopeKey)?.[side] ?? []).filter((neighbor) => cardsById.has(neighbor.id) && (side === 'down' || !downstream.has(neighbor.id)));
 
     return { scopeKey, side, tree: buildNeighborTree(visible, request.pathsByCard) };
   }));
@@ -215,6 +300,7 @@ export function collapseFocusStructure(structure: LayoutStructure, request: Focu
   const state: CollapseState = {
     cardsById, startCardIds, expandedGroups: request.expandedGroups, expandedLeafIds: new Set(startCardIds),
     collapsedByCard: new Map(), groupCards: new Map(), expandedOwnerByCard: new Map(),
+    dispatchTargets: mapDispatchTargets(structure.edges), usersByScope: mapUsersByScope(startCardIds, request), expansions: new Map(), ownerByGroupCard: new Map(),
   };
   const sideTrees = listSideTrees(startCardIds, request, cardsById);
 
@@ -227,7 +313,7 @@ export function collapseFocusStructure(structure: LayoutStructure, request: Focu
     tree.groups.forEach((group) => collectCollapsedGroup(group, 0, { scopeKey, side, state }));
   }
 
-  if (state.groupCards.size === 0) {
+  if (state.groupCards.size === 0 && state.expansions.size === 0) {
     return structure;
   }
 
@@ -235,7 +321,7 @@ export function collapseFocusStructure(structure: LayoutStructure, request: Focu
   const addedGroupCards = [...state.groupCards.values()];
 
   return {
-    groups: buildCollapsedGroups(structure.groups, new Set(keptLeaves.map((card) => card.id)), addedGroupCards, state.expandedOwnerByCard),
+    groups: buildCollapsedGroups(structure.groups, new Set(keptLeaves.map((card) => card.id)), state),
     cards: [...keptLeaves, ...addedGroupCards],
     edges: rewriteEdges(structure.edges, state.collapsedByCard),
   };

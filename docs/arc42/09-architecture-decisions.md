@@ -2236,3 +2236,17 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　只有前端（TypeScript）有通道資料。觸發後呼叫誰要靠 extractor 認得出 handler，經過沒有型別的值就斷（11.50）。key 樣式比對是近似：兩個樣式「可能」是同一個 key 就連起來，固定字太短的只認完全一樣的通道。畫面還沒有機制的檢視。
 
 **落點**　`crates/core/src/schema/channel_touch.rs`、`channel_kind.rs`、`channel_operation.rs`、`channel_key_source.rs`、`snapshot.rs`、`merge.rs`、`view/view_data.rs`、`view/view_builder.rs`；`crates/core/src/query/mechanism_builder.rs` 的 `build_mechanism`、`mechanism_seed.rs`、`channel_link.rs` 的 `is_linked_channel`、`mechanism_index.rs`、`mechanism_tree.rs` 的 `walk_mechanism_tree`、`tree_direction.rs`；`crates/cli/src/query_command.rs` 的 `answer_mechanism`、`mechanism_text.rs` 的 `render_mechanism`；`schemas/view-data.schema.json` 的 `channel_touches`；`docs/agent-guide.md` 第 8 節；測試 `crates/core/tests/mechanism.rs`
+
+## 9.137 局部圖收起來的群組卡寫出方向，同一次展開的框包在一起
+
+**決定**
+
+- 局部圖把起點的上下游照專案、資料夾收成群組卡（`collapseFocusStructure`）。卡上寫方向和張數：上游寫「上游 9 張」；下游寫「下游 7 張」，其中有實作（`implements`、`overrides` 線）或也用到起點的，接著寫「，6 張實作，6 張雙向」；下游全部都是實作、又沒有雙向的，寫「實作 7 張」。
+- 同一張卡同時在上游和下游時（呼叫起點的函式，又實作起點的介面），只算在下游，上游的張數不含它。
+- 展開一個群組後，它的卡分散在好幾個「專案 › 資料夾」框裡，裡面還有沒展開的子群組卡。這些框和卡外面再包一層框，標題寫群組名和同一句方向（「eform：下游 7 張，6 張實作，6 張雙向」），「收起」只放在這個外框；裡面的框不再各自帶「收起」。只帶出一個框或一張卡時不另外包。
+
+**為什麼**　使用者在 IMS 上看到兩張都寫「eform」的群組卡，以為是循環。其實一張是用到 `localDraftStore.ts` 的檔案，一張是它透過介面呼叫到的實作，原本卡上只寫「15 張卡」「7 張卡」。上游那張的 15 還多算了 6 張：那 6 個檔案兩邊都有，收合時被放進下游那張，上游卻照樣算進去。展開之後每個資料夾框都有一個「收起」，按哪一個都會把整群收回去，看起來像各自獨立的框。字用「上游、下游」，跟局部圖的方向切換同一套詞，也因為使用者嫌「用到 localDraftStore.ts 的 15 張卡」太長。
+
+**代價**　雙向的卡跟起點之間兩個方向都有線，下游群組照樣可能被 ELK 排到左邊，這次只修了字和張數。展開的群組裡又展開子群組時，子群組的框另外包一層，不會放進父群組的外框。
+
+**落點**　`viewer/src/filter/focus-collapse.ts` 的 `collapseFocusStructure`、`describeGroupDirection`、`describeDownstream`、`recordExpansion`、`mapUsersByScope`、`mapDispatchTargets`、`listSideTrees`；`viewer/src/filter/focus-expansion-frames.ts` 的 `wrapExpansionFrames`；`viewer/src/i18n/zh-TW/canvas.ts`、`en/canvas.ts` 的 `focus.group*`、`focus.expansion*`；`viewer/src/filter/focus-collapse.test.ts`
