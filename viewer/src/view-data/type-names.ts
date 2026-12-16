@@ -25,5 +25,9 @@ export function formatGenericDisplayName(id: string, name: string): string {
 }
 
 export function describeClassKey(classKey: string): string {
+  if (classKey.startsWith('ts:')) {
+    return classKey.split('/').at(-1) ?? classKey;
+  }
+
   return formatTypeName(classKey.split('.').at(-1) ?? classKey);
 }

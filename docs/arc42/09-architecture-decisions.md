@@ -2288,3 +2288,17 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　卡片留著、線少一條時，畫布上看不出它在哪一邊被隱藏，要看左邊清單。換聚焦時清空的規則照舊。
 
 **落點**　`viewer/src/filter/focus-hidden.ts` 的 `formatHiddenKey`、`removeFocusCards`、`filterHiddenNeighbors`；`viewer/src/composables/useFocusCanvas.ts` 的 `buildVisibleFocusStructure`；`viewer/src/components/PickNeighbors.vue`、`NeighborTreePanel.vue`、`PickNeighborBranch.vue`；`viewer/src/filter/focus-hidden.test.ts`
+
+## 9.140 卡片寫出 TypeScript 檔案裡誰實作了誰，實作的那一列寫出它實作哪個方法
+
+**決定**
+
+- TypeScript 檔案卡標題下那行，不再用 core 的 `lineage`（它只記到檔案，畫面原本把 `ts:…/formSyncPort.ts` 切成「ts」），改成從系統地圖每個類別自己的 `implements`、`overrides` 線讀：實作的一方寫「implements LocalUnsavedAccess」，介面那一方寫「LocalUnsavedAccess implemented in 5 files」。介面型別取線上 `member` 的第一段，沒有點的取檔名。
+- 局部圖上，實作的那一列（例如 `recordLocalUnsavedAccess.readCellValue`）後面寫「implements LocalUnsavedAccess.readCellValue」。C# 也一樣，介面方法寫成「介面名.方法名」。
+- C# 卡標題下那行照舊用 core 的 `lineage`。`describeClassKey` 遇到 `ts:` 開頭的 key 改寫檔名。
+
+**為什麼**　使用者看到「implements ts」和線上的「實作」，第一個問題就是「這個檔案裡是什麼東西實作了什麼」。ViewData 的實作線本來就帶兩端的方法（`member`、`target_member`），只是畫面沒用。這是讀每個類別自己的線一次，不往外走，`graphRules.test.ts` 的名單加上 `class-implementations.ts`。
+
+**代價**　標題下那行和列的註明都是英文關鍵字，跟 C# 的寫法一致，不翻譯。extractor 把實作對錯人時會照錯的寫出來：IMS 的 `recordFormContentParts.ts` 有三個介面方法都記成由 `isLegacySourceCellKey` 實作，看起來是物件裡的實作被算到旁邊的具名函式，還沒查。
+
+**落點**　`viewer/src/view-data/class-implementations.ts` 的 `mapClassImplementations`；`class-lineage.ts` 的 `mapClassLineage`；`type-names.ts` 的 `describeClassKey`；`viewer/src/layout/focus-canvas.ts` 的 `listMemberRows`；`viewer/src/test/graphRules.test.ts`；`viewer/src/view-data/class-implementations.test.ts`；`viewer/e2e/architecture.e2e.ts`

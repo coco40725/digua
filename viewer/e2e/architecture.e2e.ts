@@ -40,11 +40,12 @@ test.describe('系統架構', () => {
     await expect(page.locator('.vue-flow__edge.animated')).not.toHaveCount(0);
   });
 
-  test('介面和實作之間的線寫「實作」，類別卡寫出 implements，不畫成互相呼叫', async ({ page }) => {
+  test('介面和實作之間的線寫「實作」，類別卡寫出 implements，實作的那一列寫出它實作哪個方法，不畫成互相呼叫', async ({ page }) => {
     await page.getByPlaceholder('找檔案、類別或成員…').fill('OrderRepository');
     await page.keyboard.press('Enter');
     await page.locator('.dependency-canvas').getByRole('button', { name: '在局部圖打開 OrderRepository' }).click();
-    await expect(page.getByText('implements IOrderRepository')).toBeVisible();
+    await expect(page.getByText(/implements IOrderRepository$/)).toBeVisible();
+    await expect(page.getByText(/^implements IOrderRepository\.\w+/).first()).toBeVisible();
     await expect(page.locator('.vue-flow__edge.edge-implements')).not.toHaveCount(0);
   });
 

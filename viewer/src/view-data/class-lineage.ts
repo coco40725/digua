@@ -1,5 +1,6 @@
 import type { ClassLineage } from './architecture';
 import type { ViewData } from './view-data';
+import { mapClassImplementations } from './class-implementations';
 import { describeClassKey } from './type-names';
 
 const LINEAGE_WORDS = ['extends', 'implements'] as const;
@@ -21,6 +22,8 @@ export function mapClassLineage(report: ViewData): ReadonlyMap<string, string> {
   }
 
   const lineage = new Map(Object.entries(report.architecture?.lineage ?? {}).map(([child, parents]) => [child, describeLineage(parents)] as const));
+
+  mapClassImplementations(report).lineByClass.forEach((line, key) => lineage.set(key, line));
 
   lineageCache.set(report, lineage);
 

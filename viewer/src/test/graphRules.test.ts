@@ -21,6 +21,7 @@ const RULES: readonly GraphRule[] = [
     allowed: {
       'src/view-data/class-uses.ts': '定義的地方',
       'src/layout/focus-canvas.ts': '局部圖只畫選取的東西和直接相連的類別，只看一跳；agent 的焦點只畫列出來的卡之間的 uses，不往外找',
+      'src/view-data/class-implementations.ts': '每個類別自己的實作線各讀一次，寫出誰實作誰，不往外找',
     },
   },
   {

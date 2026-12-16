@@ -1,4 +1,5 @@
 import { translate } from '../i18n/translate';
+import { mapClassImplementations } from '../view-data/class-implementations';
 import { mapClassLineage } from '../view-data/class-lineage';
 import { describeDispatchEdge, describeRegistration } from '../view-data/dispatch-edges';
 import { classifyMember } from '../view-data/card-icons';
@@ -117,12 +118,13 @@ function collectStartUses(startId: string, index: FocusIndex): FocusUse[] {
   return [...outgoing, ...incoming];
 }
 
-function listMemberRows(placed: PlacedClass, involved: ReadonlySet<string>, expanded: boolean): { memberRows: CardRow[]; hidden: number } {
+function listMemberRows(placed: PlacedClass, involved: ReadonlySet<string>, expanded: boolean, notes: ReadonlyMap<string, string>): { memberRows: CardRow[]; hidden: number } {
   const members = expanded ? placed.cls.members : placed.cls.members.filter((member) => involved.has(member));
   const memberRows = members.map((member): CardRow => {
     const signature = placed.cls.member_signatures?.[member];
+    const id = `${placed.cls.key}#${member}`;
 
-    return { id: `${placed.cls.key}#${member}`, label: member, note: '', tone: 'plain', dimmed: false, icon: classifyMember({ name: member, region: placed.project.region, signature }), signature: formatSignature(signature) };
+    return { id, label: member, note: notes.get(id) ?? '', tone: 'plain', dimmed: false, icon: classifyMember({ name: member, region: placed.project.region, signature }), signature: formatSignature(signature) };
   });
 
   return { memberRows, hidden: placed.cls.members.length - members.length };
@@ -155,7 +157,7 @@ function describeCardLocation(placed: PlacedClass): string | undefined {
 function buildClassCard(placed: PlacedClass, involved: ReadonlySet<string>, request: FocusRequest, footer: readonly string[]): CardModel {
   const id = `${CLASS_PREFIX}${placed.cls.key}`;
   const expanded = request.expandedCards.has(id);
-  const { memberRows, hidden } = listMemberRows(placed, involved, expanded);
+  const { memberRows, hidden } = listMemberRows(placed, involved, expanded, mapClassImplementations(request.report).noteByMember);
   const moreLabel = describeMoreLabel(placed, involved, expanded, hidden);
   const kind = classifyClassKind(placed);
 
