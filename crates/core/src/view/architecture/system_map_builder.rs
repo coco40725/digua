@@ -1,12 +1,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::link::LinkedRequests;
-use crate::schema::{Dispatch, Snapshot, Symbol, SymbolKind, TypeDeclaration};
-use crate::view::ViewEdge;
+use crate::schema::{
+    Dispatch, EdgeKind, EdgeResolution, Snapshot, Symbol, SymbolKind, TypeDeclaration,
+};
 use crate::view::architecture::{
     ClassKind, MemberPlacement, ProjectLookup, SystemClass, SystemGraph, SystemMap, SystemModule,
     SystemProject, SystemUse, SystemUseKind,
 };
+use crate::view::{ViewEdge, ViewEdgeKind};
 
 const CLASS_TARGET_PREFIX: &str = "class:";
 const TABLE_TARGET_PREFIX: &str = "table:";
@@ -172,16 +174,36 @@ fn add_edge_uses(
     graph: &SystemGraph,
 ) {
     let head_edges = view_edges.iter().filter(|edge| !edge.from_base);
+    let structural_ends = collect_structural_ends(graph);
 
     for edge in head_edges {
         let Some(source) = graph.placements.get(&edge.from) else {
             continue;
         };
 
-        if let Some(system_use) = map_edge_use(edge, source, graph) {
+        if let Some(mut system_use) = map_edge_use(edge, source, graph) {
+            system_use.structural = is_structural(edge, &structural_ends);
             push_use(drafts, source, system_use);
         }
     }
+}
+
+fn collect_structural_ends<'graph>(
+    graph: &SystemGraph<'graph>,
+) -> BTreeSet<(&'graph str, &'graph str)> {
+    graph
+        .edges
+        .iter()
+        .filter(|edge| {
+            edge.kind == EdgeKind::Implements && edge.resolution == EdgeResolution::Structural
+        })
+        .map(|edge| (edge.from.as_str(), edge.to.as_str()))
+        .collect()
+}
+
+fn is_structural(edge: &ViewEdge, structural_ends: &BTreeSet<(&str, &str)>) -> bool {
+    edge.kind == ViewEdgeKind::Implements
+        && structural_ends.contains(&(edge.from.as_str(), edge.to.as_str()))
 }
 
 fn map_edge_use(
@@ -197,6 +219,7 @@ fn map_edge_use(
             member: Some(source.member.clone()),
             target_member: None,
             registration: None,
+            structural: false,
         });
     };
 
@@ -209,6 +232,7 @@ fn map_edge_use(
         member: Some(source.member.clone()),
         target_member: Some(destination.member.clone()),
         registration: None,
+        structural: false,
     })
 }
 
@@ -245,6 +269,7 @@ fn create_runs_use(
         member: Some(source.member.clone()),
         target_member: Some(destination.member.clone()),
         registration: dispatch.registration.clone(),
+        structural: false,
     }
 }
 

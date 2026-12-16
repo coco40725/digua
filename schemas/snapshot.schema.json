@@ -332,9 +332,11 @@
           ]
         },
         "resolution": {
+          "description": "exact：直接呼叫，或 class 寫了 implements；delegate：把方法當參數傳；structural：物件字面值照介面型別填進去的實作",
           "enum": [
             "exact",
-            "delegate"
+            "delegate",
+            "structural"
           ]
         },
         "evidence": {

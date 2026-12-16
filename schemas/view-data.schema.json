@@ -876,6 +876,10 @@
         "registration": {
           "description": "實際執行（runs）由哪一行 DI 註冊決定",
           "$ref": "#/$defs/dispatch_evidence"
+        },
+        "structural": {
+          "description": "implements 是物件字面值照介面型別填進去的，不是 class 宣告的實作；false 時不寫",
+          "const": true
         }
       }
     },

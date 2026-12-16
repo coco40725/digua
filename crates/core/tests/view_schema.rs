@@ -4,7 +4,9 @@ use digua_core::query::{FocusRequest, ViewContext, build_focus};
 use digua_core::schema::{
     BoundaryCheck, BoundaryConfig, BoundaryConfigStatus, BoundaryRule, Snapshot,
 };
-use digua_core::schema::{Edge, EdgeKind, EntrypointKind, Evidence, ProjectEntry, ProjectStatus};
+use digua_core::schema::{
+    Edge, EdgeKind, EdgeResolution, EntrypointKind, Evidence, ProjectEntry, ProjectStatus,
+};
 use digua_core::trace::trace_impact;
 use digua_core::view::architecture::{
     ComplexityMetric, ComplexityRule, RuleSeverity, SystemRegion, UnusedImportRule,
@@ -519,5 +521,43 @@ fn cycle_breaks_with_their_reference_sites_match_the_schema() {
     let cycle_break = &view_value["architecture"]["dependencies"]["levels"][0]["cycle_breaks"][0];
 
     assert_eq!(cycle_break["edges"][0]["sites"][0]["line"], 12);
+    assert_eq!(validate_view_data(&view_value), None);
+}
+
+#[test]
+fn a_structural_implementation_matches_the_schema() {
+    let save = "ts:web/src/port.ts:SyncPort.save";
+    let create_port = "ts:web/src/session.ts:createPort";
+    let mut builder = build_symbol(create_port, "same");
+    let structural_edge = Edge {
+        resolution: EdgeResolution::Structural,
+        ..build_edge(save, create_port, EdgeKind::Implements)
+    };
+
+    "web/src/session.ts".clone_into(&mut builder.location.path);
+
+    let mut head = build_snapshot(vec![builder], vec![structural_edge]);
+
+    head.projects = vec![ProjectEntry {
+        path: "web/tsconfig.json".to_owned(),
+        assembly: None,
+        status: ProjectStatus::Analyzed,
+        reason: None,
+        references: Vec::new(),
+    }];
+
+    let report = trace_impact(&head, &head);
+    let view_data = build_view_data(&report, (&head, &head), ReportExtensions::default());
+    let view_value = serde_json::to_value(view_data).unwrap_or(Value::Null);
+    let structural_uses = view_value["architecture"]["map"]["projects"][0]["modules"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|module| module["classes"].as_array().into_iter().flatten())
+        .flat_map(|class| class["uses"].as_array().into_iter().flatten())
+        .filter(|class_use| class_use["structural"] == Value::Bool(true))
+        .count();
+
+    assert_eq!(structural_uses, 1);
     assert_eq!(validate_view_data(&view_value), None);
 }

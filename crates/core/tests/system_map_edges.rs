@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 
 use digua_core::link::LinkedRequests;
 use digua_core::schema::{
-    DbAccess, Dispatch, Entrypoint, EntrypointKind, Evidence, ProjectEntry, ProjectStatus,
-    Snapshot, Symbol,
+    DbAccess, Dispatch, Edge, EdgeKind, EdgeResolution, Entrypoint, EntrypointKind, Evidence,
+    ProjectEntry, ProjectStatus, Snapshot, Symbol,
 };
 use digua_core::trace::trace_impact;
 use digua_core::view::architecture::{SystemUse, SystemUseKind, build_system_map};
@@ -13,7 +13,7 @@ use digua_core::view::{
     ReportExtensions, ReportInputs, ViewData, ViewEdge, ViewEdgeKind, build_view_data,
     compose_report_extensions,
 };
-use support::{build_db_access, build_snapshot, build_symbol};
+use support::{build_db_access, build_edge, build_snapshot, build_symbol};
 
 const SERVICE: &str = "cs:Shop.Api:M:Shop.Api.Orders.OrderService.Load";
 const KNOWN_DB_SET: &str = "cs:Shop.Api:P:Shop.Api.ShopDbContext.Orders";
@@ -81,6 +81,7 @@ fn sql_through_a_db_set_outside_every_project_reads_the_table_directly() {
         member: Some("Load".to_owned()),
         target_member: None,
         registration: None,
+        structural: false,
     };
 
     assert!(has_direct_read(&view));
@@ -171,6 +172,7 @@ fn dispatch_adds_a_runs_use_to_the_running_class_with_its_registration() {
         member: Some("Load".to_owned()),
         target_member: Some("Execute".to_owned()),
         registration: Some(registration),
+        structural: false,
     };
 
     assert!(
@@ -211,5 +213,63 @@ fn background_job_entry_carries_the_line_that_registers_it_with_the_host() {
     assert_eq!(
         entry.and_then(|entry| entry.registration.clone()),
         Some(registration)
+    );
+}
+
+fn build_frontend_file_symbol(id: &str) -> Symbol {
+    let mut symbol = build_symbol(id, "same");
+    let path = id.trim_start_matches("ts:").split(':').next().unwrap_or(id);
+
+    path.clone_into(&mut symbol.location.path);
+
+    symbol
+}
+
+#[test]
+fn an_object_literal_implementation_is_marked_structural_and_a_class_one_is_not() {
+    const SAVE: &str = "ts:web/src/port.ts:SyncPort.save";
+    const CLASS_SAVE: &str = "ts:web/src/ClassPort.ts:ClassPort.save";
+    const CREATE_PORT: &str = "ts:web/src/session.ts:createPort";
+    let structural_edge = Edge {
+        resolution: EdgeResolution::Structural,
+        ..build_edge(SAVE, CREATE_PORT, EdgeKind::Implements)
+    };
+    let mut snapshot = build_snapshot(
+        [CLASS_SAVE, CREATE_PORT]
+            .map(build_frontend_file_symbol)
+            .to_vec(),
+        vec![
+            build_edge(SAVE, CLASS_SAVE, EdgeKind::Implements),
+            structural_edge,
+        ],
+    );
+
+    snapshot.projects = vec![ProjectEntry {
+        path: "web/tsconfig.json".to_owned(),
+        assembly: None,
+        status: ProjectStatus::Analyzed,
+        reason: None,
+        references: Vec::new(),
+    }];
+
+    let report = trace_impact(&snapshot, &snapshot);
+    let view = build_view_data(&report, (&snapshot, &snapshot), ReportExtensions::default());
+    let flags_by_target: Vec<(String, bool)> = view
+        .architecture
+        .iter()
+        .flat_map(|architecture| &architecture.map.projects)
+        .flat_map(|project| &project.modules)
+        .flat_map(|module| &module.classes)
+        .filter(|class| class.key == "ts:web/src/port.ts")
+        .flat_map(|class| &class.uses)
+        .map(|class_use| (class_use.target.clone(), class_use.structural))
+        .collect();
+
+    assert_eq!(
+        flags_by_target,
+        [
+            ("class:ts:web/src/ClassPort.ts".to_owned(), false),
+            ("class:ts:web/src/session.ts".to_owned(), true),
+        ]
     );
 }

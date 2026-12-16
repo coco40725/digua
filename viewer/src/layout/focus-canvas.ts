@@ -192,6 +192,14 @@ function listRegistrationsByTarget(uses: readonly FocusUse[]): Map<string, strin
   return registrationsByTarget;
 }
 
+function classifyUseEdge(use: SystemUse): string {
+  if (use.target.startsWith(EXTERNAL_PREFIX)) {
+    return 'external';
+  }
+
+  return use.structural === true ? 'references' : use.kind;
+}
+
 function buildUseEdge(entry: FocusUse, cards: ReadonlyMap<string, CardModel>): EdgeModel | undefined {
   const source = `${CLASS_PREFIX}${entry.from.cls.key}`;
   const targetClass = entry.use.target.startsWith(CLASS_PREFIX) ? entry.use.target.slice(CLASS_PREFIX.length) : undefined;
@@ -205,7 +213,7 @@ function buildUseEdge(entry: FocusUse, cards: ReadonlyMap<string, CardModel>): E
 
   const sourceHandle = hasRow(source, sourceRow) ? `out:${sourceRow}` : 'out';
   const targetHandle = hasRow(entry.use.target, targetRow) ? `in:${targetRow}` : 'in';
-  const kind = entry.use.target.startsWith(EXTERNAL_PREFIX) ? 'external' : entry.use.kind;
+  const kind = classifyUseEdge(entry.use);
 
   return { id: `${source}|${sourceHandle}>${entry.use.target}|${targetHandle}|${kind}`, source, target: entry.use.target, sourceHandle, targetHandle, kind, focused: false, dimmed: false, indirect: false, label: describeDispatchEdge(kind) };
 }

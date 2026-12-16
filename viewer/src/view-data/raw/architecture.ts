@@ -12,6 +12,7 @@ export interface SystemUse {
   member?: string;
   target_member?: string;
   registration?: { path: string; line: number };
+  structural?: true;
 }
 
 export interface SystemClass {

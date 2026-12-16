@@ -17,14 +17,6 @@ export function listHandlerTargets(handlerNode: ts.Node | undefined, context: So
   return [...targets];
 }
 
-export function listBodyCallTargets(body: ts.Node, context: SourceContext): string[] {
-  const targets = new Set<string>();
-
-  collectCalls(body, context, targets, 0);
-
-  return [...targets];
-}
-
 function collectHandler(node: ts.Node, context: SourceContext, targets: Set<string>, depth: number): void {
   const expression = ts.isExpression(node) ? unwrapExpression(node) : node;
 

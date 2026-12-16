@@ -21,9 +21,11 @@ const projects = [
         cls('Shop.Core.IHandler', ['Execute'], [
           { target: 'class:Shop.Core.SaveHandler', kind: 'implements', member: 'Execute', target_member: 'Execute' },
           { target: 'class:Shop.Core.CorrectHandler', kind: 'implements', member: 'Execute', target_member: 'Execute' },
+          { target: 'class:Shop.Core.handlerFactory', kind: 'implements', member: 'Execute', target_member: 'createHandler', structural: true },
         ]),
         cls('Shop.Core.SaveHandler', ['Execute']),
         cls('Shop.Core.CorrectHandler', ['Execute']),
+        cls('Shop.Core.handlerFactory', ['createHandler']),
       ] },
     ],
   },
@@ -39,5 +41,13 @@ describe('局部圖：介面呼叫實際執行的實作', () => {
     expect(runs?.target).toBe('class:Shop.Core.SaveHandler');
     expect(runs?.label).toBe('實際執行');
     expect(structure.cards.find((card) => card.id === 'class:Shop.Core.SaveHandler')?.footer).toEqual(['DI 註冊：Startup.cs:12']);
+  });
+
+  it('class 宣告的實作線寫「實作」；物件字面值填進去的畫成一般引用，不寫「實作」', () => {
+    const structure = buildFocusStructure({ report, starts: new Map([['class:Shop.Core.IHandler', 'down']]), expandedCards: new Set() });
+    const describeEdge = (target: string) => structure.edges.filter((edge) => edge.target === target).map((edge) => [edge.kind, edge.label]);
+
+    expect(describeEdge('class:Shop.Core.CorrectHandler')).toEqual([['implements', '實作']]);
+    expect(describeEdge('class:Shop.Core.handlerFactory')).toEqual([['references', undefined]]);
   });
 });

@@ -356,6 +356,12 @@ TypeScript extractor 不讀 `node_modules`（9.22），`useState(() => new Forem
 
 **落點**　`viewer/src/composables/useMechanismView.ts` 的 `toggleMechanismSeed`；`viewer/src/place/place.ts`、`place-route.ts`；`crates/core/src/query/mechanism_seed.rs` 的 `parse_list`；`viewer/e2e/mechanism.e2e.ts` 的 `DEMO_CHANNEL_TOUCHES`
 
+### 11.54 物件字面值的實作只在系統地圖分得出來
+
+9.145 只在系統地圖的 `SystemUse` 帶 `structural`。MR 頁的線（`ViewEdge`）沒有 resolution，上下游清單還是寫「實作」「介面」；相依地圖照 9.109 把它算成 `implements` 或「填的檔案引用它」，明細的「實作 N」也算它。測試覆蓋的「沒人用到」（`is_lineage_referenced`）讀 `lineage`，物件字面值的實作不再因為介面被用到就算有人用。物件往外找不到有 symbol 的宣告時（最上層 const 的值是巢狀物件這種），不拉 `implements` 邊，從介面方法往下追不到那段程式。
+
+**落點**　`crates/core/src/view/view_edge.rs` 的 `ViewEdge`；`crates/core/src/view/architecture/class_reference.rs` 的 `ClassReference::locate`；`test_coverage_builder.rs` 的 `is_lineage_referenced`，`viewer/src/view-data/class-uses.ts` 的 `isLineageReferenced`；`extractors/typescript/src/collectors/interface-members.ts` 的 `findInlineOwnerId`
+
 ### 11.52 只改前端的 commit，C# 照樣重新 build
 
 存過的快照是一個 commit 一份，兩支 extractor 的輸出併在一起（9.141）。MR 推了一個只改前端的 commit，head 是新的 commit，C# extractor 照樣在空的資料夾裡從頭 `dotnet build` 一次。要省掉，得照 extractor 分開存快照，key 用那支 extractor 會讀的檔案的 hash（C# 是 `*.cs`、`*.csproj`、`*.props`、`*.targets`、`*.sln`、`global.json`、`NuGet.config` 這類），而且要算得保守：漏算 extractor 其實會讀的檔案，就會拿到舊的結果，而且沒人會發現。

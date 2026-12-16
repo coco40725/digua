@@ -33,7 +33,7 @@ function readInterfaceMember(owner: string, member: string): string {
 
 function listImplementations(report: ViewData): Implementation[] {
   return listMapProjects(report).flatMap((project) => project.modules.flatMap((module) => module.classes.flatMap((cls) => listClassUses(cls).flatMap((use): Implementation[] => {
-    if (!DISPATCH_KINDS.has(use.kind) || use.member === undefined || use.target_member === undefined) {
+    if (!DISPATCH_KINDS.has(use.kind) || use.structural === true || use.member === undefined || use.target_member === undefined) {
       return [];
     }
 

@@ -17,7 +17,9 @@ pub fn collect_class_lineage(map: &SystemMap) -> BTreeMap<String, ClassLineage> 
 
     for (parent_key, system_use) in class_uses {
         let is_override = system_use.kind == SystemUseKind::Overrides;
-        let is_lineage = is_override || system_use.kind == SystemUseKind::Implements;
+        let is_declared_implementation =
+            system_use.kind == SystemUseKind::Implements && !system_use.structural;
+        let is_lineage = is_override || is_declared_implementation;
         let child_key = system_use.target.strip_prefix(CLASS_TARGET_PREFIX);
 
         if let (true, Some(child_key)) = (is_lineage, child_key) {

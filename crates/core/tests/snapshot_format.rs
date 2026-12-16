@@ -117,6 +117,14 @@ fn unknown_edge_resolution_is_rejected() {
 }
 
 #[test]
+fn structural_edge_resolution_is_read() {
+    let altered = SNAPSHOT_JSON.replace("\"delegate\"", "\"structural\"");
+    let snapshot: Snapshot = serde_json::from_str(&altered).unwrap();
+
+    assert_eq!(snapshot.edges[0].resolution, EdgeResolution::Structural);
+}
+
+#[test]
 fn outbound_requests_are_read_by_their_protocol() {
     let snapshot: Snapshot = serde_json::from_str(SNAPSHOT_JSON).unwrap();
     let targets: Vec<&RequestTarget> = snapshot

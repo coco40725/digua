@@ -40,6 +40,7 @@ fn build_use(
         member: Some(member.to_owned()),
         target_member: target_member.map(str::to_owned),
         registration: None,
+        structural: false,
     }
 }
 
@@ -50,6 +51,7 @@ fn build_lineage_use(target: &str, kind: SystemUseKind) -> SystemUse {
         member: None,
         target_member: None,
         registration: None,
+        structural: false,
     }
 }
 
@@ -270,6 +272,32 @@ fn overrides_become_extends_and_implementations_become_implements_but_calls_do_n
     assert_eq!(base_lineage.implements, vec!["cs:Mcp.IHandler"]);
     assert_eq!(base_lineage.extends.len(), 0);
     assert!(!view.lineage.contains_key("cs:Mcp.IHandler"));
+}
+
+#[test]
+fn an_object_literal_implementation_is_left_out_of_lineage() {
+    let structural_use = SystemUse {
+        structural: true,
+        ..build_lineage_use("class:ts:web/session.ts", SystemUseKind::Implements)
+    };
+    let interface = build_class(
+        "ts:web/port.ts",
+        "web/port.ts",
+        vec![
+            structural_use,
+            build_lineage_use("class:ts:web/ClassPort.ts", SystemUseKind::Implements),
+        ],
+    );
+    let implementers = ["web/session.ts", "web/ClassPort.ts"].map(build_file);
+    let classes = [vec![interface], implementers.to_vec()].concat();
+
+    let view = build_view(build_backend_map(classes, Vec::new()));
+
+    assert!(!view.lineage.contains_key("ts:web/session.ts"));
+    assert_eq!(
+        view.lineage["ts:web/ClassPort.ts"].implements,
+        vec!["ts:web/port.ts"]
+    );
 }
 
 #[test]

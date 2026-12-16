@@ -1,10 +1,11 @@
 import ts from 'typescript';
-import { findDeclaredSymbol, unwrapExpression } from './declared-symbol.ts';
-import { listBodyCallTargets } from './event-handlers.ts';
+import { findDeclaredSymbol, findEnclosingDeclaredSymbol, unwrapExpression } from './declared-symbol.ts';
 import type { SourceContext } from './source-context.ts';
 import { resolveReference, type Resolution } from './symbol-resolver.ts';
 
 type ImplementingMember = ts.ObjectLiteralElementLike | ts.ClassElement;
+
+type ImplementationResolution = 'exact' | 'structural';
 
 export function findInterfaceMemberId(declaration: ts.Node, context: SourceContext): string | undefined {
   const isMember = ts.isMethodSignature(declaration) || ts.isPropertySignature(declaration);
@@ -41,7 +42,7 @@ function linkContextualObjects(node: ts.Node, context: SourceContext): void {
     const contextualType = context.checker.getContextualType(node);
 
     if (contextualType !== undefined) {
-      node.properties.forEach((member) => linkMember(member, contextualType, context));
+      node.properties.forEach((member) => linkMember(member, contextualType, 'structural', context));
     }
   }
 
@@ -69,7 +70,7 @@ function linkObjectImplementation(declaration: ts.VariableDeclaration, context: 
   const typeNodes = [declaration.type, ...listSatisfiedTypes(initializer)].filter((typeNode) => typeNode !== undefined);
 
   for (const typeNode of typeNodes) {
-    linkMembers(objectLiteral.properties, typeNode, context);
+    linkMembers(objectLiteral.properties, typeNode, 'structural', context);
   }
 }
 
@@ -77,7 +78,7 @@ function linkClassImplementation(declaration: ts.ClassDeclaration, context: Sour
   const implementedTypes = (declaration.heritageClauses ?? []).filter((clause) => clause.token === ts.SyntaxKind.ImplementsKeyword).flatMap((clause) => clause.types);
 
   for (const typeNode of implementedTypes) {
-    linkMembers(declaration.members, typeNode, context);
+    linkMembers(declaration.members, typeNode, 'exact', context);
   }
 }
 
@@ -93,42 +94,37 @@ function listSatisfiedTypes(expression: ts.Expression): ts.TypeNode[] {
   return typeNodes;
 }
 
-function linkMembers(members: readonly ImplementingMember[], typeNode: ts.TypeNode, context: SourceContext): void {
+function linkMembers(members: readonly ImplementingMember[], typeNode: ts.TypeNode, resolution: ImplementationResolution, context: SourceContext): void {
   const implementedType = context.checker.getTypeFromTypeNode(typeNode);
 
   for (const member of members) {
-    linkMember(member, implementedType, context);
+    linkMember(member, implementedType, resolution, context);
   }
 }
 
-function linkMember(member: ImplementingMember, implementedType: ts.Type, context: SourceContext): void {
+function linkMember(member: ImplementingMember, implementedType: ts.Type, resolution: ImplementationResolution, context: SourceContext): void {
   const memberName = member.name === undefined ? undefined : readMemberName(member.name);
   const property = memberName === undefined ? undefined : implementedType.getProperty(memberName);
   const interfaceIds = property === undefined || !isCallable(property, context) ? [] : listInterfaceMemberIds(property, context);
-  const implementationId = interfaceIds.length === 0 ? undefined : findImplementationId(member, context);
+  const implementationId = interfaceIds.length === 0 ? undefined : (findImplementationId(member, context) ?? findInlineOwnerId(member, context));
 
   if (implementationId !== undefined) {
-    interfaceIds.forEach((interfaceId) => context.builder.addEdge({ from: interfaceId, to: implementationId, kind: 'implements', resolution: 'exact', evidence: context.createEvidence(member) }));
-
-    return;
-  }
-
-  const inlineBody = interfaceIds.length === 0 ? undefined : findInlineBody(member);
-  const delegateIds = inlineBody === undefined ? [] : listBodyCallTargets(inlineBody, context);
-
-  for (const interfaceId of interfaceIds) {
-    delegateIds.forEach((delegateId) => context.builder.addEdge({ from: interfaceId, to: delegateId, kind: 'implements', resolution: 'delegate', evidence: context.createEvidence(member) }));
+    interfaceIds.forEach((interfaceId) => context.builder.addEdge({ from: interfaceId, to: implementationId, kind: 'implements', resolution, evidence: context.createEvidence(member) }));
   }
 }
 
-function findInlineBody(member: ImplementingMember): ts.Node | undefined {
+function findInlineOwnerId(member: ImplementingMember, context: SourceContext): string | undefined {
+  return hasInlineBody(member) ? findEnclosingDeclaredSymbol(member, context.toRelativePath(member.getSourceFile()))?.id : undefined;
+}
+
+function hasInlineBody(member: ImplementingMember): boolean {
   if (ts.isMethodDeclaration(member)) {
-    return member.body;
+    return member.body !== undefined;
   }
 
   const value = ts.isPropertyAssignment(member) ? unwrapExpression(member.initializer) : undefined;
 
-  return value !== undefined && (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) ? value.body : undefined;
+  return value !== undefined && (ts.isArrowFunction(value) || ts.isFunctionExpression(value));
 }
 
 function isCallable(property: ts.Symbol, context: SourceContext): boolean {

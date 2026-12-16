@@ -7,6 +7,7 @@ import { mapClassLineage } from './class-lineage';
 const store = 'ts:src/engine/localDraftStore.ts';
 const record = 'ts:src/record/recordLocalDraft.ts';
 const patrol = 'ts:src/patrol/patrolParts.ts';
+const storage = 'ts:src/engine/localUnsavedStorage.ts';
 const makeClass = (key: string, members: string[], uses: unknown[] = []) => ({ key, name: key.split('/').at(-1), path: key.slice(3), members, uses });
 const projects = [
   {
@@ -15,7 +16,9 @@ const projects = [
         { target: `class:${record}`, kind: 'implements', member: 'LocalUnsavedAccess.readCellValue', target_member: 'recordAccess.readCellValue' },
         { target: `class:${record}`, kind: 'implements', member: 'LocalUnsavedAccess.copyWithCellValue', target_member: 'recordAccess.copyWithCellValue' },
         { target: `class:${patrol}`, kind: 'implements', member: 'LocalUnsavedAccess.readCellValue', target_member: 'readPatrolCell' },
+        { target: `class:${storage}`, kind: 'implements', member: 'LocalUnsavedAccess.readCellValue', target_member: 'createLocalUnsavedStorage', structural: true },
       ]),
+      makeClass(storage, ['createLocalUnsavedStorage']),
       makeClass(record, ['recordAccess.readCellValue', 'recordAccess.copyWithCellValue']),
       makeClass(patrol, ['readPatrolCell']),
     ] }],
@@ -47,5 +50,10 @@ describe('寫出誰實作誰', () => {
     expect(notes.get(`${record}#recordAccess.readCellValue`)).toBe('implements LocalUnsavedAccess.readCellValue');
     expect(notes.get(`${patrol}#readPatrolCell`)).toBe('implements LocalUnsavedAccess.readCellValue');
     expect(notes.get('cs:Shop.Core.SaveHandler#Execute')).toBe('implements IHandler.Execute');
+  });
+
+  it('物件字面值照介面型別填進去的不算實作，標題下和列都不寫', () => {
+    expect(mapClassLineage(report).has(storage)).toBe(false);
+    expect(mapClassImplementations(report).noteByMember.has(`${storage}#createLocalUnsavedStorage`)).toBe(false);
   });
 });

@@ -609,6 +609,8 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.49 前端經過 interface 的呼叫照 C# 的作法接到實作；模組載入時就呼叫的 const 也是 symbol
 
+> 9.145 之後，只有 class 寫了 `implements` 的邊 resolution 是 `exact`；最上層 const、`satisfies`、上下文型別的物件字面值改成 `structural`，邊照樣拉、照樣往下追，畫面不再當成「實作」。
+
 **決定**　分兩部分：
 
 - **interface**：最上層 const 標了 interface 型別（`const graphqlReportApi: ReportApi = { ... }`）、用 `satisfies`，或 class 寫了 `implements`，就替 interface 的每個方法拉一條 `implements` 邊，從 interface 方法指向實作。interface 方法的 id 是 `ts:<檔案>:<interface 名>.<方法名>`，`type X = { ... }` 寫的型別也算。跟 C# 一樣（`InheritanceCollector`），interface 方法只出現在邊上，不另外產生 symbol。實作的那一端：屬性值是函式就接到 `物件.屬性` 這個 symbol；值只是函式名稱（`{ loadChains }`、`loadTotals: countTotals`）就直接接到那個函式；class 接到同名方法。只看會被呼叫的成員（型別有 call signature），資料欄位不拉邊。呼叫解析到 interface 方法時（`this.#reportApi.loadChains()`），記一條 `calls` 邊接到 interface 方法；所有檔案分析完後，只留下真的有實作的那些。
@@ -2225,7 +2227,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - **平台型別**：9.22 的內嵌宣告多一份 `platform-types.ts`，只宣告機制會用到的幾個瀏覽器型別和全域變數（`Storage`、`EventTarget`、`Navigator.onLine`、`IDBFactory`、`CacheStorage`、`ServiceWorkerContainer`、`BroadcastChannel`、`window`、`localStorage`、`setInterval` 這些）。認 API 看接收者的型別是不是這份宣告裡的型別，不看變數名字；把 `localStorage` 存進別的變數再呼叫一樣認得到。
 - **通道讀寫點**：每個 symbol 裡碰到的通道記一筆 `channel_touch`：種類（儲存、連線、生命週期、自訂事件、計時器、背景）、動作（讀、寫、刪、掃、監聽、檢查、送出、開、排程、註冊）、用的 API、通道名稱（`localStorage:draft:${…}` 這種 `區域:key` 樣式）、key 從哪來（字面值、樣板、常數、key 函式、參數、動態、函式庫）。監聽的話另記觸發後呼叫的函式（`handlers`），接到具名函式、inline arrow 裡呼叫的函式和元件裡的區域 closure（含 `useCallback` 包的）。
 - **包一層的函式**：參數直接拿去當 key 的函式（`saveDraft(key)` 裡呼叫 `localStorage.setItem(key, …)`），呼叫它的地方也記一筆，API 寫成「`setItem` via `saveDraft`」，`via` 是包裝函式的 id，key 換成呼叫端傳的值，跟 `request-forwarders.ts` 的作法一樣。
-- **注入的實作**：沒有宣告型別、但有上下文型別的物件字面值（例如傳給參數、從函式回傳的 `{ save: (...) => ... }`），也照它的型別接 `implements` 邊；裡面的函式沒有自己的 symbol，就接到函式本體呼叫的函式（resolution `delegate`）。
+- **注入的實作**：沒有宣告型別、但有上下文型別的物件字面值（例如傳給參數、從函式回傳的 `{ save: (...) => ... }`），也照它的型別接 `implements` 邊；裡面的函式沒有自己的 symbol，就接到函式本體呼叫的函式（resolution `delegate`）。（9.145 改掉：resolution 改成 `structural`；沒有自己 symbol 的函式改接到包住這個物件的 symbol，不再接到本體呼叫的函式。）
 
 **為什麼**　使用者想知道「離線機制做得怎樣」：離線時資料存哪、怎麼知道連上線、連上後做什麼。這些散在各處，靠的是平台 API 和同一個 key，呼叫圖上看不到。要做成通用工具，不能認專案自己取的名字，所以認平台型別；專案自己包的機制，靠包一層函式和 key 函式接回去。
 
@@ -2298,6 +2300,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **落點**　`viewer/src/filter/focus-hidden.ts` 的 `formatHiddenKey`、`removeFocusCards`、`filterHiddenNeighbors`；`viewer/src/composables/useFocusCanvas.ts` 的 `buildVisibleFocusStructure`；`viewer/src/components/PickNeighbors.vue`、`NeighborTreePanel.vue`、`PickNeighborBranch.vue`；`viewer/src/filter/focus-hidden.test.ts`
 
 ## 9.140 卡片寫出 TypeScript 檔案裡誰實作了誰，實作的那一列寫出它實作哪個方法
+
+> 9.145 之後只寫 class 宣告的實作：物件字面值照介面型別填進去的（`SystemUse.structural`）不寫標題下那行，也不寫列上的「implements」。代價裡 `isLegacySourceCellKey` 的錯，原因是 9.135 把物件裡沒有 symbol 的函式接到它本體呼叫的函式，9.145 一起修掉。
 
 **決定**
 
@@ -2399,3 +2403,26 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 勾的機制沒有寫進網址，起點用空白分開，示範資料沒有通道（11.53）。
 
 **落點**　`crates/core/src/query/mechanism_builder.rs` 的 `answer_mechanism`，`mechanism_seed.rs` 的 `MechanismSeed::parse_list`；`crates/cli/src/http_exchange.rs` 的 `route_request`、`answer_posted_mechanism`，`query_command.rs` 的 `answer_mechanism`；`crates/cli/tests/serve.rs` 的 `mechanism_endpoint_*`；`viewer/src/view-data/mechanism.ts`、`mechanism-catalog.ts` 的 `buildMechanismCatalog`、`filterMechanismCatalog`；`viewer/src/layout/mechanism-canvas.ts` 的 `buildMechanismStructure`、`addRouteActions`、`findMechanismSymbol`、`listMechanismBreaks`、`describeMechanismTitle`；`viewer/src/composables/useMechanismView.ts`（`toggleMechanismSeed`、`openMechanismRoute`），`useFocusCanvas.ts` 的 `isFixedView`，`useCanvasTabSwitch.ts`；`viewer/src/components/MechanismCatalog.vue`、`MechanismSeedRow.vue`、`MechanismHead.vue`、`EntryCatalog.vue`、`FocusPane.vue` 的 `toggleCard`、`MainCanvas.vue` 的 `locateMechanismCard`；`viewer/src/test/graphRules.test.ts`；測試 `viewer/src/layout/mechanism-canvas.test.ts`、`viewer/src/view-data/mechanism-catalog.test.ts`、`viewer/e2e/mechanism.e2e.ts`
+
+## 9.145 只有 class 宣告的才叫「實作」；物件字面值填進介面的邊照拉，畫面當一般引用
+
+**決定**
+
+- **extractor 分兩種 resolution**：`class X implements Y` 的 `implements` 邊照舊是 `exact`。物件字面值照介面型別填進去的（最上層 const 標了型別、`satisfies`、9.135 的上下文型別物件）改成新的 `structural`。邊的方向、兩端的 id 都沒變，影響、路線、局部圖的「實際執行」、`digua query mechanism` 照樣沿著它往下追，core 追圖不看 resolution。
+- **沒有自己 symbol 的函式接到包住物件的 symbol**：物件裡直接寫的 method、arrow、function（`read(account, server) { ... }`、`clear: (...) => clearLocalUnsaved(...)`）沒有自己的 symbol 時，從物件往外找最近一個有 symbol 的宣告（`findEnclosingDeclaredSymbol`，跟 symbol 的 id 用同一套命名），例如 `createLocalUnsavedStorage`。原本接到函式本體呼叫的每個函式（resolution `delegate`）的作法拿掉。往外找不到 symbol 時（例如最上層 const 的值是巢狀物件，本身不是 symbol），不拉邊。
+- **系統地圖帶旗子**：`SystemUse` 多一個 `structural`，只有 `implements` 而且快照那條邊是 `structural` 時為 `true`，`false` 不寫進 JSON。core 的 `lineage`（卡片標題下的「implements X」）不收 `structural` 的實作。
+- **畫面**：`mapClassImplementations` 不收 `structural`，TypeScript 卡標題下那行和列上的「implements X.y」只剩 class 宣告的。局部圖把 `structural` 的線畫成 `references`：沒有「實作」字樣、跟一般引用同一種線（圖例本來就是「實作／參考」同一種），選卡片時照樣亮；群組卡的「N 張實作」和上下游清單的「實作」「介面」也因此不算它。C# 一律是 class，照舊。
+
+**為什麼**　使用者講的「實作」是一個 interface 由 class 去實作；只是長得跟介面一樣的物件，看起來應該跟一般引用一樣。可是邊不能拿掉：9.49 的 repo 裡服務透過 `ReportApi` 呼叫，真的 GraphQL 呼叫寫在物件字面值裡，拿掉每個頁面都接不到後端 API。所以邊留著，只在 resolution 分出來，畫面照它決定怎麼寫。
+
+接到本體呼叫的函式是錯的：真的 repo 上 `readLocalUnsaved` 被寫成「implements FormLocalUnsavedStorage.read」，`clearLocalUnsaved` 被寫成實作 `.clear`、`.read` 兩個方法，`recordFormContentParts.ts` 的 `isLegacySourceCellKey` 一個函式實作三個介面方法（9.140 的代價）。它們只是被呼叫，不是實作。物件裡的函式本體本來就算在包住它的 symbol 身上（呼叫邊從那個 symbol 出發），接到那個 symbol，往下追一樣走得到這些函式。
+
+**代價**
+
+- 實作那一端從「物件的某個方法」變成整個工廠函式，局部圖上那條線指到工廠函式那一列，不是物件裡的某一個方法；同一個工廠函式填了幾個介面方法就有幾條邊。
+- 往外找不到 symbol 的物件不拉邊，這種實作從介面方法往下追不到（11.54）。
+- MR 頁的線（`ViewEdge`）和相依地圖（9.109 的 `ClassReference`）沒有這個旗子，物件字面值的實作在這兩處還是寫「實作」（11.54）。
+- 測試覆蓋的「沒人用到」判斷（`is_lineage_referenced`）讀 `lineage`，物件字面值的實作不再因為介面被用到就算有人用。前端檔案多半被 import 或呼叫，影響應該不大，但這次沒在真的 repo 上量（11.54）。
+- 舊快照沒有 `structural`，舊報告的物件字面值實作照舊寫成「實作」，要重新分析。
+
+**落點**　`extractors/typescript/src/collectors/interface-members.ts` 的 `linkMember`、`findInlineOwnerId`、`hasInlineBody`，`declared-symbol.ts` 的 `findEnclosingDeclaredSymbol`；`extractors/typescript/src/snapshot/snapshot-model.ts` 的 `EdgeEntry`；`schemas/snapshot.schema.json` 的 `resolution`；`crates/core/src/schema/edge_resolution.rs` 的 `EdgeResolution::Structural`；`crates/core/src/view/architecture/system_use.rs` 的 `structural`，`system_map_builder.rs` 的 `collect_structural_ends`、`is_structural`，`lineage_builder.rs` 的 `collect_class_lineage`；`schemas/view-data.schema.json` 的 `system_use`；`viewer/src/view-data/class-implementations.ts` 的 `listImplementations`，`viewer/src/layout/focus-canvas.ts` 的 `classifyUseEdge`；測試 `extractors/typescript/test/injected-implementations.test.ts`、`crates/core/tests/system_map_edges.rs`、`architecture_view.rs`、`impact.rs`、`snapshot_format.rs`、`view_schema.rs`，`viewer/src/view-data/class-implementations.test.ts`、`viewer/src/layout/focus-dispatch.test.ts`

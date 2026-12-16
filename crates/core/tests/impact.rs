@@ -1,6 +1,6 @@
 mod support;
 
-use digua_core::schema::EdgeKind;
+use digua_core::schema::{Edge, EdgeKind, EdgeResolution};
 use digua_core::trace::trace_impact;
 use support::{build_edge, build_entrypoint, build_snapshot, build_symbol, replace_body_hash};
 
@@ -27,6 +27,32 @@ fn change_behind_an_interface_reaches_the_entrypoint() {
     assert_eq!(
         reached[0].path,
         ["Controller.Put", "IService.Update", "Service.Update"]
+    );
+}
+
+#[test]
+fn change_in_an_object_literal_implementation_reaches_the_entrypoint() {
+    let symbols = vec![
+        build_entrypoint("Page.render", "/forms"),
+        build_symbol("createPort", "old"),
+    ];
+    let edges = vec![
+        build_edge("Page.render", "SyncPort.save", EdgeKind::Calls),
+        Edge {
+            resolution: EdgeResolution::Structural,
+            ..build_edge("SyncPort.save", "createPort", EdgeKind::Implements)
+        },
+    ];
+    let base = build_snapshot(symbols.clone(), edges.clone());
+    let mut head_symbols = symbols;
+
+    head_symbols[1] = replace_body_hash(&head_symbols[1], "new");
+
+    let report = trace_impact(&base, &build_snapshot(head_symbols, edges));
+
+    assert_eq!(
+        report.changes[0].entrypoints[0].path,
+        ["Page.render", "SyncPort.save", "createPort"]
     );
 }
 

@@ -50,7 +50,7 @@ export interface EdgeEntry {
   from: string;
   to: string;
   kind: 'calls' | 'references' | 'renders' | 'implements';
-  resolution: 'exact' | 'delegate';
+  resolution: 'exact' | 'delegate' | 'structural';
   evidence?: Evidence;
 }
 

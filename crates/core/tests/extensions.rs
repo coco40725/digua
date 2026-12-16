@@ -343,6 +343,7 @@ fn system_map_uses_name_the_calling_member_and_the_called_member() {
                 member: Some("UpdateAsync".to_owned()),
                 target_member: Some("SaveAsync".to_owned()),
                 registration: None,
+                structural: false,
             },
             SystemUse {
                 target: "external:payments.example.com".to_owned(),
@@ -350,6 +351,7 @@ fn system_map_uses_name_the_calling_member_and_the_called_member() {
                 member: Some("UpdateAsync".to_owned()),
                 target_member: None,
                 registration: None,
+                structural: false,
             },
         ]
     );
@@ -375,6 +377,7 @@ fn system_map_keeps_interface_dispatch_apart_from_calls() {
             member: Some("SaveAsync".to_owned()),
             target_member: Some("SaveAsync".to_owned()),
             registration: None,
+            structural: false,
         }]
     );
 }
@@ -622,6 +625,7 @@ fn ef_core_access_goes_through_the_db_set_and_the_db_set_maps_to_the_table() {
             member: Some("SaveAsync".to_owned()),
             target_member: Some("Orders".to_owned()),
             registration: None,
+            structural: false,
         }]
     );
     assert_eq!(
@@ -632,6 +636,7 @@ fn ef_core_access_goes_through_the_db_set_and_the_db_set_maps_to_the_table() {
             member: Some("Orders".to_owned()),
             target_member: None,
             registration: None,
+            structural: false,
         }]
     );
 }
@@ -649,6 +654,7 @@ fn hand_written_sql_reaches_the_table_directly() {
             member: Some("SaveAsync".to_owned()),
             target_member: None,
             registration: None,
+            structural: false,
         }]
     );
 }

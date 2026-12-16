@@ -331,6 +331,7 @@ fn map_edge_use(
                     member,
                     target_member,
                     registration: None,
+                    structural: false,
                 },
             )
         });
@@ -351,6 +352,7 @@ fn map_edge_use(
                 member,
                 target_member: None,
                 registration: None,
+                structural: false,
             },
         )
     })
