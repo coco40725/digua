@@ -42,28 +42,8 @@ function describeView(state: ReviewState): string {
   return JSON.stringify(view);
 }
 
-const SHOWN_FOCUS_KEY = 'digua.agentFocus.shown';
-
-function readShownFocus(): string | null {
-  try {
-    return sessionStorage.getItem(SHOWN_FOCUS_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function rememberShownFocus(createdAt: string): void {
-  try {
-    sessionStorage.setItem(SHOWN_FOCUS_KEY, createdAt);
-  } catch {
-    return;
-  }
-}
-
-function receiveFocus(state: ReviewState, focus: AgentFocus, plan: AgentFocusPlan): void {
-  const isShown = readShownFocus() === focus.created_at || state.place.place.value.architecture.agent === readAgentFocusTime(focus);
-
-  rememberShownFocus(focus.created_at);
+function receiveFocus(state: ReviewState, focus: AgentFocus, plan: AgentFocusPlan, isOpeningFocus: boolean): void {
+  const isShown = isOpeningFocus || state.place.place.value.architecture.agent === readAgentFocusTime(focus);
 
   if (isShown) {
     state.receiveAgentFocus(focus, plan);
@@ -73,7 +53,7 @@ function receiveFocus(state: ReviewState, focus: AgentFocus, plan: AgentFocusPla
 }
 
 function subscribeAgentFocus(state: ReviewState): void {
-  const { agentFocus, agentFocusPlan, agentFocusOnline, agentFocusProblem } = useAgentFocus(state.report, true);
+  const { agentFocus, agentFocusPlan, agentFocusOnline, agentFocusProblem, isOpeningFocus } = useAgentFocus(state.report, true);
 
   watch(agentFocusPlan, (plan) => {
     const focus = agentFocus.value;
@@ -81,7 +61,7 @@ function subscribeAgentFocus(state: ReviewState): void {
     if (plan === undefined || focus === undefined) {
       state.removeAgentFocus();
     } else {
-      receiveFocus(state, focus, plan);
+      receiveFocus(state, focus, plan, isOpeningFocus.value);
     }
   });
   watch(agentFocusOnline, (online) => (state.serveOnline.value = online));

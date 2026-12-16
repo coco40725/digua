@@ -29,4 +29,18 @@ test.describe('跟 agent 一起審', () => {
     await page.goForward();
     await expect(chip).toBeVisible();
   });
+
+  test('打開畫面之前就寫好的聚焦不會把人拉過去，打開之後 agent 再寫的才會', async ({ page, demo, workspace }) => {
+    const oldChip = page.locator('.agent-chip', { hasText: 'agent 聚焦：上次的稽核' });
+    const newChip = page.locator('.agent-chip', { hasText: 'agent 聚焦：這次的稽核' });
+
+    runDigua(['focus', '--report', demo.folder, '--seed', 'table:shop.order_audit', '--name', '上次的稽核'], workspace.env);
+    await page.goto(demo.server.url);
+    await expect(page.getByRole('button', { name: '回到 agent 聚焦：上次的稽核' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'MR 審核' })).toHaveAttribute('aria-selected', 'true');
+    await expect(oldChip).toHaveCount(0);
+
+    runDigua(['focus', '--report', demo.folder, '--seed', 'table:shop.order_audit', '--name', '這次的稽核'], workspace.env);
+    await expect(newChip).toBeVisible();
+  });
 });

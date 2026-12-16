@@ -9,8 +9,10 @@ export function useAgentFocus(report: ViewData, served: boolean) {
   const agentFocus = ref<AgentFocus>();
   const agentFocusOnline = ref(true);
   const agentFocusProblem = ref<string>();
+  const isOpeningFocus = ref(false);
   const agentFocusPlan = computed(() => agentFocus.value && buildAgentFocusPlan(report, agentFocus.value));
   let lastText = '';
+  let openingText: string | undefined;
   let pollTimer: number | undefined;
 
   function applyFocusText(text: string): void {
@@ -35,7 +37,10 @@ export function useAgentFocus(report: ViewData, served: boolean) {
 
     const text = await response.text();
 
+    openingText ??= text;
+
     if (text !== lastText) {
+      isOpeningFocus.value = text === openingText;
       applyFocusText(text);
     }
   }
@@ -52,5 +57,5 @@ export function useAgentFocus(report: ViewData, served: boolean) {
   });
   onBeforeUnmount(() => window.clearInterval(pollTimer));
 
-  return { agentFocus, agentFocusPlan, agentFocusOnline, agentFocusProblem };
+  return { agentFocus, agentFocusPlan, agentFocusOnline, agentFocusProblem, isOpeningFocus };
 }

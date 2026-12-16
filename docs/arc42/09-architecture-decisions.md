@@ -1006,16 +1006,16 @@ WebSocket 上的訊息：
 - 局部圖標題列下面多一條聚焦列：「agent 聚焦：名稱」、對不到的目標數、走不到入口的起點數、有沒有被截斷，加上「顯示全部」。
 - 顯示全部只拿掉限制，起點留著，局部圖回到平常的「起點加上直接相連的類別」。關掉局部圖（Esc 或關閉鈕）也一起離開聚焦。
 - 收到聚焦、按顯示全部、使用者改起點，都是瀏覽器歷史的一步（9.92）。網址記著聚焦的 `created_at`，畫面記著最近 20 個收過的聚焦，退回去時把當時的限制套回來；更早的聚焦退回去只剩起點，不再限制。
-- 同一個分頁重新整理時，如果這個聚焦已經套過（網址就停在它，或 `sessionStorage` 記著套過它），就只收下來、不再切過去；狀態列照樣給「回到 agent 聚焦」。
+- 只有畫面打開之後才寫進來的聚焦會切過去。畫面打開（包括重新整理、開新分頁）時 `focus.json` 裡已經有的那份，`useAgentFocus` 拿第一次讀到的全文比對認出來，只收下來、不切過去，狀態列給「回到 agent 聚焦」；網址本來就停在那個聚焦時，照網址套回限制。
 - agent 用 `digua focus --clear` 清掉焦點時，畫面如果正在聚焦，就關掉局部圖回到完整的地圖。
 - `focus.json` 讀不懂、或一張卡都對不到時，畫面不動，只在狀態列標出來。使用者離開聚焦之後，狀態列留一個「回到 agent 聚焦」的按鈕。
 - 畫面寫回 `context.json` 時多帶 `focus`：正在顯示的聚焦名稱；沒在聚焦時不寫這個欄位。
 
-**為什麼**　使用者要的是 agent 幫忙操作那張圖，agent 寫完焦點就該看到結果；多一個「要不要套用」的確認，等於又要使用者自己點。焦點本來就只有一份（9.79），畫面只留最近收過的幾個，夠瀏覽器歷史退回去用。聚焦的展開跟系統地圖分開，不然 agent 一聚焦就把使用者在地圖上攤開的卡全部收掉。`context.json` 帶上聚焦名稱，agent 才知道使用者還在看它畫的圖，還是已經按了顯示全部。重新整理不再切一次，是因為網址已經記著使用者停在哪裡，再切過去等於把他拉走。
+**為什麼**　使用者要的是 agent 幫忙操作那張圖，agent 寫完焦點就該看到結果；多一個「要不要套用」的確認，等於又要使用者自己點。焦點本來就只有一份（9.79），畫面只留最近收過的幾個，夠瀏覽器歷史退回去用。聚焦的展開跟系統地圖分開，不然 agent 一聚焦就把使用者在地圖上攤開的卡全部收掉。`context.json` 帶上聚焦名稱，agent 才知道使用者還在看它畫的圖，還是已經按了顯示全部。打開前就在的聚焦不切過去，是因為 `focus.json` 會一直留在報告資料夾裡，重新分析時還會照原本的目標重算：原本每次開新分頁都被拉進同一個舊聚焦（使用者每次打開 IMS 的報告，都停在「生產紀錄單報表－稼動率路徑」），按「顯示全部」也只改當下的畫面。重新整理時網址已經記著使用者停在哪裡，再切過去等於把人拉走。比對全文而不是 `created_at`，是因為 `created_at` 只到秒，同一秒寫的兩份會被當成同一份。
 
-**代價**　agent 寫焦點時，使用者正在看的局部圖會被換掉，只能按上一頁回去。退到 20 個以前的聚焦，或在新分頁貼上有 `agent=` 的網址、而那個聚焦已經不是 `focus.json` 裡的那一份，只看得到起點，限制回不來。聚焦時使用者另外點的卡只會加上起點的樣式，不會帶出它的上下游，要按顯示全部才看得到。`context.json` 舊檔沒有 `focus`，讀的時候當成沒在聚焦。
+**代價**　agent 寫焦點時，使用者正在看的局部圖會被換掉，只能按上一頁回去。退到 20 個以前的聚焦，或在新分頁貼上有 `agent=` 的網址、而那個聚焦已經不是 `focus.json` 裡的那一份，只看得到起點，限制回不來。聚焦時使用者另外點的卡只會加上起點的樣式，不會帶出它的上下游，要按顯示全部才看得到。`context.json` 舊檔沒有 `focus`，讀的時候當成沒在聚焦。agent 在畫面還沒打開時寫的聚焦，使用者打開後要自己按「回到 agent 聚焦」才看得到。
 
-**落點**　`viewer/src/composables/useAgentRestriction.ts` 的 `useAgentRestriction`、`receiveAgentFocus`、`applyAgentFocus`、`removeAgentFocus`，`useServeBridge.ts` 的 `subscribeAgentFocus`、`receiveFocus`、`readAgentView`；`viewer/src/filter/agent-focus-plan.ts` 的 `buildAgentFocusPlan`、`AgentRestriction`；`viewer/src/components/AgentFocusBar.vue`、`FocusPane.vue`、`StatusBar.vue`；`crates/core/src/query/view_context.rs` 的 `ViewContext`；`schemas/context.schema.json`
+**落點**　`viewer/src/composables/useAgentRestriction.ts` 的 `useAgentRestriction`、`receiveAgentFocus`、`applyAgentFocus`、`removeAgentFocus`，`useServeBridge.ts` 的 `subscribeAgentFocus`、`receiveFocus`、`readAgentView`，`useAgentFocus.ts` 的 `isOpeningFocus`；`viewer/e2e/agent.e2e.ts`；`viewer/src/filter/agent-focus-plan.ts` 的 `buildAgentFocusPlan`、`AgentRestriction`；`viewer/src/components/AgentFocusBar.vue`、`FocusPane.vue`、`StatusBar.vue`；`crates/core/src/query/view_context.rs` 的 `ViewContext`；`schemas/context.schema.json`
 
 ## 9.83 終端機面板用打包進去的 xterm.js，停靠位置由使用者選，預設展開、靠右
 
