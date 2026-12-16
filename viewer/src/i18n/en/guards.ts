@@ -24,9 +24,6 @@ export default {
     coverage: 'Test coverage',
     framework: 'Framework and conventions',
   },
-  nav: {
-    others: '{count} more',
-  },
   summary: {
     testCoverage: 'Class test coverage',
     noTests: 'No tests',

@@ -26,9 +26,6 @@ export default {
     coverage: '測試覆蓋',
     framework: '框架與規範',
   },
-  nav: {
-    others: '其他 {count} 項',
-  },
   summary: {
     testCoverage: '類別測試覆蓋',
     noTests: '尚無測試',

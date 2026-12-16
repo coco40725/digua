@@ -2270,7 +2270,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **決定**
 
 - 檢核的狀態字只剩一種：「注意」。有發現問題（循環、違反邊界規則、關鍵類別沒測試）、某一區沒設規則、設定檔讀不出來、完全沒有規則，都標「注意」，用同一個橘色。其他項目什麼都不標，沒有綠色、沒有「過關」。
-- 側欄：要注意的項目照類別列，每列寫「注意」和 finding 數；其他的收成一列「其他 N 項」，點開只列名稱。
+- 側欄：每個項目都留在自己的類別，要注意的排前面，寫「注意」和 finding 數；其他的只寫名稱，不收起來。不另外加橘色圓點：圓點只靠顏色，「注意」已經有字也有顏色，兩個講同一件事。
 - 相依地圖上方的檢核按鈕：有要注意的寫「N 項注意」，沒有就只寫「檢核」。
 - 明細標題旁、類別細節的關聯檢核項目，也只在要注意時標「注意」。
 - 內部照舊分嚴重、注意、未覆蓋、過關（`GuardStatus`），只拿來排順序和決定要不要標。
@@ -2279,7 +2279,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **代價**　看不出要注意的是發現問題還是根本沒設規則，要點進明細看摘要。原本紅色的「嚴重」沒有了，有循環和只是沒設規則看起來一樣急。
 
-**落點**　`viewer/src/components/ChecksSidebar.vue`、`ChecksDetailPanel.vue`、`ClassGuardsSection.vue`、`DependencyTrail.vue` 的 `healthPill`、`checks-pane.css`、`details.css`；`viewer/src/i18n/zh-TW/guards.ts`、`en/guards.ts` 的 `status.attention`、`health.attention`、`nav.others`；`viewer/src/filter/check-nav.ts` 的 `buildCheckNav`
+**落點**　`viewer/src/components/ChecksSidebar.vue`、`ChecksDetailPanel.vue`、`ClassGuardsSection.vue`、`DependencyTrail.vue` 的 `healthPill`、`checks-pane.css`、`details.css`；`viewer/src/i18n/zh-TW/guards.ts`、`en/guards.ts` 的 `status.attention`、`health.attention`；`viewer/src/filter/check-nav.ts` 的 `buildCheckNav`
 
 ## 9.139 局部圖的眼睛上下游分開記，拿掉「全部隱藏」
 

@@ -1,18 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { GuardCheck } from '../filter/architecture-guards';
 import { buildCheckNav } from '../filter/check-nav';
 import { useReviewContext } from '../composables/useReviewState';
-import UiIcon from './UiIcon.vue';
 
 const state = useReviewContext();
 const { t } = useI18n();
 const nav = computed(() => buildCheckNav(state.guards.value.checks));
-const passedToggled = ref(false);
-const isPassedSelected = computed(() => nav.value.passed.some((check) => check.id === state.selectedCheckId.value));
-const passedOpen = computed(() => passedToggled.value || isPassedSelected.value);
-const passedIcon = computed(() => (passedOpen.value ? 'chevron-down' : 'chevron-right'));
 
 const coverageLabel = computed(() => {
   const { tested_class_count: tested, testable_class_count: testable, test_class_count: testCount } = state.guards.value.coverage;
@@ -23,10 +18,6 @@ const coverageLabel = computed(() => {
 
 function selectCheck(check: GuardCheck): void {
   state.selectCheck(check.id);
-}
-
-function togglePassed(): void {
-  passedToggled.value = !passedOpen.value;
 }
 
 function describeCurrent(check: GuardCheck): 'page' | undefined {
@@ -40,22 +31,10 @@ function describeCurrent(check: GuardCheck): 'page' | undefined {
       <section v-for="group in nav.groups" :key="group.category" class="check-group">
         <h3 class="group-title">{{ t(`guards.category.${group.category}`) }}</h3>
         <button v-for="check in group.checks" :key="check.id" type="button" class="check-row" :class="{ active: describeCurrent(check) }" :aria-current="describeCurrent(check)" @click="selectCheck(check)">
-          <span class="status-dot warn" aria-hidden="true" />
           <span class="check-name">{{ t(check.titleKey) }}</span>
-          <span class="check-status warn">{{ t('guards.status.attention') }}</span>
+          <span v-if="check.status !== 'pass'" class="check-status">{{ t('guards.status.attention') }}</span>
           <span v-if="check.findings.length > 0" class="check-count">{{ check.findings.length }}</span>
         </button>
-      </section>
-      <section v-if="nav.passed.length > 0" class="check-group">
-        <button type="button" class="passed-toggle" :aria-expanded="passedOpen" @click="togglePassed">
-          <UiIcon :name="passedIcon" :size="12" />
-          {{ t('guards.nav.others', { count: nav.passed.length }) }}
-        </button>
-        <template v-if="passedOpen">
-          <button v-for="check in nav.passed" :key="check.id" type="button" class="check-row" :class="{ active: describeCurrent(check) }" :aria-current="describeCurrent(check)" @click="selectCheck(check)">
-            <span class="check-name">{{ t(check.titleKey) }}</span>
-          </button>
-        </template>
       </section>
     </div>
     <div class="coverage-tile">
@@ -97,8 +76,7 @@ function describeCurrent(check: GuardCheck): 'page' | undefined {
   letter-spacing: 0.02em;
 }
 
-.check-row,
-.passed-toggle {
+.check-row {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -115,13 +93,7 @@ function describeCurrent(check: GuardCheck): 'page' | undefined {
   cursor: pointer;
 }
 
-.passed-toggle {
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.check-row:hover,
-.passed-toggle:hover {
+.check-row:hover {
   background: var(--card-hover);
 }
 
@@ -130,20 +102,10 @@ function describeCurrent(check: GuardCheck): 'page' | undefined {
   background: var(--accent-soft);
 }
 
-.check-row:focus-visible,
-.passed-toggle:focus-visible {
+.check-row:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-
-.status-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.status-dot.warn { background: var(--change); }
 
 .check-name {
   flex: 1;
@@ -153,12 +115,10 @@ function describeCurrent(check: GuardCheck): 'page' | undefined {
 
 .check-status {
   flex: none;
-  color: var(--muted);
+  color: var(--change);
   font-size: 11px;
   font-weight: 600;
 }
-
-.check-status.warn { color: var(--change); }
 
 .check-count {
   flex: none;

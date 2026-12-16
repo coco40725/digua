@@ -15,10 +15,12 @@ describe('側欄的檢查項目', () => {
     ]);
   });
 
-  it('過關的不放在類別裡，另外收成一組；沒有未過關項目的類別不出現', () => {
-    const nav = buildCheckNav([check('cycles', 'dependency', 'pass'), check('tests', 'coverage', 'warn')]);
+  it('不用注意的項目留在自己的類別，排在要注意的後面；沒有項目的類別不出現', () => {
+    const nav = buildCheckNav([check('layers', 'dependency', 'pass'), check('cycles', 'dependency', 'block'), check('tests', 'coverage', 'warn')]);
 
-    expect(nav.groups.map((group) => group.category)).toEqual(['coverage']);
-    expect(nav.passed.map((item) => item.id)).toEqual(['cycles']);
+    expect(nav.groups.map((group) => [group.category, group.checks.map((item) => item.id)])).toEqual([
+      ['dependency', ['cycles', 'layers']],
+      ['coverage', ['tests']],
+    ]);
   });
 });
