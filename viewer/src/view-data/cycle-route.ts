@@ -12,12 +12,10 @@ export interface CycleFile {
 interface CycleMember {
   id: string;
   label: string;
-  isFile: boolean;
 }
 
 export interface CycleRoute {
   scopePath: string;
-  scopeFolder: string;
   members: CycleMember[];
   loops: CycleFile[][][];
 }
@@ -55,12 +53,12 @@ function describeMember(unitId: string, context: RouteContext): CycleMember {
   const filePath = context.pathsByClass.get(unitId);
 
   if (unit?.kind === 'class' && filePath !== undefined) {
-    return { id: unitId, label: formatFileLabel(filePath, context), isFile: true };
+    return { id: unitId, label: formatFileLabel(filePath, context) };
   }
 
   const name = unit?.name ?? unitId;
 
-  return { id: unitId, label: context.scopeFolder === '' ? `${name}${FOLDER_MARK}` : `${context.scopeFolder}/${name}${FOLDER_MARK}`, isFile: false };
+  return { id: unitId, label: context.scopeFolder === '' ? `${name}${FOLDER_MARK}` : `${context.scopeFolder}/${name}${FOLDER_MARK}` };
 }
 
 function describeFile(classKey: string | undefined, fallbackPath: string | undefined, context: RouteContext): CycleFile | undefined {
@@ -158,7 +156,6 @@ export function buildCycleRoute(report: ViewData, level: DependencyDetailLevel |
 
   return {
     scopePath,
-    scopeFolder: context.scopeFolder,
     members,
     loops: listCoveringLoops(level.edges, members.map((member) => member.id)).map((loop) => traceShortestLines(loop, detail.cycleEdges, context)).filter((lines) => lines.length > 0),
   };

@@ -144,7 +144,6 @@ export default {
       mutual: '{members} use each other',
       pairJoiner: ' and ',
       listJoiner: ', ',
-      looseFile: '{file} sits directly in {folder}, next to {siblings}',
     },
     showCode: 'View code',
     hideCode: 'Hide',

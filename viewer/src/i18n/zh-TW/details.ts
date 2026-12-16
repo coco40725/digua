@@ -150,7 +150,6 @@ export default {
       mutual: '{members} 互相用到',
       pairJoiner: ' 和 ',
       listJoiner: '、',
-      looseFile: '{file} 直接放在 {folder} 底下，跟 {siblings} 並列',
     },
   },
   pick: {

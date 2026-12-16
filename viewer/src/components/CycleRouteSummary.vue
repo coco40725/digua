@@ -15,16 +15,6 @@ const memberText = computed(() => {
   return t('details.dependency.cycleRoute.mutual', { members: labels.join(joiner) });
 });
 
-const looseNotes = computed(() => {
-  const siblings = props.route.members.filter((member) => !member.isFile).map((member) => member.label).join(t('details.dependency.cycleRoute.listJoiner'));
-
-  if (siblings === '') return [];
-
-  return props.route.members
-    .filter((member) => member.isFile)
-    .map((member) => t('details.dependency.cycleRoute.looseFile', { file: member.label, folder: `${props.route.scopeFolder}/`, siblings }));
-});
-
 function describeFileTitle(file: CycleFile): string {
   return file.line === undefined ? file.path : `${file.path}:${file.line}`;
 }
@@ -37,7 +27,6 @@ function formatLineKey(line: readonly CycleFile[]): string {
 <template>
   <div class="cycle-route">
     <p class="route-headline">{{ memberText }}</p>
-    <p v-for="note in looseNotes" :key="note" class="route-note">{{ note }}</p>
     <ol v-for="(loop, loopIndex) in route.loops" :key="loopIndex" class="route-lines">
       <li v-for="line in loop" :key="formatLineKey(line)" class="route-line">
         <template v-for="(file, index) in line" :key="`${file.path}:${index}`">
@@ -65,12 +54,6 @@ function formatLineKey(line: readonly CycleFile[]): string {
   overflow-wrap: anywhere;
 }
 
-.route-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  overflow-wrap: anywhere;
-}
 
 .route-lines {
   display: flex;

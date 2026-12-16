@@ -75,8 +75,8 @@ describe('buildCycleRoute', () => {
     const route = buildCycleRoute(buildReport(), LEVEL, 'frontend:dialogs', 0);
 
     expect(route?.members).toEqual([
-      { id: PARTS, label: 'dialogs/parts/', isFile: false },
-      { id: LIST, label: 'dialogs/MissingList.tsx', isFile: true },
+      { id: PARTS, label: 'dialogs/parts/' },
+      { id: LIST, label: 'dialogs/MissingList.tsx' },
     ]);
   });
 
