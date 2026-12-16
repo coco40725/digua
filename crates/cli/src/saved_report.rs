@@ -189,6 +189,7 @@ mod tests {
             summary: None,
             digua_version: None,
             analyzer_fingerprint: analyzer_fingerprint.map(str::to_owned),
+            extraction_fingerprint: None,
             request: None,
             repository: Some(repository.to_path_buf()),
         };
@@ -382,6 +383,7 @@ mod tests {
             summary: None,
             digua_version: None,
             analyzer_fingerprint: None,
+            extraction_fingerprint: None,
             request: Some(request),
             repository: Some(repository.path().to_path_buf()),
         };

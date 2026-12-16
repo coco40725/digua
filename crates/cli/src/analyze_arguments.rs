@@ -25,6 +25,7 @@ use crate::repo_file::RepoFile;
 use crate::report;
 use crate::runner::{self, ExtractorRuntime};
 use crate::runtime_need::select_extractors;
+use crate::saved_snapshots::SavedSnapshots;
 use crate::schema_files;
 
 type TestEvidence = (Vec<SystemClass>, BTreeMap<String, BTreeSet<String>>);
@@ -59,7 +60,7 @@ pub struct AnalyzeArguments {
 }
 
 pub fn run_analyze(
-    arguments: &AnalyzeArguments,
+    (arguments, saved_snapshots): (&AnalyzeArguments, &SavedSnapshots),
     language: UiLanguage,
     report_progress: &dyn Fn(AnalysisProgress),
 ) -> Result<PathBuf, String> {
@@ -75,14 +76,14 @@ pub fn run_analyze(
         .map_err(|error| format!("temporary directory could not be created: {error}"))?;
 
     let head_tree = workspace.path().join("head");
-    let (base_snapshot, head_snapshot, test_evidence) = extract_revisions(
-        (arguments, language),
+    let full_snapshots = extract_revisions(
+        (arguments, language, saved_snapshots),
         &extractors,
         (&base, &head),
         workspace.path(),
         report_progress,
-    )
-    .map(split_tests)?;
+    )?;
+    let (base_snapshot, head_snapshot, test_evidence) = split_tests(&full_snapshots);
     let impact_report = trace_impact(&base_snapshot, &head_snapshot);
 
     report_progress(AnalysisStage::Compose.into());
@@ -99,14 +100,14 @@ pub fn run_analyze(
 
     report::write_report(
         &view_data,
-        (&base_snapshot, &head_snapshot),
+        (&full_snapshots.0, &full_snapshots.1),
         &arguments.out,
         language,
     )
 }
 
 fn extract_revisions(
-    context: (&AnalyzeArguments, UiLanguage),
+    context: (&AnalyzeArguments, UiLanguage, &SavedSnapshots),
     extractors: &[(ExtractorRuntime, PathBuf)],
     (base, head): (&str, &str),
     workspace: &Path,
@@ -130,16 +131,16 @@ fn extract_revisions(
 }
 
 fn split_tests(
-    (base_snapshot, head_snapshot): (Snapshot, Snapshot),
+    (base_snapshot, head_snapshot): &(Snapshot, Snapshot),
 ) -> (Snapshot, Snapshot, TestEvidence) {
     let test_evidence = (
-        collect_test_classes(&head_snapshot),
-        collect_rendered_classes(&head_snapshot),
+        collect_test_classes(head_snapshot),
+        collect_rendered_classes(head_snapshot),
     );
 
     (
-        strip_tests(&base_snapshot),
-        strip_tests(&head_snapshot),
+        strip_tests(base_snapshot),
+        strip_tests(head_snapshot),
         test_evidence,
     )
 }
@@ -231,7 +232,7 @@ fn select_runnable_extractors(
 }
 
 fn extract_revision(
-    (arguments, language): (&AnalyzeArguments, UiLanguage),
+    (arguments, language, saved_snapshots): (&AnalyzeArguments, UiLanguage, &SavedSnapshots),
     extractors: &[(ExtractorRuntime, PathBuf)],
     (stage, revision, tree_root): (AnalysisStage, &str, &Path),
     report_progress: &dyn Fn(AnalysisProgress),
@@ -244,6 +245,10 @@ fn extract_revision(
     std::fs::create_dir_all(tree_root)
         .map_err(|error| format!("{} could not be created: {error}", tree_root.display()))?;
     git::export_tree(&arguments.repo, revision, tree_root)?;
+
+    if let Some(saved_snapshot) = saved_snapshots.find(revision) {
+        return Ok(saved_snapshot);
+    }
 
     let snapshots = extractors
         .iter()

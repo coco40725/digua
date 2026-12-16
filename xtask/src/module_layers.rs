@@ -87,6 +87,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "change_listing",
                 "repository_failure",
                 "saved_report",
+                "saved_snapshots",
                 "merge_request_link",
                 "analysis_status",
                 "freshness_status",

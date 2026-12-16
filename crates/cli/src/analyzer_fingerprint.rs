@@ -12,6 +12,7 @@ const SOURCE_FINGERPRINT: &str = env!("DIGUA_SOURCE_FINGERPRINT");
 pub type RuntimeVersionLoader = dyn Fn(ExtractorRuntime) -> Option<String> + Send + Sync;
 
 /// 判斷快取能不能重用的分析程式指紋：版本號、編進執行檔的原始碼、找到的 extractor 檔案、跑它們的 dotnet 和 node 版本。
+/// 後兩段另外是抽快照的指紋，只改 digua 本身時快照照樣能用。
 #[derive(Clone)]
 pub struct AnalyzerFingerprint {
     pub extractors: ExtractorPaths,
@@ -32,6 +33,12 @@ impl AnalyzerFingerprint {
     }
 
     pub fn compute(&self) -> String {
+        let extraction_fingerprint = self.compute_extraction();
+
+        format!("{DIGUA_VERSION}+{SOURCE_FINGERPRINT}.{extraction_fingerprint}")
+    }
+
+    pub fn compute_extraction(&self) -> String {
         let runtime_fingerprint = *self
             .runtime_fingerprint
             .get_or_init(|| self.compute_runtime_fingerprint());
@@ -42,9 +49,7 @@ impl AnalyzerFingerprint {
 
         let extractor_fingerprint = extractor_hasher.finish();
 
-        format!(
-            "{DIGUA_VERSION}+{SOURCE_FINGERPRINT}.{extractor_fingerprint:016x}.{runtime_fingerprint:016x}"
-        )
+        format!("{extractor_fingerprint:016x}.{runtime_fingerprint:016x}")
     }
 
     fn compute_runtime_fingerprint(&self) -> u64 {
@@ -138,6 +143,18 @@ mod tests {
         let fingerprint = create_fingerprint(ExtractorPaths::default(), None).compute();
 
         assert!(fingerprint.starts_with(&format!("{DIGUA_VERSION}+{SOURCE_FINGERPRINT}.")));
+    }
+
+    #[test]
+    fn the_extraction_fingerprint_leaves_out_digua_itself() {
+        let fingerprint = create_fingerprint(list_both_extractors(), Some("10.0.100"));
+        let extraction_fingerprint = fingerprint.compute_extraction();
+
+        assert_eq!(
+            fingerprint.compute(),
+            format!("{DIGUA_VERSION}+{SOURCE_FINGERPRINT}.{extraction_fingerprint}")
+        );
+        assert!(!extraction_fingerprint.contains(SOURCE_FINGERPRINT));
     }
 
     #[test]

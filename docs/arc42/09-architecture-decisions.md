@@ -1273,6 +1273,8 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 
 ## 9.93 開著的報告在背景跟 origin 比對，可以不管快取重新分析，換了 digua、extractor 或執行環境就不重用
 
+> 只改 digua 本身時，報告照樣重算，但不再重抽快照、不重新 build，見 9.141。
+
 **決定**
 
 - **重新分析**：`POST /api/analysis` 多一個 `force`，帶了就不看快取，照樣抓 branch、重跑 extractor。畫面上有兩個入口：viewer 狀態列的「重新分析」，和起始頁「最近開過的報告」每一列右邊的按鈕。兩邊送的都是伺服器給的 `rerun`（repo、標題、base、head、MR 編號、MR 的 ref、是不是只看架構，加上 `force: true`），畫面不自己湊。所以 `source.json` 多記一份 `request`：這份報告當初比的是哪兩個 branch、哪個 MR；也記 `repository`，讓 `--report` 打開的報告知道要去哪個 repo 比對。沒有 `request` 的舊報告不能從畫面重新分析，要回起始頁重新選一次。狀態列按下去之後顯示跑到哪一步，跑完重新載入頁面；失敗就留一句「重新分析失敗」，原因放在滑鼠提示。
@@ -1928,6 +1930,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.121 extractor 也讀測試，core 一讀進來就把測試分出去，只拿來算測試覆蓋
 
+> 報告資料夾改存含測試的完整快照，見 9.141。
+
 > 透過 GraphQL 字串或畫出頁面間接測到的類別也算有測試，見 9.125。
 
 > 取代 9.21 起「測試檔不分析、C# 略過測試專案」的做法。
@@ -2302,3 +2306,24 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　標題下那行和列的註明都是英文關鍵字，跟 C# 的寫法一致，不翻譯。extractor 把實作對錯人時會照錯的寫出來：IMS 的 `recordFormContentParts.ts` 有三個介面方法都記成由 `isLegacySourceCellKey` 實作，看起來是物件裡的實作被算到旁邊的具名函式，還沒查。
 
 **落點**　`viewer/src/view-data/class-implementations.ts` 的 `mapClassImplementations`；`class-lineage.ts` 的 `mapClassLineage`；`type-names.ts` 的 `describeClassKey`；`viewer/src/layout/focus-canvas.ts` 的 `listMemberRows`；`viewer/src/test/graphRules.test.ts`；`viewer/src/view-data/class-implementations.test.ts`；`viewer/e2e/architecture.e2e.ts`
+
+## 9.141 只改 digua 本身不重抽快照；抽過的 commit 從存過的報告拿快照
+
+**決定**
+
+- `AnalyzerFingerprint` 拆成兩段：`compute` 照舊是整份報告能不能沿用的指紋（版本號＋原始碼＋extractor＋執行環境）；`compute_extraction` 只有 extractor 和執行環境兩段，是「快照能不能沿用」的指紋。`source.json` 多記 `extraction_fingerprint`。
+- 報告資料夾的 `base-snapshot.json`、`head-snapshot.json` 改存 extractor 原本的輸出，含測試（原本存 `strip_tests` 之後的）；分析時照舊先拆掉測試再算。
+- 分析前，`SavedSnapshots::list` 掃同一個 repo 底下每份報告的 `source.json`，`extraction_fingerprint` 跟現在一樣的，記下它的 base、head 兩個 commit 各對到哪個快照檔。這一步在刪掉這份報告的 `source.json` 之前做，所以這份報告自己上一次的快照也找得到。
+- 讀一個 commit 時，照舊先從 git 匯出檔案（之後讀 migration、lint 設定要用），然後有存過的快照就直接用，不跑 extractor；讀不出來、或快照裡記的 commit 對不上，就照常重抽，讀不出來時在 stderr 寫一行。
+- 「重新分析」（`force`）不用存過的快照，兩個版本都重抽。`digua analyze` 指令不找存過的快照。
+
+**為什麼**　使用者問：只改 digua 本身，為什麼也要重新 build C# 專案。快照是 extractor 的輸出，digua 的分析程式改了，快照不會變，拿舊快照重算報告就好；慢的是 build，算報告只要幾秒。照 commit 找、不照整份報告找，是因為 MR 推了新 commit 時 base 通常沒變，先做的系統架構也正好是之後 MR 審核的 head（`start_page.rs` 的 `an_architecture_view_reads_one_revision_once_and_a_review_reads_only_the_revision_it_lacks`）。不另開一個快照快取資料夾，而是從存過的報告找，是因為報告本來就存了快照，被蓋掉或刪掉時快照也一起走，不用另外管清理。存完整的快照，是因為拆掉測試的快照算不出測試覆蓋（9.121）。
+
+**代價**
+
+- 抽快照的指紋只看找到的 extractor 檔案和執行環境，沒記這次實際跑了哪幾支：一個 commit 用不到 C# 時沒跑 C# extractor，之後拿它的快照給別的分析用也一樣沒有 C#，結果相同。
+- extractor 讀的不只程式碼時（例如 `.editorconfig`），commit 一樣、extractor 一樣，讀到的就一樣，不會用到舊的。但 digua 本身改了快照的格式時（`Snapshot` 多了必填欄位），舊快照讀不出來就重抽；多的欄位有預設值時，舊快照照樣讀得進來，那個欄位是空的，要等 extractor 也改了才會重抽。
+- 只改前端的 commit，C# 照樣重 build：快照還是整個 commit 一份，沒有照 extractor 分開（11.52）。
+- 舊的報告沒有 `extraction_fingerprint`，存的又是拆掉測試的快照，不會被沿用，第一次要整份重抽。
+
+**落點**　`crates/cli/src/analyzer_fingerprint.rs` 的 `compute`、`compute_extraction`；`saved_snapshots.rs` 的 `SavedSnapshots`；`report_source.rs` 的 `extraction_fingerprint`；`analysis_job.rs` 的 `analyze_change`、`list_saved_snapshots`；`analyze_arguments.rs` 的 `run_analyze`、`extract_revision`、`split_tests`；`crates/cli/tests/start_page.rs`

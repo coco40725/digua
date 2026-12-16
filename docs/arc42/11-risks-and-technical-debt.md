@@ -351,3 +351,10 @@ TypeScript extractor 不讀 `node_modules`（9.22），`useState(() => new Forem
 `query mechanism` 的結果目前只有 CLI 和 agent 讀得到。viewer 不能自己走圖（第 4 章規則 3），要畫機制得先決定是 `digua serve` 開一個端點即時算，還是分析時先算好常用的起點寫進 ViewData。
 
 **落點**　`crates/core/src/query/mechanism_builder.rs` 的 `build_mechanism`；`crates/cli/src/serve_command.rs`
+
+### 11.52 只改前端的 commit，C# 照樣重新 build
+
+存過的快照是一個 commit 一份，兩支 extractor 的輸出併在一起（9.141）。MR 推了一個只改前端的 commit，head 是新的 commit，C# extractor 照樣在空的資料夾裡從頭 `dotnet build` 一次。要省掉，得照 extractor 分開存快照，key 用那支 extractor 會讀的檔案的 hash（C# 是 `*.cs`、`*.csproj`、`*.props`、`*.targets`、`*.sln`、`global.json`、`NuGet.config` 這類），而且要算得保守：漏算 extractor 其實會讀的檔案，就會拿到舊的結果，而且沒人會發現。
+
+**落點**　`crates/cli/src/saved_snapshots.rs`、`analyze_arguments.rs` 的 `extract_revision`
+

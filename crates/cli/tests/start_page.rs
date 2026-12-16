@@ -235,7 +235,7 @@ fn a_branch_that_does_not_exist_fails_with_the_git_message() {
 }
 
 #[test]
-fn an_architecture_view_reads_one_revision_once_and_compares_it_to_itself() {
+fn an_architecture_view_reads_one_revision_once_and_a_review_reads_only_the_revision_it_lacks() {
     let fixture = StartPageFixture::new().unwrap();
     let server = fixture.start_server().unwrap();
     let architecture_job = json!({
@@ -262,7 +262,34 @@ fn an_architecture_view_reads_one_revision_once_and_compares_it_to_itself() {
 
     assert_eq!(report["base"], report["head"]);
     assert!(architecture_calls > 0);
-    assert_eq!(review_calls, architecture_calls * 2);
+    assert_eq!(review_calls, architecture_calls);
+}
+
+#[test]
+fn analyzing_again_on_purpose_reads_both_revisions_even_when_they_were_saved() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = fixture.start_server().unwrap();
+    let review_job = json!({
+        "repository": fixture.repository,
+        "base": "main",
+        "head": "feature/login",
+        "merge_request": null,
+        "title": "main → feature/login",
+    });
+    let forced_job = json!({
+        "repository": fixture.repository,
+        "base": "main",
+        "head": "feature/login",
+        "merge_request": null,
+        "title": "main → feature/login",
+        "force": true,
+    });
+
+    let first_calls = count_extractor_calls(&fixture, &server.address, &review_job).unwrap();
+    let forced_calls = count_extractor_calls(&fixture, &server.address, &forced_job).unwrap();
+
+    assert!(first_calls > 0);
+    assert_eq!(forced_calls, first_calls);
 }
 
 #[test]

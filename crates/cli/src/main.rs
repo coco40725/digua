@@ -56,6 +56,7 @@ mod repository_failure;
 mod runner;
 mod runtime_need;
 mod saved_report;
+mod saved_snapshots;
 mod schema_files;
 mod scrollback;
 mod self_update_command;
@@ -97,6 +98,7 @@ use digua_core::ui_language::UiLanguage;
 use doctor_command::DoctorCommand;
 use focus_command::FocusCommand;
 use query_command::QueryCommand;
+use saved_snapshots::SavedSnapshots;
 use self_update_command::SelfUpdateCommand;
 use serve_command::ServeCommand;
 use skill_command::SkillCommand;
@@ -138,8 +140,10 @@ fn main() -> ExitCode {
     let command_line = CommandLine::parse();
     let language = read_terminal_language();
     let outcome = match command_line.command {
-        DiguaCommand::Analyze(arguments) => run_analyze(&arguments, language, &|_| ())
-            .map(|summary_path| (summary_path.display().to_string(), 0)),
+        DiguaCommand::Analyze(arguments) => {
+            run_analyze((&arguments, &SavedSnapshots::default()), language, &|_| ())
+                .map(|summary_path| (summary_path.display().to_string(), 0))
+        }
         DiguaCommand::Query(query) => query.run(language),
         DiguaCommand::Context(context) => context.run(language),
         DiguaCommand::Focus(focus) => focus.run(),

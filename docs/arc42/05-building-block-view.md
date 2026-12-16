@@ -128,7 +128,7 @@ cli 依序做：`git` 抽版本、`runner` 啟動 extractor、交給 core、`rep
 
 1. `analysis_stage`、`extract_step`、`repo_file`、`lint_complexity`、`dotnet_complexity`、`report_summary`、`web_socket_headers`、`terminal_exit`、`user_dirs`、`serve_record`、`agent_docs`、`change_request`、`branch_lag`
 2. `git`、`architecture_config`、`guard_sources`、`complexity_scan`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_progress`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`report_locator`、`serve_registration`、`skill_command`、`extractor_paths`、`folder_listing`、`opened_report`
-3. `terminal_attachment`、`report`、`query_command`、`note_command`、`context_command`、`focus_command`、`change_listing`、`repository_failure`、`saved_report`、`merge_request_link`、`analysis_status`、`freshness_status`、`analyzer_fingerprint`
+3. `terminal_attachment`、`report`、`query_command`、`note_command`、`context_command`、`focus_command`、`change_listing`、`repository_failure`、`saved_report`、`saved_snapshots`、`merge_request_link`、`analysis_status`、`freshness_status`、`analyzer_fingerprint`
 4. `http_exchange`、`analyze_arguments`、`start_state`、`merge_request_lookup`、`terminal_session`
 5. `analysis_job`、`terminal_upgrade`、`terminal_connection`
 6. `freshness_check`

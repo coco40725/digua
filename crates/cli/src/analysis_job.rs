@@ -16,10 +16,12 @@ use crate::git;
 use crate::merge_request_link::compute_local_ref;
 use crate::opened_report::OpenedReport;
 use crate::report_cache::{
-    compute_report_folder, format_architecture_label, format_change_label, list_fetched_branches,
+    compute_project_folder, compute_report_folder, format_architecture_label, format_change_label,
+    list_fetched_branches,
 };
 use crate::report_source::{DIGUA_VERSION, ReportSource};
 use crate::report_summary::ReportSummary;
+use crate::saved_snapshots::SavedSnapshots;
 use crate::start_state::StartState;
 
 /// 起始頁送來的一次分析：repo、標題、比哪一段變更；`force` 時不管快取一定重跑。
@@ -101,19 +103,60 @@ impl AnalysisJob {
             return Ok((report_folder, true));
         }
 
-        ReportSource::remove(&report_folder)?;
-
-        let arguments = self.create_arguments(
-            &report_folder,
-            (&base_sha, &head_sha),
-            &fingerprint.extractors,
-            origin_url.as_deref(),
-        );
-
-        run_analyze(&arguments, self.language, report_progress)?;
-        self.save_source(&report_folder, (base_sha, head_sha), analyzer_fingerprint)?;
+        self.analyze_change(
+            (cache_root, &report_folder),
+            (base_sha, head_sha),
+            (fingerprint, analyzer_fingerprint),
+            (origin_url.as_deref(), report_progress),
+        )?;
 
         Ok((report_folder, false))
+    }
+
+    fn analyze_change(
+        &self,
+        (cache_root, report_folder): (&Path, &Path),
+        (base_sha, head_sha): (String, String),
+        (fingerprint, analyzer_fingerprint): (&AnalyzerFingerprint, String),
+        (origin_url, report_progress): (Option<&str>, &dyn Fn(AnalysisProgress)),
+    ) -> Result<(), String> {
+        let extraction_fingerprint = fingerprint.compute_extraction();
+        let saved_snapshots = self.list_saved_snapshots(cache_root, &extraction_fingerprint);
+
+        ReportSource::remove(report_folder)?;
+
+        let arguments = self.create_arguments(
+            report_folder,
+            (&base_sha, &head_sha),
+            &fingerprint.extractors,
+            origin_url,
+        );
+
+        run_analyze(
+            (&arguments, &saved_snapshots),
+            self.language,
+            report_progress,
+        )?;
+
+        self.save_source(
+            report_folder,
+            (base_sha, head_sha),
+            (analyzer_fingerprint, extraction_fingerprint),
+        )
+    }
+
+    fn list_saved_snapshots(
+        &self,
+        cache_root: &Path,
+        extraction_fingerprint: &str,
+    ) -> SavedSnapshots {
+        if self.force {
+            return SavedSnapshots::default();
+        }
+
+        let project_folder = compute_project_folder(cache_root, &self.repository);
+
+        SavedSnapshots::list(&project_folder, extraction_fingerprint)
     }
 
     fn find_reusable_source(
@@ -284,7 +327,7 @@ impl AnalysisJob {
         &self,
         report_folder: &Path,
         (base_sha, head_sha): (String, String),
-        analyzer_fingerprint: String,
+        (analyzer_fingerprint, extraction_fingerprint): (String, String),
     ) -> Result<(), String> {
         let summary = ReportSummary::load(report_folder)?;
         let source = ReportSource {
@@ -294,6 +337,7 @@ impl AnalysisJob {
             summary: Some(summary),
             digua_version: Some(DIGUA_VERSION.to_owned()),
             analyzer_fingerprint: Some(analyzer_fingerprint),
+            extraction_fingerprint: Some(extraction_fingerprint),
             request: Some(self.change.clone()),
             repository: Some(self.repository.clone()),
         };

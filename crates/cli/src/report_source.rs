@@ -22,6 +22,8 @@ pub struct ReportSource {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub analyzer_fingerprint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extraction_fingerprint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request: Option<ChangeRequest>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repository: Option<PathBuf>,
@@ -102,6 +104,7 @@ mod tests {
             summary: None,
             digua_version: Some(DIGUA_VERSION.to_owned()),
             analyzer_fingerprint: Some(CURRENT_FINGERPRINT.to_owned()),
+            extraction_fingerprint: None,
             request: None,
             repository: None,
         }
