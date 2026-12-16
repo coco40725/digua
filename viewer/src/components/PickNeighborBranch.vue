@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import type { NeighborSide } from '../filter/focus-hidden';
 import { formatNeighborGroupKey, type NeighborEntry, type NeighborGroup } from '../filter/neighbor-groups';
 import type { NeighborCard } from '../view-data/card-neighbors';
 import BreakableText from './BreakableText.vue';
@@ -7,13 +8,13 @@ import UiIcon, { type UiIconName } from './UiIcon.vue';
 
 const props = defineProps<{
   scopeKey: string;
-  side: string;
+  side: NeighborSide;
   groups: readonly NeighborGroup[];
   cards: readonly NeighborEntry[];
   openGroups: ReadonlySet<string>;
   canToggle: boolean;
   canPickCard?: boolean;
-  isShown: (cardId: string) => boolean;
+  isShown: (cardId: string, side: NeighborSide) => boolean;
   isLocked: (cardId: string) => boolean;
   lockedTag?: string;
   lockedHint?: (name: string) => string;
@@ -21,9 +22,9 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   toggleGroup: [key: string];
-  toggleGroupVisibility: [group: NeighborGroup];
-  toggleCard: [neighbor: NeighborCard];
-  pickCard: [neighbor: NeighborCard];
+  toggleGroupVisibility: [group: NeighborGroup, side: NeighborSide];
+  toggleCard: [neighbor: NeighborCard, side: NeighborSide];
+  pickCard: [neighbor: NeighborCard, side: NeighborSide];
 }>();
 
 const { t } = useI18n();
@@ -32,7 +33,8 @@ const formatGroupKey = (group: NeighborGroup) => formatNeighborGroupKey(props.sc
 const isGroupOpen = (group: NeighborGroup) => props.openGroups.has(formatGroupKey(group));
 const describeFoldIcon = (group: NeighborGroup): UiIconName => (isGroupOpen(group) ? 'chevron-down' : 'chevron-right');
 const describeFoldLabel = (group: NeighborGroup) => t(isGroupOpen(group) ? 'details.neighbors.collapseGroup' : 'details.neighbors.expandGroup', { name: group.name });
-const countGroupShown = (group: NeighborGroup) => group.cardIds.filter(props.isShown).length;
+const isEntryShown = (cardId: string) => props.isShown(cardId, props.side);
+const countGroupShown = (group: NeighborGroup) => group.cardIds.filter(isEntryShown).length;
 const isGroupOff = (group: NeighborGroup) => countGroupShown(group) === 0;
 const isGroupLocked = (group: NeighborGroup) => group.cardIds.every(props.isLocked);
 const describeGroupEyeIcon = (group: NeighborGroup): UiIconName => (countGroupShown(group) > 0 ? 'eye' : 'eye-off');
@@ -57,19 +59,19 @@ function describeCardEye(entry: NeighborEntry): string {
     return props.lockedHint ? props.lockedHint(name) : t('details.neighbors.locked', { name });
   }
 
-  return t(props.isShown(entry.card.id) ? 'details.neighbors.remove' : 'details.neighbors.add', { name });
+  return t(isEntryShown(entry.card.id) ? 'details.neighbors.remove' : 'details.neighbors.add', { name });
 }
 
-const describeCardEyeIcon = (entry: NeighborEntry): UiIconName => (props.isShown(entry.card.id) ? 'eye' : 'eye-off');
+const describeCardEyeIcon = (entry: NeighborEntry): UiIconName => (isEntryShown(entry.card.id) ? 'eye' : 'eye-off');
 const describeOpenLabel = (entry: NeighborEntry) => t('details.neighbors.openCard', { name: describeEntryName(entry) });
 const emitToggleGroup = (group: NeighborGroup) => emit('toggleGroup', formatGroupKey(group));
-const emitToggleGroupVisibility = (group: NeighborGroup) => emit('toggleGroupVisibility', group);
-const emitToggleCard = (entry: NeighborEntry) => emit('toggleCard', entry.card);
-const emitPickCard = (entry: NeighborEntry) => emit('pickCard', entry.card);
+const emitToggleGroupVisibility = (group: NeighborGroup) => emit('toggleGroupVisibility', group, props.side);
+const emitToggleCard = (entry: NeighborEntry) => emit('toggleCard', entry.card, props.side);
+const emitPickCard = (entry: NeighborEntry) => emit('pickCard', entry.card, props.side);
 const forwardToggleGroup = (key: string) => emit('toggleGroup', key);
-const forwardToggleGroupVisibility = (group: NeighborGroup) => emit('toggleGroupVisibility', group);
-const forwardToggleCard = (neighbor: NeighborCard) => emit('toggleCard', neighbor);
-const forwardPickCard = (neighbor: NeighborCard) => emit('pickCard', neighbor);
+const forwardToggleGroupVisibility = (group: NeighborGroup, side: NeighborSide) => emit('toggleGroupVisibility', group, side);
+const forwardToggleCard = (neighbor: NeighborCard, side: NeighborSide) => emit('toggleCard', neighbor, side);
+const forwardPickCard = (neighbor: NeighborCard, side: NeighborSide) => emit('pickCard', neighbor, side);
 </script>
 
 <template>
@@ -120,13 +122,13 @@ const forwardPickCard = (neighbor: NeighborCard) => emit('pickCard', neighbor);
         />
       </div>
     </li>
-    <li v-for="entry in cards" :key="entry.card.id" class="leaf-item" :class="{ off: !isShown(entry.card.id) }">
+    <li v-for="entry in cards" :key="entry.card.id" class="leaf-item" :class="{ off: !isEntryShown(entry.card.id) }">
       <button
         v-if="canToggle"
         type="button"
         class="eye"
         :disabled="isLocked(entry.card.id)"
-        :aria-pressed="isShown(entry.card.id)"
+        :aria-pressed="isEntryShown(entry.card.id)"
         :aria-label="describeCardEye(entry)"
         :title="describeCardEye(entry)"
         @click="emitToggleCard(entry)"

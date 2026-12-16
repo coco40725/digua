@@ -2,7 +2,7 @@ import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import type { CanvasModel } from '../view-data/card-model';
 import type { TraceDirection } from '../filter/edge-trace';
 import { collapseFocusStructure } from '../filter/focus-collapse';
-import { removeFocusCards } from '../filter/focus-hidden';
+import { filterHiddenNeighbors, removeFocusCards } from '../filter/focus-hidden';
 import { mapNeighborPaths } from '../filter/neighbor-groups';
 import { listFocusVariants } from '../layout/elk-variants';
 import { buildFocusStructure } from '../layout/focus-canvas';
@@ -42,14 +42,14 @@ function buildVisibleFocusStructure(full: LayoutStructure | undefined, isRouteVi
     return full;
   }
 
-  const visible = removeFocusCards(full, visibility.hiddenIds, visibility.startIds);
+  const visible = removeFocusCards(full, visibility.hiddenIds, visibility.startIds, visibility.neighborsByCard);
 
   if (visibility.restricted || visibility.neighborsByCard === undefined) {
     return visible;
   }
 
   return collapseFocusStructure(visible, {
-    neighborsByCard: visibility.neighborsByCard,
+    neighborsByCard: filterHiddenNeighbors(visibility.neighborsByCard, visibility.hiddenIds),
     pathsByCard: visibility.pathsByCard,
     expandedGroups: visibility.expandedGroups,
     startIds: visibility.startIds,

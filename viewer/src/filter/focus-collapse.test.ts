@@ -72,7 +72,7 @@ describe('collapseFocusStructure', () => {
       neighborsByCard, pathsByCard, expandedGroups: new Set(), startIds: new Set([focusId]),
     });
 
-    expect(collapsed.cards.find((card) => card.title === 'Ims.Service')?.detail).toBe('上游 5 張');
+    expect(collapsed.cards.find((card) => card.title === 'Ims.Service')?.detail).toBe('上游');
   });
 
   it('同一次展開帶出的群組卡包在一個框裡，只有外框能收起', () => {
@@ -82,7 +82,7 @@ describe('collapseFocusStructure', () => {
     });
     const frame = expanded.groups[0]?.children.find((child): child is LayoutGroup => typeof child !== 'string');
 
-    expect(frame?.label).toBe('Ims.Service：上游 5 張');
+    expect(frame?.label).toBe('Ims.Service：上游');
     expect(frame?.depthKey).toBe(serviceKey);
     expect(frame?.children).toHaveLength(2);
   });
@@ -106,7 +106,7 @@ describe('collapseFocusStructure 的下游', () => {
   it('上下游都有的卡只算在下游，收起來時寫出它用到的張數、幾張是實作、幾張也用到起點', () => {
     const collapsed = collapseFocusStructure(structure, { neighborsByCard, pathsByCard, expandedGroups: new Set(), startIds: new Set([startId]) });
 
-    expect(collapsed.cards.find((card) => card.title === 'eform')?.detail).toBe('下游 5 張，3 張實作，1 張雙向');
+    expect(collapsed.cards.find((card) => card.title === 'eform')?.detail).toBe('下游，3 張實作，1 張雙向');
   });
 
   it('展開後散在好幾個資料夾框的卡，包進同一個外框，裡面的框不再各自有收起', () => {
@@ -117,7 +117,7 @@ describe('collapseFocusStructure 的下游', () => {
 
     expect(region?.children).toHaveLength(2);
     expect(wrapper?.depthKey).toBe(eformKey);
-    expect(wrapper?.label).toBe('eform：下游 5 張，3 張實作，1 張雙向');
+    expect(wrapper?.label).toBe('eform：下游，3 張實作，1 張雙向');
     expect(inner.map((frame) => frame.label)).toEqual(folders);
     expect(inner.every((frame) => frame.depthKey === undefined && frame.level === 2)).toBe(true);
   });

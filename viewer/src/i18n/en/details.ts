@@ -174,7 +174,6 @@ export default {
     sideLabel: '{side}: {count} card | {side}: {count} cards',
     none: 'None',
     showAll: 'Show all',
-    hideAll: 'Hide all',
     expandAll: 'Expand all',
     collapseAll: 'Collapse all',
     levelTab: 'This level',

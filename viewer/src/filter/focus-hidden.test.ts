@@ -1,25 +1,50 @@
 import { describe, expect, it } from 'vitest';
 import type { CardModel, EdgeModel } from '../view-data/card-model';
-import { removeFocusCards } from './focus-hidden';
+import type { CardNeighbors } from '../view-data/card-neighbors';
+import { filterHiddenNeighbors, formatHiddenKey, removeFocusCards } from './focus-hidden';
 
 const card = (id: string, rowIds: string[] = []) => ({ id, members: rowIds.map((rowId) => ({ id: rowId })) }) as unknown as CardModel;
 const edge = (source: string, target: string) => ({ id: `${source}>${target}`, source, target }) as EdgeModel;
 const structure = {
-  groups: [{ id: 'g', region: 'backend' as const, label: 'g', level: 0, children: ['service', 'repo', 'cache'] }],
-  cards: [card('service', ['service#Save']), card('repo'), card('cache')],
-  edges: [edge('service', 'repo'), edge('service', 'cache')],
+  groups: [{ id: 'g', region: 'backend' as const, label: 'g', level: 0, children: ['service', 'repo', 'cache', 'impl'] }],
+  cards: [card('service', ['service#Save']), card('repo'), card('cache'), card('impl')],
+  edges: [edge('service', 'repo'), edge('service', 'cache'), edge('impl', 'service'), edge('service', 'impl')],
 };
+const neighborsByCard = new Map<string, CardNeighbors>([
+  ['service', { up: [{ id: 'impl', title: 'impl' }], down: [{ id: 'repo', title: 'repo' }, { id: 'cache', title: 'cache' }, { id: 'impl', title: 'impl' }] }],
+  ['impl', { up: [{ id: 'service', title: 'service' }], down: [{ id: 'service', title: 'service' }] }],
+]);
+const startIds = new Set(['service#Save']);
 
 describe('焦點區用眼睛拿掉鄰居', () => {
   it('拿掉的卡和連到它的線都不畫，其他照舊', () => {
-    const shown = removeFocusCards(structure, new Set(['cache']), new Set(['service#Save']));
+    const shown = removeFocusCards(structure, new Set([formatHiddenKey('down', 'cache')]), startIds, neighborsByCard);
 
-    expect(shown.cards.map((model) => model.id)).toEqual(['service', 'repo']);
-    expect(shown.edges.map((line) => line.id)).toEqual(['service>repo']);
-    expect(shown.groups[0]?.children).toEqual(['service', 'repo']);
+    expect(shown.cards.map((model) => model.id)).toEqual(['service', 'repo', 'impl']);
+    expect(shown.edges.map((line) => line.id)).toEqual(['service>repo', 'impl>service', 'service>impl']);
   });
 
   it('選取的卡本身拿不掉', () => {
-    expect(removeFocusCards(structure, new Set(['service']), new Set(['service#Save'])).cards).toHaveLength(3);
+    expect(removeFocusCards(structure, new Set([formatHiddenKey('up', 'service'), formatHiddenKey('down', 'service')]), startIds, neighborsByCard).cards).toHaveLength(4);
+  });
+
+  it('上下游都有的卡，只在下游隱藏時留在上游，只拿掉起點連出去的那條線', () => {
+    const shown = removeFocusCards(structure, new Set([formatHiddenKey('down', 'impl')]), startIds, neighborsByCard);
+
+    expect(shown.cards.map((model) => model.id)).toContain('impl');
+    expect(shown.edges.map((line) => line.id)).toEqual(['service>repo', 'service>cache', 'impl>service']);
+  });
+
+  it('上下游兩邊都隱藏才把卡拿掉', () => {
+    const hidden = new Set([formatHiddenKey('down', 'impl'), formatHiddenKey('up', 'impl')]);
+
+    expect(removeFocusCards(structure, hidden, startIds, neighborsByCard).cards.map((model) => model.id)).toEqual(['service', 'repo', 'cache']);
+  });
+
+  it('收合用的鄰居清單只拿掉那一邊', () => {
+    const filtered = filterHiddenNeighbors(neighborsByCard, new Set([formatHiddenKey('down', 'impl')]));
+
+    expect(filtered.get('service')?.up.map((neighbor) => neighbor.id)).toEqual(['impl']);
+    expect(filtered.get('service')?.down.map((neighbor) => neighbor.id)).toEqual(['repo', 'cache']);
   });
 });

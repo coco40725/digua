@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useReviewContext } from '../composables/useReviewState';
 import { locateTraceStart } from '../filter/edge-trace';
+import { formatHiddenKey, type NeighborSide } from '../filter/focus-hidden';
 import { mapNeighborPaths } from '../filter/neighbor-groups';
 import type { NeighborCard } from '../view-data/card-neighbors';
 import { describeEntryOrigin } from '../view-data/entry-origin';
@@ -46,35 +47,35 @@ function isCardLocked(neighborId: string): boolean {
   return shownIds.value.has(neighborId) && !state.cardPins.value.has(neighborId);
 }
 
-function isCardShown(neighborId: string): boolean {
+function isCardShown(neighborId: string, side: NeighborSide): boolean {
   if (isFocus.value) {
-    return lockedFocusIds.value.has(neighborId) || !state.hiddenFocusCards.value.has(neighborId);
+    return lockedFocusIds.value.has(neighborId) || !state.hiddenFocusCards.value.has(formatHiddenKey(side, neighborId));
   }
 
   return shownIds.value.has(neighborId);
 }
 
-function toggleNeighbor(neighbor: NeighborCard): void {
+function toggleNeighbor(neighbor: NeighborCard, side: NeighborSide): void {
   if (isFocus.value) {
-    state.toggleFocusCard(neighbor.id);
+    state.toggleFocusCard(formatHiddenKey(side, neighbor.id));
   } else {
     state.toggleCardPin(neighbor.id, props.targetId);
   }
 }
 
-function showCards(cardIds: readonly string[]): void {
+function showCards(cardIds: readonly string[], side: NeighborSide): void {
   if (isFocus.value) {
-    state.removeHiddenFocusCards(cardIds);
+    state.removeHiddenFocusCards(cardIds.map((id) => formatHiddenKey(side, id)));
   } else {
     state.addCardPins(cardIds, props.targetId);
   }
 }
 
-function hideCards(cardIds: readonly string[]): void {
+function hideCards(cardIds: readonly string[], side: NeighborSide): void {
   const toggleable = cardIds.filter((id) => !isCardLocked(id));
 
   if (isFocus.value) {
-    state.addHiddenFocusCards(toggleable);
+    state.addHiddenFocusCards(toggleable.map((id) => formatHiddenKey(side, id)));
   } else {
     state.removeCardPinIds(toggleable);
   }
@@ -114,9 +115,9 @@ function collapseGroups(keys: readonly string[]): void {
   }
 }
 
-function locateNeighbor(neighbor: NeighborCard): void {
-  if (!isCardShown(neighbor.id)) {
-    showCards([neighbor.id]);
+function locateNeighbor(neighbor: NeighborCard, side: NeighborSide): void {
+  if (!isCardShown(neighbor.id, side)) {
+    showCards([neighbor.id], side);
   }
 
   state.showReviewCard(neighbor.id);

@@ -1,4 +1,4 @@
-import { translate, translatePlural } from '../i18n/translate';
+import { translate } from '../i18n/translate';
 import { measureCardHeight, type CardModel, type EdgeModel } from '../view-data/card-model';
 import type { CardNeighbors } from '../view-data/card-neighbors';
 import type { LayoutGroup, LayoutStructure } from '../view-data/layout-groups';
@@ -65,20 +65,20 @@ interface DirectionCounts {
 
 function describeDownstream({ count, implemented, mutual }: DirectionCounts): string {
   if (implemented === count && mutual === 0) {
-    return translatePlural('canvas.focus.groupImplementers', count, { count });
+    return translate('canvas.focus.groupImplementers');
   }
 
   const implementedPart = implemented === 0 ? '' : translate('canvas.focus.groupImplementedPart', { implemented });
   const mutualPart = mutual === 0 ? '' : translate('canvas.focus.groupMutualPart', { mutual });
 
-  return `${translatePlural('canvas.focus.groupUses', count, { count })}${implementedPart}${mutualPart}`;
+  return `${translate('canvas.focus.groupUses')}${implementedPart}${mutualPart}`;
 }
 
 function describeGroupDirection(side: string, scopeKey: string, members: readonly CardModel[], state: CollapseState): string {
   const count = members.length;
 
   if (side === 'up') {
-    return translatePlural('canvas.focus.groupUsers', count, { count });
+    return translate('canvas.focus.groupUsers');
   }
 
   const dispatched = state.dispatchTargets.get(scopeKey) ?? new Set<string>();

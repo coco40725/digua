@@ -2,10 +2,9 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { buildNeighborTree, listGroupKeys, type NeighborGroup, type NeighborTree } from '../filter/neighbor-groups';
+import type { NeighborSide } from '../filter/focus-hidden';
 import type { CardNeighbors, NeighborCard } from '../view-data/card-neighbors';
 import PickNeighborBranch from './PickNeighborBranch.vue';
-
-type NeighborSide = keyof CardNeighbors;
 
 const props = defineProps<{
   scopeKey: string;
@@ -14,7 +13,7 @@ const props = defineProps<{
   openGroups: ReadonlySet<string>;
   canToggle: boolean;
   canPickCard?: boolean;
-  isShown: (cardId: string) => boolean;
+  isShown: (cardId: string, side: NeighborSide) => boolean;
   isLocked: (cardId: string) => boolean;
   lockedTag?: string;
   lockedHint?: (name: string) => string;
@@ -25,10 +24,10 @@ const emit = defineEmits<{
   toggleGroup: [key: string];
   expandGroups: [keys: readonly string[]];
   collapseGroups: [keys: readonly string[]];
-  toggleCard: [neighbor: NeighborCard];
-  pickCard: [neighbor: NeighborCard];
-  showCards: [cardIds: readonly string[]];
-  hideCards: [cardIds: readonly string[]];
+  toggleCard: [neighbor: NeighborCard, side: NeighborSide];
+  pickCard: [neighbor: NeighborCard, side: NeighborSide];
+  showCards: [cardIds: readonly string[], side: NeighborSide];
+  hideCards: [cardIds: readonly string[], side: NeighborSide];
 }>();
 
 const { t } = useI18n();
@@ -44,26 +43,24 @@ const listSide = (side: NeighborSide) => props.neighbors[side];
 const listSideGroupKeys = (side: NeighborSide) => listGroupKeys(trees.value[side].groups, props.scopeKey, side);
 const hasClosedGroup = (side: NeighborSide) => listSideGroupKeys(side).some((key) => !props.openGroups.has(key));
 const hasOpenGroup = (side: NeighborSide) => listSideGroupKeys(side).some((key) => props.openGroups.has(key));
-const listHiddenIds = (side: NeighborSide) => listSide(side).filter((neighbor) => !props.isShown(neighbor.id)).map((neighbor) => neighbor.id);
-const listShownToggleableIds = (side: NeighborSide) => listSide(side).filter((neighbor) => props.isShown(neighbor.id) && !props.isLocked(neighbor.id)).map((neighbor) => neighbor.id);
+const listHiddenIds = (side: NeighborSide) => listSide(side).filter((neighbor) => !props.isShown(neighbor.id, side)).map((neighbor) => neighbor.id);
 
-function toggleGroupVisibility(group: NeighborGroup): void {
-  const hidden = group.cardIds.filter((id) => !props.isShown(id));
+function toggleGroupVisibility(group: NeighborGroup, side: NeighborSide): void {
+  const hidden = group.cardIds.filter((id) => !props.isShown(id, side));
 
   if (hidden.length > 0) {
-    emit('showCards', hidden);
+    emit('showCards', hidden, side);
   } else {
-    emit('hideCards', group.cardIds);
+    emit('hideCards', group.cardIds, side);
   }
 }
 
 const expandSideGroups = (side: NeighborSide) => emit('expandGroups', listSideGroupKeys(side));
 const collapseSideGroups = (side: NeighborSide) => emit('collapseGroups', listSideGroupKeys(side));
-const showSideCards = (side: NeighborSide) => emit('showCards', listHiddenIds(side));
-const hideSideCards = (side: NeighborSide) => emit('hideCards', listShownToggleableIds(side));
+const showSideCards = (side: NeighborSide) => emit('showCards', listHiddenIds(side), side);
 const forwardToggleGroup = (key: string) => emit('toggleGroup', key);
-const forwardToggleCard = (neighbor: NeighborCard) => emit('toggleCard', neighbor);
-const forwardPickCard = (neighbor: NeighborCard) => emit('pickCard', neighbor);
+const forwardToggleCard = (neighbor: NeighborCard, side: NeighborSide) => emit('toggleCard', neighbor, side);
+const forwardPickCard = (neighbor: NeighborCard, side: NeighborSide) => emit('pickCard', neighbor, side);
 </script>
 
 <template>
@@ -76,7 +73,6 @@ const forwardPickCard = (neighbor: NeighborCard) => emit('pickCard', neighbor);
           <button v-if="hasClosedGroup(side)" type="button" class="link" @click="expandSideGroups(side)">{{ t('details.neighbors.expandAll') }}</button>
           <button v-if="hasOpenGroup(side)" type="button" class="link muted-link" @click="collapseSideGroups(side)">{{ t('details.neighbors.collapseAll') }}</button>
           <button v-if="canToggle && listHiddenIds(side).length >= 2" type="button" class="link" @click="showSideCards(side)">{{ t('details.neighbors.showAll') }}</button>
-          <button v-if="canToggle && listShownToggleableIds(side).length >= 2" type="button" class="link muted-link" @click="hideSideCards(side)">{{ t('details.neighbors.hideAll') }}</button>
         </span>
       </div>
       <p v-if="side === 'up' && upstreamNote && listSide(side).length === 0" class="entry-note">{{ upstreamNote }}</p>

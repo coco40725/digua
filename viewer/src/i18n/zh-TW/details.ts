@@ -176,7 +176,6 @@ export default {
     sideLabel: '{side} {count} 張 | {side} {count} 張',
     none: '沒有',
     showAll: '全部顯示',
-    hideAll: '全部隱藏',
     expandAll: '全部展開',
     collapseAll: '全部收起',
     levelTab: '本層單元',
