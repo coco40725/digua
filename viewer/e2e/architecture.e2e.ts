@@ -40,6 +40,19 @@ test.describe('系統架構', () => {
     await expect(page.locator('.vue-flow__edge.animated')).not.toHaveCount(0);
   });
 
+  test('分頁版面打開局部圖時收起側欄，局部圖還在，不會跳回相依地圖', async ({ page }) => {
+    const focusHeading = page.getByRole('heading', { name: '局部圖：OrderRepository' });
+
+    await page.getByRole('group', { name: '局部圖的位置' }).getByRole('button', { name: '分頁' }).click();
+    await page.getByPlaceholder('找檔案、類別或成員…').fill('OrderRepository');
+    await page.keyboard.press('Enter');
+    await page.locator('.dependency-canvas').getByRole('button', { name: '在局部圖打開 OrderRepository' }).click();
+    await expect(focusHeading).toBeVisible();
+    await page.getByRole('button', { name: '收起側欄' }).click();
+    await page.waitForTimeout(600);
+    await expect(focusHeading).toBeVisible();
+  });
+
   test('介面和實作之間的線寫「實作」，類別卡寫出 implements，實作的那一列寫出它實作哪個方法，不畫成互相呼叫', async ({ page }) => {
     await page.getByPlaceholder('找檔案、類別或成員…').fill('OrderRepository');
     await page.keyboard.press('Enter');

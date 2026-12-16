@@ -61,7 +61,13 @@ function locateView(): void {
   [first, resolveCard(state.report, first).key, `table:${first}`].some((candidate) => state.locateCanvasCard(candidate));
 }
 
-watch(() => state.layout.listCollapsed.value, () => void nextTick(() => window.setTimeout(locateView, PANEL_SETTLE_MS)));
+function locateReviewView(): void {
+  if (state.mode.value === 'review') {
+    locateView();
+  }
+}
+
+watch(() => state.layout.listCollapsed.value, () => void nextTick(() => window.setTimeout(locateReviewView, PANEL_SETTLE_MS)));
 
 const agentViewTitle = computed(() => (view.value.selected.length === 0 ? t('shell.statusBar.agentIdle') : t('shell.statusBar.agentLocate')));
 const connectionLabel = computed(() => (state.serveOnline.value ? t('shell.statusBar.connected') : t('shell.statusBar.offline')));
