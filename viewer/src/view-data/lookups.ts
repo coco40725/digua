@@ -81,6 +81,10 @@ export function listReviewNodes(report: ViewData): readonly ViewNode[] {
   return readLookups(report).reviewNodes;
 }
 
+export function listNodes(report: ViewData): readonly ViewNode[] {
+  return [...readLookups(report).nodes.values()];
+}
+
 export function listSymbolEdgesBetween(report: ViewData, fromCards: ReadonlySet<string>, toCards: ReadonlySet<string>): SymbolEdgePair[] {
   const lookups = readLookups(report);
   const pairs: SymbolEdgePair[] = [];

@@ -5,6 +5,7 @@ import { useDetailSections } from '../composables/useDetailSections';
 import { useReviewContext } from '../composables/useReviewState';
 import { CHANGE_LABELS } from '../view-data/labels';
 import { buildSymbolDetails, countDiffChanges, describeChangeTag, EXTERNAL_KIND_LABELS, splitDiffLines } from '../view-data/symbol-details';
+import { findClass, findNode } from '../view-data/lookups';
 import { isWriteOperation } from '../view-data/table-impacts';
 import DetailCode from './DetailCode.vue';
 import PathCrumbs from './PathCrumbs.vue';
@@ -20,11 +21,26 @@ const sections = useDetailSections();
 const details = computed(() => buildSymbolDetails(state.report, state.changes, props.symbolId));
 const tags = computed(() => describeChangeTag(details.value.changeKind, details.value.changeKind ? CHANGE_LABELS[details.value.changeKind] : ''));
 const diffCount = computed(() => countDiffChanges(splitDiffLines(details.value.diff ?? '')));
+const fileKey = computed(() => {
+  const cardKey = findNode(state.report, props.symbolId)?.card;
+
+  return cardKey !== undefined && findClass(state.report, cardKey) !== undefined ? cardKey : undefined;
+});
+
+function openFileDetails(): void {
+  if (fileKey.value !== undefined) {
+    state.select({ kind: 'class', id: fileKey.value });
+  }
+}
 </script>
 
 <template>
   <article class="details">
-    <DetailHeader :trail="details.trail" :title="details.name" :tags="tags" :summary="details.documentation?.summary" :source-url="details.sourceUrl" />
+    <DetailHeader :trail="details.trail" :title="details.name" :tags="tags" :summary="details.documentation?.summary" :source-url="details.sourceUrl">
+      <template v-if="fileKey" #actions>
+        <button type="button" @click="openFileDetails">{{ t('details.source.fullFile') }}</button>
+      </template>
+    </DetailHeader>
     <DocBlock v-if="details.documentation" :documentation="details.documentation" scope="symbol" />
     <DetailSection v-if="details.diff" id="symbol.diff" :title="t('details.symbol.diff')" :count="diffCount">
       <template #aside>
@@ -32,7 +48,7 @@ const diffCount = computed(() => countDiffChanges(splitDiffLines(details.value.d
       </template>
       <DetailCode :text="details.diff" diff />
     </DetailSection>
-    <SourcePreview v-if="details.location" section-id="symbol.source" :path="details.location.path" :start-line="details.location.start_line" :end-line="details.location.end_line" />
+    <SourcePreview v-if="details.location" section-id="symbol.source" :path="details.location.path" :start-line="details.location.start_line" :end-line="details.location.end_line" :file-toggle="false" />
     <DetailSection v-if="details.accesses.length > 0" id="symbol.tables" :title="t('details.symbol.tables')" :count="details.accesses.length">
       <ul class="entries">
         <li v-for="(access, index) in details.accesses" :key="index" class="entry">

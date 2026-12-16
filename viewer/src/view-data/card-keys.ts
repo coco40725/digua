@@ -1,4 +1,4 @@
-import { findCard, findNode, listReviewNodes } from './lookups';
+import { findCard, findNode, listNodes, listReviewNodes } from './lookups';
 import type { ViewCard, ViewData } from './view-data';
 
 export type { CardKind } from './view-data';
@@ -27,7 +27,7 @@ function mapMemberSymbols(report: ViewData): Map<string, string> {
 
   const symbolsByMember = new Map<string, string>();
 
-  for (const node of listReviewNodes(report)) {
+  for (const node of [...listReviewNodes(report), ...listNodes(report)]) {
     const memberKey = `${node.card}#${node.member}`;
 
     if (!symbolsByMember.has(memberKey)) {

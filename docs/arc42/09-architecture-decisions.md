@@ -2329,3 +2329,13 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 舊的報告沒有 `extraction_fingerprint`，存的又是拆掉測試的快照，不會被沿用，第一次要整份重抽。
 
 **落點**　`crates/cli/src/analyzer_fingerprint.rs` 的 `compute`、`compute_extraction`；`saved_snapshots.rs` 的 `SavedSnapshots`；`report_source.rs` 的 `extraction_fingerprint`；`analysis_job.rs` 的 `analyze_change`、`list_saved_snapshots`；`analyze_arguments.rs` 的 `run_analyze`、`extract_revision`、`split_tests`；`crates/cli/tests/start_page.rs`
+
+## 9.142 方法的細節只放這個方法，「看完整檔案」放在最上面、換成整個檔案的細節
+
+**決定**　方法列的 ⓘ 用 `findMemberSymbol` 找回方法的節點，先找審核用的節點，找不到再找報告裡全部的節點；原本只找審核用的，沒改動、不在審核路線上的方法（只看架構的報告裡是全部）都找不到，退回整個檔案的細節。方法細節的標題區多一顆「看完整檔案」，按了換成那個檔案（類別）的細節；方法細節裡原始碼區塊的「看完整檔案／只看此方法」拿掉（`SourcePreview` 的 `fileToggle`），其他地方的原始碼區塊照舊。
+
+**為什麼**　使用者在只看架構的報告按方法列的 ⓘ，看到的是整個檔案的 22 個成員，以為 ⓘ 就是這樣設計。要看整個檔案時，想要的是檔案的細節（成員、測試、原始碼），不是在原始碼區塊裡展開幾百行。
+
+**代價**　方法細節裡看不到方法前後的程式碼，要按「看完整檔案」再看整個檔案的原始碼，自己找到那幾行。
+
+**落點**　`viewer/src/view-data/card-keys.ts` 的 `findMemberSymbol`；`lookups.ts` 的 `listNodes`；`viewer/src/components/SymbolDetails.vue` 的 `openFileDetails`；`SourcePreview.vue` 的 `fileToggle`；`viewer/src/view-data/card-keys.test.ts`；`viewer/e2e/architecture.e2e.ts`

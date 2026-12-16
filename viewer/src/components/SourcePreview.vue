@@ -7,12 +7,13 @@ import { useSourcePreview } from '../composables/useSourcePreview';
 import CodeText from './CodeText.vue';
 import DetailSection from './DetailSection.vue';
 
-const props = defineProps<{ sectionId: string; path: string; startLine?: number; endLine?: number; closed?: boolean }>();
+const props = withDefaults(defineProps<{ sectionId: string; path: string; startLine?: number; endLine?: number; closed?: boolean; fileToggle?: boolean }>(), { startLine: undefined, endLine: undefined, closed: false, fileToggle: true });
 const state = useReviewContext();
 const sections = useDetailSections();
 const { t } = useI18n();
 const target = computed(() => ({ path: props.path, startLine: props.startLine, endLine: props.endLine }));
 const hasRange = computed(() => props.startLine !== undefined);
+const showFileToggle = computed(() => hasRange.value && props.fileToggle);
 const enabled = computed(() => state.served.value && !sections.isCollapsed(props.sectionId, props.closed));
 const { snippet, loading, error, showFullFile, toggleFullFile } = useSourcePreview(target, enabled);
 const container = ref<HTMLElement>();
@@ -67,7 +68,7 @@ watch([snippet, showFullFile], focusHighlightedLine);
   <DetailSection v-if="state.served.value" :id="sectionId" :title="t('details.source.title')" :count="lineBadge" :closed="closed">
     <template #aside>
       <div class="source-actions">
-        <button v-if="hasRange" type="button" class="source-btn" :aria-pressed="showFullFile" @click="toggleFullFile">{{ fullFileLabel }}</button>
+        <button v-if="showFileToggle" type="button" class="source-btn" :aria-pressed="showFullFile" @click="toggleFullFile">{{ fullFileLabel }}</button>
         <button type="button" class="source-btn" :aria-pressed="sections.wrapCode.value" :title="t('details.symbol.wrapTitle')" @click="sections.toggleWrap">{{ t('details.symbol.wrap') }}</button>
         <button v-if="snippet && snippet.lines.length > 0" type="button" class="source-btn" @click="writeSourceCopy">{{ copyLabel }}</button>
       </div>

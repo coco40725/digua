@@ -53,6 +53,19 @@ test.describe('系統架構', () => {
     await expect(focusHeading).toBeVisible();
   });
 
+  test('方法列的看細節只看這個方法，最上面的看完整檔案換成整個檔案的細節', async ({ page }) => {
+    await page.getByPlaceholder('找檔案、類別或成員…').fill('OrderRepository');
+    await page.keyboard.press('Enter');
+    await page.locator('.dependency-canvas').getByRole('button', { name: '在局部圖打開 OrderRepository' }).click();
+
+    const row = page.locator('.vue-flow__node li', { hasText: /^.*SaveAsync/ }).first();
+
+    await row.getByRole('button', { name: '看細節' }).dispatchEvent('click');
+    await expect(page.locator('.detail-header h2')).toHaveText(/SaveAsync/);
+    await page.locator('.detail-header').getByRole('button', { name: '看完整檔案' }).click();
+    await expect(page.locator('.detail-header h2')).toHaveText('OrderRepository');
+  });
+
   test('介面和實作之間的線寫「實作」，類別卡寫出 implements，實作的那一列寫出它實作哪個方法，不畫成互相呼叫', async ({ page }) => {
     await page.getByPlaceholder('找檔案、類別或成員…').fill('OrderRepository');
     await page.keyboard.press('Enter');

@@ -33,6 +33,13 @@ describe('從卡片的方法列找回它的 symbol', () => {
     expect(findMemberSymbol(report, CLASS_KEY, 'Save')).toBe(nodes[2]?.id);
   });
 
+  it('沒改動、不在審核路線上的方法也找得到，例如只看架構的報告', () => {
+    const unchanged = { ...node('cs:Shop.Api:M:Shop.Api.Orders.OrderService.List', 'List'), change: undefined };
+    const architectureReport = { ...report, nodes: [...nodes, unchanged] } as unknown as ViewData;
+
+    expect(findMemberSymbol(architectureReport, CLASS_KEY, 'List')).toBe(unchanged.id);
+  });
+
   it('找不到的方法回 undefined', () => {
     expect(findMemberSymbol(report, CLASS_KEY, 'Delete')).toBeUndefined();
   });
