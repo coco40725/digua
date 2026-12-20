@@ -28,7 +28,7 @@ function placeColumn(cards: readonly CardModel[], region: Region, origin: { x: n
   return { cards: placed, region: { region, x: origin.x, y: origin.y, width: width + REGION_PADDING * 2, height, empty: cards.length === 0 } };
 }
 
-export function placeColumns(columns: readonly (readonly CardModel[])[], region: Region): ColumnPlacement[] {
+export function placeColumns(columns: readonly (readonly CardModel[])[], region: Region, gap = COLUMN_GAP): ColumnPlacement[] {
   const placements: ColumnPlacement[] = [];
   let left = 0;
 
@@ -36,7 +36,7 @@ export function placeColumns(columns: readonly (readonly CardModel[])[], region:
     const placement = placeColumn(cards, region, { x: left, y: 0 });
 
     placements.push(placement);
-    left += placement.region.width + COLUMN_GAP;
+    left += placement.region.width + gap;
   }
 
   return placements;

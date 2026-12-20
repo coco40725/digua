@@ -155,7 +155,7 @@ describe('demo 資料：外部服務、資料表結構', () => {
   });
 
   it('資料表結構依外鍵由左到右排，被參照的表在左邊', () => {
-    const canvas = buildSchemaCanvas(report);
+    const canvas = buildSchemaCanvas(report, 'shop.orders');
     const xOf = (table: string) => canvas.cards.find((card) => card.id === `table:${table}`)?.x ?? -1;
 
     expect(xOf('shop.customers')).toBeLessThan(xOf('shop.orders'));

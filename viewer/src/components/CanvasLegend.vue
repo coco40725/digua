@@ -30,6 +30,7 @@ function toggleLegend(): void {
         </ul>
       </div>
       <p v-if="view === 'dependency-explorer'" class="hint">{{ t('canvas.dependency.legend.explorerHint') }}</p>
+      <p v-else-if="view === 'schema'" class="hint">{{ t('canvas.legend.hintSchema') }}</p>
       <p v-else-if="view === 'architecture'" class="hint">{{ t('canvas.legend.hintArchitecture') }}</p>
       <p v-else-if="view !== 'dependencies'" class="hint">{{ t('canvas.legend.hintReview') }}</p>
     </section>

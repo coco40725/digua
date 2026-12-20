@@ -48,8 +48,6 @@ export default {
   },
   schemaPane: {
     label: 'Database schema',
-    showAll: 'Overview all',
-    backToFocus: 'Back to {table}',
     empty: 'This report has no tables: the repo has no migrations or EF Core model, no SQL the code sends touches a table, and CI provided no schema dump.',
     searchPlaceholder: 'Search tables or columns…',
     filterLabel: 'Filter tables',

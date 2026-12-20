@@ -2,12 +2,13 @@
 import { MarkerType, VueFlow, useVueFlow, type Edge, type Node, type NodeMouseEvent, type ViewportTransform } from '@vue-flow/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { provideCanvasContext } from '../composables/useCanvasContext';
-import type { CanvasModel } from '../view-data/card-model';
+import type { CanvasModel, CardModel, EdgeModel } from '../view-data/card-model';
 import { readCardWidth } from '../layout/card-width';
 import { computeStartCorner, type ViewportCorner } from '../layout/start-corner';
 import { resolveEdgeSides } from '../layout/edge-sides';
 import { describeEdgeClass, describeEdgeStyle, findEdgeColor } from '../layout/edge-style';
 import { mergeCardEdges } from '../layout/edge-merge';
+import { formatRelationMarkerId } from '../layout/relation-markers';
 import { collectTracedEdges, locateTraceStart, type TraceDirection } from '../filter/edge-trace';
 import { computeAnchoredViewport, createAnchor, findPlacement, type ScreenAnchor } from '../layout/viewport-anchor';
 import type { RegionExtent } from '../layout/region-lanes';
@@ -15,14 +16,16 @@ import { REGION_LABELS, type Region } from '../view-data/regions';
 import CanvasRegionStrip from './CanvasRegionStrip.vue';
 import CardNode from './CardNode.vue';
 import RegionNode from './RegionNode.vue';
+import RelationEdge from './RelationEdge.vue';
 import RoutedEdge from './RoutedEdge.vue';
 import CanvasZoom from './CanvasZoom.vue';
 
-const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; viewKey?: string; startAtChange?: boolean; traceStarts?: [string, TraceDirection][] }>();
+const props = defineProps<{ flowId: string; canvas: CanvasModel | undefined; fitKey: string; selectedId?: string; clickableRegions?: Region[]; revealCardId?: string; revealTick?: number; hoveredId?: string; detailsFor?: (targetId: string, cardId: string) => boolean; zoom: number | undefined; fitMinZoom?: number; centerCardId?: string; viewKey?: string; startAtChange?: boolean; traceStarts?: [string, TraceDirection][] }>();
 const emit = defineEmits<{ card: [cardId: string]; row: [rowId: string, cardId: string]; details: [targetId: string, cardId: string]; region: [region: Region]; toggle: [cardId: string]; structure: [cardId: string]; cardDepth: [key: string, open: boolean]; hover: [cardId: string | undefined]; zoom: [zoom: number | undefined]; pane: [] }>();
 const { fitView, getViewport, setCenter, setViewport, onNodesInitialized, onViewportChangeStart, onViewportChangeEnd, dimensions } = useVueFlow(props.flowId);
 const DEFAULT_ZOOM = 1;
 const FIT_MIN_ZOOM = 0.85;
+const TOP_MARGIN = 24;
 const fixed = { draggable: false, connectable: false, selectable: false, focusable: false };
 const ANCHOR_WINDOW = 3000;
 const FLASH_DURATION = 1600;
@@ -114,15 +117,33 @@ provideCanvasContext({
 });
 
 const edges = computed<Edge[]>(() => shownEdges.value.map((edge) => ({
-  id: edge.id, source: edge.source, target: edge.target, ...resolveEdgeSides(edge, cardsById.value), 'data': { route: edge.route },
-  type: edge.route ? 'routed' : 'smoothstep', pathOptions: { borderRadius: 12, offset: 32 }, animated: edge.focused,
-  class: describeEdgeClass(edge), style: { ...describeEdgeStyle(edge) }, label: edge.label,
+  id: edge.id, source: edge.source, target: edge.target, ...resolveEdgeSides(edge, cardsById.value), 'data': { route: edge.route, ends: edge.ends },
+  type: describeEdgeType(edge), pathOptions: { borderRadius: 12, offset: 32 }, animated: edge.focused,
+  class: describeEdgeClass(edge), style: { ...describeEdgeStyle(edge), ...describeRelationMarkers(edge) }, label: edge.label,
   markerEnd: edge.kind === 'foreign-key' ? undefined : { type: MarkerType.ArrowClosed, color: findEdgeColor(edge), width: 14, height: 14 },
 })));
 
+function describeEdgeType(edge: EdgeModel): string {
+  if (edge.ends !== undefined) {
+    return 'relation';
+  }
+
+  return edge.route ? 'routed' : 'smoothstep';
+}
+
+function describeRelationMarkers(edge: EdgeModel): { markerStart?: string; markerEnd?: string } {
+  if (edge.ends === undefined) {
+    return {};
+  }
+
+  const markerEnd = `url(#${formatRelationMarkerId(edge.ends.target)})`;
+
+  return edge.ends.mixedSource === true ? { markerEnd } : { markerStart: `url(#${formatRelationMarkerId(edge.ends.source)})`, markerEnd };
+}
+
 async function placeCanvasInView(zoom: number | undefined): Promise<void> {
   await nextTick();
-  await fitView(zoom === undefined ? { padding: 0.04, minZoom: FIT_MIN_ZOOM, maxZoom: DEFAULT_ZOOM } : { padding: 0.04, minZoom: zoom, maxZoom: zoom });
+  await fitView(zoom === undefined ? { padding: 0.04, minZoom: props.fitMinZoom ?? FIT_MIN_ZOOM, maxZoom: DEFAULT_ZOOM } : { padding: 0.04, minZoom: zoom, maxZoom: zoom });
 
   const placed = getViewport();
 
@@ -191,7 +212,7 @@ async function placeView(): Promise<void> {
   const saved = props.viewKey === undefined ? undefined : savedViews.get(props.viewKey);
 
   if (saved === undefined) {
-    await placeCanvasInView(props.zoom);
+    await placeFitOrCenter();
   } else {
     await nextTick();
     await setViewport(saved);
@@ -201,9 +222,26 @@ async function placeView(): Promise<void> {
 onNodesInitialized(() => {
   if (fitPending.value) {
     fitPending.value = false;
-    void placeCanvasInView(props.zoom);
+    void placeFitOrCenter();
   }
 });
+
+async function placeFitOrCenter(): Promise<void> {
+  const centerId = props.centerCardId;
+  const card = centerId === undefined ? undefined : cardsById.value.get(centerId);
+
+  await placeCanvasInView(props.zoom);
+
+  if (card !== undefined && !isPaneFitting(getViewport().zoom)) {
+    await placeCardOnTop(card);
+  }
+}
+
+async function placeCardOnTop(card: CardModel): Promise<void> {
+  const zoom = FIT_MIN_ZOOM;
+
+  await setViewport({ zoom, x: dimensions.value.width / 2 - (card.x + readCardWidth(card) / 2) * zoom, y: TOP_MARGIN - card.y * zoom });
+}
 const revealedKey = ref<string>();
 const pendingFit = ref(false);
 
@@ -282,6 +320,9 @@ function fitWholeCanvas(): void {
       </template>
       <template #node-region="{ id }">
         <RegionNode :node-id="id" />
+      </template>
+      <template #edge-relation="edgeProps">
+        <RelationEdge :id="edgeProps.id" :source-x="edgeProps.sourceX" :source-y="edgeProps.sourceY" :target-x="edgeProps.targetX" :target-y="edgeProps.targetY" :source-position="edgeProps.sourcePosition" :target-position="edgeProps.targetPosition" :ends="edgeProps.data.ends" :style="edgeProps.style" />
       </template>
       <template #edge-routed="edgeProps">
         <RoutedEdge :id="edgeProps.id" :marker-end="edgeProps.markerEnd" :route="edgeProps.data?.route" :style="edgeProps.style" :label="readEdgeLabel(edgeProps.label)" />

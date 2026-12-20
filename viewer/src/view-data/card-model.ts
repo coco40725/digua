@@ -65,6 +65,16 @@ export interface CardModel {
   height: number;
 }
 
+export type RelationEnd = 'one' | 'zero-or-one' | 'zero-or-many';
+
+export interface RelationEnds {
+  source: RelationEnd;
+  target: RelationEnd;
+  sourceSlot?: number;
+  mixedSource?: boolean;
+  laneX?: number;
+}
+
 export interface EdgeModel {
   id: string;
   source: string;
@@ -84,6 +94,7 @@ export interface EdgeModel {
   foldedTarget?: boolean;
   trace?: 'up' | 'down';
   routeKey?: string;
+  ends?: RelationEnds;
   route?: { x: number; y: number }[];
   cardRoute?: { x: number; y: number }[];
 }

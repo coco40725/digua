@@ -50,8 +50,6 @@ export default {
   },
   schemaPane: {
     label: '資料庫結構',
-    showAll: '鳥瞰全部',
-    backToFocus: '回到 {table}',
     empty: '這份報告沒有資料表：repo 裡找不到 migration、EF Core model，程式送出的 SQL 也沒碰到任何表，CI 也沒給 schema dump。',
     searchPlaceholder: '搜尋表名或欄位…',
     filterLabel: '篩選資料表',

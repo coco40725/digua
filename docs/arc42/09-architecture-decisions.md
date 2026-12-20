@@ -2426,3 +2426,31 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 舊快照沒有 `structural`，舊報告的物件字面值實作照舊寫成「實作」，要重新分析。
 
 **落點**　`extractors/typescript/src/collectors/interface-members.ts` 的 `linkMember`、`findInlineOwnerId`、`hasInlineBody`，`declared-symbol.ts` 的 `findEnclosingDeclaredSymbol`；`extractors/typescript/src/snapshot/snapshot-model.ts` 的 `EdgeEntry`；`schemas/snapshot.schema.json` 的 `resolution`；`crates/core/src/schema/edge_resolution.rs` 的 `EdgeResolution::Structural`；`crates/core/src/view/architecture/system_use.rs` 的 `structural`，`system_map_builder.rs` 的 `collect_structural_ends`、`is_structural`，`lineage_builder.rs` 的 `collect_class_lineage`；`schemas/view-data.schema.json` 的 `system_use`；`viewer/src/view-data/class-implementations.ts` 的 `listImplementations`，`viewer/src/layout/focus-canvas.ts` 的 `classifyUseEdge`；測試 `extractors/typescript/test/injected-implementations.test.ts`、`crates/core/tests/system_map_edges.rs`、`architecture_view.rs`、`impact.rs`、`snapshot_format.rs`、`view_schema.rs`，`viewer/src/view-data/class-implementations.test.ts`、`viewer/src/layout/focus-dispatch.test.ts`
+
+## 9.146 資料庫關聯圖照 ER／UML 畫：選中的表在中間，外鍵線兩端標出幾筆對幾筆；拿掉「鳥瞰全部」
+
+**決定**
+
+- **排版**：`buildSchemaCanvas` 一定要有選中的表，沒有就不畫。選中的表放中間、列出全部欄位和索引；它參照的表放左邊，參照它的表放右邊（同時是兩種的放左邊）。鄰居表只列主鍵和這些關聯用到的欄位，其他欄位寫成一行「另外 N 欄沒有參與這些關聯」，不調暗。只畫跟選中的表有關的外鍵，鄰居表之間的不畫。欄距 200（`placeColumns` 多收一個欄距參數）。
+- **線**：新的邊種類 `relation`，實線，一律畫著（`affected: true`）。原本 `FlowCanvas` 只畫追蹤中或 `affected` 的線，外鍵線兩個都不是，關聯圖上一條線都沒有。
+- **每條線走自己的垂直通道**：`routeRelationLanes` 在兩欄卡片之間替每個起點欄位排一條垂直通道（`laneX`），`RelationEdge.vue` 照它畫「橫、直、橫」三段。同一個起點欄位出去的線共用一條主幹，終點都接到同一個起點，不會搞混。通道的左右順序：一個間隙裡不超過 7 個起點時，把每種順序都算一次，一段橫線跟另一條線的橫線疊在同一個高度算 10 分，橫線穿過別條線的直線算 1 分，取最低分；超過 7 個起點，就照跨越的高度由大到小排。欄距跟著起點數量加寬。原本用 Vue Flow 的 smoothstep，每條線都在兩欄正中間轉彎，直的那段全疊在一起，看不出哪條線接哪張表。
+- **兩端標幾筆**：`EdgeModel.ends`（`RelationEnds`）。被參照的表那一端：外鍵欄都不能是空的是 `one`，有一欄可以是空的是 `zero-or-one`。有外鍵的表那一端：外鍵欄剛好是主鍵或某個唯一索引是 `zero-or-one`，否則 `zero-or-many`。`RelationEdge.vue` 在線端旁邊寫 UML 的 `1`、`0..1`、`0..*`，線端畫鴉爪符號（`RelationMarkers.vue` 的 `||`、`o|`、`o<`）。
+- **同一欄出去好幾條線**：被參照那端的值都一樣時，數字只寫一次；值不一樣時（有的外鍵欄可以是空的），每種值寫一次、上下錯開（`sourceSlot`），那一端不畫符號（`mixedSource`），不然 `||` 和 `o|` 疊起來會像另一種符號。
+- **符號怎麼接上去**：`FlowCanvas` 用 inline style 的 `marker-start`、`marker-end` 指到 `RelationMarkers.vue` 的定義，不走 Vue Flow 的 `markerStart`、`markerEnd`：字串值會被 Vue Flow 當成箭頭種類，自己生一個同 id 的空 marker，先出現在文件裡，蓋掉我們的定義。
+- **一打開看哪裡**：關聯圖不沿用其他畫布存下的縮放，每次換表都重新適配，最小縮到 60%（`fitMinZoom`）；60% 還放不下，就用 85% 把選中的表放在上方置中（`centerCardId`、`placeFitOrCenter`）。
+- **圖例**：`CanvasLegend` 多一個 `schema` view，列三種端點和怎麼讀。
+- **拿掉「鳥瞰全部」**：`SchemaPane` 的 `showOverview` 和兩個翻譯字串一起刪。
+
+**為什麼**　使用者要的是一眼看出一對多、一對一，像 ER 圖、UML 那樣看線端就知道。第一版把所有鄰居表整張攤開又調暗，線是暗色點線、擠在同一條通道，標籤浮在半路分不出屬於哪條線，使用者說可讀性太差；第二版線在同一處轉彎疊在一起，使用者說看不出哪條線對哪張表。以選中的表為中心、左邊參照右邊被參照，線不用繞；鄰居表只留關聯用到的欄位，卡片短，線也短。鳥瞰全部在 53 張表的 repo 上線條糊成一片，使用者說用不到；看整體靠左邊的資料表清單和篩選。
+
+**代價**
+
+- 幾筆對幾筆只從欄位可不可以是空的、主鍵和唯一索引推，資料庫沒寫出來的商業規則（例如「一張單至少一筆明細」）推不出來，有外鍵的那一端最少只寫零。
+- 外鍵欄只是某個較大唯一索引的一部分時，算多筆。
+- 只在 SQL 裡看到的表（9.91）沒有外鍵，關聯圖上不會有線。
+- 鄰居表之間的外鍵看不到，要點那張表才看得到。
+- 同一欄出去、被參照那端的值不一樣時，那一端只剩數字沒有符號。
+- 關聯圖不記使用者調過的縮放，換一張表就重新適配。
+- 有些交叉避不掉（例如下面的表接到選中的表上面幾欄，一定會穿過上面表的短線），排序只保證不疊線、交叉盡量少。
+
+**落點**　`viewer/src/layout/schema-canvas.ts` 的 `buildSchemaCanvas`、`listRelations`、`buildRelationEdge`、`describeRelationEnds`、`isUniqueKey`、`markSharedSources`、`buildNeighborCard`、`listRelationColumns`、`RELATION_COLUMN_GAP`；`layout/column-stack.ts` 的 `placeColumns`；`layout/relation-markers.ts` 的 `formatRelationMarkerId`、`RELATION_ENDS`；`layout/relation-lanes.ts` 的 `routeRelationLanes`、`selectOrder`、`measurePairCost`；`layout/edge-style.ts` 的 `EDGE_LINES.relation`；`view-data/card-model.ts` 的 `RelationEnd`、`RelationEnds`、`EdgeModel.ends`；`components/RelationEdge.vue`、`RelationMarkers.vue`、`FlowCanvas.vue` 的 `describeEdgeType`、`describeRelationMarkers`、`placeFitOrCenter`、`placeCardOnTop`、`SchemaPane.vue`、`CanvasLegend.vue`、`LegendSample.vue`；`filter/legend-entries.ts` 的 `SCHEMA_GROUPS`；測試 `viewer/src/layout/schema-canvas.test.ts`、`relation-lanes.test.ts`、`viewer/src/view-data/review-units.test.ts`

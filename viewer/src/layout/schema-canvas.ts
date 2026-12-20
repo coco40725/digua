@@ -1,16 +1,27 @@
-import { translate } from '../i18n/translate';
-import { formatHandle, measureCardHeight, type CanvasModel, type CardModel, type CardRow, type EdgeModel, type RowTone } from '../view-data/card-model';
+import { translate, translatePlural } from '../i18n/translate';
+import { formatHandle, measureCardHeight, type CanvasModel, type CardModel, type CardRow, type EdgeModel, type RelationEnd, type RowTone } from '../view-data/card-model';
 import { placeColumns } from './column-stack';
+import { routeRelationLanes, LANE_MARGIN, LANE_SPACING } from './relation-lanes';
 import type { SchemaSourceKind, SchemaTable } from '../view-data/details';
 import type { ViewData } from '../view-data/view-data';
 import { isWriteOperation } from '../view-data/table-impacts';
 import { findTableEntry } from '../view-data/schema-tables';
+
+type ForeignKey = SchemaTable['foreign_keys'][number];
+
+interface Relation {
+  child: SchemaTable;
+  key: ForeignKey;
+}
 
 export interface ColumnUse {
   written: Set<string>;
   read: Set<string>;
   operations: Set<string>;
 }
+
+const RELATION_COLUMN_GAP = 200;
+const COLUMN_PADDING = 24;
 
 const SOURCE_LABELS: Record<SchemaSourceKind, string> = { dump: 'schema dump', migration: 'migration', 'ef-core': 'EF Core', 'entity-attribute': '[Table]', 'sql-only': 'SQL only' };
 
@@ -71,92 +82,101 @@ export function buildTableCard(table: SchemaTable, use: ColumnUse | undefined, d
   };
 }
 
-function measureDepths(tables: readonly SchemaTable[]): Map<string, number> {
-  const byName = new Map(tables.map((table) => [table.name, table]));
-  const depths = new Map<string, number>();
-  const measure = (name: string, seen: ReadonlySet<string>): number => {
-    const known = depths.get(name);
-    const parents = (byName.get(name)?.foreign_keys ?? []).map((key) => key.table).filter((parent) => byName.has(parent) && !seen.has(parent));
-    const depth = known ?? (parents.length === 0 ? 0 : 1 + Math.max(...parents.map((parent) => measure(parent, new Set([...seen, name])))));
-
-    depths.set(name, depth);
-
-    return depth;
-  };
-
-  tables.forEach((table) => measure(table.name, new Set()));
-
-  return depths;
+function isSameColumnSet(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((column) => right.includes(column));
 }
 
-function pushParentsRight(tables: readonly SchemaTable[], depths: Map<string, number>): void {
-  const byDepth = [...tables].sort((left, right) => (depths.get(right.name) ?? 0) - (depths.get(left.name) ?? 0));
+function isUniqueKey(table: SchemaTable, columns: readonly string[]): boolean {
+  const primaryKey = table.columns.filter((column) => column.primary_key === true).map((column) => column.name);
 
-  for (const table of byDepth) {
-    const childDepths = tables.filter((child) => child.foreign_keys.some((key) => key.table === table.name)).map((child) => depths.get(child.name) ?? 0);
-
-    if (childDepths.length > 0) {
-      depths.set(table.name, Math.min(...childDepths) - 1);
-    }
-  }
+  return isSameColumnSet(primaryKey, columns) || table.indexes.some((index) => index.unique && isSameColumnSet(index.columns, columns));
 }
 
-function sortColumnByNeighbors(column: readonly SchemaTable[], previousOrder: ReadonlyMap<string, number>): SchemaTable[] {
-  const measureWeight = (table: SchemaTable) => {
-    const parents = table.foreign_keys.map((key) => previousOrder.get(key.table)).filter((order): order is number => order !== undefined);
+function describeRelationEnds(table: SchemaTable, key: ForeignKey): { source: RelationEnd; target: RelationEnd } {
+  const isOptional = table.columns.some((column) => key.columns.includes(column.name) && column.nullable);
 
-    return parents.length === 0 ? Number.MAX_SAFE_INTEGER : parents.reduce((sum, order) => sum + order, 0) / parents.length;
-  };
-
-  return [...column].sort((left, right) => measureWeight(left) - measureWeight(right) || left.name.localeCompare(right.name));
+  return { source: isOptional ? 'zero-or-one' : 'one', target: isUniqueKey(table, key.columns) ? 'zero-or-one' : 'zero-or-many' };
 }
 
-function groupColumns(tables: readonly SchemaTable[]): SchemaTable[][] {
-  const depths = measureDepths(tables);
+function listRelations(tables: readonly SchemaTable[], focus: SchemaTable): Relation[] {
+  const outgoing = focus.foreign_keys.map((key) => ({ child: focus, key }));
+  const incoming = tables.filter((table) => table.name !== focus.name).flatMap((table) => table.foreign_keys.filter((key) => key.table === focus.name).map((key) => ({ child: table, key })));
 
-  pushParentsRight(tables, depths);
-
-  const columnCount = Math.max(0, ...depths.values()) + 1;
-  const columns: SchemaTable[][] = [];
-  const order = new Map<string, number>();
-
-  for (let depth = 0; depth < columnCount; depth += 1) {
-    const column = sortColumnByNeighbors(tables.filter((table) => depths.get(table.name) === depth), order);
-
-    column.forEach((table, index) => order.set(table.name, index));
-    columns.push(column);
-  }
-
-  return columns;
+  return [...outgoing, ...incoming].filter((relation) => tables.some((table) => table.name === relation.key.table));
 }
 
-function findNeighborNames(tables: readonly SchemaTable[], focus: string): Set<string> {
-  const focused = tables.find((table) => table.name === focus);
-  const parents = focused?.foreign_keys.map((key) => key.table) ?? [];
-  const children = tables.filter((table) => table.foreign_keys.some((key) => key.table === focus)).map((table) => table.name);
-
-  return new Set([focus, ...parents, ...children]);
-}
-
-function buildForeignKeyEdges(tables: readonly SchemaTable[]): EdgeModel[] {
-  const shown = new Set(tables.map((table) => table.name));
-
-  return tables.flatMap((table) => table.foreign_keys.filter((key) => shown.has(key.table)).map((key) => ({
-    id: `${table.name}:${key.columns.join(',')}>${key.table}`,
+function buildRelationEdge({ child, key }: Relation): EdgeModel {
+  return {
+    id: `${child.name}:${key.columns.join(',')}>${key.table}`,
     source: `table:${key.table}`,
-    target: `table:${table.name}`,
+    target: `table:${child.name}`,
     sourceHandle: formatHandle('out', `col:${key.table}.${key.references[0] ?? ''}`),
-    targetHandle: formatHandle('in', `col:${table.name}.${key.columns[0] ?? ''}`),
-    kind: 'foreign-key', focused: false, dimmed: false, indirect: false, shape: 'step' as const,
-  })));
+    targetHandle: formatHandle('in', `col:${child.name}.${key.columns[0] ?? ''}`),
+    kind: 'relation', focused: false, dimmed: false, indirect: false, affected: true, shape: 'step', ends: describeRelationEnds(child, key),
+  };
 }
 
-export function buildSchemaCanvas(report: ViewData, focusTable?: string): CanvasModel {
-  const allTables = report.schema ?? [];
-  const tables = focusTable === undefined ? allTables : allTables.filter((table) => findNeighborNames(allTables, focusTable).has(table.name));
-  const uses = collectColumnUses(report);
-  const columns = groupColumns(tables).map((column) => column.map((table) => buildTableCard(table, findTableEntry(uses, table.name), focusTable === undefined ? !findTableEntry(uses, table.name) : table.name !== focusTable)));
-  const placements = placeColumns(columns, 'database');
+function markSharedSources(edges: readonly EdgeModel[]): EdgeModel[] {
+  const valuesByHandle = new Map<string, RelationEnd[]>();
+  const labelled = new Set<string>();
 
-  return { cards: placements.flatMap((placement) => placement.cards), edges: buildForeignKeyEdges(tables), regions: [] };
+  for (const edge of edges) {
+    const values = valuesByHandle.get(edge.sourceHandle) ?? [];
+
+    valuesByHandle.set(edge.sourceHandle, values.includes(edge.ends?.source ?? 'one') ? values : [...values, edge.ends?.source ?? 'one']);
+  }
+
+  return edges.map((edge) => {
+    const ends = edge.ends ?? { source: 'one', target: 'zero-or-many' };
+    const values = valuesByHandle.get(edge.sourceHandle) ?? [];
+    const key = `${edge.sourceHandle}|${ends.source}`;
+    const isFirst = !labelled.has(key);
+
+    labelled.add(key);
+
+    return { ...edge, ends: { ...ends, sourceSlot: isFirst ? values.indexOf(ends.source) : undefined, mixedSource: values.length > 1 } };
+  });
+}
+
+function listRelationColumns(table: SchemaTable, relations: readonly Relation[]): Set<string> {
+  const keys = relations.flatMap(({ child, key }) => [...(child.name === table.name ? key.columns : []), ...(key.table === table.name ? key.references : [])]);
+  const primaryKey = table.columns.filter((column) => column.primary_key === true).map((column) => column.name);
+
+  return new Set([...primaryKey, ...keys]);
+}
+
+function buildNeighborCard(table: SchemaTable, use: ColumnUse | undefined, relations: readonly Relation[]): CardModel {
+  const card = buildTableCard(table, use, false);
+  const shown = listRelationColumns(table, relations);
+  const members = card.members.filter((row) => shown.has(row.label));
+  const hidden = table.columns.length - members.length;
+  const footer = hidden === 0 ? [] : [translatePlural('canvas.schema.otherColumns', hidden)];
+
+  return { ...card, members, footer, height: measureCardHeight(members.length, footer.length) };
+}
+
+function sortByName(tables: Iterable<SchemaTable>): SchemaTable[] {
+  return [...tables].sort((left, right) => left.name.localeCompare(right.name));
+}
+
+export function buildSchemaCanvas(report: ViewData, focusTable: string | undefined): CanvasModel {
+  const tables = report.schema ?? [];
+  const focus = tables.find((table) => table.name === focusTable);
+
+  if (focus === undefined) {
+    return { cards: [], edges: [], regions: [] };
+  }
+
+  const relations = listRelations(tables, focus);
+  const byName = new Map(tables.map((table) => [table.name, table]));
+  const parents = sortByName(new Set(relations.filter(({ child }) => child.name === focus.name).map(({ key }) => byName.get(key.table)).filter((table): table is SchemaTable => table !== undefined && table.name !== focus.name)));
+  const children = sortByName(new Set(relations.map(({ child }) => child).filter((table) => table.name !== focus.name && !parents.includes(table))));
+  const uses = collectColumnUses(report);
+  const buildNeighbor = (table: SchemaTable) => buildNeighborCard(table, findTableEntry(uses, table.name), relations);
+  const columns = [parents.map(buildNeighbor), [buildTableCard(focus, findTableEntry(uses, focus.name), false)], children.map(buildNeighbor)].filter((column) => column.length > 0);
+  const laneCount = relations.filter(({ child }) => child.name === focus.name).length;
+  const placements = placeColumns(columns, 'database', Math.max(RELATION_COLUMN_GAP, LANE_MARGIN * 2 + laneCount * LANE_SPACING - COLUMN_PADDING * 2));
+  const cards = placements.flatMap((placement) => placement.cards);
+
+  return { cards, edges: routeRelationLanes(cards, markSharedSources(relations.map(buildRelationEdge))), regions: [] };
 }

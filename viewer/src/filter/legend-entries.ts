@@ -3,7 +3,8 @@ export type LegendMark =
   | 'badge-added' | 'badge-modified' | 'badge-removed'
   | 'line-calls' | 'line-references' | 'line-writes' | 'line-runs'
   | 'line-upstream' | 'line-downstream'
-  | 'dependency-plain' | 'dependency-external' | 'dependency-violation' | 'cell-cycle';
+  | 'dependency-plain' | 'dependency-external' | 'dependency-violation' | 'cell-cycle'
+  | 'relation-one' | 'relation-zero-or-one' | 'relation-zero-or-many';
 
 export interface LegendGroup {
   title: string;
@@ -58,9 +59,24 @@ const EXPLORER_GROUPS: LegendGroup[] = [
   },
 ];
 
-export type LegendView = 'review' | 'architecture' | 'dependencies' | 'dependency-explorer';
+const SCHEMA_GROUPS: LegendGroup[] = [
+  {
+    title: translate('canvas.legend.relationEnds'),
+    entries: [
+      { mark: 'relation-one', label: translate('canvas.legend.relationOne') },
+      { mark: 'relation-zero-or-one', label: translate('canvas.legend.relationZeroOrOne') },
+      { mark: 'relation-zero-or-many', label: translate('canvas.legend.relationZeroOrMany') },
+    ],
+  },
+];
+
+export type LegendView = 'review' | 'architecture' | 'dependencies' | 'dependency-explorer' | 'schema';
 
 export function listLegendGroups(view: LegendView): LegendGroup[] {
+  if (view === 'schema') {
+    return SCHEMA_GROUPS;
+  }
+
   if (view === 'dependencies') {
     return DEPENDENCY_GROUPS;
   }

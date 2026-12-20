@@ -44,6 +44,7 @@ const EDGE_LINES: Record<string, EdgeLine> = {
   writes: WRITE_LINE,
   runs: RUNS_LINE,
   'foreign-key': { dash: '3 4', width: 1.25 },
+  relation: { width: 1 },
   structure: { dash: '3 4', width: 1.25 },
 };
 

@@ -68,6 +68,11 @@ export default {
     runs: '實際執行（DI 決定的實作）',
     hintArchitecture: '勾選左邊的路徑，或點類別、方法，就會畫線；按 ⓘ 看細節',
     hintReview: '平常只畫卡片；點卡片或方法才畫線，可以複選；按 ⓘ 看細節',
+    relationEnds: '外鍵兩端',
+    relationOne: '剛好一筆',
+    relationZeroOrOne: '零或一筆',
+    relationZeroOrMany: '零到多筆',
+    hintSchema: '線從被參照的表連到有外鍵的表；線端的符號和數字（1、0..1、0..*）表示對面一筆資料，這一端可以有幾筆。參照的表在左邊，被參照的表在右邊',
   },
   dispatch: {
     implements: '實作',
@@ -138,6 +143,7 @@ export default {
     index: '{name}（{columns}）',
     uniqueIndex: '唯一 {name}（{columns}）',
     source: '來源：{source}',
+    otherColumns: '另外 {count} 欄沒有參與這些關聯 | 另外 {count} 欄沒有參與這些關聯',
   },
   tableEdges: {
     summary: '碰到 {count} 張表：{names} | 碰到 {count} 張表：{names}',

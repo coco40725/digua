@@ -136,3 +136,13 @@ span.cell-violation {
   color: var(--on-accent);
   font-weight: 600;
 }
+
+svg.relation {
+  width: 36px;
+  height: 16px;
+}
+
+.relation-line {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}

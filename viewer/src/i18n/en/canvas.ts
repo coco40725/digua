@@ -67,6 +67,11 @@ export default {
     runs: 'Runs (implementation picked by DI)',
     hintArchitecture: 'Check a route on the left, or click a class or method, to draw its lines. Press ⓘ for details.',
     hintReview: 'Only cards are drawn at first. Click cards or methods to draw their lines; you can pick several. Press ⓘ for details.',
+    relationEnds: 'Foreign key ends',
+    relationOne: 'Exactly one',
+    relationZeroOrOne: 'Zero or one',
+    relationZeroOrMany: 'Zero or more',
+    hintSchema: 'Each line runs from the referenced table to the table holding the foreign key. The mark and number at each end (1, 0..1, 0..*) say how many rows that end can have for one row on the other end. Tables this one references sit on the left, tables that reference it on the right.',
   },
   dispatch: {
     implements: 'implements',
@@ -137,6 +142,7 @@ export default {
     index: '{name} ({columns})',
     uniqueIndex: 'unique {name} ({columns})',
     source: 'Source: {source}',
+    otherColumns: '{count} more column not in these relations | {count} more columns not in these relations',
   },
   tableEdges: {
     summary: 'Touches {count} table: {names} | Touches {count} tables: {names}',
