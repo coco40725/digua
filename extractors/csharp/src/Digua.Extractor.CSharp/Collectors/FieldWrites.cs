@@ -41,18 +41,31 @@ public sealed class FieldWrites(CallerIndex callers, IReadOnlyList<Compilation> 
         return left is TupleExpressionSyntax tuple ? tuple.Arguments.SelectMany(argument => ListAssignedExpressions(argument.Expression)) : [left];
     }
 
+    private static IEnumerable<string> ListDeclaredFieldNames(SyntaxTree tree)
+    {
+        return tree.GetRoot().DescendantNodes()
+            .OfType<FieldDeclarationSyntax>()
+            .SelectMany(field => field.Declaration.Variables)
+            .Select(variable => variable.Identifier.ValueText);
+    }
+
     private HashSet<string> CollectWrittenFields()
     {
         var trees = compilations
             .SelectMany(compilation => compilation.SyntaxTrees)
             .Where(tree => CompilationWalker.IsRepositorySource(repositoryRoot, tree.FilePath))
-            .Distinct();
+            .Distinct()
+            .ToList();
+        var fieldNames = trees.SelectMany(ListDeclaredFieldNames).ToHashSet(StringComparer.Ordinal);
         var fields = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var tree in trees)
         {
             var model = callers.FindModel(tree);
-            var writtenInTree = model is null ? [] : ListWriteTargets(tree.GetRoot()).Select(target => model.GetSymbolInfo(target).Symbol).OfType<IFieldSymbol>();
+            var writtenInTree = model is null ? [] : ListWriteTargets(tree.GetRoot())
+                .Where(target => fieldNames.Contains(SyntaxNames.ReadName(target)))
+                .Select(target => model.GetSymbolInfo(target).Symbol)
+                .OfType<IFieldSymbol>();
 
             fields.UnionWith(writtenInTree.Select(CreateKey));
         }

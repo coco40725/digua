@@ -7,6 +7,8 @@ namespace Digua.Extractor.CSharp.Collectors;
 /// <summary>EF Core model 裡每個 entity 的資料表結構，跨所有專案收集；表名規則跟 EfCoreModel 相同。</summary>
 public sealed class EfCoreSchema(string repositoryRoot)
 {
+    private static readonly HashSet<string> ConfigurationNames = ["EntityTypeBuilder", "Entity", "HasKey", "HasIndex", "Property", "HasOne", "HasMany", "ToTable"];
+
     private const int ConfigurationRank = 0;
     private const int DeclarationRank = 1;
     private const int DbSetRank = 2;
@@ -75,6 +77,11 @@ public sealed class EfCoreSchema(string repositoryRoot)
         foreach (var property in root.DescendantNodes().OfType<PropertyDeclarationSyntax>())
         {
             AddDbSetProperty(property, model, relativePath);
+        }
+
+        if (!SyntaxNames.HasAnyIdentifier(root, ConfigurationNames))
+        {
+            return;
         }
 
         foreach (var invocation in root.DescendantNodes().OfType<InvocationExpressionSyntax>())

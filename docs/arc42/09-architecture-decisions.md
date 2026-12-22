@@ -2479,3 +2479,25 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - extractor 被停掉時不會清自己的暫存資料夾，見 11.55。
 
 **落點**　`crates/cli/src/cancel_signal.rs` 的 `CancelSignal`，`process_tree.rs` 的 `stop_process_tree`，`analysis_status.rs` 的 `AnalysisStatus::Canceled`、`cancel`，`analysis_job.rs` 的 `wait_fetch_turn`、`finish_job`，`analyze_arguments.rs` 的 `replace_report`，`report_source.rs` 的 `ReportSource::remove`，`runner.rs` 的 `run_extractor`，`git.rs` 的 `export_tree`、`run_fetch`，`start_session.rs` 的 `cancel_analysis`；`viewer/src/composables/useStartPage.ts` 的 `cancelAnalysis`、`useFreshness.ts` 的 `cancelRerun`，`components/StartAnalysisPanel.vue`、`FreshnessStatus.vue`；測試 `crates/cli/tests/start_page.rs`、`crates/cli/tests/analyze_output.rs`、`viewer/src/composables/useFreshness.test.ts`、`viewer/e2e/start.e2e.ts`
+
+## 9.148 C# extractor 先看名字，符合才解析符號
+
+**決定**　掃整個 repo 的收集步驟，先只看語法上的名字（`SyntaxNames`），可能符合才問 Roslyn 那是哪個符號。判斷條件沒有變，最後還是以符號為準：
+
+- 服務註冊：只解析名字是 `AddScoped`、`AddHostedService` 這類的呼叫。
+- `HttpClient` 的 `BaseAddress`：只解析左邊叫 `BaseAddress` 的指定。
+- 被改過的欄位：只解析左邊的名字跟 repo 裡某個欄位同名的指定。
+- EF Core 的資料表設定：整個檔案沒有出現 `EntityTypeBuilder`、`Entity`、`HasKey`、`HasIndex`、`Property`、`HasOne`、`HasMany`、`ToTable` 任何一個名字，就不解析裡面的呼叫。
+- 架構測試規則：專案看不到 ArchUnitNET 或 NetArchTest 的 namespace，或檔案裡沒有名字含 `Depend` 的東西，就跳過。
+
+**為什麼**　每個步驟各自建 `SemanticModel`，問一個呼叫的符號就要解析它所在的方法內容，所以同樣的方法內容被重複解析好幾遍。拿 8 個專案、2,432 個 C# 檔的 repo 量，前後兩版的快照一個 byte 都沒有差。電腦不忙時，舊版整次 7 分 42 秒，其中 build 約 50 秒；改完之後，build 以外的部分是 3 分 30 秒（重用已經 build 好的結果，只量一次）。改完的版本連 build 一起跑，還沒有在電腦不忙時量過。
+
+試過但沒有採用：
+
+- 重用 `CallerIndex` 建過的 `SemanticModel`：7 分 42 秒變 7 分 15 秒，差距太小。
+- 關掉 nullable 分析（`run-nullable-analysis=never`）：沒有變快。
+- 用多顆核心先解析一批檔案，再照順序收集：用預設的 GC 反而變慢；把 gen0 加大到 256 MB 才打平，不值得多出來的複雜度。
+
+**代價**　EF Core 的設定如果整個檔案只呼叫自訂的擴充方法，又沒有出現上面任何一個名字，那個檔案的設定會漏掉。要支援新的註冊方法或設定方法時，名字清單要一起加。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SyntaxNames.cs`，`ServiceRegistrations.cs` 的 `IsRegistrationCall`，`HttpBaseAddresses.cs` 的 `IsBaseAddressAssignment`，`FieldWrites.cs` 的 `CollectWrittenFields`，`EfCoreSchema.cs` 的 `ConfigurationNames`，`ArchitectureRuleCollector.cs` 的 `HasRuleTool`、`HasDependencyCondition`

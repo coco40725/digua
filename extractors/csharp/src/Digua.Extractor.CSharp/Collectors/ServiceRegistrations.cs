@@ -39,7 +39,7 @@ public sealed class ServiceRegistrations
 
     private void CollectTree(SyntaxTree tree, SemanticModel model, string relativePath)
     {
-        foreach (var invocation in tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>())
+        foreach (var invocation in tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>().Where(IsRegistrationCall))
         {
             AddHostedService(invocation, model, relativePath);
 
@@ -62,6 +62,13 @@ public sealed class ServiceRegistrations
 
             registrations.Add(registration);
         }
+    }
+
+    private static bool IsRegistrationCall(InvocationExpressionSyntax invocation)
+    {
+        var invokedName = SyntaxNames.ReadName(invocation.Expression);
+
+        return invokedName == HostedServiceMethod || RegistrationMethods.Contains(invokedName);
     }
 
     private void AddHostedService(InvocationExpressionSyntax invocation, SemanticModel model, string relativePath)

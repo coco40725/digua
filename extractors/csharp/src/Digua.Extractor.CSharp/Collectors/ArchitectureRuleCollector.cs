@@ -14,18 +14,36 @@ public sealed class ArchitectureRuleCollector : ICollector
 
     public void Collect(CompiledRepository repository, SnapshotBuilder builder)
     {
+        if (!repository.Compilations.Any(HasRuleTool))
+        {
+            return;
+        }
+
         var modelsByTree = repository.Compilations
             .SelectMany(compilation => compilation.SyntaxTrees.Select(tree => (tree, model: compilation.GetSemanticModel(tree))))
             .GroupBy(pair => pair.tree)
             .ToDictionary(group => group.Key, group => group.First().model);
         var constants = new ConstantText(tree => modelsByTree.GetValueOrDefault(tree));
         var context = new RuleContext(new ArchUnitNetRules(constants), new NetArchTestRules(constants), ListNamespaces(repository.Compilations), repository.RepositoryRoot);
-        var foundRules = modelsByTree.Values.SelectMany(model => FindRules(model, context)).ToList();
+        var foundRules = modelsByTree.Values
+            .Where(model => HasRuleTool(model.Compilation) && HasDependencyCondition(model.SyntaxTree))
+            .SelectMany(model => FindRules(model, context))
+            .ToList();
 
         foreach (var config in foundRules.GroupBy(found => (found.Tool, found.Path)))
         {
             builder.AddBoundaryConfig(CreateConfig(config.Key, config.ToList(), context.NamespaceNames));
         }
+    }
+
+    private static bool HasDependencyCondition(SyntaxTree tree)
+    {
+        return tree.GetRoot().DescendantNodes().OfType<SimpleNameSyntax>().Any(name => name.Identifier.ValueText.Contains("Depend", StringComparison.Ordinal));
+    }
+
+    private static bool HasRuleTool(Compilation compilation)
+    {
+        return compilation.GlobalNamespace.GetNamespaceMembers().Any(member => member.Name.StartsWith(ArchUnitNetTool, StringComparison.Ordinal) || member.Name.StartsWith(NetArchTestTool, StringComparison.Ordinal));
     }
 
     private static IReadOnlyCollection<string> ListNamespaces(IReadOnlyList<Compilation> compilations)

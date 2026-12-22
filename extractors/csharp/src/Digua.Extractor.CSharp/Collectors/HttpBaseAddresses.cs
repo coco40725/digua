@@ -7,6 +7,7 @@ namespace Digua.Extractor.CSharp.Collectors;
 public sealed class HttpBaseAddresses
 {
     private const string HttpClientType = "System.Net.Http.HttpClient";
+    private const string BaseAddressProperty = "BaseAddress";
     private const string RegistrationMethod = "AddHttpClient";
 
     private readonly Dictionary<string, string> baseAddressesByClient = new(StringComparer.Ordinal);
@@ -75,7 +76,7 @@ public sealed class HttpBaseAddresses
 
     private static bool IsBaseAddressAssignment(AssignmentExpressionSyntax assignment, SemanticModel model)
     {
-        return model.GetSymbolInfo(assignment.Left).Symbol is IPropertySymbol { Name: "BaseAddress" } property && IsHttpClient(property.ContainingType);
+        return SyntaxNames.ReadName(assignment.Left) == BaseAddressProperty && model.GetSymbolInfo(assignment.Left).Symbol is IPropertySymbol { Name: BaseAddressProperty } property && IsHttpClient(property.ContainingType);
     }
 
     private static string? FindRegisteredClient(AssignmentExpressionSyntax assignment, SemanticModel model)
