@@ -9,6 +9,7 @@ mod analyze_arguments;
 mod analyzer_fingerprint;
 mod branch_lag;
 mod browser_launch;
+mod cancel_signal;
 mod change_listing;
 mod change_request;
 mod checksum_list;
@@ -45,6 +46,7 @@ mod merge_request_link;
 mod merge_request_lookup;
 mod opened_report;
 mod plain_text;
+mod process_tree;
 mod program_search;
 mod query_command;
 mod recent_projects;
@@ -98,6 +100,7 @@ use std::process::ExitCode;
 
 use agent_docs::AGENT_GUIDE;
 use analyze_arguments::{AnalyzeArguments, run_analyze};
+use cancel_signal::CancelSignal;
 use clap::{Parser, Subcommand};
 use context_command::ContextCommand;
 use digua_core::ui_language::UiLanguage;
@@ -147,8 +150,14 @@ fn main() -> ExitCode {
     let language = read_terminal_language();
     let outcome = match command_line.command {
         DiguaCommand::Analyze(arguments) => {
-            run_analyze((&arguments, &SavedSnapshots::default()), language, &|_| ())
-                .map(|summary_path| (summary_path.display().to_string(), 0))
+            let run_options = (language, &CancelSignal::default());
+
+            run_analyze(
+                (&arguments, &SavedSnapshots::default()),
+                run_options,
+                &|_| (),
+            )
+            .map(|summary_path| (summary_path.display().to_string(), 0))
         }
         DiguaCommand::Query(query) => query.run(language),
         DiguaCommand::Context(context) => context.run(language),

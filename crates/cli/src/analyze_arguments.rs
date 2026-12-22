@@ -11,11 +11,12 @@ use digua_core::view::architecture::{
     SystemClass, collect_rendered_classes, collect_test_classes, strip_tests,
 };
 use digua_core::view::{
-    ReportExtensions, ReportInputs, build_view_data, compose_report_extensions,
+    ReportExtensions, ReportInputs, ViewData, build_view_data, compose_report_extensions,
 };
 
 use crate::analysis_progress::AnalysisProgress;
 use crate::analysis_stage::AnalysisStage;
+use crate::cancel_signal::CancelSignal;
 use crate::complexity_scan::load_complexity_rules;
 use crate::extract_step::ExtractStep;
 use crate::git;
@@ -23,6 +24,7 @@ use crate::guard_sources::load_guard_sources;
 use crate::host_platform::HostPlatform;
 use crate::repo_file::RepoFile;
 use crate::report;
+use crate::report_source::ReportSource;
 use crate::runner::{self, ExtractorRuntime};
 use crate::runtime_need::select_extractors;
 use crate::saved_snapshots::SavedSnapshots;
@@ -62,15 +64,14 @@ pub struct AnalyzeArguments {
 
 pub fn run_analyze(
     (arguments, saved_snapshots): (&AnalyzeArguments, &SavedSnapshots),
-    language: UiLanguage,
+    (language, cancel_signal): (UiLanguage, &CancelSignal),
     report_progress: &dyn Fn(AnalysisProgress),
 ) -> Result<PathBuf, String> {
     let given_extractors = list_extractors(arguments)?;
 
     report_progress(AnalysisStage::Resolve.into());
 
-    let head = git::resolve_commit(&arguments.repo, &arguments.head)?;
-    let base = git::find_merge_base(&arguments.repo, &arguments.base, &head)?;
+    let (base, head) = resolve_revisions(arguments)?;
     let extractors =
         select_runnable_extractors(given_extractors, &arguments.repo, (&base, &head), language)?;
     let workspace = tempfile::tempdir()
@@ -78,7 +79,8 @@ pub fn run_analyze(
 
     let head_tree = workspace.path().join("head");
     let full_snapshots = extract_revisions(
-        (arguments, language, saved_snapshots),
+        (arguments, saved_snapshots),
+        (language, cancel_signal),
         &extractors,
         (&base, &head),
         workspace.path(),
@@ -99,16 +101,37 @@ pub fn run_analyze(
     )?;
     let view_data = build_view_data(&impact_report, (&base_snapshot, &head_snapshot), extensions);
 
+    cancel_signal.ensure_active()?;
+
+    replace_report(&view_data, &full_snapshots, &arguments.out, language)
+}
+
+fn resolve_revisions(arguments: &AnalyzeArguments) -> Result<(String, String), String> {
+    let head = git::resolve_commit(&arguments.repo, &arguments.head)?;
+    let base = git::find_merge_base(&arguments.repo, &arguments.base, &head)?;
+
+    Ok((base, head))
+}
+
+fn replace_report(
+    view_data: &ViewData,
+    (base_snapshot, head_snapshot): &(Snapshot, Snapshot),
+    report_folder: &Path,
+    language: UiLanguage,
+) -> Result<PathBuf, String> {
+    ReportSource::remove(report_folder)?;
+
     report::write_report(
-        &view_data,
-        (&full_snapshots.0, &full_snapshots.1),
-        &arguments.out,
+        view_data,
+        (base_snapshot, head_snapshot),
+        report_folder,
         language,
     )
 }
 
 fn extract_revisions(
-    context: (&AnalyzeArguments, UiLanguage, &SavedSnapshots),
+    context: (&AnalyzeArguments, &SavedSnapshots),
+    run_options: (UiLanguage, &CancelSignal),
     extractors: &[(ExtractorRuntime, PathBuf)],
     (base, head): (&str, &str),
     workspace: &Path,
@@ -118,15 +141,33 @@ fn extract_revisions(
     let head_revision = (AnalysisStage::ExtractHead, head, head_tree.as_path());
 
     if base == head {
-        let head_snapshot = extract_revision(context, extractors, head_revision, report_progress)?;
+        let head_snapshot = extract_revision(
+            context,
+            run_options,
+            extractors,
+            head_revision,
+            report_progress,
+        )?;
 
         return Ok((head_snapshot.clone(), head_snapshot));
     }
 
     let base_tree = workspace.join("base");
     let base_revision = (AnalysisStage::ExtractBase, base, base_tree.as_path());
-    let base_snapshot = extract_revision(context, extractors, base_revision, report_progress)?;
-    let head_snapshot = extract_revision(context, extractors, head_revision, report_progress)?;
+    let base_snapshot = extract_revision(
+        context,
+        run_options,
+        extractors,
+        base_revision,
+        report_progress,
+    )?;
+    let head_snapshot = extract_revision(
+        context,
+        run_options,
+        extractors,
+        head_revision,
+        report_progress,
+    )?;
 
     Ok((base_snapshot, head_snapshot))
 }
@@ -233,7 +274,8 @@ fn select_runnable_extractors(
 }
 
 fn extract_revision(
-    (arguments, language, saved_snapshots): (&AnalyzeArguments, UiLanguage, &SavedSnapshots),
+    (arguments, saved_snapshots): (&AnalyzeArguments, &SavedSnapshots),
+    (language, cancel_signal): (UiLanguage, &CancelSignal),
     extractors: &[(ExtractorRuntime, PathBuf)],
     (stage, revision, tree_root): (AnalysisStage, &str, &Path),
     report_progress: &dyn Fn(AnalysisProgress),
@@ -245,7 +287,7 @@ fn extract_revision(
     report_step(ExtractStep::Export);
     std::fs::create_dir_all(tree_root)
         .map_err(|error| format!("{} could not be created: {error}", tree_root.display()))?;
-    git::export_tree(&arguments.repo, revision, tree_root)?;
+    git::export_tree(&arguments.repo, revision, tree_root, cancel_signal)?;
 
     if let Some(saved_snapshot) = saved_snapshots.find(revision) {
         return Ok(saved_snapshot);
@@ -256,9 +298,16 @@ fn extract_revision(
         .map(|(runtime, extractor)| {
             report_step(runtime.extract_step());
 
-            runner::run_extractor((*runtime, extractor), tree_root, revision, language)
+            runner::run_extractor(
+                (*runtime, extractor),
+                tree_root,
+                revision,
+                (language, cancel_signal),
+            )
         })
         .collect::<Result<Vec<Snapshot>, String>>()?;
+
+    cancel_signal.ensure_active()?;
 
     Ok(merge_snapshots(revision, snapshots))
 }

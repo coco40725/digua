@@ -14,6 +14,9 @@ export default {
   rerunTitle: '不管快取，用目前的 digua 重新分析這份報告',
   rerunning: '重新分析中：{stage}',
   rerunFailed: '重新分析失敗',
+  cancel: '取消',
+  canceling: '正在取消…',
+  cancelFailed: '取消失敗',
   recentRerun: '重新分析「{title}」',
   recentOutdated: '舊版 digua 做的',
 };

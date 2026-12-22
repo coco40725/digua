@@ -3,7 +3,8 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { listExtractSteps, listStageSteps, type AnalysisStatus } from '../start/start-page';
 
-const props = defineProps<{ analysis: AnalysisStatus | undefined; error: string }>();
+const props = defineProps<{ analysis: AnalysisStatus | undefined; error: string; cancelError: string }>();
+const emit = defineEmits<{ cancel: [] }>();
 const { t } = useI18n();
 const panel = ref<HTMLElement>();
 const steps = computed(() => listStageSteps(props.analysis?.stage ?? null, props.analysis?.architectureOnly ?? false));
@@ -15,11 +16,17 @@ const currentStep = computed(() => {
 });
 const progressWidth = computed(() => `${steps.value.length === 0 ? 0 : Math.round((currentStep.value / steps.value.length) * 100)}%`);
 
+const cancelLabel = computed(() => t(props.analysis?.canceling ? 'start.analysisPanel.canceling' : 'start.analysisPanel.cancel'));
+
 const runningTitle = computed(() => {
   const key = props.analysis?.architectureOnly ? 'start.analysisPanel.reading' : 'start.analysisPanel.analyzing';
 
   return t(key, { title: props.analysis?.title ?? '' });
 });
+
+function emitCancel(): void {
+  emit('cancel');
+}
 
 watch(() => props.analysis?.state, async (state) => {
   if (state === 'running' || state === 'failed') {
@@ -48,12 +55,17 @@ watch(() => props.analysis?.state, async (state) => {
         </ol>
       </li>
     </ol>
-    <p class="hint">{{ t('start.analysisPanel.hint') }}</p>
+    <div class="progress-foot">
+      <p class="hint">{{ t('start.analysisPanel.hint') }}</p>
+      <button type="button" class="secondary" :disabled="analysis.canceling" @click="emitCancel">{{ cancelLabel }}</button>
+    </div>
+    <p v-if="cancelError" class="error" role="alert">{{ t('start.analysisPanel.cancelFailed', { error: cancelError }) }}</p>
   </section>
   <section v-else-if="analysis?.state === 'failed'" ref="panel" class="step failed" role="alert">
     <h2>{{ t('start.analysisPanel.failed', { title: analysis.title }) }}</h2>
     <pre class="tool-message code">{{ analysis.message }}</pre>
     <p class="hint">{{ t('start.analysisPanel.failedHint') }}</p>
   </section>
+  <p v-else-if="analysis?.state === 'canceled'" class="hint" role="status">{{ t('start.analysisPanel.canceled', { title: analysis.title }) }}</p>
   <p v-if="error" class="error" role="alert">{{ t('start.analysisPanel.startFailed', { error }) }}</p>
 </template>

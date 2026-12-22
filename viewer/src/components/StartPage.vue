@@ -76,7 +76,7 @@ function removeLinkTarget(): void {
         <span v-if="isAnalyzing" class="current-report-locked" aria-disabled="true" :title="t('start.page.analyzingLocked')">{{ t('start.page.back') }}</span>
         <a v-else href="/">{{ t('start.page.back') }}</a>
       </p>
-      <StartAnalysisPanel v-if="!hasWorkspace" :analysis="state.analysis.value" :error="state.analysisError.value" />
+      <StartAnalysisPanel v-if="!hasWorkspace" :analysis="state.analysis.value" :error="state.analysisError.value" :cancel-error="state.cancelError.value" @cancel="page.cancelAnalysis" />
       <Transition name="workspace-swap" mode="out-in">
       <StartAddProject v-if="isAdding" :error="state.projectError.value" :can-cancel="hasProjects" @add="page.addProject" @cancel="stopAdding" />
       <StartProjectWorkspace
@@ -90,6 +90,7 @@ function removeLinkTarget(): void {
         :analyzing="isAnalyzing"
         :analysis="state.analysis.value"
         :analysis-error="state.analysisError.value"
+        :cancel-error="state.cancelError.value"
         :current-report-title="props.reportTitle"
         :link-target="state.linkTarget.value"
         :link-busy="state.linkBusy.value"
@@ -97,6 +98,7 @@ function removeLinkTarget(): void {
         :view="state.view.value"
         @update:view="selectView"
         @analyze="page.startAnalysis"
+        @cancel-analysis="page.cancelAnalysis"
         @resolve-link="page.loadLinkTarget"
         @dismiss-link="removeLinkTarget"
       />

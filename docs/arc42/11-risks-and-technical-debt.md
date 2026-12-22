@@ -368,3 +368,14 @@ TypeScript extractor 不讀 `node_modules`（9.22），`useState(() => new Forem
 
 **落點**　`crates/cli/src/saved_snapshots.rs`、`analyze_arguments.rs` 的 `extract_revision`
 
+### 11.55 取消分析之後，C# extractor 的暫存資料夾會留在系統暫存區
+
+取消時 extractor 收到 SIGTERM 就結束，來不及刪自己的 `digua-artifacts-*` 和 .NET 留下的小檔案。用 `fixtures/csharp/call-graph` 實測，剩下 16 KB；大的 repo build 到一半取消會更多，要靠系統清暫存區。digua 自己匯出的程式碼會照常刪掉。
+
+**落點**　`crates/cli/src/process_tree.rs` 的 `stop_process_tree`；`extractors/csharp/src/Digua.Extractor.CSharp/Reader/BuildReplay.cs`
+
+### 11.56 關掉 `digua serve` 時，正在跑的分析不會跟著停
+
+serve 收到 SIGTERM 就直接結束，沒有先取消分析。實際遇過一次：分析 IMS 時用 SIGTERM 關掉 serve，C# extractor 繼續佔滿一顆 CPU 超過 8 分鐘，匯出的暫存資料夾也留在 `/tmp`。要修的話，serve 收到結束訊號時先呼叫 `AnalysisStatus::cancel`（9.147），等分析停下來再結束。
+
+**落點**　`crates/cli/src/serve_command.rs`、`analysis_status.rs` 的 `AnalysisStatus::cancel`

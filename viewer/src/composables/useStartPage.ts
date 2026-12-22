@@ -39,6 +39,7 @@ export interface StartPageState {
   analysis: Ref<AnalysisStatus | undefined>;
   analysisStarting: Ref<boolean>;
   analysisError: Ref<string>;
+  cancelError: Ref<string>;
 }
 
 async function readText(response: Response): Promise<string> {
@@ -79,6 +80,7 @@ function createState(): StartPageState {
     analysis: ref(),
     analysisStarting: ref(false),
     analysisError: ref(''),
+    cancelError: ref(''),
   };
 }
 
@@ -203,6 +205,16 @@ async function loadAnalysis(state: StartPageState): Promise<AnalysisStatus> {
   return status;
 }
 
+async function cancelAnalysis(state: StartPageState): Promise<void> {
+  state.cancelError.value = '';
+
+  try {
+    state.analysis.value = parseAnalysisStatus(await readText(await sendJson('/api/analysis/cancel', {})));
+  } catch (error) {
+    state.cancelError.value = describeError(error);
+  }
+}
+
 export function useStartPage(openReport: () => void) {
   const state = createState();
 
@@ -230,6 +242,7 @@ export function useStartPage(openReport: () => void) {
     }
 
     state.analysisError.value = '';
+    state.cancelError.value = '';
     state.analysisStarting.value = true;
 
     try {
@@ -258,5 +271,6 @@ export function useStartPage(openReport: () => void) {
     trustRepository: () => trustRepository(state),
     dismissTrust: () => (state.untrusted.value = undefined),
     startAnalysis,
+    cancelAnalysis: () => cancelAnalysis(state),
   };
 }

@@ -119,6 +119,7 @@ impl StartSession {
             ("POST", "/api/changes") => Ok(list_changes(request)),
             ("GET", "/api/analysis") => Ok(self.describe_analysis()),
             ("POST", "/api/analysis") => Ok(self.start_analysis(request)),
+            ("POST", "/api/analysis/cancel") => Ok(self.cancel_analysis(request)),
             ("GET", "/api/freshness") => Ok(self.describe_freshness(request.language, false)),
             ("POST", "/api/freshness") => Ok(self.schedule_freshness_check(request)),
             _ => Ok(self.route_report_request(request, now)),
@@ -328,6 +329,16 @@ impl StartSession {
             Ok(()) => self.describe_analysis_accepted(),
             Err(message) => HttpResponse::new(409, TEXT, message),
         }
+    }
+
+    fn cancel_analysis(&self, request: &HttpRequest) -> HttpResponse {
+        if let Err(response) = parse_json_body::<Value>(request) {
+            return response;
+        }
+
+        lock_state(&self.shared_state).analysis.cancel();
+
+        self.describe_analysis()
     }
 
     fn describe_analysis_accepted(&self) -> HttpResponse {

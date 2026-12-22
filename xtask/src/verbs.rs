@@ -8,6 +8,7 @@ pub const VERBS: &[&str] = &[
     "as",
     "broadcast",
     "build",
+    "cancel",
     "classify",
     "close",
     "collapse",

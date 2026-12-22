@@ -225,12 +225,18 @@ sequenceDiagram
     alt 沒帶 force，source.json 記的兩個 commit 和 analyzer 指紋都跟這次一樣
         Job->>Cache: 直接用舊的報告
     else 沒有舊報告、有新的 commit、換了 digua 或 extractor，或帶了 force
-        Job->>Cache: 刪掉 source.json，跑 run_analyze 寫報告，最後寫 source.json（兩個 commit、這次的 branch 與 MR、digua 版本、analyzer 指紋）
+        Job->>Cache: 跑 run_analyze，要寫報告之前才刪掉舊的 source.json，寫完報告再寫新的 source.json（兩個 commit、這次的 branch 與 MR、digua 版本、analyzer 指紋）
     end
     Job->>serve: finished，伺服器改服務這份報告
     loop 每秒，直到不是 running
         Browser->>serve: GET /api/analysis
-        serve-->>Browser: state、stage，失敗時附 message
+        serve-->>Browser: state、stage、canceling，失敗時附 message
+    end
+    opt 按「取消分析」（狀態列上是「取消」）
+        Browser->>serve: POST /api/analysis/cancel
+        serve->>Job: 標成取消，停掉正在跑的 git 或 extractor，連同它開的子程式
+        serve-->>Browser: 目前的狀態；還沒停完是 running 加 canceling: true
+        Job->>serve: 停下來之後狀態改成 canceled，原本開著的報告不變（9.147）
     end
     Browser->>serve: 轉到 /，畫面換成 viewer
     Browser->>serve: GET /api/report、/api/notes、POST /api/context，都對到這份報告

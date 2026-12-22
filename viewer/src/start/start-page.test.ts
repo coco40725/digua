@@ -102,7 +102,13 @@ describe('提示與進度', () => {
   it('失敗的分析帶著訊息', () => {
     const status = parseAnalysisStatus('{"state":"failed","title":"broken","message":"no-such-branch is not a commit"}');
 
-    expect(status).toEqual({ state: 'failed', title: 'broken', stage: null, steps: [], step: null, message: 'no-such-branch is not a commit', reused: false, architectureOnly: false });
+    expect(status).toEqual({ state: 'failed', title: 'broken', stage: null, steps: [], step: null, message: 'no-such-branch is not a commit', reused: false, architectureOnly: false, canceling: false });
+  });
+
+  it('正在取消的分析還算在跑', () => {
+    const status = parseAnalysisStatus('{"state":"running","title":"orders","stage":"extract_head","canceling":true}');
+
+    expect(status).toMatchObject({ state: 'running', canceling: true });
   });
 });
 

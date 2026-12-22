@@ -81,13 +81,18 @@ impl ReportSource {
     pub fn remove(report_folder: &Path) -> Result<(), String> {
         let source_path = report_folder.join(SOURCE_FILE);
 
-        if !source_path.exists() {
+        if !is_report_source(&source_path) {
             return Ok(());
         }
 
         std::fs::remove_file(&source_path)
             .map_err(|error| format!("{} could not be removed: {error}", source_path.display()))
     }
+}
+
+fn is_report_source(source_path: &Path) -> bool {
+    std::fs::read_to_string(source_path)
+        .is_ok_and(|source_text| serde_json::from_str::<ReportSource>(&source_text).is_ok())
 }
 
 #[cfg(test)]

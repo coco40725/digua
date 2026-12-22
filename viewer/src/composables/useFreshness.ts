@@ -67,6 +67,7 @@ function useFreshnessWatch(isRerunning: () => boolean) {
 
 function useReportRerun(freshness: Ref<Freshness | undefined>, rerun: Ref<AnalysisStatus | undefined>, reload: () => void) {
   const rerunError = ref('');
+  const cancelError = ref('');
   let timer: number | undefined;
 
   function settle(status: AnalysisStatus): void {
@@ -96,6 +97,7 @@ function useReportRerun(freshness: Ref<Freshness | undefined>, rerun: Ref<Analys
     }
 
     rerunError.value = '';
+    cancelError.value = '';
 
     try {
       rerun.value = parseAnalysisStatus(await readOkText(await fetch('/api/analysis', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(job) })));
@@ -105,16 +107,26 @@ function useReportRerun(freshness: Ref<Freshness | undefined>, rerun: Ref<Analys
     }
   }
 
+  async function cancelRerun(): Promise<void> {
+    cancelError.value = '';
+
+    try {
+      rerun.value = parseAnalysisStatus(await readOkText(await fetch('/api/analysis/cancel', { method: 'POST', headers: JSON_HEADERS, body: '{}' })));
+    } catch (error) {
+      cancelError.value = describeError(error);
+    }
+  }
+
   onMounted(() => void readAnalysis().then((status) => (status.state === 'running' ? settle(status) : undefined), () => undefined));
   onBeforeUnmount(() => window.clearTimeout(timer));
 
-  return { rerunError, startRerun };
+  return { rerunError, cancelError, startRerun, cancelRerun };
 }
 
 export function useFreshness(reload: () => void) {
   const rerun = ref<AnalysisStatus>();
   const freshness = useFreshnessWatch(() => rerun.value?.state === 'running');
-  const { rerunError, startRerun } = useReportRerun(freshness, rerun, reload);
+  const { rerunError, cancelError, startRerun, cancelRerun } = useReportRerun(freshness, rerun, reload);
 
-  return { freshness, rerun, rerunError, startRerun };
+  return { freshness, rerun, rerunError, cancelError, startRerun, cancelRerun };
 }

@@ -47,7 +47,7 @@ export interface ChangeListing {
   defaultBase: string | null;
 }
 
-type AnalysisState = 'idle' | 'running' | 'finished' | 'failed';
+type AnalysisState = 'idle' | 'running' | 'finished' | 'failed' | 'canceled';
 
 export interface AnalysisStatus {
   state: AnalysisState;
@@ -58,6 +58,7 @@ export interface AnalysisStatus {
   message: string | null;
   reused: boolean;
   architectureOnly: boolean;
+  canceling: boolean;
 }
 
 export type StartView = 'review' | 'architecture';
@@ -160,6 +161,7 @@ export function parseAnalysisStatus(text: string): AnalysisStatus {
     message: asText(fields.message),
     reused: fields.reused === true,
     architectureOnly: fields.architecture_only === true,
+    canceling: fields.canceling === true,
   };
 }
 

@@ -1,5 +1,8 @@
+import { rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test } from './support/fixtures';
 import { attachGitLabOrigin, createPlainRepository, createShopRepository, MERGE_REQUEST_LINK, mergeFeatureIntoMain } from './support/git';
+import { fixtureRoot } from './support/paths';
 import type { Page } from '@playwright/test';
 
 const ORDER_CAPTION = '/orders/:id/edit 會走到 6 個改動，寫入 3 張表';
@@ -83,6 +86,34 @@ test.describe('起始頁', () => {
     await expect(page.getByRole('heading', { name: '最近開過的報告' })).toBeVisible();
     await page.locator('.recent-item', { hasText: '系統架構：feature/order-audit' }).click();
     await expect(page.getByPlaceholder('找入口，或輸入表名')).toBeVisible();
+    server.stop();
+  });
+
+  test('分析到一半按取消，extractor 停掉，留在起始頁，可以馬上再分析一次', async ({ page, workspace }) => {
+    const repository = createShopRepository(workspace.root);
+    const holdFile = path.join(workspace.root, 'extractor-hold');
+    const server = await workspace.start({ DIGUA_TYPESCRIPT_EXTRACTOR: path.join(fixtureRoot, 'held-extractor.cjs'), DIGUA_E2E_HOLD_FILE: holdFile });
+
+    writeFileSync(holdFile, '');
+    await page.goto(server.url);
+    await addByPath(page, repository);
+    await page.getByLabel('要看哪個 branch').fill('feature/order-audit');
+    await page.getByRole('button', { name: '打開架構' }).click();
+    await expect(page.locator('.substeps .current')).toContainText('TypeScript');
+    await page.getByRole('button', { name: '取消分析' }).click();
+    await expect(page.getByText('已取消分析 系統架構：feature/order-audit')).toBeVisible();
+
+    rmSync(holdFile);
+    await page.getByRole('button', { name: '打開架構' }).click();
+    await expect(page.getByPlaceholder('找入口，或輸入表名')).toBeVisible({ timeout: 60_000 });
+
+    writeFileSync(holdFile, '');
+    const freshness = page.getByTestId('freshness');
+
+    await freshness.getByRole('button', { name: '重新分析' }).click();
+    await freshness.getByRole('button', { name: '取消', exact: true }).click();
+    await expect(freshness.getByRole('button', { name: '重新分析' })).toBeVisible();
+    await expect(freshness).not.toContainText('重新分析失敗');
     server.stop();
   });
 

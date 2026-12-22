@@ -5,6 +5,8 @@ use std::process::{Command, Stdio};
 use digua_core::schema::Snapshot;
 use digua_core::ui_language::UiLanguage;
 
+use crate::cancel_signal::CancelSignal;
+
 mod extractor_runtime;
 
 pub use extractor_runtime::ExtractorRuntime;
@@ -13,7 +15,7 @@ pub fn run_extractor(
     (runtime, extractor): (ExtractorRuntime, &Path),
     tree_root: &Path,
     revision: &str,
-    language: UiLanguage,
+    (language, cancel_signal): (UiLanguage, &CancelSignal),
 ) -> Result<Snapshot, String> {
     let request = serde_json::json!({
         "protocol_version": 1,
@@ -21,21 +23,10 @@ pub fn run_extractor(
         "revision": revision,
     });
     let program = runtime.program();
-    let mut command = Command::new(&program);
-
-    if let Some(root_folder) = find_missing_root(runtime, &program) {
-        command.env("DOTNET_ROOT", root_folder);
-    }
-
-    let mut extractor_process = command
-        .arg(extractor)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .spawn()
-        .map_err(|error| {
-            describe_start_failure((runtime, &program), extractor, &error, language)
-        })?;
+    let mut command = build_extractor_command((runtime, &program), extractor);
+    let mut extractor_process = cancel_signal.spawn(&mut command).map_err(|error| {
+        describe_start_failure((runtime, &program), extractor, &error, language)
+    })?;
     let mut request_input = extractor_process
         .stdin
         .take()
@@ -46,16 +37,39 @@ pub fn run_extractor(
         .map_err(|error| format!("request could not be sent to the extractor: {error}"))?;
     drop(request_input);
 
-    let output = extractor_process
-        .wait_with_output()
+    let snapshot_output = extractor_process
+        .stdout
+        .take()
+        .ok_or_else(|| "extractor has no stdout".to_owned())?;
+    let (status, snapshot_bytes) = cancel_signal
+        .wait_output(extractor_process, snapshot_output)
         .map_err(|error| format!("extractor did not finish: {error}"))?;
 
-    if !output.status.success() {
+    if !status.success() {
         return Err(format!("{} failed for {revision}", extractor.display()));
     }
 
-    serde_json::from_slice(&output.stdout)
+    serde_json::from_slice(&snapshot_bytes)
         .map_err(|error| format!("extractor output is not a snapshot: {error}"))
+}
+
+fn build_extractor_command(
+    (runtime, program): (ExtractorRuntime, &str),
+    extractor: &Path,
+) -> Command {
+    let mut command = Command::new(program);
+
+    if let Some(root_folder) = find_missing_root(runtime, program) {
+        command.env("DOTNET_ROOT", root_folder);
+    }
+
+    command
+        .arg(extractor)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit());
+
+    command
 }
 
 pub fn load_runtime_version(runtime: ExtractorRuntime) -> Option<String> {

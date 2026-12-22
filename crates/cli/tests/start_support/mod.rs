@@ -51,8 +51,10 @@ impl StartPageFixture {
         let extractor = self.extractor_file();
         let calls_file = self.extractor_calls_file();
         let script = format!(
-            "#!/bin/sh\ncase \"$1\" in --*) cat '{}' 2>/dev/null; exit 0;; esac\ncat > /dev/null\nwhile [ -e '{}' ]; do sleep 0.05; done\necho call >> '{}'\nprintf '%s' '{EMPTY_SNAPSHOT}'\n",
+            "#!/bin/sh\ncase \"$1\" in --*) cat '{}' 2>/dev/null; exit 0;; esac\ncat > /dev/null\nif [ -e '{}' ]; then sleep 120 > /dev/null 2>&1 & echo $! > '{}'; fi\nwhile [ -e '{}' ]; do sleep 0.05; done\n[ -z \"$!\" ] || kill $!\necho call >> '{}'\nprintf '%s' '{EMPTY_SNAPSHOT}'\n",
             self.runtime_version_file().display(),
+            self.extractor_hold_file().display(),
+            self.extractor_child_file().display(),
             self.extractor_hold_file().display(),
             calls_file.display()
         );
@@ -77,6 +79,10 @@ impl StartPageFixture {
 
     pub fn extractor_hold_file(&self) -> PathBuf {
         self.root.path().join("extractor-hold")
+    }
+
+    pub fn extractor_child_file(&self) -> PathBuf {
+        self.root.path().join("extractor-child")
     }
 
     pub fn extractor_calls_file(&self) -> PathBuf {
@@ -129,6 +135,27 @@ impl StartPageFixture {
         command.env_remove("DOTNET_ROOT");
 
         spawn_server(command)
+    }
+
+    pub fn run_analyze(&self, report_folder: &Path) -> TestResult<()> {
+        let (runtime, extractor) = self.write_fake_extractor()?;
+        let status = Command::new(env!("CARGO_BIN_EXE_digua"))
+            .args(["analyze", "--base", "main", "--head", "feature/login"])
+            .arg("--repo")
+            .arg(&self.repository)
+            .arg("--typescript-extractor")
+            .arg(extractor)
+            .arg("--out")
+            .arg(report_folder)
+            .env("DIGUA_NODE", runtime)
+            .stdout(Stdio::null())
+            .status()?;
+
+        if status.success() {
+            return Ok(());
+        }
+
+        Err("digua analyze failed".into())
     }
 
     fn create_server_command(

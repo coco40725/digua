@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
+use std::time::Duration;
 
 use digua_core::ui_language::UiLanguage;
 use serde::Deserialize;
@@ -9,6 +10,7 @@ use crate::analysis_stage::AnalysisStage;
 use crate::analysis_status::AnalysisStatus;
 use crate::analyze_arguments::{AnalyzeArguments, run_analyze};
 use crate::analyzer_fingerprint::AnalyzerFingerprint;
+use crate::cancel_signal::CancelSignal;
 use crate::change_request::ChangeRequest;
 use crate::extractor_paths::ExtractorPaths;
 use crate::forge_remote::ForgeRemote;
@@ -23,6 +25,8 @@ use crate::report_source::{DIGUA_VERSION, ReportSource};
 use crate::report_summary::ReportSummary;
 use crate::saved_snapshots::SavedSnapshots;
 use crate::start_state::StartState;
+
+const FETCH_GATE_POLL: Duration = Duration::from_millis(50);
 
 /// 起始頁送來的一次分析：repo、標題、比哪一段變更；`force` 時不管快取一定重跑。
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -55,10 +59,13 @@ impl AnalysisJob {
             ));
         }
 
+        let cancel_signal = CancelSignal::default();
+
         state.analysis = AnalysisStatus::Running {
             title: job.title.clone(),
             progress: AnalysisStage::Fetch.into(),
             architecture_only: job.change.architecture_only,
+            cancel_signal: cancel_signal.clone(),
         };
         let fetch_gate = Arc::clone(&state.fetch_gate);
 
@@ -68,7 +75,12 @@ impl AnalysisJob {
 
         std::thread::spawn(move || {
             let report_progress = |progress: AnalysisProgress| mark_progress(&job_state, progress);
-            let outcome = job.run(&cache_root, &fingerprint, &fetch_gate, &report_progress);
+            let outcome = job.run(
+                &cache_root,
+                &fingerprint,
+                &fetch_gate,
+                (&cancel_signal, &report_progress),
+            );
 
             finish_job(&job_state, (job.title, job.repository, job.change), outcome);
         });
@@ -81,11 +93,11 @@ impl AnalysisJob {
         cache_root: &Path,
         fingerprint: &AnalyzerFingerprint,
         fetch_gate: &Mutex<()>,
-        report_progress: &dyn Fn(AnalysisProgress),
+        (cancel_signal, report_progress): (&CancelSignal, &dyn Fn(AnalysisProgress)),
     ) -> Result<(PathBuf, bool), String> {
         let origin_url = git::find_origin_url(&self.repository)?;
 
-        self.fetch_branches(origin_url.is_some(), fetch_gate)?;
+        self.fetch_branches(origin_url.is_some(), fetch_gate, cancel_signal)?;
         report_progress(AnalysisStage::Resolve.into());
 
         let (base_sha, head_sha) = self.resolve_change()?;
@@ -97,6 +109,8 @@ impl AnalysisJob {
             &analyzer_fingerprint,
         )?;
 
+        cancel_signal.ensure_active()?;
+
         if let Some(source) = reusable_source {
             save_missing_summary(source, &report_folder)?;
 
@@ -107,7 +121,8 @@ impl AnalysisJob {
             (cache_root, &report_folder),
             (base_sha, head_sha),
             (fingerprint, analyzer_fingerprint),
-            (origin_url.as_deref(), report_progress),
+            origin_url.as_deref(),
+            (cancel_signal, report_progress),
         )?;
 
         Ok((report_folder, false))
@@ -118,12 +133,11 @@ impl AnalysisJob {
         (cache_root, report_folder): (&Path, &Path),
         (base_sha, head_sha): (String, String),
         (fingerprint, analyzer_fingerprint): (&AnalyzerFingerprint, String),
-        (origin_url, report_progress): (Option<&str>, &dyn Fn(AnalysisProgress)),
+        origin_url: Option<&str>,
+        (cancel_signal, report_progress): (&CancelSignal, &dyn Fn(AnalysisProgress)),
     ) -> Result<(), String> {
         let extraction_fingerprint = fingerprint.compute_extraction();
         let saved_snapshots = self.list_saved_snapshots(cache_root, &extraction_fingerprint);
-
-        ReportSource::remove(report_folder)?;
 
         let arguments = self.create_arguments(
             report_folder,
@@ -134,7 +148,7 @@ impl AnalysisJob {
 
         run_analyze(
             (&arguments, &saved_snapshots),
-            self.language,
+            (self.language, cancel_signal),
             report_progress,
         )?;
 
@@ -212,17 +226,22 @@ impl AnalysisJob {
         }
     }
 
-    pub fn fetch_branches(&self, has_origin: bool, fetch_gate: &Mutex<()>) -> Result<(), String> {
-        let _fetching = fetch_gate.lock().unwrap_or_else(PoisonError::into_inner);
+    pub fn fetch_branches(
+        &self,
+        has_origin: bool,
+        fetch_gate: &Mutex<()>,
+        cancel_signal: &CancelSignal,
+    ) -> Result<(), String> {
+        let _fetching = wait_fetch_turn(fetch_gate, cancel_signal)?;
         let branch_names = list_fetched_branches(&[&self.change.base, &self.change.head]);
 
         if has_origin && !branch_names.is_empty() {
-            git::fetch_branches(&self.repository, &branch_names)
+            git::fetch_branches(&self.repository, &branch_names, cancel_signal)
                 .map_err(|detail| self.describe_fetch_failure(&detail))?;
         }
 
         match &self.change.remote_ref {
-            Some(remote_ref) => self.fetch_merge_request(remote_ref),
+            Some(remote_ref) => self.fetch_merge_request(remote_ref, cancel_signal),
             None => Ok(()),
         }
     }
@@ -234,7 +253,11 @@ impl AnalysisJob {
         )
     }
 
-    fn fetch_merge_request(&self, remote_ref: &str) -> Result<(), String> {
+    fn fetch_merge_request(
+        &self,
+        remote_ref: &str,
+        cancel_signal: &CancelSignal,
+    ) -> Result<(), String> {
         let local_ref = compute_local_ref(remote_ref)
             .filter(|local_ref| *local_ref == self.change.head)
             .ok_or_else(|| {
@@ -250,7 +273,7 @@ impl AnalysisJob {
                 )
             })?;
 
-        git::fetch_merge_request(&self.repository, remote_ref, &local_ref).map_err(|detail| {
+        git::fetch_merge_request(&self.repository, remote_ref, &local_ref, cancel_signal).map_err(|detail| {
             self.language.select(
                 format!("Fetching {remote_ref} from origin failed; the MR number may be wrong. git said: {detail}"),
                 format!("從 origin 抓 {remote_ref} 失敗，MR 編號可能不對。git 的訊息：{detail}"),
@@ -360,6 +383,21 @@ fn save_missing_summary(source: ReportSource, report_folder: &Path) -> Result<()
     filled.save(report_folder)
 }
 
+fn wait_fetch_turn<'gate>(
+    fetch_gate: &'gate Mutex<()>,
+    cancel_signal: &CancelSignal,
+) -> Result<MutexGuard<'gate, ()>, String> {
+    loop {
+        cancel_signal.ensure_active()?;
+
+        match fetch_gate.try_lock() {
+            Ok(turn) => return Ok(turn),
+            Err(TryLockError::Poisoned(poisoned)) => return Ok(poisoned.into_inner()),
+            Err(TryLockError::WouldBlock) => std::thread::sleep(FETCH_GATE_POLL),
+        }
+    }
+}
+
 pub fn lock_state(shared_state: &Mutex<StartState>) -> MutexGuard<'_, StartState> {
     shared_state.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -370,6 +408,7 @@ fn mark_progress(shared_state: &Mutex<StartState>, next_progress: AnalysisProgre
     if let AnalysisStatus::Running {
         title,
         architecture_only,
+        cancel_signal,
         ..
     } = &start_state.analysis
     {
@@ -377,6 +416,7 @@ fn mark_progress(shared_state: &Mutex<StartState>, next_progress: AnalysisProgre
             title: title.clone(),
             progress: next_progress,
             architecture_only: *architecture_only,
+            cancel_signal: cancel_signal.clone(),
         };
     }
 }
@@ -397,6 +437,9 @@ fn finish_job(
                 change: Some(change),
             });
             state.analysis = AnalysisStatus::Finished { title, reused };
+        }
+        Err(_) if state.analysis.is_canceling() => {
+            state.analysis = AnalysisStatus::Canceled { title };
         }
         Err(message) => state.analysis = AnalysisStatus::Failed { title, message },
     }

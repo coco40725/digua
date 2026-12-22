@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use crate::cancel_signal::CancelSignal;
+
 const WHOLE_FILE_CONTEXT_LINES: u32 = 1_000_000;
 const MISSING_EXIT_CODE: i32 = 1;
 const MISSING_OBJECT_EXIT_CODE: i32 = 128;
@@ -81,19 +83,31 @@ pub fn find_commit_time(repository: &Path, commit: &str) -> Result<Option<u64>, 
         .map_err(|error| format!("git log --format=%ct answered {output:?}: {error}"))
 }
 
-pub fn export_tree(repository: &Path, revision: &str, destination: &Path) -> Result<(), String> {
-    let mut archive = Command::new("git")
+pub fn export_tree(
+    repository: &Path,
+    revision: &str,
+    destination: &Path,
+    cancel_signal: &CancelSignal,
+) -> Result<(), String> {
+    let mut command = Command::new("git");
+
+    command
         .arg("-C")
         .arg(repository)
         .args(["archive", "--format=tar", revision])
-        .stdout(Stdio::piped())
-        .spawn()
+        .stdout(Stdio::piped());
+
+    let mut archive = cancel_signal
+        .spawn(&mut command)
         .map_err(|error| format!("git archive could not start: {error}"))?;
     let archive_output = archive
         .stdout
         .take()
         .ok_or_else(|| "git archive produced no output".to_owned())?;
     let unpacked = tar::Archive::new(archive_output).unpack(destination);
+
+    cancel_signal.finish_process();
+
     let archive_status = archive
         .wait()
         .map_err(|error| format!("git archive did not finish: {error}"))?;
@@ -145,13 +159,14 @@ pub fn load_branch_refs(repository: &Path) -> Result<String, String> {
     )
 }
 
-pub fn fetch_branches(repository: &Path, branch_names: &[String]) -> Result<(), String> {
-    let fetch_arguments: Vec<&str> = ["fetch", "--quiet", "origin"]
-        .into_iter()
-        .chain(branch_names.iter().map(String::as_str))
-        .collect();
+pub fn fetch_branches(
+    repository: &Path,
+    branch_names: &[String],
+    cancel_signal: &CancelSignal,
+) -> Result<(), String> {
+    let branch_refs: Vec<&str> = branch_names.iter().map(String::as_str).collect();
 
-    run_git(repository, &fetch_arguments).map(|_| ())
+    run_fetch(repository, &branch_refs, cancel_signal)
 }
 
 fn run_git_optional(repository: &Path, arguments: &[&str]) -> Result<Option<String>, String> {
@@ -177,10 +192,46 @@ pub fn fetch_merge_request(
     repository: &Path,
     remote_ref: &str,
     local_ref: &str,
+    cancel_signal: &CancelSignal,
 ) -> Result<(), String> {
     let refspec = format!("+{remote_ref}:{local_ref}");
 
-    run_git(repository, &["fetch", "--quiet", "origin", &refspec]).map(|_| ())
+    run_fetch(repository, &[&refspec], cancel_signal)
+}
+
+fn run_fetch(
+    repository: &Path,
+    refspecs: &[&str],
+    cancel_signal: &CancelSignal,
+) -> Result<(), String> {
+    let mut command = Command::new("git");
+
+    command
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .arg("-C")
+        .arg(repository)
+        .args(["fetch", "--quiet", "origin"])
+        .args(refspecs)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+
+    let mut fetch = cancel_signal
+        .spawn(&mut command)
+        .map_err(|error| format!("git could not start: {error}"))?;
+    let fetch_messages = fetch
+        .stderr
+        .take()
+        .ok_or_else(|| "git fetch has no stderr".to_owned())?;
+    let (status, message_bytes) = cancel_signal
+        .wait_output(fetch, fetch_messages)
+        .map_err(|error| format!("git fetch did not finish: {error}"))?;
+
+    if status.success() {
+        return Ok(());
+    }
+
+    Err(String::from_utf8_lossy(&message_bytes).trim().to_owned())
 }
 
 pub fn find_merging_commit(
@@ -291,7 +342,13 @@ mod tests {
         let destination = tempfile::tempdir().unwrap();
 
         create_committed_file(repository.path(), CHINESE_DOC);
-        export_tree(repository.path(), "HEAD", destination.path()).unwrap();
+        export_tree(
+            repository.path(),
+            "HEAD",
+            destination.path(),
+            &CancelSignal::default(),
+        )
+        .unwrap();
 
         assert_eq!(
             std::fs::read_to_string(destination.path().join(CHINESE_DOC)).unwrap(),

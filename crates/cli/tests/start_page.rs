@@ -4,6 +4,8 @@
 mod start_support;
 
 use std::path::Path;
+use std::process::Command;
+use std::time::Duration;
 
 use serde_json::{Value, json};
 use start_support::{
@@ -325,6 +327,149 @@ fn reading_a_branch_lists_its_steps_and_names_the_first_extractor_while_it_runs(
             .contains(&json!("typescript"))
     );
     assert_eq!(finished["state"], "finished", "{finished}");
+}
+
+fn start_held_analysis(
+    fixture: &StartPageFixture,
+    server_address: &str,
+    force: bool,
+) -> TestResult<Value> {
+    let job = json!({
+        "repository": fixture.repository,
+        "base": "feature/login",
+        "head": "feature/login",
+        "merge_request": null,
+        "title": "系統架構：feature/login",
+        "architecture_only": true,
+        "force": force,
+    });
+
+    std::fs::write(fixture.extractor_hold_file(), "")?;
+    send_request(server_address, "POST", "/api/analysis", Some(&job))?;
+
+    load_analysis_running_extractor(server_address)
+}
+
+fn cancel_analysis(server_address: &str) -> TestResult<Value> {
+    let (status, body) = send_request(
+        server_address,
+        "POST",
+        "/api/analysis/cancel",
+        Some(&json!({})),
+    )?;
+
+    if status != 200 {
+        return Err(format!("canceling answered {status}: {body}").into());
+    }
+
+    Ok(serde_json::from_str(&body)?)
+}
+
+#[test]
+fn canceling_stops_the_held_extractor_and_another_analysis_can_start() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = fixture.start_server().unwrap();
+    let running = start_held_analysis(&fixture, &server.address, false).unwrap();
+    let canceling = cancel_analysis(&server.address).unwrap();
+    let canceled = load_settled_analysis(&server.address).unwrap();
+    let calls_while_held = fixture.extractor_calls_file().exists();
+
+    std::fs::remove_file(fixture.extractor_hold_file()).unwrap();
+
+    let next = run_review(&fixture, &server.address).unwrap();
+
+    assert_eq!(running["canceling"], false, "{running}");
+    assert!(
+        canceling["canceling"] == true || canceling["state"] == "canceled",
+        "{canceling}"
+    );
+    assert_eq!(canceled["state"], "canceled", "{canceled}");
+    assert_eq!(canceled["title"], "系統架構：feature/login");
+    assert!(!calls_while_held);
+    assert_eq!(next["state"], "finished", "{next}");
+}
+
+fn wait_extractor_child(fixture: &StartPageFixture) -> TestResult<String> {
+    for _ in 0..200 {
+        let recorded = std::fs::read_to_string(fixture.extractor_child_file()).unwrap_or_default();
+
+        if recorded.ends_with('\n') {
+            return Ok(recorded.trim().to_owned());
+        }
+
+        std::thread::sleep(Duration::from_millis(50));
+    }
+
+    Err("the extractor started no child".into())
+}
+
+fn is_process_running(process_id: &str) -> TestResult<bool> {
+    let output = Command::new("ps")
+        .args(["-o", "stat=", "-p", process_id])
+        .output()?;
+    let process_state = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+
+    Ok(!process_state.is_empty() && !process_state.starts_with('Z'))
+}
+
+fn wait_process_exit(process_id: &str) -> TestResult<bool> {
+    for _ in 0..100 {
+        if !is_process_running(process_id)? {
+            return Ok(true);
+        }
+
+        std::thread::sleep(Duration::from_millis(50));
+    }
+
+    Ok(false)
+}
+
+#[test]
+fn canceling_also_stops_the_programs_the_extractor_started() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = fixture.start_server().unwrap();
+
+    start_held_analysis(&fixture, &server.address, false).unwrap();
+
+    let child_process_id = wait_extractor_child(&fixture).unwrap();
+    let was_running = is_process_running(&child_process_id).unwrap();
+
+    cancel_analysis(&server.address).unwrap();
+
+    assert!(was_running);
+    assert!(wait_process_exit(&child_process_id).unwrap());
+}
+
+#[test]
+fn canceling_a_rerun_keeps_the_report_made_before() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = fixture.start_server().unwrap();
+    let project = json!({ "path": fixture.repository });
+
+    start_held_analysis(&fixture, &server.address, false).unwrap();
+    std::fs::remove_file(fixture.extractor_hold_file()).unwrap();
+    load_settled_analysis(&server.address).unwrap();
+
+    let list_reports =
+        || send_request(&server.address, "POST", "/api/reports", Some(&project)).unwrap();
+    let reports_before = list_reports();
+
+    start_held_analysis(&fixture, &server.address, true).unwrap();
+    cancel_analysis(&server.address).unwrap();
+
+    let canceled = load_settled_analysis(&server.address).unwrap();
+
+    assert_eq!(canceled["state"], "canceled", "{canceled}");
+    assert!(reports_before.1.contains("系統架構：feature/login"));
+    assert_eq!(list_reports(), reports_before);
+}
+
+#[test]
+fn canceling_when_nothing_runs_changes_nothing() {
+    let fixture = StartPageFixture::new().unwrap();
+    let server = fixture.start_server().unwrap();
+
+    assert_eq!(cancel_analysis(&server.address).unwrap()["state"], "idle");
 }
 
 fn count_extractor_calls(

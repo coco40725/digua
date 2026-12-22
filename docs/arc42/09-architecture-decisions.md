@@ -2454,3 +2454,26 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 有些交叉避不掉（例如下面的表接到選中的表上面幾欄，一定會穿過上面表的短線），排序只保證不疊線、交叉盡量少。
 
 **落點**　`viewer/src/layout/schema-canvas.ts` 的 `buildSchemaCanvas`、`listRelations`、`buildRelationEdge`、`describeRelationEnds`、`isUniqueKey`、`markSharedSources`、`buildNeighborCard`、`listRelationColumns`、`RELATION_COLUMN_GAP`；`layout/column-stack.ts` 的 `placeColumns`；`layout/relation-markers.ts` 的 `formatRelationMarkerId`、`RELATION_ENDS`；`layout/relation-lanes.ts` 的 `routeRelationLanes`、`selectOrder`、`measurePairCost`；`layout/edge-style.ts` 的 `EDGE_LINES.relation`；`view-data/card-model.ts` 的 `RelationEnd`、`RelationEnds`、`EdgeModel.ends`；`components/RelationEdge.vue`、`RelationMarkers.vue`、`FlowCanvas.vue` 的 `describeEdgeType`、`describeRelationMarkers`、`placeFitOrCenter`、`placeCardOnTop`、`SchemaPane.vue`、`CanvasLegend.vue`、`LegendSample.vue`；`filter/legend-entries.ts` 的 `SCHEMA_GROUPS`；測試 `viewer/src/layout/schema-canvas.test.ts`、`relation-lanes.test.ts`、`viewer/src/view-data/review-units.test.ts`
+
+## 9.147 分析到一半可以取消：停掉正在跑的外部程式，原本的報告留著
+
+**決定**
+
+- `POST /api/analysis/cancel` 取消正在跑的分析，回傳目前的狀態；沒有分析在跑時什麼都不做，照樣回 200。它跟其他 `POST` 一樣要帶 JSON，別的網站送不進來。
+- 每次分析有自己的 `CancelSignal`，記住有沒有被取消，以及現在正在跑哪一個外部程式。取消時停掉那個程式和它開出來的所有程式；`git fetch`、`git archive`、extractor 都經過它啟動。
+- 停下來之前，狀態還是 `running`，多一個 `canceling: true`；停好之後是 `canceled`，才能開始下一個分析。
+- 開始寫報告之後才收到的取消不算數，照樣是 `finished`。
+- `source.json` 改成要寫報告之前才刪，原本是一開始分析就刪。`digua analyze --out` 指到起始頁做的報告資料夾時也會刪：報告換成新的內容，舊的 `source.json` 就對不上了，那份報告會從「最近開過的報告」消失。內容不是 digua 寫的 `source.json` 不會動。
+- 起始頁的進度區塊有「取消分析」，viewer 狀態列重新分析時有「取消」。
+
+**為什麼**　C# 專案的分析要好幾分鐘，選錯 branch 只能等它跑完，這段時間也不能分析別的。只停 extractor 不夠：它開的 `dotnet build` 會繼續吃 CPU。Unix 用 `ps` 找出子程式再送 SIGTERM，不送 SIGKILL，git 才有機會清掉使用者 repo 裡的 lock 檔。沒有把 extractor 放進獨立的 process group，因為那樣在終端機按 Ctrl+C 關掉 serve 時，它收不到訊號。`source.json` 太早刪的話，重新分析到一半取消，原本的報告就會從「最近開過的報告」消失。
+
+**代價**
+
+- 組報告那一段是 core 的純計算，中間停不下來，要等它算完、寫報告之前才會停。
+- 找子程式和送訊號之間剛好新開的程式會漏掉。沒有 `ps` 的環境只停得掉最上面那一個。
+- 程式不理 SIGTERM 時不會再強制停，畫面會一直是「正在取消…」。
+- Windows 用 `taskkill /T /F`，沒有在 Windows 上實際跑過。
+- extractor 被停掉時不會清自己的暫存資料夾，見 11.55。
+
+**落點**　`crates/cli/src/cancel_signal.rs` 的 `CancelSignal`，`process_tree.rs` 的 `stop_process_tree`，`analysis_status.rs` 的 `AnalysisStatus::Canceled`、`cancel`，`analysis_job.rs` 的 `wait_fetch_turn`、`finish_job`，`analyze_arguments.rs` 的 `replace_report`，`report_source.rs` 的 `ReportSource::remove`，`runner.rs` 的 `run_extractor`，`git.rs` 的 `export_tree`、`run_fetch`，`start_session.rs` 的 `cancel_analysis`；`viewer/src/composables/useStartPage.ts` 的 `cancelAnalysis`、`useFreshness.ts` 的 `cancelRerun`，`components/StartAnalysisPanel.vue`、`FreshnessStatus.vue`；測試 `crates/cli/tests/start_page.rs`、`crates/cli/tests/analyze_output.rs`、`viewer/src/composables/useFreshness.test.ts`、`viewer/e2e/start.e2e.ts`

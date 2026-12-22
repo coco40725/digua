@@ -5,6 +5,7 @@ use digua_core::ui_language::UiLanguage;
 
 use crate::analysis_job::AnalysisJob;
 use crate::branch_lag::BranchLag;
+use crate::cancel_signal::CancelSignal;
 use crate::git;
 use crate::report_source::ReportSource;
 
@@ -38,7 +39,8 @@ impl FreshnessCheck {
     pub fn run(&self, fetch_gate: &Mutex<()>) -> Result<Option<BranchLag>, String> {
         let origin_url = git::find_origin_url(&self.job.repository)?;
 
-        self.job.fetch_branches(origin_url.is_some(), fetch_gate)?;
+        self.job
+            .fetch_branches(origin_url.is_some(), fetch_gate, &CancelSignal::default())?;
 
         let (base_sha, head_sha) = self.job.resolve_change()?;
 

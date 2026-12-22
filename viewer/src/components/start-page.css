@@ -1371,6 +1371,13 @@
     margin: 0;
   }
 
+  .progress-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
   .progress-count {
     flex: none;
     color: var(--accent);

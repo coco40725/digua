@@ -14,6 +14,9 @@ export default {
   rerunTitle: 'Ignore the cache and analyze this report again with the current digua',
   rerunning: 'Analyzing again: {stage}',
   rerunFailed: 'Analyzing again failed',
+  cancel: 'Cancel',
+  canceling: 'Canceling…',
+  cancelFailed: "Couldn't cancel",
   recentRerun: 'Analyze "{title}" again',
   recentOutdated: 'Made by an older digua',
 };

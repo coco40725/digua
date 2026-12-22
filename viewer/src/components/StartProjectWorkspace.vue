@@ -20,13 +20,14 @@ const props = defineProps<{
   analyzing: boolean;
   analysis: AnalysisStatus | undefined;
   analysisError: string;
+  cancelError: string;
   currentReportTitle: string | null;
   linkTarget: MergeRequestLookup | undefined;
   linkBusy: boolean;
   linkError: string;
   view: StartView;
 }>();
-const emit = defineEmits<{ analyze: [job: AnalysisJob]; resolveLink: [link: string]; dismissLink: []; 'update:view': [view: StartView] }>();
+const emit = defineEmits<{ analyze: [job: AnalysisJob]; cancelAnalysis: []; resolveLink: [link: string]; dismissLink: []; 'update:view': [view: StartView] }>();
 const { t } = useI18n();
 const views: { view: StartView; label: string }[] = [{ view: 'architecture', label: t('start.projectWorkspace.architecture') }, { view: 'review', label: t('start.projectWorkspace.review') }];
 const saved = useSavedReports(toRef(props, 'project'), () => window.location.assign('/'));
@@ -39,6 +40,10 @@ function emitResolveLink(link: string): void {
 
 function emitAnalyze(job: AnalysisJob): void {
   emit('analyze', job);
+}
+
+function emitCancelAnalysis(): void {
+  emit('cancelAnalysis');
 }
 
 function emitDismissLink(): void {
@@ -79,7 +84,7 @@ function selectView(nextView: StartView): void {
       <div class="panel-stack">
         <StartArchitecturePanel v-if="view === 'architecture'" :project="project" :listing="listing" :busy="busy" :error="error" :locked="locked" :analyzing="analyzing" @analyze="emitAnalyze" />
         <StartReviewPanel v-else :project="project" :listing="listing" :busy="busy" :error="error" :locked="locked" @analyze="emitAnalyze" />
-        <StartAnalysisPanel :analysis="analysis" :error="analysisError" />
+        <StartAnalysisPanel :analysis="analysis" :error="analysisError" :cancel-error="cancelError" @cancel="emitCancelAnalysis" />
         <StartProjectOverview :view="view" :reports="saved.reports.value" :locked="locked" :opening="saved.opening.value" @open="saved.openSavedReport" @show-architecture="showArchitecture" />
       </div>
       <StartRecentReports :current-report-title="currentReportTitle" :reports="saved.reports.value" :error="saved.error.value" :opening="saved.opening.value" :locked="locked" :analyzing="analyzing" @open="saved.openSavedReport" @rerun="emitAnalyze" />

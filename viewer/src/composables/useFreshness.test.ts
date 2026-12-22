@@ -85,6 +85,33 @@ describe('畫面上跟 origin 比對與重新分析', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('取消重新分析之後不重新載入，也不當成失敗', async () => {
+    vi.useFakeTimers();
+
+    const reload = vi.fn();
+    const requests = stubServer({
+      'POST /api/freshness': [{ status: 200, body: FRESHNESS }],
+      'GET /api/analysis': [
+        { status: 200, body: '{"state":"running","title":"t","stage":"extract_head"}' },
+        { status: 200, body: '{"state":"canceled","title":"t"}' },
+      ],
+      'POST /api/analysis/cancel': [{ status: 200, body: '{"state":"running","title":"t","stage":"extract_head","canceling":true}' }],
+    });
+    const watch = mountFreshness(reload);
+
+    await flushPromises();
+    await watch.cancelRerun();
+
+    expect(requests.at(-1)).toEqual({ path: '/api/analysis/cancel', method: 'POST', body: '{}' });
+    expect(watch.rerun.value?.canceling).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(watch.rerun.value?.state).toBe('canceled');
+    expect(watch.rerunError.value).toBe('');
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it('重新分析失敗時留下原因，不重新載入', async () => {
     const reload = vi.fn();
 

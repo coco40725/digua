@@ -22,10 +22,12 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "lint_config_text",
                 "lint_config_file",
                 "editorconfig_text",
+                "process_tree",
             ],
             &[
                 "analysis_stage",
                 "extract_step",
+                "cancel_signal",
                 "repo_file",
                 "lint_complexity",
                 "dotnet_complexity",
