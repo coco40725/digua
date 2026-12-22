@@ -103,6 +103,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "freshness_status",
                 "analyzer_fingerprint",
                 "source_snippet",
+                "received_request",
             ],
             &[
                 "http_exchange",

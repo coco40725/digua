@@ -6,6 +6,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
 
 const TEST_CACHE_FOLDER: &str = "test-cache";
 
@@ -288,4 +289,39 @@ fn mechanism_endpoint_only_takes_json() {
     let plain = send_mechanism(&server.address, "text/plain", r#"{"seeds":"kind:storage"}"#);
 
     assert!(plain.starts_with("HTTP/1.1 415"), "{plain}");
+}
+
+#[test]
+fn connections_that_send_nothing_do_not_hold_up_other_requests() {
+    let report = tempfile::tempdir().unwrap();
+    let server = start_server(report.path()).unwrap();
+    let silent_connections: Vec<TcpStream> = (0..3)
+        .map(|_| TcpStream::connect(&server.address).unwrap())
+        .collect();
+    let started = Instant::now();
+    let focus = fetch_path(&server.address, "/api/focus", &server.address);
+    let waited = started.elapsed();
+
+    drop(silent_connections);
+
+    assert!(focus.starts_with("HTTP/1.1 200 OK"), "{focus}");
+    assert!(waited < Duration::from_secs(4), "{waited:?}");
+}
+
+#[test]
+fn a_connection_opened_long_before_its_request_is_still_answered() {
+    let report = tempfile::tempdir().unwrap();
+    let server = start_server(report.path()).unwrap();
+    let mut early_connection = TcpStream::connect(&server.address).unwrap();
+    let request = format!(
+        "GET /api/focus HTTP/1.1\r\nHost: {}\r\n\r\n",
+        server.address
+    );
+    let mut response = String::new();
+
+    std::thread::sleep(Duration::from_secs(6));
+    early_connection.write_all(request.as_bytes()).unwrap();
+    early_connection.read_to_string(&mut response).unwrap();
+
+    assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
 }

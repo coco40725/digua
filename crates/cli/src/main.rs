@@ -49,6 +49,7 @@ mod plain_text;
 mod process_tree;
 mod program_search;
 mod query_command;
+mod received_request;
 mod recent_projects;
 mod release_asset;
 mod repo_file;

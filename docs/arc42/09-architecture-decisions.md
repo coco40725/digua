@@ -688,11 +688,13 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.55 `digua serve` 用標準函式庫的伺服器，一般請求單執行緒處理，只服務本機
 
-**決定**　`digua serve` 只用 `std::net::TcpListener`，綁 `127.0.0.1`。一般的 HTTP 請求在主執行緒一次處理一個，回完就關掉連線；路由列在第 3 章的對外介面。畫面每 2 秒輪詢筆記，選取停 500 ms 後才送。Host 不是 `127.0.0.1` 或 `localhost` 的請求一律 403；`/api/context` 只收 `application/json`。
+**決定**　`digua serve` 只用 `std::net::TcpListener`，綁 `127.0.0.1`。每條連線先在自己的執行緒讀完請求（`ReceivedRequest`），再照讀完的順序交給主執行緒；主執行緒一次處理一個，回完就關掉連線。連線開著卻還沒送資料時最多等 120 秒，開始送之後每次讀取最多等 5 秒；路由列在第 3 章的對外介面。畫面每 2 秒輪詢筆記，選取停 500 ms 後才送。Host 不是 `127.0.0.1` 或 `localhost` 的請求一律 403；`/api/context` 只收 `application/json`。
 
-唯一的例外是終端機面板的 `GET /api/terminal`（9.80）：主執行緒照樣讀完請求、檢查 Host、Origin 和 token（第 8 章），回 101 之後把這條 socket 交給一條自己的執行緒，主執行緒馬上回去接下一個請求。WebSocket 的格式交給 `tungstenite`，只用它的同步 API，不開 TLS；PTY 交給 `pty-process`。
+處理請求時唯一的例外是終端機面板的 `GET /api/terminal`（9.80）：主執行緒照樣檢查 Host、Origin 和 token（第 8 章），回 101 之後把這條 socket 交給一條自己的執行緒，主執行緒馬上回去接下一個請求。WebSocket 的格式交給 `tungstenite`，只用它的同步 API，不開 TLS；PTY 交給 `pty-process`。
 
 **為什麼**　使用者只有一個人、一個分頁，請求很少，不值得為此加 async runtime 或 HTTP 套件（9.1、9.17）。輪詢比 WebSocket 或 SSE 簡單，2 秒的延遲對「agent 寫完筆記、人看到」夠快。綁 localhost 只擋得住別台機器；瀏覽器裡別的網站還是能對 `127.0.0.1` 送請求，DNS rebinding 甚至讀得到回應。檢查 Host 擋住 rebinding，要求 JSON 讓別的網站沒辦法用不經 preflight 的表單送出假的選取。
+
+讀請求不放在主執行緒，是因為瀏覽器會先開好連線、之後才送請求。原本主執行緒會等這種連線 5 秒，實測開三條就讓下一個請求等了 17.9 秒；等滿 5 秒還會先回 400 關掉，之後才在這條連線上送的請求就失敗。讀請求的執行緒只碰自己的 socket，路由照樣在主執行緒跑，不用重新想鎖。
 
 終端機的 WebSocket 會一直開著，留在主執行緒就會卡住其他所有請求。比過三種做法：
 
@@ -702,9 +704,9 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 選最後一種。`tungstenite` 是 MIT 或 Apache-2.0，只管 frame 的編解碼，不綁任何 runtime，可以直接包住已經讀過請求的 `TcpStream`。PTY 當時選了只依賴 `rustix` 的 `pty-process`，因為那時只編 Linux；要支援 Windows 之後換成 `portable-pty`（9.98）。兩個都過 `cargo deny check`。
 
-**代價**　見 11.42。WebSocket 的執行緒用同步 API，沒辦法同時等「畫面送來的訊息」和「程式的新輸出」，所以 socket 設 10 ms 的讀取逾時，兩邊輪流看：輸出最多晚 10 ms 才送出，終端機接著的時候這條執行緒一秒醒來約 100 次。
+**代價**　見 11.42。開著沒送資料的連線各占一條執行緒，最多 120 秒，沒有設上限。WebSocket 的執行緒用同步 API，沒辦法同時等「畫面送來的訊息」和「程式的新輸出」，所以 socket 設 10 ms 的讀取逾時，兩邊輪流看：輸出最多晚 10 ms 才送出，終端機接著的時候這條執行緒一秒醒來約 100 次。
 
-**落點**　`crates/cli/src/serve_command.rs` 的 `serve_connection`、`http_exchange.rs` 的 `route_request`、`is_local_host`、`terminal_endpoint.rs` 的 `TerminalEndpoint::open`、`terminal_connection.rs` 的 `serve_terminal_connection`、`viewer/src/composables/useServeBridge.ts`
+**落點**　`crates/cli/src/received_request.rs` 的 `receive_requests`，`serve_command.rs` 的 `serve_request`、`http_exchange.rs` 的 `route_request`、`is_local_host`、`terminal_endpoint.rs` 的 `TerminalEndpoint::open`、`terminal_connection.rs` 的 `serve_terminal_connection`、`viewer/src/composables/useServeBridge.ts`
 
 ## 9.56 筆記和畫面選取是報告資料夾裡的 JSON 檔
 

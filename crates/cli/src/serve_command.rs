@@ -1,6 +1,7 @@
-use std::io::{BufRead, BufReader, IsTerminal, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::io::{IsTerminal, Write};
+use std::net::TcpListener;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -17,6 +18,7 @@ use crate::freshness_status::FreshnessStatus;
 use crate::freshness_watch::FreshnessWatch;
 use crate::http_request::HttpRequest;
 use crate::http_response::HttpResponse;
+use crate::received_request::{ReceivedRequest, receive_requests};
 use crate::report_session::ReportSession;
 use crate::runner::load_runtime_version;
 use crate::serve_registration::ServeRegistration;
@@ -29,9 +31,6 @@ use crate::terminal_token::TerminalToken;
 use crate::user_dirs::UserDirs;
 
 const LISTEN_HOST: &str = "127.0.0.1";
-const MAX_HEAD_BYTES: usize = 16 * 1024;
-const MAX_BODY_BYTES: usize = 1024 * 1024;
-const READ_TIMEOUT: Duration = Duration::from_secs(5);
 #[cfg(not(windows))]
 const SHELL_VARIABLE: &str = "SHELL";
 #[cfg(windows)]
@@ -89,7 +88,9 @@ impl ServeCommand {
         );
         let terminal = TerminalEndpoint::new(token, address.port(), session);
 
-        serve_requests(&listener, respond.as_ref(), &terminal);
+        let received_requests = receive_requests(listener)?;
+
+        serve_requests(&received_requests, respond.as_ref(), &terminal);
 
         Ok((String::new(), 0))
     }
@@ -303,13 +304,13 @@ fn create_start_session(
     ))
 }
 
-fn serve_requests(listener: &TcpListener, respond: &Responder, terminal: &TerminalEndpoint) {
-    for connection in listener.incoming() {
-        report_failure(
-            connection
-                .map_err(|error| error.to_string())
-                .and_then(|stream| serve_connection(stream, respond, terminal)),
-        );
+fn serve_requests(
+    received_requests: &Receiver<ReceivedRequest>,
+    respond: &Responder,
+    terminal: &TerminalEndpoint,
+) {
+    for received in received_requests {
+        report_failure(serve_request(received, respond, terminal));
     }
 }
 
@@ -319,18 +320,16 @@ fn report_failure(outcome: Result<(), String>) {
     }
 }
 
-fn serve_connection(
-    stream: TcpStream,
+fn serve_request(
+    received: ReceivedRequest,
     respond: &Responder,
     terminal: &TerminalEndpoint,
 ) -> Result<(), String> {
-    stream
-        .set_read_timeout(Some(READ_TIMEOUT))
-        .map_err(|error| error.to_string())?;
-
-    let mut reader = BufReader::new(&stream);
-    let request = read_request(&mut reader);
-    let buffered_bytes = reader.buffer().to_vec();
+    let ReceivedRequest {
+        stream,
+        request,
+        buffered_bytes,
+    } = received;
 
     if let Ok(upgrade) = request.as_ref()
         && TerminalEndpoint::is_terminal_request(upgrade)
@@ -355,38 +354,4 @@ fn serve_connection(
     writer
         .write_all(&response.to_bytes())
         .map_err(|error| format!("the response could not be sent: {error}"))
-}
-
-fn read_request(reader: &mut BufReader<&TcpStream>) -> Result<HttpRequest, (u16, String)> {
-    let head = read_head(reader)?;
-    let mut request = HttpRequest::parse_head(&head).map_err(|message| (400, message))?;
-
-    if request.content_length > MAX_BODY_BYTES {
-        return Err((413, format!("the body is over {MAX_BODY_BYTES} bytes")));
-    }
-
-    request.body = vec![0; request.content_length];
-    reader
-        .read_exact(&mut request.body)
-        .map_err(|error| (400, format!("the body could not be read: {error}")))?;
-
-    Ok(request)
-}
-
-fn read_head(reader: &mut BufReader<&TcpStream>) -> Result<String, (u16, String)> {
-    let mut head = String::new();
-
-    loop {
-        let read_bytes = reader
-            .read_line(&mut head)
-            .map_err(|error| (400, format!("the request could not be read: {error}")))?;
-
-        if read_bytes == 0 || head.ends_with("\r\n\r\n") || head.ends_with("\n\n") {
-            return Ok(head);
-        }
-
-        if head.len() > MAX_HEAD_BYTES {
-            return Err((413, format!("the headers are over {MAX_HEAD_BYTES} bytes")));
-        }
-    }
 }
