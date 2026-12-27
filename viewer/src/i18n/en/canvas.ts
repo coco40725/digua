@@ -71,7 +71,7 @@ export default {
     relationOne: 'Exactly one',
     relationZeroOrOne: 'Zero or one',
     relationZeroOrMany: 'Zero or more',
-    hintSchema: 'Each line runs from the referenced table to the table holding the foreign key. The mark and number at each end (1, 0..1, 0..*) say how many rows that end can have for one row on the other end. Tables this one references sit on the left, tables that reference it on the right.',
+    hintSchema: 'Each line runs from the referenced table to the table holding the foreign key. The mark and number at each end (1, 0..1, 0..*) say how many rows that end can have for one row on the other end. Tables this one references sit on the left, tables that reference it on the right. A foreign key made of several columns has its own row, written “a + b”.',
   },
   dispatch: {
     implements: 'implements',
@@ -139,6 +139,8 @@ export default {
   },
   schema: {
     primaryKey: 'primary key',
+    compositeForeignKey: 'composite foreign key → {table}',
+    compositeKey: 'composite key',
     index: '{name} ({columns})',
     uniqueIndex: 'unique {name} ({columns})',
     source: 'Source: {source}',

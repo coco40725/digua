@@ -2437,7 +2437,9 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - **線**：新的邊種類 `relation`，實線，一律畫著（`affected: true`）。原本 `FlowCanvas` 只畫追蹤中或 `affected` 的線，外鍵線兩個都不是，關聯圖上一條線都沒有。
 - **每條線走自己的垂直通道**：`routeRelationLanes` 在兩欄卡片之間替每個起點欄位排一條垂直通道（`laneX`），`RelationEdge.vue` 照它畫「橫、直、橫」三段。同一個起點欄位出去的線共用一條主幹，終點都接到同一個起點，不會搞混。通道的左右順序：一個間隙裡不超過 7 個起點時，把每種順序都算一次，一段橫線跟另一條線的橫線疊在同一個高度算 10 分，橫線穿過別條線的直線算 1 分，取最低分；超過 7 個起點，就照跨越的高度由大到小排。欄距跟著起點數量加寬。原本用 Vue Flow 的 smoothstep，每條線都在兩欄正中間轉彎，直的那段全疊在一起，看不出哪條線接哪張表。
 - **兩端標幾筆**：`EdgeModel.ends`（`RelationEnds`）。被參照的表那一端：外鍵欄都不能是空的是 `one`，有一欄可以是空的是 `zero-or-one`。有外鍵的表那一端：外鍵欄剛好是主鍵或某個唯一索引是 `zero-or-one`，否則 `zero-or-many`。`RelationEdge.vue` 在線端旁邊寫 UML 的 `1`、`0..1`、`0..*`，線端畫鴉爪符號（`RelationMarkers.vue` 的 `||`、`o|`、`o<`）。
-- **同一欄出去好幾條線**：被參照那端的值都一樣時，數字只寫一次；值不一樣時（有的外鍵欄可以是空的），每種值寫一次、上下錯開（`sourceSlot`），那一端不畫符號（`mixedSource`），不然 `||` 和 `o|` 疊起來會像另一種符號。
+- **每條外鍵有自己的起點和終點**：好幾欄合成的外鍵在兩張表的卡片上各多一列（`buildCompositeRows`），寫成 `form_schema_id + flow_schema_id`，線接在那一列，不接在第一欄。單欄外鍵照舊接在欄位上。原本都接第一欄，`form_instance` 有三條外鍵指到 `form_schema`，疊成一條線，看不出哪個數字是哪條。欄位右邊的「→ 表名」只寫單欄外鍵，複合外鍵寫在自己那一列。
+- **同一欄出去好幾條線**：被參照那端的值一樣的共用一條主幹，數字只寫一次；值不一樣的拆成上下錯開的主幹（`splitSharedSources` 的 `sourceShift`），各有自己的通道、數字和符號。數字壓在線上，不寫在線的上方，才不會貼到隔壁那條。
+- **滑過或點線、滑過欄位**：對應的線和兩端的欄位亮起來，其他線變淡但還看得到（`useRelationHover`）。滑過共用的主幹亮整條主幹的線，滑過轉彎之後的那一段只亮那一條，滑過欄位亮接到它的每一條。這只是幫忙找線，不滑過也看得出哪條接哪裡。
 - **符號怎麼接上去**：`FlowCanvas` 用 inline style 的 `marker-start`、`marker-end` 指到 `RelationMarkers.vue` 的定義，不走 Vue Flow 的 `markerStart`、`markerEnd`：字串值會被 Vue Flow 當成箭頭種類，自己生一個同 id 的空 marker，先出現在文件裡，蓋掉我們的定義。
 - **一打開看哪裡**：關聯圖不沿用其他畫布存下的縮放，每次換表都重新適配，最小縮到 60%（`fitMinZoom`）；60% 還放不下，就用 85% 把選中的表放在上方置中（`centerCardId`、`placeFitOrCenter`）。
 - **圖例**：`CanvasLegend` 多一個 `schema` view，列三種端點和怎麼讀。
@@ -2451,11 +2453,12 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 外鍵欄只是某個較大唯一索引的一部分時，算多筆。
 - 只在 SQL 裡看到的表（9.91）沒有外鍵，關聯圖上不會有線。
 - 鄰居表之間的外鍵看不到，要點那張表才看得到。
-- 同一欄出去、被參照那端的值不一樣時，那一端只剩數字沒有符號。
+- 選中的表多了複合外鍵的列，卡片比欄位數高。
+- 線的顏色跟著亮起時，符號靠 SVG 的 `context-stroke` 換色，不支援的瀏覽器符號維持原色。
 - 關聯圖不記使用者調過的縮放，換一張表就重新適配。
 - 有些交叉避不掉（例如下面的表接到選中的表上面幾欄，一定會穿過上面表的短線），排序只保證不疊線、交叉盡量少。
 
-**落點**　`viewer/src/layout/schema-canvas.ts` 的 `buildSchemaCanvas`、`listRelations`、`buildRelationEdge`、`describeRelationEnds`、`isUniqueKey`、`markSharedSources`、`buildNeighborCard`、`listRelationColumns`、`RELATION_COLUMN_GAP`；`layout/column-stack.ts` 的 `placeColumns`；`layout/relation-markers.ts` 的 `formatRelationMarkerId`、`RELATION_ENDS`；`layout/relation-lanes.ts` 的 `routeRelationLanes`、`selectOrder`、`measurePairCost`；`layout/edge-style.ts` 的 `EDGE_LINES.relation`；`view-data/card-model.ts` 的 `RelationEnd`、`RelationEnds`、`EdgeModel.ends`；`components/RelationEdge.vue`、`RelationMarkers.vue`、`FlowCanvas.vue` 的 `describeEdgeType`、`describeRelationMarkers`、`placeFitOrCenter`、`placeCardOnTop`、`SchemaPane.vue`、`CanvasLegend.vue`、`LegendSample.vue`；`filter/legend-entries.ts` 的 `SCHEMA_GROUPS`；測試 `viewer/src/layout/schema-canvas.test.ts`、`relation-lanes.test.ts`、`viewer/src/view-data/review-units.test.ts`
+**落點**　`viewer/src/layout/schema-canvas.ts` 的 `buildSchemaCanvas`、`listRelations`、`buildRelationEdge`、`describeRelationEnds`、`isUniqueKey`、`splitSharedSources`、`buildCompositeRows`、`buildRelationCard`、`buildNeighborCard`、`listRelationColumns`、`RELATION_COLUMN_GAP`；`layout/column-stack.ts` 的 `placeColumns`；`layout/relation-markers.ts` 的 `formatRelationMarkerId`、`RELATION_ENDS`；`layout/relation-lanes.ts` 的 `routeRelationLanes`、`selectOrder`、`measurePairCost`；`filter/relation-hover.ts` 的 `listHoveredRelations`、`formatTrunkKey`；`composables/useRelationHover.ts`；`layout/edge-style.ts` 的 `EDGE_LINES.relation`；`view-data/card-model.ts` 的 `RelationEnd`、`RelationEnds`、`EdgeModel.ends`；`components/RelationEdge.vue`、`RelationMarkers.vue`、`FlowCanvas.vue` 的 `describeEdgeType`、`describeRelationMarkers`、`placeFitOrCenter`、`placeCardOnTop`、`SchemaPane.vue`、`CanvasLegend.vue`、`LegendSample.vue`；`filter/legend-entries.ts` 的 `SCHEMA_GROUPS`；測試 `viewer/src/layout/schema-canvas.test.ts`、`relation-lanes.test.ts`、`viewer/src/filter/relation-hover.test.ts`、`viewer/e2e/architecture.e2e.ts`、`viewer/src/view-data/review-units.test.ts`
 
 ## 9.147 分析到一半可以取消：停掉正在跑的外部程式，原本的報告留著
 

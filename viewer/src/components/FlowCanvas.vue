@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { MarkerType, VueFlow, useVueFlow, type Edge, type Node, type NodeMouseEvent, type ViewportTransform } from '@vue-flow/core';
 import { computed, nextTick, ref, watch } from 'vue';
+import { useRelationHover } from '../composables/useRelationHover';
 import { provideCanvasContext } from '../composables/useCanvasContext';
 import type { CanvasModel, CardModel, EdgeModel } from '../view-data/card-model';
 import { readCardWidth } from '../layout/card-width';
@@ -83,6 +84,7 @@ const litIds = computed((): ReadonlySet<string> => {
   return new Set([...tracedEdges.value.flatMap((edge) => [edge.source, edge.target]), ...rowIds, ...tracedIds.value]);
 });
 
+const { relationRowIds, markHoveredRow, markHoveredRelation, describeRelation } = useRelationHover(computed(() => props.canvas?.edges ?? []));
 const regionsById = computed(() => new Map((props.canvas?.regions ?? []).map((box) => [`region:${box.key ?? box.region}`, box])));
 const regionExtents = computed((): RegionExtent[] => (props.canvas?.regions ?? [])
   .filter((box) => (box.level ?? 0) === 0 && !box.empty)
@@ -114,6 +116,8 @@ provideCanvasContext({
   tracedIds,
   traceNumbers,
   litIds,
+  relationRowIds,
+  markHoveredRow,
 });
 
 const edges = computed<Edge[]>(() => shownEdges.value.map((edge) => ({
@@ -136,9 +140,7 @@ function describeRelationMarkers(edge: EdgeModel): { markerStart?: string; marke
     return {};
   }
 
-  const markerEnd = `url(#${formatRelationMarkerId(edge.ends.target)})`;
-
-  return edge.ends.mixedSource === true ? { markerEnd } : { markerStart: `url(#${formatRelationMarkerId(edge.ends.source)})`, markerEnd };
+  return { markerStart: `url(#${formatRelationMarkerId(edge.ends.source)})`, markerEnd: `url(#${formatRelationMarkerId(edge.ends.target)})` };
 }
 
 async function placeCanvasInView(zoom: number | undefined): Promise<void> {
@@ -292,6 +294,7 @@ watch(() => props.canvas, (canvas) => void applyAnchor(canvas));
 const readEdgeLabel = (label: unknown) => (typeof label === 'string' ? label : undefined);
 
 function emitPane(): void {
+  markHoveredRow(undefined);
   emit('pane');
 }
 
@@ -322,7 +325,7 @@ function fitWholeCanvas(): void {
         <RegionNode :node-id="id" />
       </template>
       <template #edge-relation="edgeProps">
-        <RelationEdge :id="edgeProps.id" :source-x="edgeProps.sourceX" :source-y="edgeProps.sourceY" :target-x="edgeProps.targetX" :target-y="edgeProps.targetY" :source-position="edgeProps.sourcePosition" :target-position="edgeProps.targetPosition" :ends="edgeProps.data.ends" :style="edgeProps.style" />
+        <RelationEdge :id="edgeProps.id" :source-x="edgeProps.sourceX" :source-y="edgeProps.sourceY" :target-x="edgeProps.targetX" :target-y="edgeProps.targetY" :source-position="edgeProps.sourcePosition" :target-position="edgeProps.targetPosition" :ends="edgeProps.data.ends" v-bind="describeRelation(edgeProps.id)" :style="edgeProps.style" @hover="markHoveredRelation(edgeProps.id, $event)" />
       </template>
       <template #edge-routed="edgeProps">
         <RoutedEdge :id="edgeProps.id" :marker-end="edgeProps.markerEnd" :route="edgeProps.data?.route" :style="edgeProps.style" :label="readEdgeLabel(edgeProps.label)" />
@@ -348,6 +351,10 @@ function fitWholeCanvas(): void {
 :deep(.vue-flow__edge-path) {
   stroke: var(--line);
   stroke-width: 1.5;
+}
+
+:deep(.vue-flow__edges:has(.relation.lit)) {
+  z-index: 1 !important;
 }
 
 :deep(.is-dimmed) {

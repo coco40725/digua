@@ -22,6 +22,8 @@ export interface CanvasContext {
   tracedIds: ComputedRef<ReadonlySet<string>>;
   traceNumbers: ComputedRef<ReadonlyMap<string, number>>;
   litIds: ComputedRef<ReadonlySet<string>>;
+  relationRowIds: ComputedRef<ReadonlySet<string>>;
+  markHoveredRow: (rowId: string | undefined) => void;
 }
 
 const CANVAS_CONTEXT: InjectionKey<CanvasContext> = Symbol('canvas-context');

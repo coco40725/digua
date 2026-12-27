@@ -30,6 +30,7 @@ import { formatRelationMarkerId } from '../layout/relation-markers';
 .mark {
   fill: none;
   stroke: var(--line);
+  stroke: context-stroke;
   stroke-width: 1.4;
 }
 

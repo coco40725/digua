@@ -61,7 +61,7 @@ Set `DIGUA_BIN` to test another `digua` binary, and `PLAYWRIGHT_CHROMIUM_EXECUTA
 |---|---|
 | `start.e2e.ts` | Adding a project (folder picker, typed path, trust prompt, non-repository folder), project search, branch analysis and its failure message, pasted and merged merge request links, architecture only, recent reports |
 | `review.e2e.ts` | MR review: changed cards and the tables they reach, changes-only versus all cards, selecting a method, upstream/downstream/hidden lines, Escape, method and table details, file tree, switching pages, help dialog |
-| `architecture.e2e.ts` | Entry catalog grouping and search, checking a route into the focus pane (side by side and tabbed), implements/overrides labels |
+| `architecture.e2e.ts` | Entry catalog grouping and search, checking a route into the focus pane (side by side and tabbed), implements/overrides labels, hovering a relation in the database graph |
 | `agent.e2e.ts` | `digua context` reading the selection, `digua focus` navigating to a focused subgraph |
 | `standalone.e2e.ts` | `digua analyze` output opened as a plain file |
 | `english.e2e.ts` | The English interface: no Chinese left on screen, the language switch, server messages following the chosen language |

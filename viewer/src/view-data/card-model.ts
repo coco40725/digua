@@ -70,8 +70,8 @@ export type RelationEnd = 'one' | 'zero-or-one' | 'zero-or-many';
 export interface RelationEnds {
   source: RelationEnd;
   target: RelationEnd;
-  sourceSlot?: number;
-  mixedSource?: boolean;
+  sourceShift?: number;
+  sourceLabelled?: boolean;
   laneX?: number;
 }
 

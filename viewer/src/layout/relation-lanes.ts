@@ -1,7 +1,8 @@
 import { measureRowCenter, type CardModel, type EdgeModel } from '../view-data/card-model';
+import { formatTrunkKey } from '../filter/relation-hover';
 import { readCardWidth } from './card-width';
 
-export const LANE_MARGIN = 44;
+export const LANE_MARGIN = 64;
 export const LANE_SPACING = 16;
 
 const SEARCH_LIMIT = 7;
@@ -72,9 +73,9 @@ function groupUnits(group: readonly LaneEdge[]): LaneUnit[] {
   const units = new Map<string, LaneUnit>();
 
   for (const { edge, sourceY, targetY } of group) {
-    const known = units.get(edge.sourceHandle) ?? { handle: edge.sourceHandle, sourceY, targetYs: [], top: sourceY, bottom: sourceY };
+    const known = units.get(formatTrunkKey(edge)) ?? { handle: formatTrunkKey(edge), sourceY, targetYs: [], top: sourceY, bottom: sourceY };
 
-    units.set(edge.sourceHandle, { ...known, targetYs: [...known.targetYs, targetY], top: Math.min(known.top, targetY), bottom: Math.max(known.bottom, targetY) });
+    units.set(formatTrunkKey(edge), { ...known, targetYs: [...known.targetYs, targetY], top: Math.min(known.top, targetY), bottom: Math.max(known.bottom, targetY) });
   }
 
   return [...units.values()];
@@ -88,7 +89,7 @@ function placeGroupLanes(group: readonly LaneEdge[]): Map<string, number> {
   const first = (start + end - step * (order.length - 1)) / 2;
   const laneByHandle = new Map(order.map((unit, index) => [unit.handle, first + index * step]));
 
-  return new Map(group.map(({ edge }) => [edge.id, laneByHandle.get(edge.sourceHandle) ?? first]));
+  return new Map(group.map(({ edge }) => [edge.id, laneByHandle.get(formatTrunkKey(edge)) ?? first]));
 }
 
 export function routeRelationLanes(cards: readonly CardModel[], edges: readonly EdgeModel[]): EdgeModel[] {
@@ -102,7 +103,7 @@ export function routeRelationLanes(cards: readonly CardModel[], edges: readonly 
     if (source !== undefined && target !== undefined && source.x < target.x) {
       const group = groups.get(target.x) ?? [];
 
-      group.push({ edge, source, target, sourceY: findRowY(source, edge.sourceHandle), targetY: findRowY(target, edge.targetHandle) });
+      group.push({ edge, source, target, sourceY: findRowY(source, edge.sourceHandle) + (edge.ends?.sourceShift ?? 0), targetY: findRowY(target, edge.targetHandle) });
       groups.set(target.x, group);
     }
   }

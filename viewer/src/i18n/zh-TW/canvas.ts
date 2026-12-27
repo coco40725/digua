@@ -72,7 +72,7 @@ export default {
     relationOne: '剛好一筆',
     relationZeroOrOne: '零或一筆',
     relationZeroOrMany: '零到多筆',
-    hintSchema: '線從被參照的表連到有外鍵的表；線端的符號和數字（1、0..1、0..*）表示對面一筆資料，這一端可以有幾筆。參照的表在左邊，被參照的表在右邊',
+    hintSchema: '線從被參照的表連到有外鍵的表；線端的符號和數字（1、0..1、0..*）表示對面一筆資料，這一端可以有幾筆。它參照的表在左邊，參照它的表在右邊。好幾欄合成的外鍵自己一列，寫成「a + b」',
   },
   dispatch: {
     implements: '實作',
@@ -140,6 +140,8 @@ export default {
   },
   schema: {
     primaryKey: '主鍵',
+    compositeForeignKey: '複合外鍵 → {table}',
+    compositeKey: '複合鍵',
     index: '{name}（{columns}）',
     uniqueIndex: '唯一 {name}（{columns}）',
     source: '來源：{source}',

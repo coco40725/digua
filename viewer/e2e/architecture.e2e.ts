@@ -286,4 +286,33 @@ test.describe('系統架構', () => {
 
     await expect(focusTab).toHaveAttribute('aria-selected', 'true');
   });
+
+  test('資料庫關聯圖：滑過一條線，只亮這條線和它兩端的欄位；移開就恢復', async ({ page }) => {
+    await page.getByRole('tab', { name: /^資料庫/ }).click();
+    await page.locator('.table-row', { hasText: 'order_items' }).click();
+    await page.getByRole('tab', { name: '關聯圖' }).click();
+
+    const relations = page.locator('.schema-pane .relation');
+    const litRows = page.locator('.schema-pane li.on-relation .label');
+
+    await expect(relations).toHaveCount(2);
+    await expect(page.locator('.schema-pane .relation.lit')).toHaveCount(0);
+    await page.locator('.schema-pane li', { hasText: 'order_id' }).first().hover();
+    await expect(page.locator('.schema-pane .relation.lit')).toHaveCount(1);
+    await expect(litRows).toHaveText(['id', 'order_id'], { useInnerText: true });
+
+    const hit = await page.locator('.schema-pane .line-hit').first().evaluate((element) => {
+      const line = element as SVGPathElement;
+      const point = line.getPointAtLength(line.getTotalLength() - 40).matrixTransform(line.getScreenCTM() ?? undefined);
+
+      return { x: point.x, y: point.y };
+    });
+
+    await page.mouse.move(hit.x, hit.y);
+    await expect(page.locator('.schema-pane .relation.lit')).toHaveCount(1);
+    await expect(page.locator('.schema-pane .relation.faded')).toHaveCount(1);
+    await expect(litRows).toHaveCount(2);
+    await page.locator('.schema-pane .title-wrap').hover();
+    await expect(page.locator('.schema-pane .relation.lit')).toHaveCount(0);
+  });
 });

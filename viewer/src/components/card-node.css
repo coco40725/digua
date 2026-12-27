@@ -239,6 +239,12 @@ ul {
   outline-offset: -1px;
 }
 
+.members li.on-relation {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
 .members li.trace-start {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   outline: 1px solid var(--accent);

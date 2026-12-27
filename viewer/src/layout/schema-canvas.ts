@@ -1,6 +1,7 @@
 import { translate, translatePlural } from '../i18n/translate';
 import { formatHandle, measureCardHeight, type CanvasModel, type CardModel, type CardRow, type EdgeModel, type RelationEnd, type RowTone } from '../view-data/card-model';
 import { placeColumns } from './column-stack';
+import { formatTrunkKey } from '../filter/relation-hover';
 import { routeRelationLanes, LANE_MARGIN, LANE_SPACING } from './relation-lanes';
 import type { SchemaSourceKind, SchemaTable } from '../view-data/details';
 import type { ViewData } from '../view-data/view-data';
@@ -22,6 +23,7 @@ export interface ColumnUse {
 
 const RELATION_COLUMN_GAP = 200;
 const COLUMN_PADDING = 24;
+const TRUNK_SPACING = 18;
 
 const SOURCE_LABELS: Record<SchemaSourceKind, string> = { dump: 'schema dump', migration: 'migration', 'ef-core': 'EF Core', 'entity-attribute': '[Table]', 'sql-only': 'SQL only' };
 
@@ -105,37 +107,68 @@ function listRelations(tables: readonly SchemaTable[], focus: SchemaTable): Rela
   return [...outgoing, ...incoming].filter((relation) => tables.some((table) => table.name === relation.key.table));
 }
 
-function buildRelationEdge({ child, key }: Relation): EdgeModel {
+function formatKeyRowId(table: string, columns: readonly string[]): string {
+  return columns.length > 1 ? `key:${table}.${columns.join('+')}` : `col:${table}.${columns[0] ?? ''}`;
+}
+
+function formatChildRowId({ child, key }: Relation): string {
+  const rowId = formatKeyRowId(child.name, key.columns);
+
+  return key.columns.length > 1 ? `${rowId}>${key.table}.${key.references.join('+')}` : rowId;
+}
+
+function buildRelationEdge(relation: Relation): EdgeModel {
+  const { child, key } = relation;
+
   return {
-    id: `${child.name}:${key.columns.join(',')}>${key.table}`,
+    id: `${child.name}:${key.columns.join(',')}>${key.table}.${key.references.join(',')}`,
     source: `table:${key.table}`,
     target: `table:${child.name}`,
-    sourceHandle: formatHandle('out', `col:${key.table}.${key.references[0] ?? ''}`),
-    targetHandle: formatHandle('in', `col:${child.name}.${key.columns[0] ?? ''}`),
+    sourceHandle: formatHandle('out', formatKeyRowId(key.table, key.references)),
+    targetHandle: formatHandle('in', formatChildRowId(relation)),
     kind: 'relation', focused: false, dimmed: false, indirect: false, affected: true, shape: 'step', ends: describeRelationEnds(child, key),
   };
 }
 
-function markSharedSources(edges: readonly EdgeModel[]): EdgeModel[] {
-  const valuesByHandle = new Map<string, RelationEnd[]>();
-  const labelled = new Set<string>();
+function splitSharedSources(edges: readonly EdgeModel[]): EdgeModel[] {
+  const valuesByHandle = new Map<string, Set<RelationEnd>>();
+  const lastByTrunk = new Map<string, string>();
 
   for (const edge of edges) {
-    const values = valuesByHandle.get(edge.sourceHandle) ?? [];
+    const end = edge.ends?.source ?? 'one';
 
-    valuesByHandle.set(edge.sourceHandle, values.includes(edge.ends?.source ?? 'one') ? values : [...values, edge.ends?.source ?? 'one']);
+    valuesByHandle.set(edge.sourceHandle, new Set([...(valuesByHandle.get(edge.sourceHandle) ?? []), end]));
+    lastByTrunk.set(formatTrunkKey(edge), edge.id);
   }
 
   return edges.map((edge) => {
     const ends = edge.ends ?? { source: 'one', target: 'zero-or-many' };
-    const values = valuesByHandle.get(edge.sourceHandle) ?? [];
-    const key = `${edge.sourceHandle}|${ends.source}`;
-    const isFirst = !labelled.has(key);
+    const values = [...(valuesByHandle.get(edge.sourceHandle) ?? [])];
+    const sourceShift = (values.indexOf(ends.source) - (values.length - 1) / 2) * TRUNK_SPACING;
 
-    labelled.add(key);
-
-    return { ...edge, ends: { ...ends, sourceSlot: isFirst ? values.indexOf(ends.source) : undefined, mixedSource: values.length > 1 } };
+    return { ...edge, ends: { ...ends, sourceShift, sourceLabelled: lastByTrunk.get(formatTrunkKey(edge)) === edge.id } };
   });
+}
+
+function buildCompositeRows(table: SchemaTable, relations: readonly Relation[]): CardRow[] {
+  const composites = relations.flatMap((relation): CardRow[] => {
+    const { child, key } = relation;
+    const base = { tone: 'plain' as const, dimmed: false };
+    const outgoing = child.name === table.name && key.columns.length > 1 ? [{ ...base, id: formatChildRowId(relation), label: key.columns.join(' + '), note: translate('canvas.schema.compositeForeignKey', { table: key.table }) }] : [];
+    const incoming = key.table === table.name && key.references.length > 1 ? [{ ...base, id: formatKeyRowId(table.name, key.references), label: key.references.join(' + '), note: translate('canvas.schema.compositeKey') }] : [];
+
+    return [...outgoing, ...incoming];
+  });
+
+  return [...new Map(composites.map((row) => [row.id, row])).values()];
+}
+
+function buildRelationCard(table: SchemaTable, use: ColumnUse | undefined, relations: readonly Relation[]): CardModel {
+  const singleKeys = { ...table, foreign_keys: table.foreign_keys.filter((key) => key.columns.length === 1) };
+  const card = buildTableCard(singleKeys, use, false);
+  const members = [...card.members, ...buildCompositeRows(table, relations)];
+
+  return { ...card, members, height: measureCardHeight(members.length, card.footer.length) };
 }
 
 function listRelationColumns(table: SchemaTable, relations: readonly Relation[]): Set<string> {
@@ -145,11 +178,19 @@ function listRelationColumns(table: SchemaTable, relations: readonly Relation[])
   return new Set([...primaryKey, ...keys]);
 }
 
+function listOwnRowColumns(table: SchemaTable, relations: readonly Relation[]): Set<string> {
+  const single = relations.filter(({ key }) => key.columns.length === 1);
+
+  return listRelationColumns(table, single);
+}
+
 function buildNeighborCard(table: SchemaTable, use: ColumnUse | undefined, relations: readonly Relation[]): CardModel {
-  const card = buildTableCard(table, use, false);
-  const shown = listRelationColumns(table, relations);
-  const members = card.members.filter((row) => shown.has(row.label));
-  const hidden = table.columns.length - members.length;
+  const card = buildRelationCard(table, use, relations);
+  const shown = listOwnRowColumns(table, relations);
+  const columnIds = new Set(table.columns.filter((column) => !shown.has(column.name)).map((column) => formatKeyRowId(table.name, [column.name])));
+  const members = card.members.filter((row) => !columnIds.has(row.id));
+  const related = listRelationColumns(table, relations);
+  const hidden = table.columns.filter((column) => !related.has(column.name)).length;
   const footer = hidden === 0 ? [] : [translatePlural('canvas.schema.otherColumns', hidden)];
 
   return { ...card, members, footer, height: measureCardHeight(members.length, footer.length) };
@@ -173,10 +214,10 @@ export function buildSchemaCanvas(report: ViewData, focusTable: string | undefin
   const children = sortByName(new Set(relations.map(({ child }) => child).filter((table) => table.name !== focus.name && !parents.includes(table))));
   const uses = collectColumnUses(report);
   const buildNeighbor = (table: SchemaTable) => buildNeighborCard(table, findTableEntry(uses, table.name), relations);
-  const columns = [parents.map(buildNeighbor), [buildTableCard(focus, findTableEntry(uses, focus.name), false)], children.map(buildNeighbor)].filter((column) => column.length > 0);
+  const columns = [parents.map(buildNeighbor), [buildRelationCard(focus, findTableEntry(uses, focus.name), relations)], children.map(buildNeighbor)].filter((column) => column.length > 0);
   const laneCount = relations.filter(({ child }) => child.name === focus.name).length;
   const placements = placeColumns(columns, 'database', Math.max(RELATION_COLUMN_GAP, LANE_MARGIN * 2 + laneCount * LANE_SPACING - COLUMN_PADDING * 2));
   const cards = placements.flatMap((placement) => placement.cards);
 
-  return { cards, edges: routeRelationLanes(cards, markSharedSources(relations.map(buildRelationEdge))), regions: [] };
+  return { cards, edges: routeRelationLanes(cards, splitSharedSources(relations.map(buildRelationEdge))), regions: [] };
 }

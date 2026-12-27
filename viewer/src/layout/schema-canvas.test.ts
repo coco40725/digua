@@ -41,12 +41,20 @@ describe('關聯圖的外鍵線兩端標出幾筆對幾筆', () => {
     expect(findEdge('order_profiles')?.ends).toMatchObject({ source: 'one', target: 'zero-or-one' });
   });
 
-  it('好幾條線從同一欄出去、被參照那端的值不一樣時，數字分開寫，不畫會疊在一起的符號', () => {
-    const shared = ['order_items', 'order_notes'].map((name) => findEdge(name)?.ends);
+  it('好幾條線從同一欄出去、被參照那端的值不一樣時，拆成兩條主幹，各走各的通道、各寫一次數字', () => {
+    const required = ['order_invoices', 'order_items', 'order_profiles'].map((name) => findEdge(name)?.ends);
+    const optional = findEdge('order_notes')?.ends;
 
-    expect(shared.map((ends) => ends?.sourceSlot)).toEqual([0, 1]);
-    expect(shared.every((ends) => ends?.mixedSource === true)).toBe(true);
-    expect(findEdge('order_invoices')?.ends?.sourceSlot).toBeUndefined();
+    expect(new Set(required.map((ends) => ends?.sourceShift)).size).toBe(1);
+    expect(new Set(required.map((ends) => ends?.laneX)).size).toBe(1);
+    expect(optional?.sourceShift).not.toBe(required[0]?.sourceShift);
+    expect(optional?.laneX).not.toBe(required[0]?.laneX);
+    expect(required.filter((ends) => ends?.sourceLabelled === true)).toHaveLength(1);
+    expect(optional?.sourceLabelled).toBe(true);
+  });
+
+  it('只有一種值的起點不錯開', () => {
+    expect(canvas.edges.find((edge) => edge.source === 'table:customers')?.ends).toMatchObject({ sourceShift: 0, sourceLabelled: true });
   });
 
   it('外鍵線不用點選就一直畫著', () => {
@@ -83,13 +91,46 @@ describe('關聯圖以選中的表為中心', () => {
     expect(new Set(lanes).size).toBe(new Set(incoming.map((edge) => edge.sourceHandle)).size);
   });
 
-  it('從同一欄分出去的線共用一條主幹', () => {
-    const outgoing = canvas.edges.filter((edge) => edge.source === 'table:orders');
-
-    expect(new Set(outgoing.map((edge) => edge.ends?.laneX)).size).toBe(1);
-  });
-
   it('沒有選中的表就不畫', () => {
     expect(buildSchemaCanvas(createViewData({ schema }), undefined).cards).toEqual([]);
+  });
+});
+
+describe('同一張表有好幾條外鍵指向同一張表', () => {
+  const versioned = [
+    table('forms', { columns: [column('id', false, true), column('flow_id'), column('fields_id'), column('name')] }),
+    table('entries', {
+      columns: [column('id', false, true), column('form_id'), column('flow_id'), column('fields_id', true)],
+      foreign_keys: [
+        { columns: ['form_id'], table: 'forms', references: ['id'] },
+        { columns: ['form_id', 'flow_id'], table: 'forms', references: ['id', 'flow_id'] },
+        { columns: ['form_id', 'fields_id'], table: 'forms', references: ['id', 'fields_id'] },
+      ],
+    }),
+  ];
+
+  it.each(['entries', 'forms'])('選中 %s：每條外鍵的起點、終點、通道都不一樣，而且卡片上真的有那一列', (focus) => {
+    const drawn = buildSchemaCanvas(createViewData({ schema: versioned }), focus);
+    const rowIds = new Set(drawn.cards.flatMap((card) => card.members.map((row) => row.id)));
+    const handles = drawn.edges.flatMap((edge) => [edge.sourceHandle, edge.targetHandle]);
+
+    expect(drawn.edges).toHaveLength(3);
+    expect(new Set(handles).size).toBe(6);
+    expect(new Set(drawn.edges.map((edge) => edge.ends?.laneX)).size).toBe(3);
+    expect(handles.every((handle) => rowIds.has(handle.slice(handle.indexOf(':') + 1)))).toBe(true);
+  });
+
+  it('複合外鍵自己一列，寫出是哪幾欄；那幾欄不算進「另外 N 欄」', () => {
+    const drawn = buildSchemaCanvas(createViewData({ schema: versioned }), 'entries');
+    const forms = drawn.cards.find((card) => card.id === 'table:forms');
+    const entries = drawn.cards.find((card) => card.id === 'table:entries');
+
+    expect(forms?.members.map((row) => row.label)).toEqual(['id', 'id + flow_id', 'id + fields_id']);
+    expect(forms?.footer).toEqual(['另外 1 欄沒有參與這些關聯']);
+    expect(entries?.members.map((row) => [row.label, row.note]).slice(-3)).toEqual([
+      ['fields_id', 'bigint'],
+      ['form_id + flow_id', '複合外鍵 → forms'],
+      ['form_id + fields_id', '複合外鍵 → forms'],
+    ]);
   });
 });

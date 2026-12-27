@@ -62,6 +62,10 @@ function forwardRowPress(rowId: string): void {
   context.pressRow(rowId, props.cardId);
 }
 
+function markRowLeft(): void {
+  context.markHoveredRow(undefined);
+}
+
 function openCardDetails(): void {
   context.pressDetails(props.cardId, props.cardId);
 }
@@ -119,7 +123,7 @@ function describeRowClasses(row: CardRow) {
   const isTraced = context.tracedIds.value.has(row.id);
   const isLit = context.litIds.value.has(row.id);
 
-  return [row.tone, { dimmed: row.dimmed, indent: row.indent, selected: selected.value === row.id, 'trace-start': isTraced, 'on-trace': !isTraced && isLit }];
+  return [row.tone, { dimmed: row.dimmed, indent: row.indent, selected: selected.value === row.id, 'trace-start': isTraced, 'on-trace': !isTraced && isLit, 'on-relation': context.relationRowIds.value.has(row.id) }];
 }
 </script>
 
@@ -155,6 +159,8 @@ function describeRowClasses(row: CardRow) {
         :class="describeRowClasses(row)"
         :title="row.hint"
         @click="forwardRowPress(row.id)"
+        @mouseenter="context.markHoveredRow(row.id)"
+        @mouseleave="markRowLeft"
       >
         <Handle :id="`in:${row.id}`" type="target" :position="Position.Left" :connectable="false" />
         <span v-if="context.traceNumbers.value.has(row.id)" class="pick-number" :title="t('canvas.card.pickNumber', { number: context.traceNumbers.value.get(row.id) })">{{ context.traceNumbers.value.get(row.id) }}</span>
