@@ -28,6 +28,8 @@ pub fn build_snapshot(symbols: Vec<Symbol>, edges: Vec<Edge>) -> Snapshot {
         boundary_configs: Vec::new(),
         dispatches: Vec::new(),
         channel_touches: Vec::new(),
+        entity_changes: Vec::new(),
+        entity_saves: Vec::new(),
     }
 }
 
@@ -89,6 +91,7 @@ pub fn build_db_access(from: &str, sql: &str) -> DbAccess {
         evidence: None,
         via: None,
         database: None,
+        held_by: Vec::new(),
     }
 }
 

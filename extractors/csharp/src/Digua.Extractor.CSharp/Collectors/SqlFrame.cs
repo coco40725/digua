@@ -3,8 +3,8 @@ using Microsoft.CodeAnalysis;
 
 namespace Digua.Extractor.CSharp.Collectors;
 
-/// <summary>還原 SQL 時目前的位置：往下追了幾層、往呼叫端追了幾層、參數是不是由某一個呼叫端代入的，以及代入的字串和布林值。</summary>
-public sealed record SqlFrame(int Depth, int Hops, bool IsBound, ImmutableDictionary<IParameterSymbol, SqlValues?> Bindings, ImmutableDictionary<IParameterSymbol, bool> Flags)
+/// <summary>還原 SQL 時目前的位置：往下追了幾層、往呼叫端追了幾層、參數是不是由某一個呼叫端代入的，代入的字串和布林值，以及只看哪一個 new。</summary>
+public sealed record SqlFrame(int Depth, int Hops, bool IsBound, ImmutableDictionary<IParameterSymbol, SqlValues?> Bindings, ImmutableDictionary<IParameterSymbol, bool> Flags, HeldConstructions? Constructions = null)
 {
     private const int MaxDepth = 32;
     private const int MaxHops = 3;

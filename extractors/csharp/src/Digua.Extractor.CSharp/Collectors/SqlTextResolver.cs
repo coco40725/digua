@@ -15,6 +15,7 @@ public sealed class SqlTextResolver(CallerIndex callers, FieldWrites fieldWrites
     private SqlParameterValues? parameters;
     private SqlCollections? collections;
     private SqlConstructedMembers? members;
+    private SqlHolders? holders;
 
     public SqlInvocations Invocations => invocations ??= new SqlInvocations(this);
 
@@ -23,6 +24,8 @@ public sealed class SqlTextResolver(CallerIndex callers, FieldWrites fieldWrites
     public SqlParameterValues Parameters => parameters ??= new SqlParameterValues(this, callers);
 
     public SqlCollections Collections => collections ??= new SqlCollections(this);
+
+    public SqlHolders Holders => holders ??= new SqlHolders(this, callers);
 
     private SqlConstructedMembers Members => members ??= new SqlConstructedMembers(this);
 

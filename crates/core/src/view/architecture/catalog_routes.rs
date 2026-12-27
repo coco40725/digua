@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use crate::schema::EntrypointKind;
 use crate::view::architecture::route_reach::{RouteReach, format_hop_key};
 use crate::view::architecture::{
-    ArchitecturePath, CatalogRoute, PathHop, PathHopKind, RouteEnd, RouteEndKind, SystemClass,
+    ArchitecturePath, CallMap, CatalogRoute, PathHop, PathHopKind, RouteEnd, RouteEndKind,
     SystemEntrypoint,
 };
 use crate::view::compare_text;
@@ -14,22 +14,22 @@ const CLASS_TARGET_PREFIX: &str = "class:";
 #[must_use]
 pub fn list_catalog_routes(
     entry: &SystemEntrypoint,
-    classes_by_key: &HashMap<&str, &SystemClass>,
+    call_map: &CallMap,
     api_labels: &HashMap<String, String>,
 ) -> Vec<CatalogRoute> {
     if entry.kind == EntrypointKind::Page {
-        return list_api_routes(entry, classes_by_key, api_labels);
+        return list_api_routes(entry, call_map, api_labels);
     }
 
-    list_end_routes(entry, classes_by_key)
+    list_end_routes(entry, call_map)
 }
 
 fn list_api_routes(
     entry: &SystemEntrypoint,
-    classes_by_key: &HashMap<&str, &SystemClass>,
+    call_map: &CallMap,
     api_labels: &HashMap<String, String>,
 ) -> Vec<CatalogRoute> {
-    let page_reach = RouteReach::walk(list_starts(entry), classes_by_key, true);
+    let page_reach = RouteReach::walk(list_starts(entry), call_map, true);
     let mut api_routes: Vec<CatalogRoute> = page_reach
         .requests
         .into_iter()
@@ -38,7 +38,7 @@ fn list_api_routes(
 
             Some(build_api_route(
                 entry,
-                classes_by_key,
+                call_map,
                 &request_key,
                 label,
                 request_trail,
@@ -58,7 +58,7 @@ fn list_api_routes(
 
 fn build_api_route(
     entry: &SystemEntrypoint,
-    classes_by_key: &HashMap<&str, &SystemClass>,
+    call_map: &CallMap,
     request_key: &str,
     label: &str,
     mut request_trail: Vec<PathHop>,
@@ -67,7 +67,7 @@ fn build_api_route(
         label.clone_into(&mut request_hop.name);
     }
 
-    let api_reach = RouteReach::walk(vec![request_trail.clone()], classes_by_key, false);
+    let api_reach = RouteReach::walk(vec![request_trail.clone()], call_map, false);
     let ends = sort_ends(api_reach.ends);
     let paths = if ends.is_empty() {
         vec![build_route_path(entry, &request_trail)]
@@ -87,11 +87,8 @@ fn build_api_route(
     }
 }
 
-fn list_end_routes(
-    entry: &SystemEntrypoint,
-    classes_by_key: &HashMap<&str, &SystemClass>,
-) -> Vec<CatalogRoute> {
-    let entry_reach = RouteReach::walk(list_starts(entry), classes_by_key, false);
+fn list_end_routes(entry: &SystemEntrypoint, call_map: &CallMap) -> Vec<CatalogRoute> {
+    let entry_reach = RouteReach::walk(list_starts(entry), call_map, false);
 
     sort_ends(entry_reach.ends)
         .into_iter()

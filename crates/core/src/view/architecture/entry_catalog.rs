@@ -2,24 +2,20 @@ use std::collections::HashMap;
 
 use crate::schema::EntrypointKind;
 use crate::view::architecture::catalog_routes::list_catalog_routes;
-use crate::view::architecture::system_classes::map_system_classes;
 use crate::view::architecture::system_graph::describe_entrypoint_kind;
 use crate::view::architecture::test_location::is_test_location;
-use crate::view::architecture::{
-    CatalogEntry, CatalogSection, SystemClass, SystemEntrypoint, SystemMap,
-};
+use crate::view::architecture::{CallMap, CatalogEntry, CatalogSection, SystemEntrypoint};
 use crate::view::compare_text;
 
 const GRAPHQL_ROOT_PREFIXES: [&str; 3] = ["Query.", "Mutation.", "Subscription."];
 
 #[must_use]
-pub fn build_entry_catalog(map: &SystemMap) -> Vec<CatalogEntry> {
-    let classes_by_key = map_system_classes(map);
-    let api_labels = map_api_labels(&map.entrypoints);
-    let mut catalog: Vec<CatalogEntry> = map
+pub fn build_entry_catalog(call_map: &CallMap) -> Vec<CatalogEntry> {
+    let api_labels = map_api_labels(&call_map.entrypoints);
+    let mut catalog: Vec<CatalogEntry> = call_map
         .entrypoints
         .iter()
-        .map(|entry| build_catalog_entry(entry, &classes_by_key, &api_labels))
+        .map(|entry| build_catalog_entry(entry, call_map, &api_labels))
         .collect();
 
     catalog.sort_by(|left, right| {
@@ -60,11 +56,12 @@ fn is_graphql_root(label: &str) -> bool {
 
 fn build_catalog_entry(
     entry: &SystemEntrypoint,
-    classes_by_key: &HashMap<&str, &SystemClass>,
+    call_map: &CallMap,
     api_labels: &HashMap<String, String>,
 ) -> CatalogEntry {
     let is_test = entry.kind == EntrypointKind::Page
-        && classes_by_key
+        && call_map
+            .classes_by_key
             .get(entry.class.as_str())
             .is_some_and(|class| is_test_location(&class.path));
 
@@ -74,6 +71,6 @@ fn build_catalog_entry(
         label: entry.label.clone(),
         section: find_section(entry),
         is_test,
-        routes: list_catalog_routes(entry, classes_by_key, api_labels),
+        routes: list_catalog_routes(entry, call_map, api_labels),
     }
 }

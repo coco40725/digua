@@ -14,7 +14,7 @@ public sealed class SqlParameterValues(SqlTextResolver resolver, CallerIndex cal
             return frame.FindBinding(parameter);
         }
 
-        var sites = callers.ListCallSites(method).ToList();
+        var sites = callers.ListCallSites(method).Where(site => frame.Constructions?.Allows(site.Syntax) ?? true).ToList();
         var callerFrame = frame.Climbed();
 
         return sites.Count == 0 ? null : SqlValues.Union(sites.Select(site => ResolveSiteArgument(site, parameter, callerFrame)));

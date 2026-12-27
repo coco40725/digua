@@ -682,6 +682,7 @@ fn compose_database_report(
         .collect();
     snapshot.db_access.push(DbAccess {
         database: sql_database.map(str::to_owned),
+        held_by: Vec::new(),
         ..build_db_access(REPOSITORY_SAVE, "SELECT name FROM dbo.legacy_customers")
     });
 

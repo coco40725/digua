@@ -20,9 +20,12 @@ impl DispatchedCalls {
 
     #[must_use]
     pub fn is_replaced(&self, edge: &Edge) -> bool {
-        edge.kind == EdgeKind::Calls
-            && self
-                .replaced_calls
-                .contains(&(edge.from.clone(), edge.to.clone()))
+        edge.kind == EdgeKind::Calls && self.has_replacement(&edge.from, &edge.to)
+    }
+
+    #[must_use]
+    pub fn has_replacement(&self, from: &str, via: &str) -> bool {
+        self.replaced_calls
+            .contains(&(from.to_owned(), via.to_owned()))
     }
 }

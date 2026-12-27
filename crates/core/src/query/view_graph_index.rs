@@ -36,6 +36,8 @@ pub fn build_view_graph_index(view: &ViewData) -> CodeGraph {
         boundary_configs: Vec::new(),
         dispatches: view.dispatches.clone(),
         channel_touches: Vec::new(),
+        entity_changes: Vec::new(),
+        entity_saves: Vec::new(),
     };
 
     let mut graph = CodeGraph::new(&snapshot);
@@ -110,6 +112,7 @@ fn list_node_access(node: &ViewNode) -> Vec<DbAccess> {
             evidence: None,
             via: statement.via.clone(),
             database: None,
+            held_by: Vec::new(),
         })
         .collect()
 }

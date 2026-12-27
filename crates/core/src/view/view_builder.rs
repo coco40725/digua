@@ -2,8 +2,8 @@ use crate::graph::CodeGraph;
 use crate::schema::{ExternalCall, Snapshot};
 use crate::trace::{ImpactReport, create_code_graphs};
 use crate::view::architecture::{
-    ArchitectureView, build_architecture_view, build_dependency_map, build_system_map,
-    map_member_changes,
+    ArchitectureView, build_architecture_view, build_call_map, build_dependency_map,
+    build_system_map, map_member_changes,
 };
 use crate::view::review::{
     ReviewChange, ReviewView, UnitSources, build_review_units, merge_review_changes,
@@ -96,6 +96,7 @@ fn build_architecture(
         return None;
     }
 
+    let call_map = build_call_map(head, head_graph, &graph.edges);
     let member_changes = map_member_changes(&system_map, head, review_changes);
     let mut dependencies = build_dependency_map(
         (head, &head_graph.linked_requests),
@@ -110,6 +111,7 @@ fn build_architecture(
         dependencies,
         ..build_architecture_view(
             system_map,
+            &call_map,
             (&extensions.test_classes, &extensions.rendered_classes),
         )
     })

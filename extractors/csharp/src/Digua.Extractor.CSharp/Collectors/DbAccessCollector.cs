@@ -90,9 +90,11 @@ public static class DbAccessCollector
         var usable = texts.Where(IsUsable).ToList();
         var database = databaseKind ?? ConnectionKinds.FindEnclosingKind(sqlExpression, context.Model);
 
+        var holdersByText = context.SqlText.Holders.MapHolders(sqlExpression, context.Model);
+
         foreach (var sql in usable)
         {
-            context.Builder.AddDbAccess(new DbAccessEntry(ownerId, sql, connectionHint, evidence, Database: database));
+            context.Builder.AddDbAccess(new DbAccessEntry(ownerId, sql, connectionHint, evidence, Database: database, HeldBy: holdersByText.GetValueOrDefault(sql)));
         }
 
         if (values is null || values.IsPartial || usable.Count == 0 || usable.Count < texts.Count)

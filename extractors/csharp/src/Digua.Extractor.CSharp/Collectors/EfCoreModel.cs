@@ -52,6 +52,8 @@ public sealed class EfCoreModel
 
     public string? FindDbSetId(INamedTypeSymbol entity) => dbSetIdsByEntity.GetValueOrDefault(entity.OriginalDefinition.ToDisplayString());
 
+    public bool HasDbSet(INamedTypeSymbol entity) => dbSetIdsByEntity.ContainsKey(entity.OriginalDefinition.ToDisplayString());
+
     private void CollectCompilation(Compilation compilation)
     {
         foreach (var tree in compilation.SyntaxTrees)

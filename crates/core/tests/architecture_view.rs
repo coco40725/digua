@@ -1,10 +1,10 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use digua_core::schema::EntrypointKind;
 use digua_core::view::architecture::{
-    ArchitectureView, CatalogRoute, CatalogSection, RouteEndKind, SystemClass, SystemEntrypoint,
-    SystemMap, SystemMemberRef, SystemModule, SystemProject, SystemRegion, SystemUse,
-    SystemUseKind, build_architecture_view, is_test_location,
+    ArchitectureView, CallMap, CatalogRoute, CatalogSection, HeldStatements, RouteEndKind,
+    SystemClass, SystemEntrypoint, SystemMap, SystemMemberRef, SystemModule, SystemProject,
+    SystemRegion, SystemUse, SystemUseKind, build_architecture_view, is_test_location,
 };
 
 fn build_class(key: &str, path: &str, uses: Vec<SystemUse>) -> SystemClass {
@@ -107,7 +107,14 @@ fn build_backend_map(classes: Vec<SystemClass>, entrypoints: Vec<SystemEntrypoin
 }
 
 fn build_view(map: SystemMap) -> ArchitectureView {
-    build_architecture_view(map, (&[], &BTreeMap::new()))
+    let call_map = CallMap::new(
+        map.clone(),
+        BTreeMap::new(),
+        BTreeSet::new(),
+        HeldStatements::default(),
+    );
+
+    build_architecture_view(map, &call_map, (&[], &BTreeMap::new()))
 }
 
 fn describe_route_names(route: &CatalogRoute) -> Vec<String> {
@@ -494,6 +501,41 @@ fn end_reached_by_a_read_and_a_later_write_counts_as_written_and_keeps_the_first
     assert!(routes[0].writes);
     assert_eq!(routes[0].end_kind, Some(RouteEndKind::Write));
     assert_eq!(describe_route_names(&routes[0]), vec!["A.Run > t1"]);
+}
+
+#[test]
+fn end_mapped_by_a_written_db_set_counts_as_written_even_when_it_was_read_first() {
+    let store = build_class(
+        "cs:Store",
+        "Store.cs",
+        vec![
+            build_use("Run", "class:cs:Db", Some("Orders"), SystemUseKind::Reads),
+            build_use("Run", "class:cs:Db", Some("Labels"), SystemUseKind::Reads),
+            build_use("Run", "class:cs:Store", Some("Save"), SystemUseKind::Calls),
+            build_use("Save", "class:cs:Db", Some("Orders"), SystemUseKind::Writes),
+        ],
+    );
+    let db = build_class(
+        "cs:Db",
+        "Db.cs",
+        vec![
+            build_use("Orders", "table:orders", None, SystemUseKind::Maps),
+            build_use("Labels", "table:labels", None, SystemUseKind::Maps),
+        ],
+    );
+    let job = build_entry(EntrypointKind::Job, "Store.Run", "cs:Store", "Run");
+
+    let view = build_view(build_backend_map(vec![store, db], vec![job]));
+
+    let ends: Vec<(String, bool)> = find_catalog_routes(&view, "Store.Run")
+        .into_iter()
+        .map(|route| (route.label, route.writes))
+        .collect();
+
+    assert_eq!(
+        ends,
+        [("orders".to_owned(), true), ("labels".to_owned(), false)]
+    );
 }
 
 #[test]

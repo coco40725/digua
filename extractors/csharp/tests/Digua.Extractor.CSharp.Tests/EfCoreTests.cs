@@ -59,4 +59,30 @@ public sealed class EfCoreTests(ExtractedSnapshot snapshot)
     {
         Assert.Equal(["(none)"], snapshot.ListDbSets("OrderDbAccess.FindOrderAsync"));
     }
+
+    [Fact]
+    public void ChangingAnEntityProperty_IsAChangeOfItsTable()
+    {
+        Assert.Equal(["Coupons"], snapshot.ListChangedTables("Coupon.Rename"));
+        Assert.Equal(["Coupons"], snapshot.ListChangedTables("Coupon.Touch"));
+    }
+
+    [Fact]
+    public void CreatingAnEntity_IsAChangeOfItsTable()
+    {
+        Assert.Equal(["Coupons"], snapshot.ListChangedTables("CouponDesk.Draft"));
+    }
+
+    [Fact]
+    public void ChangingAnObjectWithoutADbSet_IsNotATableChange()
+    {
+        Assert.Empty(snapshot.ListChangedTables("CouponDesk.Count"));
+    }
+
+    [Fact]
+    public void OnlyMethodsCallingSaveChanges_AreSaves()
+    {
+        Assert.True(snapshot.HasEntitySave("CouponDesk.RenameAsync"));
+        Assert.False(snapshot.HasEntitySave("CouponDesk.Draft"));
+    }
 }

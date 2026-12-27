@@ -47,12 +47,37 @@ pub fn build_system_map(
 
     remove_untraced_member_docs(&mut drafts, &graph, traced_symbols);
     add_edge_uses(&mut drafts, view_edges, &graph);
-    add_dispatch_uses(&mut drafts, &head.dispatches, &graph);
+    add_dispatch_uses(&mut drafts, &head.dispatches, &graph, is_between_classes);
 
+    build_map(drafts, &graph)
+}
+
+pub fn build_running_map<'edge>(
+    dispatches: &[Dispatch],
+    running_edges: impl IntoIterator<Item = &'edge ViewEdge>,
+    graph: &SystemGraph,
+) -> SystemMap {
+    let mut drafts = create_class_drafts(graph);
+
+    add_edge_uses(&mut drafts, running_edges, graph);
+    add_dispatch_uses(&mut drafts, dispatches, graph, is_between_members);
+
+    build_map(drafts, graph)
+}
+
+fn build_map(drafts: BTreeMap<String, ClassDraft>, graph: &SystemGraph) -> SystemMap {
     SystemMap {
         entrypoints: graph.collect_entrypoints(),
         projects: build_projects(drafts, &graph.projects),
     }
+}
+
+fn is_between_classes(source: &MemberPlacement, destination: &MemberPlacement) -> bool {
+    source.class_key != destination.class_key
+}
+
+fn is_between_members(source: &MemberPlacement, destination: &MemberPlacement) -> bool {
+    is_between_classes(source, destination) || source.member != destination.member
 }
 
 fn create_class_drafts(graph: &SystemGraph) -> BTreeMap<String, ClassDraft> {
@@ -168,12 +193,12 @@ fn remove_untraced_member_docs(
     }
 }
 
-fn add_edge_uses(
+fn add_edge_uses<'edge>(
     drafts: &mut BTreeMap<String, ClassDraft>,
-    view_edges: &[ViewEdge],
+    view_edges: impl IntoIterator<Item = &'edge ViewEdge>,
     graph: &SystemGraph,
 ) {
-    let head_edges = view_edges.iter().filter(|edge| !edge.from_base);
+    let head_edges = view_edges.into_iter().filter(|edge| !edge.from_base);
     let structural_ends = collect_structural_ends(graph);
 
     for edge in head_edges {
@@ -223,10 +248,7 @@ fn map_edge_use(
         });
     };
 
-    let is_same_member =
-        source.class_key == destination.class_key && source.member == destination.member;
-
-    (!is_same_member).then(|| SystemUse {
+    is_between_members(source, destination).then(|| SystemUse {
         target: format!("{CLASS_TARGET_PREFIX}{}", destination.class_key),
         kind,
         member: Some(source.member.clone()),
@@ -240,6 +262,7 @@ fn add_dispatch_uses(
     drafts: &mut BTreeMap<String, ClassDraft>,
     dispatches: &[Dispatch],
     graph: &SystemGraph,
+    is_kept: fn(&MemberPlacement, &MemberPlacement) -> bool,
 ) {
     for dispatch in dispatches {
         let (Some(source), Some(destination)) = (
@@ -249,7 +272,7 @@ fn add_dispatch_uses(
             continue;
         };
 
-        if source.class_key != destination.class_key {
+        if is_kept(source, destination) {
             push_use(
                 drafts,
                 source,

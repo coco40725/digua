@@ -65,6 +65,28 @@ public sealed class ExtractedSnapshot
             .ToList();
     }
 
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> MapSqlHolders(string fromFragment)
+    {
+        return Root.GetProperty("db_access").EnumerateArray()
+            .Where(access => access.GetProperty("from").GetString()!.Contains(fromFragment, StringComparison.Ordinal))
+            .ToDictionary(
+                access => access.GetProperty("sql").GetString()!,
+                access => (IReadOnlyList<string>)(access.TryGetProperty("held_by", out var holders) ? holders.EnumerateArray().Select(holder => holder.GetString()!).ToList() : []));
+    }
+
+    public IReadOnlyList<string> ListChangedTables(string fromFragment)
+    {
+        return Root.GetProperty("entity_changes").EnumerateArray()
+            .Where(change => change.GetProperty("from").GetString()!.Contains(fromFragment, StringComparison.Ordinal))
+            .Select(change => change.GetProperty("table").GetString()!)
+            .ToList();
+    }
+
+    public bool HasEntitySave(string fromFragment)
+    {
+        return Root.GetProperty("entity_saves").EnumerateArray().Any(owner => owner.GetString()!.Contains(fromFragment, StringComparison.Ordinal));
+    }
+
     public bool HasDynamicSql(string fromFragment)
     {
         return Root.GetProperty("unresolved").EnumerateArray()

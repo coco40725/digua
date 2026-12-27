@@ -29,9 +29,14 @@ public static class ReferenceCollector
             case BaseObjectCreationExpressionSyntax creation:
                 AddEdge(ownerId, FindMethod(creation, context), EdgeResolution.Exact, creation, context);
                 DbAccessCollector.CollectCreation(ownerId, creation, context);
+                EntityChangeCollector.CollectCreation(ownerId, creation, context);
                 break;
             case AssignmentExpressionSyntax assignment:
                 DbAccessCollector.CollectAssignment(ownerId, assignment, context);
+                EntityChangeCollector.CollectAssignment(ownerId, assignment.Left, context);
+                break;
+            case PrefixUnaryExpressionSyntax or PostfixUnaryExpressionSyntax:
+                EntityChangeCollector.CollectStep(ownerId, node, context);
                 break;
             case ConstructorInitializerSyntax initializer:
                 AddEdge(ownerId, FindMethod(initializer, context), EdgeResolution.Exact, initializer, context);
@@ -75,6 +80,7 @@ public static class ReferenceCollector
             DapperContribAccess.CollectInvocation(ownerId, invocation, method, context);
             EfCoreAccessCollector.CollectInvocation(ownerId, invocation, method, context);
             ExternalCallCollector.CollectInvocation(ownerId, invocation, method, context);
+            EntityChangeCollector.CollectSave(ownerId, method, context);
 
             foreach (var batchMethod in DataLoaderBatches.FindBatchMethods(invocation, method, context.Model))
             {

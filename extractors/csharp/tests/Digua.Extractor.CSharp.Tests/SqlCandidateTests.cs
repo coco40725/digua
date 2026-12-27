@@ -107,6 +107,22 @@ public sealed class SqlCandidateTests(ExtractedSnapshot snapshot)
     }
 
     [Fact]
+    public void SqlPassedToAPrivatelyHeldObject_NamesTheClassHoldingIt()
+    {
+        var holders = snapshot.MapSqlHolders("CodeList.LoadAsync");
+
+        Assert.Equal(["cs:Shop:T:Shop.Ads.MachineCodes"], holders["SELECT code FROM ads.machine"]);
+        Assert.Equal(["cs:Shop:T:Shop.Ads.ThicknessCodes"], holders["SELECT code FROM ads.thickness"]);
+    }
+
+    [Fact]
+    public void SqlPassedToAnObjectHandedOut_NamesNoHolder()
+    {
+        Assert.Empty(snapshot.MapSqlHolders("CodeList.LoadAsync")["SELECT code FROM ads.shared"]);
+        Assert.All(snapshot.MapSqlHolders("CreativeAction.ExecuteAsync").Values, Assert.Empty);
+    }
+
+    [Fact]
     public void GetOnlyPropertySetInTheConstructor_GetsTheSqlOfEveryConstruction()
     {
         Assert.Equal(["DELETE FROM ads.pixel"], snapshot.ListSql("PixelAction.ExecuteAsync"));

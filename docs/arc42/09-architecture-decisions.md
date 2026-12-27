@@ -2504,3 +2504,36 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　EF Core 的設定如果整個檔案只呼叫自訂的擴充方法，又沒有出現上面任何一個名字，那個檔案的設定會漏掉。要支援新的註冊方法或設定方法時，名字清單要一起加。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SyntaxNames.cs`，`ServiceRegistrations.cs` 的 `IsRegistrationCall`，`HttpBaseAddresses.cs` 的 `IsBaseAddressAssignment`，`FieldWrites.cs` 的 `CollectWrittenFields`，`EfCoreSchema.cs` 的 `ConfigurationNames`，`ArchitectureRuleCollector.cs` 的 `HasRuleTool`、`HasDependencyCondition`
+
+## 9.150 路徑清單的「寫」：認得寫進 `DbSet` 的，也認得改了物件再存檔的
+
+**決定**
+
+- **寫進 `DbSet` 算寫那張表**：路線走過一條寫入 `DbSet` 的邊，`DbSet` 對應到的表就標成寫入，先讀後寫也算。跟 MR 審核的 `list_edge_tables` 同一個判斷。
+- **改物件再存檔**：C# extractor 多輸出兩份清單。`entity_changes` 記哪個 symbol 建立了 entity，或改了它的屬性（`=`、`+=`、`++`），以及對應哪張表；entity 是有 `DbSet` 的型別。`entity_saves` 記哪些 symbol 呼叫 `DbContext` 的 `SaveChanges`、`SaveChangesAsync`。一條路線兩種都走到，那些表才算寫入，最後一段從改物件的那個成員直接接到表。
+- 這兩份清單只給路徑清單用（`CallMap`），不變成 `db_access`，所以相依地圖、影響圖、測試覆蓋都不變。
+
+**為什麼**　使用者看 IMS 的 `Mutation.addValueGroup`（加一列），清單把每張表都標成讀。原本路線只看最後一段的種類，而經過 `DbSet` 的最後一段一律是 `maps`，所以連直接呼叫 `Remove` 的都算讀取，1,199 條路線只有 4 條是寫。加一列又是在 domain 物件上建立新的列，最後才存檔，整條路上沒有寫 `DbSet` 的呼叫。要求同時走到存檔，是因為只在記憶體裡組物件的程式也會建立 entity。
+
+**代價**
+
+- 不看先後和是不是同一個物件：路線上別處有存檔，另一段只在記憶體裡改的 entity 也會算成寫入。
+- 只改集合（`_items.Add(x)`）、只改 private 欄位、用反射或 `Entry(x).State` 改的看不到。集合裡新建的 entity 有 `new`，抓得到。
+- 沒有 `DbSet`、只用 `modelBuilder.Entity<T>()` 設定的型別，和 owned type，看不到。
+- 既有的表先被讀到時，路線照舊顯示第一次走到它的那條，不是寫入的那條。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/EntityChangeCollector.cs`，`EfCoreModel.cs` 的 `HasDbSet`；`schemas/snapshot.schema.json` 的 `entity_changes`、`entity_saves`；`crates/core/src/schema/entity_change.rs`；`crates/core/src/view/architecture/call_map.rs`、`call_map_builder.rs`，`route_reach.rs` 的 `add_saved_changes`、`mark_mapped_writes`；測試 `crates/core/tests/system_map_edges.rs`、`architecture_view.rs`、`EfCoreTests.cs`
+
+## 9.151 共用類別的 SQL，路徑清單只算傳它進去的那個類別
+
+**決定**
+
+- `db_access` 多一個 `held_by`：SQL 是建構子收下的，而且那個物件只放在某個型別的 private 欄位、程式裡只拿它來呼叫成員時，記下那個型別。物件傳出去、回傳、放進區域變數或 public 欄位、由 `base(...)` 傳的，都不記；同一句 SQL 也可能從別的地方來時也不記。
+- 路徑清單走到這種表時，看路上最後經過的是哪一個傳 SQL 的型別，不是它傳的就不算。共用類別裡的方法照「從哪個型別進來」分開走，同一個入口用到兩份清單時兩張表都在。
+- 同一個成員對同一張表的存取，只要有一筆沒有 `held_by`，那張表就照舊全部都算。
+
+**為什麼**　IMS 的 `CterpCachedList` 收一句 SQL，`CterpMesThicknessOptions` 傳 `dbo.V32`、`CterpMesRawFoilMachines` 傳 `dbo.mms17`。9.96 把每個 `new` 傳的 SQL 都算在讀欄位的方法上，所以只查箔厚的入口也列出生箔機台表。寧可多列也不漏，所以只在確定物件沒有流出去時才縮小範圍。
+
+**代價**　只有路徑清單這樣算；相依地圖、影響圖、`digua query` 還是每一句都算。放在區域變數或交給 DI 的物件照舊全部都算。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/HeldConstructions.cs`、`SqlHolders.cs`、`SqlParameterValues.cs` 的 `ResolveParameter`、`DbAccessCollector.cs` 的 `AddAccess`；`schemas/snapshot.schema.json` 的 `held_by`；`crates/core/src/view/architecture/held_statements.rs`、`call_map_builder.rs` 的 `collect_held_statements`、`route_reach.rs` 的 `is_sent`、`format_visit_key`；測試 `SqlCandidateTests.cs`、`crates/core/tests/system_map_edges.rs`

@@ -17,6 +17,18 @@ public sealed class AuditEntry
 public sealed class Coupon
 {
     public int Id { get; init; }
+
+    public string Title { get; private set; } = string.Empty;
+
+    public int Edits { get; private set; }
+
+    public void Rename(string title)
+    {
+        Title = title;
+        Edits++;
+    }
+
+    public void Touch() => Edits++;
 }
 
 public sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntry>

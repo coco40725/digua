@@ -131,6 +131,20 @@
       "items": {
         "$ref": "#/$defs/channel_touch"
       }
+    },
+    "entity_changes": {
+      "description": "EF Core 追蹤的修改：from 建立或改了 table 對應的物件。同一條路線也走到 entity_saves 裡的 symbol，才算寫進資料庫",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entity_change"
+      }
+    },
+    "entity_saves": {
+      "description": "呼叫 DbContext 的 SaveChanges、SaveChangesAsync 的 symbol",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "$defs": {
@@ -393,6 +407,14 @@
         "via": {
           "type": "string",
           "minLength": 1
+        },
+        "held_by": {
+          "description": "SQL 是建構子收下的，而且物件只放在這幾個型別的 private 欄位、沒有傳出去：只有經過這些型別的呼叫才會送出這句 SQL",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
         },
         "database": {
           "enum": [
@@ -890,6 +912,25 @@
           "$ref": "#/$defs/evidence"
         },
         "registration": {
+          "$ref": "#/$defs/evidence"
+        }
+      }
+    },
+    "entity_change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "table"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "evidence": {
           "$ref": "#/$defs/evidence"
         }
       }
