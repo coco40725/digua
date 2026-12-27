@@ -1,6 +1,7 @@
 import type { DependencyLayout } from '../filter/dependency-level';
 import type { TraceDirection } from '../filter/edge-trace';
 import type { UnitKind } from '../view-data/review-units';
+import { decodeIdRanges, encodeIdRanges } from './id-ranges';
 import { findIdNumber, findNumberedId } from './numbered-ids';
 import type { ArchitecturePlace, Place, PlaceNumbers, ReviewPlace, SchemaPlace } from './place';
 
@@ -80,13 +81,13 @@ function encodeArchitecture(architecture: ArchitecturePlace, numbers: PlaceNumbe
   const query: Record<string, string | string[]> = encodeLevelView(architecture, numbers);
   const scope = architecture.scope === null ? undefined : findIdNumber(numbers.spots, architecture.scope);
   const starts = [...architecture.starts].flatMap((start) => encodeStart(numbers, start));
-  const paths = [...architecture.paths].flatMap((key) => findIdNumber(numbers.paths, key) ?? []);
+  const paths = encodeIdRanges(numbers.paths, architecture.paths);
 
   if (starts.length > 0) {
     query.start = starts;
   }
 
-  if (paths.length > 0) {
+  if (paths !== undefined) {
     query.path = paths;
   }
 
@@ -134,7 +135,7 @@ function decodeArchitecture(scopeSegment: string | undefined, query: RouteQuery,
   const architecture: ArchitecturePlace = {
     scope: findNumberedId(numbers.spots, scopeSegment) ?? null,
     starts: new Map(listValues(query.start).flatMap((text) => decodeStart(numbers, text))),
-    paths: new Set(listValues(query.path).flatMap((text) => findNumberedId(numbers.paths, text) ?? [])),
+    paths: new Set(listValues(query.path).flatMap((text) => decodeIdRanges(numbers.paths, text))),
   };
 
   return { ...architecture, ...(card === undefined ? {} : { card }), ...(layout === undefined ? {} : { layout }), ...(agent === undefined ? {} : { agent }) };

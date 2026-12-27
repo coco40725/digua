@@ -25,7 +25,6 @@ export interface FocusSources {
   expandedCards: Readonly<Ref<ReadonlySet<string>>>;
   catalogPaths: ComputedRef<ImpactPath[]>;
   architecturePathKeys: Ref<Set<string>>;
-  mechanism: { isMechanismView: ComputedRef<boolean>; mechanismStructure: ComputedRef<LayoutStructure | undefined> };
   shown?: Readonly<Ref<ReadonlySet<string> | undefined>>;
 }
 
@@ -38,8 +37,8 @@ interface FocusVisibility {
   restricted: boolean;
 }
 
-function buildVisibleFocusStructure(full: LayoutStructure | undefined, isFixedView: boolean, visibility: FocusVisibility): LayoutStructure | undefined {
-  if (full === undefined || isFixedView) {
+function buildVisibleFocusStructure(full: LayoutStructure | undefined, isRouteView: boolean, visibility: FocusVisibility): LayoutStructure | undefined {
+  if (full === undefined || isRouteView) {
     return full;
   }
 
@@ -63,16 +62,11 @@ export function useFocusCanvas(sources: FocusSources) {
   const hidden = useHiddenFocusCards(sources.shown);
   const pathsByCard = computed(() => mapNeighborPaths(sources.report));
   const routePaths = computed(() => sources.catalogPaths.value.filter((path) => sources.architecturePathKeys.value.has(path.key)));
-  const isRouteView = computed(() => sources.mode.value === 'architecture' && !sources.mechanism.isMechanismView.value && routePaths.value.length > 0);
-  const isFixedView = computed(() => isRouteView.value || sources.mechanism.isMechanismView.value);
+  const isRouteView = computed(() => sources.mode.value === 'architecture' && routePaths.value.length > 0);
 
   watch(() => sources.traceStarts.value.size, (size) => { if (size === 0) hidden.removeAllFocusGroups(); });
 
   const fullStructure = computed(() => {
-    if (sources.mechanism.isMechanismView.value) {
-      return sources.mechanism.mechanismStructure.value;
-    }
-
     if (isRouteView.value) {
       return buildRouteColumns(routePaths.value, sources.report, expandedRouteVias.value);
     }
@@ -81,8 +75,8 @@ export function useFocusCanvas(sources: FocusSources) {
       ? buildFocusStructure({ report: sources.report, starts: sources.traceStarts.value, expandedCards: sources.expandedCards.value, shown: sources.shown?.value })
       : undefined;
   });
-  const focusNeighbors = computed(() => (fullStructure.value && !isFixedView.value ? mapCardNeighbors(fullStructure.value.edges.map((edge) => [edge.source, edge.target, false, edge.kind] as const), new Map(fullStructure.value.cards.map((card) => [card.id, card]))) : undefined));
-  const structure = computed(() => buildVisibleFocusStructure(fullStructure.value, isFixedView.value, {
+  const focusNeighbors = computed(() => (fullStructure.value && !isRouteView.value ? mapCardNeighbors(fullStructure.value.edges.map((edge) => [edge.source, edge.target, false, edge.kind] as const), new Map(fullStructure.value.cards.map((card) => [card.id, card]))) : undefined));
+  const structure = computed(() => buildVisibleFocusStructure(fullStructure.value, isRouteView.value, {
     hiddenIds: hidden.hiddenFocusCards.value, expandedGroups: hidden.expandedFocusGroups.value, startIds: new Set(sources.traceStarts.value.keys()),
     neighborsByCard: focusNeighbors.value, pathsByCard: pathsByCard.value, restricted: sources.shown?.value !== undefined,
   }));

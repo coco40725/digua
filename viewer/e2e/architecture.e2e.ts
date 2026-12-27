@@ -40,6 +40,23 @@ test.describe('系統架構', () => {
     await expect(page.locator('.vue-flow__edge.animated')).not.toHaveCount(0);
   });
 
+  test('後端中間收起來的卡點開後還在，再點一次就收回去', async ({ page }) => {
+    const cards = page.locator('.vue-flow__node');
+    const expand = page.getByRole('button', { name: /^展開 \d+ 步$/ });
+    const collapse = cards.getByRole('button', { name: '收合', exact: true });
+
+    await checkFirstRoute(page);
+    await expect(expand.first()).toHaveAttribute('aria-expanded', 'false');
+    await expand.first().dispatchEvent('click');
+    await expect(collapse).toHaveCount(1);
+
+    const expandedCount = await cards.count();
+
+    await collapse.dispatchEvent('click');
+    await expect(collapse).toHaveCount(0);
+    expect(await cards.count()).toBeLessThan(expandedCount);
+  });
+
   test('分頁版面打開局部圖時收起側欄，局部圖還在，不會跳回相依地圖', async ({ page }) => {
     const focusHeading = page.getByRole('heading', { name: '局部圖：OrderRepository' });
 
@@ -98,7 +115,7 @@ test.describe('系統架構', () => {
     await expect(map.locator('.dep-frame.frontend')).toBeVisible();
     await expect(map.locator('.region-strip .lane', { hasText: '前端' })).toBeVisible();
     await expect(map.locator('.dep-count')).toHaveCount(0);
-    await expect(page.getByRole('tab', { name: /檢核/ })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: /檢核/ })).toBeVisible();
     await expect(page.locator('.health-pill')).toBeVisible();
   });
 
@@ -219,8 +236,8 @@ test.describe('系統架構', () => {
     await expect(map.locator('.dep-card.located')).toHaveAccessibleName('標出 OrderAudit 的連線');
   });
 
-  test('檢核的項目在左側欄依類別列出，選了哪一項切到別的分頁再回來還在', async ({ page }) => {
-    await page.getByRole('tab', { name: /檢核/ }).click();
+  test('檢核的項目在左側欄依類別列出，選了哪一項切到別的畫面再回來還在', async ({ page }) => {
+    await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: /檢核/ }).click();
 
     const sidebar = page.getByRole('navigation', { name: '檢核' });
     const detailTitle = page.locator('.check-detail h2');
@@ -229,45 +246,44 @@ test.describe('系統架構', () => {
     await expect(detailTitle).toHaveText('循環相依');
     await sidebar.getByRole('button', { name: /關鍵路徑測試覆蓋/ }).click();
     await expect(detailTitle).toHaveText('關鍵路徑測試覆蓋');
-    await page.getByRole('tab', { name: '相依地圖' }).click();
-    await page.getByRole('tab', { name: /檢核/ }).click();
+    await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: '導覽' }).click();
+    await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: /檢核/ }).click();
     await expect(detailTitle).toHaveText('關鍵路徑測試覆蓋');
   });
 
-  test('打開檢核時側欄切到導覽那一格，切到路徑就換回路徑清單', async ({ page }) => {
+  test('檢核是左邊自己的一格，切到路徑就離開檢核、回到相依地圖', async ({ page }) => {
     const rail = page.getByRole('navigation', { name: '側欄' });
 
     await rail.getByRole('button', { name: '路徑' }).click();
-    await page.getByRole('tab', { name: /檢核/ }).click();
+    await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: /檢核/ }).click();
 
-    await expect(rail.getByRole('button', { name: '導覽' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(rail.getByRole('button', { name: /檢核/ })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('navigation', { name: '檢核' })).toBeVisible();
 
     await rail.getByRole('button', { name: '路徑' }).click();
     await expect(page.getByRole('navigation', { name: '檢核' })).toHaveCount(0);
+    await expect(page.locator('.dependency-canvas')).toBeVisible();
+    await expect(page.getByRole('tab', { name: '相依地圖' })).toHaveCount(0);
   });
 
-  test('從檢核分頁搜尋類別，切回相依地圖並標出那張卡', async ({ page }) => {
-    const mapTab = page.getByRole('tab', { name: '相依地圖' });
-
-    await page.getByRole('tab', { name: /檢核/ }).click();
+  test('從檢核搜尋類別，切回相依地圖並標出那張卡', async ({ page }) => {
+    await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: /檢核/ }).click();
     await page.getByPlaceholder('找檔案、類別或成員…').fill('OrderRepository');
     await page.keyboard.press('Enter');
 
-    await expect(mapTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.dependency-canvas')).toBeVisible();
     await expect(page.locator('.dependency-canvas .dep-card.located')).toHaveAccessibleName('標出 OrderRepository 的連線');
   });
 
-  test('從檢核分頁點檔案樹裡的檔案，切回相依地圖', async ({ page }) => {
-    const mapTab = page.getByRole('tab', { name: '相依地圖' });
+  test('從檢核點檔案樹裡的檔案，切回相依地圖', async ({ page }) => {
     const tree = page.getByRole('tree', { name: '專案檔案' });
 
-    await page.getByRole('tab', { name: /檢核/ }).click();
+    await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: /檢核/ }).click();
     await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: '檔案' }).click();
     await expandUntilFile(tree, /OrderRepository/);
     await tree.getByRole('button', { name: /OrderRepository/ }).first().click();
 
-    await expect(mapTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.dependency-canvas')).toBeVisible();
   });
 
   test('分頁版面：已經選了一張卡，回地圖再勾路線，一樣切到局部圖', async ({ page }) => {
@@ -288,7 +304,7 @@ test.describe('系統架構', () => {
   });
 
   test('資料庫關聯圖：滑過一條線，只亮這條線和它兩端的欄位；移開就恢復', async ({ page }) => {
-    await page.getByRole('tab', { name: /^資料庫/ }).click();
+    await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: '資料庫' }).click();
     await page.locator('.table-row', { hasText: 'order_items' }).click();
     await page.getByRole('tab', { name: '關聯圖' }).click();
 
@@ -314,5 +330,25 @@ test.describe('系統架構', () => {
     await expect(litRows).toHaveCount(2);
     await page.locator('.schema-pane .title-wrap').hover();
     await expect(page.locator('.schema-pane .relation.lit')).toHaveCount(0);
+  });
+
+  test('左邊清單很長時整頁不能捲；滾輪指著圖是縮放、指著清單是捲動', async ({ page }) => {
+    const zoom = page.getByRole('group', { name: '縮放' });
+
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await expect(page.locator('.entry-catalog')).toContainText('PUT /orders/{id}');
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBe(0);
+
+    const before = await zoom.innerText();
+
+    await page.locator('.entry-catalog').hover();
+    await page.mouse.wheel(0, 200);
+    await expect.poll(() => page.locator('.entry-catalog').evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    expect(await zoom.innerText()).toBe(before);
+
+    await page.locator('.dependency-canvas .vue-flow__pane').hover();
+    await page.mouse.wheel(0, -200);
+    await expect.poll(() => zoom.innerText()).not.toBe(before);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 });

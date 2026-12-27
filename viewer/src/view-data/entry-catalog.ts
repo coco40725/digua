@@ -41,10 +41,10 @@ function describeEntry(entry: CatalogEntryData, routes: readonly CatalogRoute[])
   return parts.filter((part) => part !== '').join(translate('shell.entryCatalog.separator')) || translate('shell.entryCatalog.noTables');
 }
 
-function toRoutePath(path: ArchitecturePath): RawImpactPath {
+function toRoutePath(path: ArchitecturePath, writesEnd: boolean): RawImpactPath {
   const names = path.hops.map((hop) => hop.name);
 
-  return { key: path.key, changeKey: '', symbolIds: path.hops.map(formatHopKey), names, label: `${names.at(-2) ?? ''} → ${names.at(-1) ?? ''}`, hops: path.hops };
+  return { key: path.key, changeKey: '', symbolIds: path.hops.map(formatHopKey), names, label: `${names.at(-2) ?? ''} → ${names.at(-1) ?? ''}`, hops: path.hops, writesEnd };
 }
 
 function toCatalogRoute(entry: CatalogEntryData, route: CatalogRouteData): CatalogRoute {
@@ -58,7 +58,7 @@ function toCatalogRoute(entry: CatalogEntryData, route: CatalogRouteData): Catal
     summary: isPage ? describeRouteEnds(ends) : '',
     writes: route.writes,
     endKind: route.end_kind,
-    paths: route.paths.map(toRoutePath),
+    paths: route.paths.map((path, index) => toRoutePath(path, ends[index]?.writes === true)),
   };
 }
 

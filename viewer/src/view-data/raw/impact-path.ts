@@ -8,6 +8,7 @@ export interface RawImpactPath {
   names: string[];
   label: string;
   hops?: PathHop[];
+  writesEnd?: boolean;
   routeKind?: TouchedPathKind;
   edges?: ViewEdge[];
   changeKeys?: string[];

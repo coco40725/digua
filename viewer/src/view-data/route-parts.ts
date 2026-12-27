@@ -7,6 +7,7 @@ export interface RouteParts {
   api: PathHop;
   backend: PathHop[];
   end?: PathHop;
+  writesEnd: boolean;
 }
 
 function isEnd(hop: PathHop | undefined): boolean {
@@ -24,6 +25,6 @@ export function splitRoute(path: ImpactPath): RouteParts | undefined {
     return undefined;
   }
 
-  return { page: requestIndex > 0 ? hops[0] : undefined, api, backend: hops.slice(apiIndex + 1, end === undefined ? hops.length : -1), end };
+  return { page: requestIndex > 0 ? hops[0] : undefined, api, backend: hops.slice(apiIndex + 1, end === undefined ? hops.length : -1), end, writesEnd: readRawPath(path).writesEnd === true || end?.kind === 'writes' };
 }
 

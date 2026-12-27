@@ -3,7 +3,7 @@ import type * as Raw from './raw/view-data';
 
 export { VIEW_DATA_VERSION } from './raw/view-data';
 export type {
-  CardKind, ChannelKind, EntrypointPath,     ReviewChangeKind, 
+  CardKind,     EntrypointPath,     ReviewChangeKind, 
   SourceLocation, TableImpact, TouchedPathKind, ViewCard, ViewEdge,  ViewNode, ViewRegion,
 } from './raw/view-data';
 

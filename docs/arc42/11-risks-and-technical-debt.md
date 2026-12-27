@@ -86,7 +86,7 @@ Vite、webpack 的 `resolve.alias` 沒有同步寫進 tsconfig／jsconfig 的 `p
 
 ### 11.21 EF Core 追蹤到的修改看不出是寫入
 
-先用 `DbSet` 查出實體、改了屬性、最後 `SaveChanges`，這種寫入只會被當成讀取那張表（9.30）。報告的「會寫入的表」會漏掉它。
+先用 `DbSet` 查出實體、改了屬性、最後 `SaveChanges`，路徑清單會標成寫入（9.150）。MR 審核的「會寫入的表」、`digua query` 和影響圖還是只當成讀取。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/EfCoreAccessCollector.cs`
 
@@ -345,16 +345,6 @@ GitHub 的 `ubuntu-latest` 換成 Ubuntu 26.04 之後，viewer 用的 Playwright
 TypeScript extractor 不讀 `node_modules`（9.22），`useState(() => new ForemanFigureQueue(…))`、`useCallback(…)` 這類 hook 的回傳值都是 `any`。監聽事件後呼叫這種值的方法（`session.sendAfterReconnect()`、`figureQueue.flush()`），`handlers` 認不出來，呼叫圖也沒有這條邊，`query mechanism` 的樹停在監聽的 symbol 自己。在 inspection-management-system 上，`useOpenedInstance` 和 `useForemanFigureSave` 監聽 `online` 之後做什麼都因此看不到。要補的話，在內嵌宣告裡給 `react` 一份最小的 hook 型別（`useState`、`useCallback`、`useMemo`、`useRef`），但要先確認不會改到現有的呼叫圖和外部呼叫判斷。
 
 **落點**　`extractors/typescript/src/reader/platform-types.ts`、`utility-types.ts`；`collectors/event-handlers.ts` 的 `listHandlerTargets`
-
-### 11.53 勾選的機制沒有寫進網址，起點用空白分開
-
-左邊勾的機制只放在畫面的 state（`useMechanismView` 的 `mechanismSeeds`），沒有進 `Place` 和網址；勾的路線有。重新整理、上一頁、把網址貼給別人，都會回到沒勾機制的樣子。要做的話跟 11.47 一樣，`Place` 多一段機制起點，`place-route.ts` 讀寫它，瀏覽器歷史的 e2e 一起補。
-
-`POST /api/mechanism` 收的是一整串用空白分開的起點（跟 `digua query mechanism` 一樣），通道名稱裡有空白時會被切成兩個起點，多半變成「沒有前綴」的 400。勾一個通道送的是 `channel:<整個通道字串>`，core 用「包含這段字」比對，所以 `localStorage:app.draft` 也會帶進 `localStorage:app.draft.v2`。
-
-示範資料（`fixtures/demo`、`viewer/demo/report.json`）沒有通道讀寫點。重產示範資料會一起丟掉 `TestRoutes.tsx` 的測試路由（現在的分析會先拆掉測試，9.141），`review-units.test.ts`、`file-tree.test.ts` 靠它，所以這次沒重產；機制的 e2e 改在測試裡把兩筆通道讀寫點加到示範資料的副本上。
-
-**落點**　`viewer/src/composables/useMechanismView.ts` 的 `toggleMechanismSeed`；`viewer/src/place/place.ts`、`place-route.ts`；`crates/core/src/query/mechanism_seed.rs` 的 `parse_list`；`viewer/e2e/mechanism.e2e.ts` 的 `DEMO_CHANNEL_TOUCHES`
 
 ### 11.54 物件字面值的實作只在系統地圖分得出來
 

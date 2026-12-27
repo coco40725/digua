@@ -20,24 +20,41 @@ const path: ImpactPath = {
 const describeColumns = (expanded: ReadonlySet<string>) => buildRouteColumns([path], report, expanded).groups.map((group) => `${group.label}: ${group.children.length}`);
 
 describe('勾選的路線排成四欄', () => {
-  it('頁面、API、後端、資料各一欄，後端中間先收成一張「經過 N 個方法」', () => {
+  it('頁面、API、後端、資料各一欄，後端中間先收成一張卡，標題是最後走到的方法，下面寫類別和經過幾步', () => {
     const structure = buildRouteColumns([path], report, new Set());
     const via = structure.cards.find((card) => card.id.startsWith(ROUTE_VIA_PREFIX));
 
     expect(describeColumns(new Set())).toEqual(['頁面: 1', 'API／排程: 1', '後端: 1', '資料表與外部服務: 1']);
-    expect(via?.title).toBe('經過 2 個方法');
-    expect(via?.kindIcon).toBeNull();
+    expect(via).toMatchObject({ title: 'SaveAsync', detail: 'OrderRepository', stepToggle: '展開 2 步' });
+    expect(via).toMatchObject({ kindIcon: 'method', detailKind: 'class' });
     expect(structure.cards.find((card) => card.kind === 'table')?.detail).toBe('寫入');
     expect(structure.edges.map((edge) => `${edge.source.split(':')[0]}>${edge.target.split(':')[0]}`)).toEqual(['route-page>route-api', 'route-api>route-via', 'route-via>route-end']);
     expect(structure.edges.every((edge) => edge.affected === true && edge.focused)).toBe(true);
   });
 
-  it('展開後，中間的每個類別各一張卡，依序連起來', () => {
+  it('展開後，「經過 N 步」留在最前面可以點回去，中間的每個方法各一張卡依序接在後面', () => {
     const viaId = buildRouteColumns([path], report, new Set()).cards.find((card) => card.id.startsWith(ROUTE_VIA_PREFIX))?.id ?? '';
     const structure = buildRouteColumns([path], report, new Set([viaId]));
 
-    expect(describeColumns(new Set([viaId]))).toEqual(['頁面: 1', 'API／排程: 1', '後端: 2', '資料表與外部服務: 1']);
+    expect(describeColumns(new Set([viaId]))).toEqual(['頁面: 1', 'API／排程: 1', '後端: 3', '資料表與外部服務: 1']);
     expect(structure.cards.filter((card) => card.id.startsWith('route-hop:')).map((card) => card.title)).toEqual(['UpdateAsync', 'SaveAsync']);
+    expect(structure.cards.find((card) => card.id === viaId)).toMatchObject({ title: '經過 2 步', stepToggle: '收合', expanded: true });
+    expect(structure.edges.map((edge) => `${edge.source.split(':')[0]}>${edge.target.split(':')[0]}`)).toEqual(['route-page>route-api', 'route-api>route-via', 'route-via>route-hop', 'route-hop>route-hop', 'route-hop>route-end']);
+  });
+
+  it('經過 DbSet 的路線，那一步標成 dbset；終點寫不寫照清單的判斷，不看最後一段', () => {
+    const mapped = (writesEnd: boolean): ImpactPath => ({
+      ...path, writesEnd,
+      hops: [...(path.hops ?? []).slice(0, 3), hop('class:cs:Shop.ShopDbContext', 'Orders', 'reads', 'Orders'), hop('table:shop.orders', 'shop.orders', 'maps')],
+    });
+    const closed = buildRouteColumns([mapped(true)], report, new Set());
+    const via = closed.cards.find((card) => card.id.startsWith(ROUTE_VIA_PREFIX));
+    const open = buildRouteColumns([mapped(false)], report, new Set([via?.id ?? '']));
+
+    expect(via).toMatchObject({ title: 'Orders', detail: 'ShopDbContext', stepToggle: '展開 2 步', kindIcon: 'db-set' });
+    expect(closed.cards.find((card) => card.kind === 'table')?.detail).toBe('寫入');
+    expect(open.cards.find((card) => card.kind === 'table')?.detail).toBe('讀取');
+    expect(open.cards.filter((card) => card.id.startsWith('route-hop:')).map((card) => card.kindIcon)).toEqual(['method', 'db-set']);
   });
 
   it('API 或排程本身就是入口時沒有頁面欄', () => {

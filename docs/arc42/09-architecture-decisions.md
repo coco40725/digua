@@ -309,7 +309,7 @@
 
 **為什麼**　驗證的 HotChocolate 後端全部用 EF Core，原本報告上一張表都沒有。換成 SQL 字串，Rust 那邊的表名解析、讀寫分類、影響圖都不用改。
 
-**代價**　先查出來、改了屬性、再 `SaveChanges` 的寫入要追蹤實體狀態，靜態分析看不出來，只會被算成讀取（11.21）。命名慣例（例如 snake_case）、`HasDefaultSchema` 這類全域設定不會套用。
+**代價**　先查出來、改了屬性、再 `SaveChanges` 的寫入不會變成 `db_access`，只有路徑清單照 9.150 補上，其他地方仍算讀取（11.21）。命名慣例（例如 snake_case）、`HasDefaultSchema` 這類全域設定不會套用。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/EfCoreModel.cs` 的 `FindDbSetId`、`EfCoreAccessCollector.cs`、`ReferenceCollector.cs` 的 `CollectNode`、`crates/core/src/view/architecture/system_map_builder.rs` 的 `map_edge_use`、`member_placement.rs` 的 `MEMBER_PREFIXES`、`crates/core/src/trace/impact_graph.rs` 的 `build_table_edges`、`create_db_set_node`、`crates/core/src/graph/code_graph.rs` 的 `CodeGraph::find_db_set`、`crates/core/src/view/review/table_merge.rs` 的 `list_edge_tables`
 
@@ -806,7 +806,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 > 「地圖只標位置」隨系統地圖被 9.94 拿掉：路線卡的定位改成跳到相依地圖上列著那張卡的那一層。
 
-**決定**　系統架構左邊勾了路線（9.64），焦點區就換成路線模式：四欄依序是頁面、API／排程、後端、資料表與外部服務，每條路線一串卡，線一律畫出來。後端中間經過的方法先收成一張「經過 N 個方法」（滑過看名字），點了才一個方法一張卡展開；同一個方法連續經過介面、實作、子類別時（`IMapping` → `Mapping` → `FacebookAdMapping<T>` 的 `EnsureCompleteAsync`）合成一張卡，標題是方法名，泛型類別的 `` `1 `` 寫成 `<T>`，原本一個類別一張卡，同名的方法連排好幾張看起來像重複；路線卡的種類字寫 `method`，下面一行前面寫 `class`，接真正執行的那個類別，經過的介面或父類別寫在括號裡（`class FacebookAdMapping<T>（經過 IMapping、Mapping）`），API 卡不寫種類字；原本卡頭寫 `class`、標題卻是方法名，分不出哪個是類別、哪個是方法；路線上的線一律當成追到的線，加粗、用亮藍、沿方向流動，跟 MR 審核點選後的線一樣；路線卡的 ⓘ 打開卡片背後真的方法（`mapTarget` 加 `mapMember`，合併的卡片取最後那個實作類別的方法；資料表、外部服務直接用它們自己），原本拿 `route-hop:` 開頭的卡片 id 去找類別，細節是空的；API 或排程本身就是入口時沒有頁面欄。路線卡比一般卡窄（最少 240 px，方法名或類別鏈比較長時照 `measureCardWidth` 跟著變寬，原本固定 240 px，長的方法名會被切掉；收起的「經過 N 個方法」不寫種類字，它不是命名空間），打開路線模式時焦點區至少佔畫面寬度六成。大地圖在有勾路線時不再畫線，只把路線經過的卡留亮、其他卡變淡。焦點區標題寫「路線：N 條」，關閉鈕清掉勾選的路線；畫布切成「分頁」時，局部圖分頁上的數字在路線模式算勾了幾條路線（否則算選取數），從沒勾到勾了第一條路線也跟第一次選取一樣自動切到局部圖，原本只看選取數，勾路線時數字永遠是 0、也不會切過去；沒勾路線時焦點區照舊是點卡片的自由焦點。系統地圖連同一個檔案（或類別）裡方法之間的呼叫也記下來，只略過方法呼叫自己。
+**決定**　系統架構左邊勾了路線（9.64），焦點區就換成路線模式：四欄依序是頁面、API／排程、後端、資料表與外部服務，每條路線一串卡，線一律畫出來。後端中間經過的方法先收成一張卡，標題是最後走到的方法（使用者要先看到走到哪裡，經過幾個是其次），前面寫種類字（`method`，對應資料表的屬性寫 `dbset`），下面小字只寫它的類別，右上角是「展開 N 步」按鈕（`stepToggle`；原本「點了展開」跟種類字同色排在一起，讀起來像同一個詞，步數又混在類別那一行），點了才一個方法一張卡展開，這張卡留在最前面、標題換成「經過 N 步」、按鈕換成「收合」，再點一次收回去（原本展開後它就消失，收不回去）；同一個方法連續經過介面、實作、子類別時（`IMapping` → `Mapping` → `FacebookAdMapping<T>` 的 `EnsureCompleteAsync`）合成一張卡，標題是方法名，泛型類別的 `` `1 `` 寫成 `<T>`，原本一個類別一張卡，同名的方法連排好幾張看起來像重複；路線卡的種類字寫 `method`（路線最後經過的 EF Core `DbSet` 屬性寫 `dbset`，原本也寫 `method`；資料表卡的「讀取／寫入」照清單的 `ends[].writes`，不看最後一段的種類），下面一行前面寫 `class`，接真正執行的那個類別，經過的介面或父類別寫在括號裡（`class FacebookAdMapping<T>（經過 IMapping、Mapping）`），API 卡不寫種類字；原本卡頭寫 `class`、標題卻是方法名，分不出哪個是類別、哪個是方法；路線上的線一律當成追到的線，加粗、用亮藍、沿方向流動，跟 MR 審核點選後的線一樣；路線卡的 ⓘ 打開卡片背後真的方法（`mapTarget` 加 `mapMember`，合併的卡片取最後那個實作類別的方法；資料表、外部服務直接用它們自己），原本拿 `route-hop:` 開頭的卡片 id 去找類別，細節是空的；API 或排程本身就是入口時沒有頁面欄。路線卡比一般卡窄（最少 240 px，方法名或類別鏈比較長時照 `measureCardWidth` 跟著變寬，原本固定 240 px，長的方法名會被切掉），打開路線模式時焦點區至少佔畫面寬度六成。大地圖在有勾路線時不再畫線，只把路線經過的卡留亮、其他卡變淡。焦點區標題寫「路線：N 條」，關閉鈕清掉勾選的路線；畫布切成「分頁」時，局部圖分頁上的數字在路線模式算勾了幾條路線（否則算選取數），從沒勾到勾了第一條路線也跟第一次選取一樣自動切到局部圖，原本只看選取數，勾路線時數字永遠是 0、也不會切過去；沒勾路線時焦點區照舊是點卡片的自由焦點。系統地圖連同一個檔案（或類別）裡方法之間的呼叫也記下來，只略過方法呼叫自己。
 
 **為什麼**　系統架構的地圖用 rectpacking 把資料夾塞滿，沒有方向，路線畫在上面只會是橫跨好幾個框的長灰線；地圖回答「在哪裡」，分欄回答「怎麼走」。「頁面 → API → 後端 → 資料」是固定順序的流程，照流程圖的做法分欄、把次要的中間步驟收起來。系統地圖原本丟掉同一個檔案裡的呼叫，TS 一個檔就是一張卡，`reportCalls.loadMetrics` 經過同檔的 GraphQL 文件才打到後端、`summaryReading.load` 經過同檔的函式才往下走，這些都斷掉，頁面因此列不出它打的 API。
 
@@ -1414,7 +1414,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 不看 `if` 的條件：`Add`、`Append`、`+=` 全部接上，代表「所有條件都成立」的那一種 SQL。表一定齊，但不是任何一次實際送出的樣子；if 和 else 各加一段時，兩段會接在同一句裡。
 - 候選彼此獨立組合：同一個條件決定的兩個變數（`tableName`、`fieldName` 都看 `typeof(T)`）會組出不存在的搭配，controlpanelapi 的一個遷移腳本因此記了 8 筆，實際只會送出其中 2 種。超過 32 個候選時後面的截掉，報告看不出少了什麼。
 - 布林參數只認呼叫端直接傳的常數；條件要多算一步（`kind == "archive"`）時兩邊都算。
-- 建構子收下的值不分物件：每個 `new` 傳的 SQL 都算在讀欄位的那個方法上。物件初始設定式（`new X { Sql = ... }`）和 `init` 屬性追不到。
+- 建構子收下的值不分物件：每個 `new` 傳的 SQL 都算在讀欄位的那個方法上（路徑清單會再縮小，9.151）。物件初始設定式（`new X { Sql = ... }`）和 `init` 屬性追不到。
 - `Dictionary` 只認區域變數，`static readonly` 的 Dictionary 欄位還原不出來。
 - 往上追最多三層，只走 private 方法和建構子；public 方法的參數還是記成 `dynamic-sql`。
 
@@ -1847,6 +1847,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.115 左側欄的「畫布」按鈕固定一個圖示，面板內容跟著主畫面的分頁
 
+> 資料庫和檢核後來在圖示列各有自己的一格，見 9.149。畫布按鈕固定圖示和名稱這點照舊。
+
 > 改掉 9.113「動態主分頁」的圖示部分；面板內容怎麼跟著畫面切換照舊。
 
 **決定**　`ActivityRail` 的畫布按鈕只有一種樣子：圖示固定是畫布、名稱固定是「畫布」，系統架構放第一顆，審 MR 放最後一顆。按鈕不再跟著畫面換成「本層導覽」「局部圖已選」「資料庫」的圖示。按下去打開的面板照舊跟著主畫面上方的分頁：看相依地圖是本層導覽，看局部圖是已選清單，看資料庫是資料表清單；面板標題寫出現在是哪一種。
@@ -2175,6 +2177,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.132 側欄「畫布」改名「導覽」，打開檢核切到這一格；檢核說明變短，支援的語言和工具收進可折疊的清單
 
+> 打開檢核切到「導覽」這點被 9.149 取代：檢核在圖示列有自己的一格。
+
 **決定**
 
 - **改名**：左邊圖示列的「畫布」分頁改叫「導覽」（`shell.tabs.canvas`，英文 Navigator）。這一格的內容跟著主畫面換：相依地圖是本層導覽、局部圖是已選的卡、資料庫是表格清單、檢核是檢核項目，「畫布」說不出它是什麼。
@@ -2193,6 +2197,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - **繼承來的樣板方法在具體類別上另記一個成員**：具體類別繼承來的方法，裡面用 `this` 呼叫了這個類別覆寫的成員（例如 `CommandHandler<TCommand, TResult>.ExecuteAsync` 呼叫抽象的 `HandleAsync`），就在具體類別上記一個 `SaveCellsHandler.ExecuteAsync`：內容、位置、body hash 都是基底那一段，裡面的 `this` 呼叫用 `dispatches` 接到這個類別的覆寫（`InheritedTemplates`）。id 用具體類別的型別路徑加方法名和代換後的參數型別，所以架構圖把它放在 `SaveCellsHandler` 的卡上，不會多出一張類別卡。只經過一個沒有覆寫的私有 helper 才碰到覆寫成員的，也算（往下看兩層）。
 - **靜態的邊不動**：`Mutation` → `ICommandHandler.ExecuteAsync` 那條 `calls` 照舊留著，相依地圖、邊界規則照靜態相依算（Api 依賴的是介面，不是 Service 的實作類別）。
 - **core 追呼叫時改走 `to`**：`CalleeIndex`、`CallerIndex` 建立時，`from` 對 `via` 那條 `calls` 換成 `from` → `to`（`DispatchedCalls`）。往下追不會散到所有實作；往上追時，介面成員只剩沒被 dispatch 的呼叫者，實作的呼叫者就是真的會跑到它的那幾個。
+- **路徑清單也走 `to`**：左邊「路徑」的路線走另外組的一份地圖（`build_call_map`），被 dispatch 取代的 `calls` 拿掉，同一個類別裡的 dispatch 也接上（具體 handler 的 `ExecuteAsync` 到它自己的 `HandleAsync`）。原本走系統地圖，靜態的呼叫和 `runs` 都在，路線還是散到全部 handler：IMS 的 `Mutation.addValueGroup`（加一列）列出 26 個終點，包括刪列、換版和 MES 回寫才會碰的表，改完剩 14 個。這份地圖只拿來算路線，不寫進 ViewData。原本的測試只驗證系統地圖有 `runs` 這條線，沒有驗證靜態那條不會再被走，路徑清單的測試又是手寫的地圖、沒有 dispatch，所以沒抓到；現在用同一份快照從頭算到路線來驗。
 - **畫面**：系統地圖替每筆 dispatch 在呼叫端的類別記一條 `runs` 關係（`SystemUseKind::Runs`，帶 `registration`），同一個類別裡的不記。局部圖畫成較粗的短點線，線上寫「實際執行」，被執行的那張卡底部寫「DI 註冊：ServiceCollectionExtensions.cs:151」（寫在線上會跟共用主幹的其他線、卡片疊在一起），選取清單的鄰居寫「實際執行」和「呼叫端」；路線經過時動詞寫「實際執行」。相依地圖照舊只看靜態的邊，不畫 `runs`。
 - **測試專案的註冊不算**：assembly 名稱照 `GraphqlTestRequestCollector.IsTestProjectName` 判斷，測試裡換成假實作的註冊不拿來判斷正式程式跑哪個。
 
@@ -2206,7 +2211,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 只做 C#；TypeScript 的注入（物件實字填介面方法）還沒有對應。
 - 樣板方法的特化成員有自己的邊，相依地圖上具體 handler 會多出基底那一段用到的東西（同一個專案裡的居多）。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DispatchIndex.cs` 的 `FindTarget`、`ListTemplates`；`DispatchMembers.cs` 的 `FindImplementation`、`CreateSpecializedId`；`ServiceRegistrations.cs`；`ConcreteTypes.cs`；`InheritedTemplates.cs` 的 `CollectTemplates`；`ReferenceCollector.cs` 的 `AddDispatch`；`Snapshot/DispatchEntry.cs`；`schemas/snapshot.schema.json` 的 `dispatch`；`crates/core/src/schema/dispatch.rs` 的 `Dispatch`；`crates/core/src/graph/dispatched_calls.rs` 的 `DispatchedCalls`；`callee_index.rs`、`caller_index.rs`；`crates/core/src/view/architecture/system_map_builder.rs` 的 `add_dispatch_uses`、`system_use.rs` 的 `registration`；`viewer/src/view-data/dispatch-edges.ts` 的 `describeDispatchEdge`、`describeRegistration`，`layout/focus-canvas.ts` 的 `listRegistrationsByTarget`、`layout/edge-style.ts` 的 `RUNS_LINE`、`filter/legend-entries.ts`；測試 `crates/core/tests/system_map_edges.rs`、`viewer/src/layout/focus-dispatch.test.ts`；測試 `extractors/csharp/tests/Digua.Extractor.CSharp.Tests/DispatchTests.cs`、fixture `fixtures/csharp/call-graph/Shop/Commands/`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DispatchIndex.cs` 的 `FindTarget`、`ListTemplates`；`DispatchMembers.cs` 的 `FindImplementation`、`CreateSpecializedId`；`ServiceRegistrations.cs`；`ConcreteTypes.cs`；`InheritedTemplates.cs` 的 `CollectTemplates`；`ReferenceCollector.cs` 的 `AddDispatch`；`Snapshot/DispatchEntry.cs`；`schemas/snapshot.schema.json` 的 `dispatch`；`crates/core/src/schema/dispatch.rs` 的 `Dispatch`；`crates/core/src/graph/dispatched_calls.rs` 的 `DispatchedCalls`；`callee_index.rs`、`caller_index.rs`；`crates/core/src/view/architecture/system_map_builder.rs` 的 `add_dispatch_uses`、`system_use.rs` 的 `registration`；`call_map_builder.rs` 的 `build_call_map`、`architecture_builder.rs` 的 `build_architecture_view`；`viewer/src/view-data/dispatch-edges.ts` 的 `describeDispatchEdge`、`describeRegistration`，`layout/focus-canvas.ts` 的 `listRegistrationsByTarget`、`layout/edge-style.ts` 的 `RUNS_LINE`、`filter/legend-entries.ts`；測試 `crates/core/tests/system_map_edges.rs`、`viewer/src/layout/focus-dispatch.test.ts`；測試 `extractors/csharp/tests/Digua.Extractor.CSharp.Tests/DispatchTests.cs`、fixture `fixtures/csharp/call-graph/Shop/Commands/`
 
 ## 9.134 沒有上游的入口寫出它為什麼是起點；背景服務帶註冊它的那一行
 
@@ -2382,6 +2387,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.144 畫面的機制跟路徑同一層：`digua serve` 即時算，局部圖畫 core 的回答
 
+> 已被 9.152 拿掉：畫面不再有機制，只留 `digua query mechanism`。
+
 **決定**
 
 - **端點**：`digua serve` 多一支 `POST /api/mechanism`，body 是 `{"seeds": "kind:connectivity channel:unsaved"}`（`application/json`，Host 檢查照 9.55）。它讀開著的報告的 `view-data.json`，交給 core 的 `answer_mechanism`（`MechanismSeed::parse_list` 解析起點，`build_view_graph_index` 加 `build_mechanism` 長出機制），回的 JSON 跟 `digua query mechanism` 一模一樣；起點寫錯回 400 和解析的訊息，不是 JSON 回 415。`digua query mechanism` 也改走 `answer_mechanism`，兩邊不會各自解析。起始頁和 `--report` 兩種 serve 都經過 `route_request`，所以都有。
@@ -2505,6 +2512,24 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/SyntaxNames.cs`，`ServiceRegistrations.cs` 的 `IsRegistrationCall`，`HttpBaseAddresses.cs` 的 `IsBaseAddressAssignment`，`FieldWrites.cs` 的 `CollectWrittenFields`，`EfCoreSchema.cs` 的 `ConfigurationNames`，`ArchitectureRuleCollector.cs` 的 `HasRuleTool`、`HasDependencyCondition`
 
+## 9.149 資料庫和檢核搬到左邊圖示列，畫布上方只在分頁版面留相依地圖和局部圖
+
+**決定**
+
+- **圖示列分兩組**：上面一組是地圖的側欄（導覽、路徑、檔案），下面一組是另外的畫面（資料庫、檢核），中間一條線隔開。點資料庫或檢核，側欄和主畫面一起換；點上面那組任何一格，就離開資料庫或檢核，回到相依地圖。檢核的數字跟著搬過來。圖示下面加上文字，圖示列從 48px 加寬到 68px。
+- **畫布上方的分頁**：只在局部圖選「分頁」而且已經打開時出現，只有相依地圖和局部圖兩個。並排、沒有局部圖、資料庫、檢核、審 MR 都不顯示。
+- **審 MR 也一樣**：有資料表時，圖示列下面一組放資料庫。沒有檢核。
+- **現在是哪一格用算的**：`railTab` 看檢核、資料庫有沒有打開，都沒有才看 `leftTab`。`leftTab` 只記地圖那三格，所以按上一頁離開資料庫，側欄回到原本那一格。
+- 側欄收起來時，圖示列照樣標出現在的畫面，再點一次展開側欄。
+
+**為什麼**　原本上面的分頁和左邊的圖示列都能換畫面：打開資料庫，左邊亮的是「導覽」；在檢核點左邊的「檔案」，主畫面還停在檢核，點了檔案才突然跳回地圖。局部圖是從相依地圖打開的，跟資料庫、檢核不是同一層，三種東西卻排成一排。使用者決定資料庫和檢核放左邊，其他維持。
+
+**代價**　圖示列多佔 20px 寬。資料表總數不再顯示在分頁上，要打開資料庫，看側欄「全部」那顆篩選。局部圖選分頁時，從資料庫回局部圖要先點左邊上面那組，不能一步跳過去。
+
+**落點**　`viewer/src/composables/useRailTab.ts` 的 `railTab`、`openRailTab`；`viewer/src/composables/useReviewState.ts`；`viewer/src/components/ActivityRail.vue`、`LeftPanel.vue`、`MainCanvas.vue`、`SchemaPane.vue`；測試 `viewer/src/composables/useRailTab.test.ts`、`viewer/e2e/architecture.e2e.ts`、`history.e2e.ts`；DESIGN.md 的 Layout、Buttons、Navigation
+
+報告畫面整頁不能捲：`App.vue` 的 `.app` 是定位的外框，加上 `overflow: clip`。原本「找機制」搜尋框（9.152 拿掉了）裡給螢幕報讀用的 `sr-only` 文字，因為外層沒有定位，不跟著側欄捲，把整頁撐高；圖縮放到底之後，滾輪就變成捲整頁。滾輪的規則寫在 DESIGN.md 的 The Wheel-Follows-Pointer Rule，測試在 `viewer/e2e/architecture.e2e.ts`。
+
 ## 9.150 路徑清單的「寫」：認得寫進 `DbSet` 的，也認得改了物件再存檔的
 
 **決定**
@@ -2537,3 +2562,21 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　只有路徑清單這樣算；相依地圖、影響圖、`digua query` 還是每一句都算。放在區域變數或交給 DI 的物件照舊全部都算。
 
 **落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/HeldConstructions.cs`、`SqlHolders.cs`、`SqlParameterValues.cs` 的 `ResolveParameter`、`DbAccessCollector.cs` 的 `AddAccess`；`schemas/snapshot.schema.json` 的 `held_by`；`crates/core/src/view/architecture/held_statements.rs`、`call_map_builder.rs` 的 `collect_held_statements`、`route_reach.rs` 的 `is_sent`、`format_visit_key`；測試 `SqlCandidateTests.cs`、`crates/core/tests/system_map_edges.rs`
+
+## 9.152 畫面拿掉機制，只留 `digua query mechanism`
+
+**決定**　系統架構「路徑」分頁的「機制」區、局部圖的機制模式、`POST /api/mechanism` 都拿掉（9.144）。`digua query mechanism` 和快照、ViewData 的 `channel_touches` 留著，agent 照樣能查。
+
+**為什麼**　使用者看過之後決定畫面不要這一塊。agent 回答「離線時存到哪、連上後做什麼」還用得到，那一側不佔畫面。
+
+**落點**　`viewer/src/components/EntryCatalog.vue`、`FocusPane.vue`，`viewer/src/composables/useFocusCanvas.ts`；`crates/cli/src/http_exchange.rs` 的 `route_request`；`crates/core/src/query/mechanism_builder.rs`
+
+## 9.153 網址裡勾的路線寫成範圍
+
+**決定**　`path` 的編號排序後，連號的寫成 `1190-1199`，段落之間用 `.` 隔開（`path=1190-1199.1201-1207`）。原本一條路線一個 `path=`，舊網址照樣讀得懂。讀範圍時只看報告裡真的有的編號，亂寫的大範圍不會多跑。
+
+**為什麼**　勾一支 API 的全部路線就有二十個上下的 `path=`，網址越勾越長。編號照路線的 key 排，同一個入口的路線多半連號，一整個入口通常縮成一段。這一段在 `#` 後面，不會送到伺服器，所以沒有伺服器的長度上限，要顧的是貼給別人時不好用。
+
+**代價**　東勾一條、西勾一條時縮不了多少，每條還是要一個編號。
+
+**落點**　`viewer/src/place/id-ranges.ts`、`place-route.ts`；測試 `viewer/src/place/id-ranges.test.ts`

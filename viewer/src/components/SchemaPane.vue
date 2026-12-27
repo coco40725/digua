@@ -24,7 +24,7 @@ const graphCanvas = computed(() => (viewMode.value === 'graph' ? buildSchemaCanv
 const fitKey = computed(() => activeTable.value ?? 'all');
 const selectedCardId = computed(() => (activeTable.value === undefined ? undefined : `table:${activeTable.value}`));
 const headerSummary = computed(() => describeSchema(state.report, state.mode.value === 'review'));
-const listOpen = computed(() => !state.layout.listCollapsed.value && state.layout.leftTab.value === 'canvas');
+const listOpen = computed(() => !state.layout.listCollapsed.value);
 const listToggleIcon = computed((): UiIconName => (listOpen.value ? 'chevron-left' : 'chevron-right'));
 
 function selectTable(tableName: string): void {
@@ -48,14 +48,7 @@ function showGraphMode(): void {
 }
 
 function toggleList(): void {
-  if (listOpen.value) {
-    state.layout.listCollapsed.value = true;
-
-    return;
-  }
-
-  state.layout.leftTab.value = 'canvas';
-  state.layout.listCollapsed.value = false;
+  state.layout.listCollapsed.value = listOpen.value;
 }
 
 function markHoveredCard(cardId: string | undefined): void {

@@ -4,11 +4,11 @@ import type { Region } from './regions';
 
 export type IconName =
   | 'file' | 'class' | 'interface' | 'page' | 'table' | 'external' | 'folder' | 'namespace' | 'project' | 'database'
-  | 'method' | 'function' | 'component' | 'hook' | 'graphql' | 'field' | 'column';
+  | 'method' | 'function' | 'component' | 'hook' | 'graphql' | 'field' | 'column' | 'db-set';
 
 export const KIND_WORDS: Record<IconName, string> = {
   file: 'file', class: 'class', interface: 'interface', page: 'page', table: 'table', external: 'external', folder: 'folder', namespace: 'namespace',
-  project: 'project', database: 'database', method: 'method', function: 'function', component: 'component', hook: 'hook', graphql: 'query', field: 'field', column: 'column',
+  project: 'project', database: 'database', method: 'method', function: 'function', component: 'component', hook: 'hook', graphql: 'query', field: 'field', column: 'column', 'db-set': 'dbset',
 };
 
 export const ICON_LABELS: Record<IconName, string> = {
@@ -18,6 +18,7 @@ export const ICON_LABELS: Record<IconName, string> = {
   page: translate('canvas.tag.page'),
   table: translate('canvas.tag.table'),
   external: translate('canvas.tag.external'),
+  'db-set': translate('canvas.tag.dbSet'),
   folder: translate('canvas.tag.folder'),
   namespace: translate('canvas.tag.namespace'),
   project: translate('canvas.tag.project'),

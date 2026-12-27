@@ -14,7 +14,6 @@ import DependencyCanvas from './DependencyCanvas.vue';
 import DependencyTrail from './DependencyTrail.vue';
 import FlowCanvas from './FlowCanvas.vue';
 import { findRouteDetailTarget, ROUTE_VIA_PREFIX } from '../layout/route-columns';
-import { describeMechanismTitle, isMechanismCard } from '../layout/mechanism-canvas';
 import FocusPane from './FocusPane.vue';
 import SchemaPane from './SchemaPane.vue';
 import SplitDivider from './SplitDivider.vue';
@@ -65,38 +64,18 @@ function openCanvasTab(): void {
 const showFocus = state.showFocus;
 const isTabbed = computed(() => state.layout.focusLayout.value === 'tabs');
 const showTabs = computed(() => isTabbed.value && showFocus.value);
-const schemaCount = computed(() => state.schemaSummaries.value.length);
-const hasSchema = computed(() => schemaCount.value > 0);
 const isSchemaActive = computed(() => state.schemaOpen.value);
 const isChecksActive = computed(() => isArchitecture.value && state.checksOpen.value);
-const showWorkspaceTabs = computed(() => isArchitecture.value || hasSchema.value);
 const isMapHidden = computed(() => showTabs.value && state.layout.canvasTab.value === 'focus');
 const isFocusHidden = computed(() => isTabbed.value && state.layout.canvasTab.value === 'map');
-const isMapTabActive = computed(() => !isSchemaActive.value && !isChecksActive.value && (!isArchitecture.value || !showTabs.value || !isMapHidden.value));
-const isFocusTabActive = computed(() => !isSchemaActive.value && !isChecksActive.value && showTabs.value && isMapHidden.value);
-const primaryTabLabel = computed(() => t(isArchitecture.value ? 'canvas.main.dependencies' : 'canvas.main.impact'));
-const guardBadge = computed(() => {
-  const { block, warn, uncovered } = state.guards.value.counts;
-
-  if (block > 0) return { tone: 'block', text: String(block) };
-  if (warn > 0) return { tone: 'warn', text: String(warn) };
-  if (uncovered > 0) return { tone: 'uncovered', text: String(uncovered) };
-
-  return { tone: 'pass', text: '✓' };
-});
-
 const { focusCount } = useCanvasTabSwitch(state);
 const focusWidth = ref(Math.round(window.innerWidth * 0.42));
 const ROUTE_FOCUS_SHARE = 0.6;
 
-watch(() => state.isRouteView.value || state.isMechanismView.value, (isRoute) => {
+watch(() => state.isRouteView.value, (isRoute) => {
   focusWidth.value = isRoute ? Math.max(focusWidth.value, Math.round(window.innerWidth * ROUTE_FOCUS_SHARE)) : focusWidth.value;
 });
 const focusTitle = computed(() => {
-  if (state.isMechanismView.value) {
-    return describeMechanismTitle(state.mechanismSeeds.value);
-  }
-
   if (state.routeCount.value > 0) {
     return t('canvas.main.routeCount', { count: state.routeCount.value }, state.routeCount.value);
   }
@@ -126,8 +105,6 @@ function locateRouteCard(cardId: string): void {
 const ROUTE_CARD = /^route-(page|api|hop|end):/;
 
 function openFocusCard(targetId: string): void {
-  state.removeMechanismSeeds();
-
   if (state.isRouteView.value) {
     state.architecturePathKeys.value = new Set();
   }
@@ -143,21 +120,7 @@ function openFocusCard(targetId: string): void {
   state.showReviewCard(targetId);
 }
 
-function locateMechanismCard(targetId: string): void {
-  const node = state.findMechanismNode(targetId);
-
-  if (node !== undefined) {
-    state.locateCanvasCard(`class:${node.card}`);
-  }
-}
-
 function toggleFocus(targetId: string): void {
-  if (isMechanismCard(targetId)) {
-    locateMechanismCard(targetId);
-
-    return;
-  }
-
   if (targetId.startsWith(ROUTE_VIA_PREFIX)) {
     state.toggleRouteVia(targetId);
 
@@ -218,12 +181,6 @@ function describeRouteDetails(cardId: string): Selection | 'schema' | undefined 
 }
 
 function describeDetails(targetId: string, cardId: string): Selection | 'schema' | undefined {
-  if (isMechanismCard(cardId)) {
-    const node = state.findMechanismNode(targetId);
-
-    return node && { kind: 'symbol', id: node.id };
-  }
-
   if (ROUTE_CARD.test(cardId)) {
     return describeRouteDetails(cardId);
   }
@@ -272,24 +229,11 @@ function describeEmptyCanvas(): string {
 const focusStyle = computed(() => (isTabbed.value ? undefined : { width: `${focusWidth.value}px` }));
 
 function showMapTab(): void {
-  state.closeSchema();
-  state.closeChecks();
   state.layout.canvasTab.value = 'map';
 }
 
 function showFocusTab(): void {
-  state.closeSchema();
-  state.closeChecks();
   state.layout.canvasTab.value = 'focus';
-}
-
-function showSchemaTab(): void {
-  state.closeChecks();
-  state.openSchema(state.schemaFocus.value);
-}
-
-function showChecksTab(): void {
-  state.openChecks();
 }
 
 function showAllCards(): void {
@@ -318,19 +262,11 @@ function toggleCardTable(cardId: string): void {
 </script>
 
 <template>
-  <div v-if="showWorkspaceTabs" class="canvas-tabs" role="tablist" :aria-label="t('canvas.main.tabs')">
-    <button type="button" role="tab" :aria-selected="isMapTabActive" :class="{ active: isMapTabActive }" @click="showMapTab">{{ primaryTabLabel }}</button>
-    <button v-if="showTabs" type="button" role="tab" :aria-selected="isFocusTabActive" :class="{ active: isFocusTabActive }" :title="t('canvas.focus.title', { title: focusTitle })" @click="showFocusTab">
+  <div v-if="showTabs && !isChecksActive && !isSchemaActive" class="canvas-tabs" role="tablist" :aria-label="t('canvas.main.tabs')">
+    <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="showMapTab">{{ t('canvas.main.dependencies') }}</button>
+    <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="t('canvas.focus.title', { title: focusTitle })" @click="showFocusTab">
       <span class="tab-title">{{ t('canvas.focus.label') }}</span>
       <span class="tab-count">{{ focusCount }}</span>
-    </button>
-    <button v-if="hasSchema" type="button" role="tab" :aria-selected="isSchemaActive" :class="{ active: isSchemaActive }" @click="showSchemaTab">
-      <span class="tab-title">{{ t('canvas.main.schema') }}</span>
-      <span class="tab-count">{{ schemaCount }}</span>
-    </button>
-    <button v-if="isArchitecture" type="button" role="tab" :aria-selected="isChecksActive" :class="{ active: isChecksActive }" @click="showChecksTab">
-      <span class="tab-title">{{ t('guards.tab') }}</span>
-      <span class="tab-count" :class="guardBadge.tone">{{ guardBadge.text }}</span>
     </button>
   </div>
   <ChecksPane v-if="isChecksActive" />
@@ -475,11 +411,6 @@ function toggleCardTable(cardId: string): void {
   line-height: 18px;
   text-align: center;
 }
-
-.tab-count.block { background: color-mix(in srgb, var(--write) 22%, transparent); color: var(--write); }
-.tab-count.warn { background: color-mix(in srgb, var(--change) 22%, transparent); color: var(--change); }
-.tab-count.pass { background: color-mix(in srgb, var(--added) 20%, transparent); color: var(--added); }
-.tab-count.uncovered { background: var(--subtle); color: var(--muted); }
 
 .focus-side {
   display: flex;

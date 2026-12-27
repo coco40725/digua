@@ -46,6 +46,7 @@ const cardClasses = computed(() => {
     'off-trace': hasTrace && !isLit,
   }];
 });
+const stepToggleIcon = computed(() => (card.value?.expanded ? 'chevron-up' : 'chevron-down'));
 const isStructureOpen = computed(() => card.value?.structure === 'open');
 const structureTitle = computed(() => t(isStructureOpen.value ? 'canvas.card.hideStructure' : 'canvas.card.showStructure'));
 const structureLabel = computed(() => t(isStructureOpen.value ? 'canvas.card.collapse' : 'canvas.card.fullStructure'));
@@ -139,6 +140,7 @@ function describeRowClasses(row: CardRow) {
       <div class="kind-bar">
         <span v-if="context.traceNumbers.value.has(card.id)" class="pick-number" :title="t('canvas.card.pickNumber', { number: context.traceNumbers.value.get(card.id) })">{{ context.traceNumbers.value.get(card.id) }}</span>
         <span class="kind" :title="card.tag"><KindIcon v-if="card.kindIcon !== null" :name="card.kindIcon ?? resolveCardIcon(card.kind, card.region)" :size="13" /><span :class="{ 'sr-only': GENERIC_TAGS.has(card.tag) }">{{ card.tag }}</span></span>
+        <button v-if="card.stepToggle" type="button" class="step-toggle nodrag nopan" :aria-expanded="card.expanded">{{ card.stepToggle }}<UiIcon :name="stepToggleIcon" :size="12" /></button>
         <button v-if="card.skipped" type="button" class="skipped-tag" :title="t('canvas.card.skippedTitle', { label: card.skipped.label })" :aria-label="t('canvas.card.skippedLabel', { label: card.skipped.label })" @click.stop="openSkipped"><UiIcon name="more" :size="12" />{{ card.skipped.count }}</button>
         <button v-if="card.depthToggle && !card.depthToggle.open" class="depth-back" :title="`${card.depthToggle.label}：${card.depthToggle.hint}`" :aria-label="card.depthToggle.label" @click.stop="closeDepth"><UiIcon name="chevron-up" :size="12" /></button>
         <button v-if="card.structure === 'panel'" class="close" :title="t('canvas.card.close')" :aria-label="t('canvas.card.closeStructure')" @click.stop="toggleCardStructure"><UiIcon name="close" :size="12" /></button>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { LeftTab } from '../composables/useLayoutPrefs';
+import type { RailTab } from '../composables/useRailTab';
 import { useReviewContext } from '../composables/useReviewState';
 import CanvasPanel from './CanvasPanel.vue';
 import ChecksSidebar from './ChecksSidebar.vue';
@@ -12,18 +12,18 @@ import SchemaTableList from './SchemaTableList.vue';
 import UnitList from './UnitList.vue';
 
 const { t } = useI18n();
-const TITLES: Record<LeftTab, string> = { paths: t('shell.tabs.paths'), files: t('shell.tabs.files'), canvas: t('shell.tabs.canvas') };
+const TITLES: Record<RailTab, string> = { paths: t('shell.tabs.paths'), files: t('shell.tabs.files'), canvas: t('shell.tabs.canvas'), schema: t('shell.tabs.schema'), checks: t('guards.tab') };
 
 const state = useReviewContext();
 const isArchitecture = computed(() => state.mode.value === 'architecture');
-const activeTab = computed(() => state.layout.leftTab.value);
+const activeTab = computed(() => state.railTab.value);
 const UNIT_TITLE_KEYS = { page: 'shell.leftPanel.affectedPages', api: 'shell.leftPanel.affectedApis' } as const;
-const showChecks = computed(() => isArchitecture.value && state.checksOpen.value && activeTab.value === 'canvas');
+const showChecks = computed(() => activeTab.value === 'checks');
 const unitCount = computed(() => state.visibleUnits.value.filter((unit) => !unit.isTest).length);
 const isUnitList = computed(() => activeTab.value === 'paths' && !isArchitecture.value);
-const showSchemaList = computed(() => activeTab.value === 'canvas' && state.activeCanvasView.value === 'schema');
+const showSchemaList = computed(() => activeTab.value === 'schema');
 const showLevelList = computed(() => activeTab.value === 'canvas' && state.activeCanvasView.value === 'level' && state.dependencyExplorer.value !== undefined);
-const showSplitSwitch = computed(() => activeTab.value === 'canvas' && !showSchemaList.value && state.isSplitFocus.value && state.dependencyExplorer.value !== undefined);
+const showSplitSwitch = computed(() => activeTab.value === 'canvas' && state.isSplitFocus.value && state.dependencyExplorer.value !== undefined);
 const selectedIds = computed((): ReadonlySet<string> => new Set(state.traceStarts.value.keys()));
 const levelFocusId = computed(() => {
   const explorer = state.dependencyExplorer.value;
@@ -37,11 +37,7 @@ const levelFocusId = computed(() => {
   return undefined;
 });
 const title = computed(() => {
-  if (showChecks.value) return t('guards.tab');
-
   if (isUnitList.value) return t(UNIT_TITLE_KEYS[state.unitKind.value], { count: unitCount.value });
-
-  if (showSchemaList.value) return t('shell.tabs.schema');
 
   if (activeTab.value === 'canvas' && isArchitecture.value) {
     return state.activeCanvasView.value === 'level' ? t('shell.tabs.level') : t('shell.tabs.picked');
@@ -86,7 +82,7 @@ function selectSchemaTable(tableName: string): void {
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" /></svg>
       </button>
     </header>
-    <div v-if="showSplitSwitch && !showChecks" class="view-switch" role="group" :aria-label="t('shell.leftPanel.canvasSwitch')">
+    <div v-if="showSplitSwitch" class="view-switch" role="group" :aria-label="t('shell.leftPanel.canvasSwitch')">
       <button type="button" :class="{ active: showLevelList }" :aria-pressed="showLevelList" @click="showLevelPanel">{{ t('shell.tabs.level') }}</button>
       <button type="button" :class="{ active: !showLevelList }" :aria-pressed="!showLevelList" @click="showFocusPanel">{{ t('shell.tabs.picked') }} <span v-if="state.traceStarts.value.size > 0" class="count">{{ state.traceStarts.value.size }}</span></button>
     </div>

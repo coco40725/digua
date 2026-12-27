@@ -1,6 +1,7 @@
 import { translate, translatePlural } from '../i18n/translate';
 import { measureCardHeight, type CardModel, type EdgeModel } from '../view-data/card-model';
 import { measureCardWidth } from './card-width';
+import type { IconName } from '../view-data/card-icons';
 import { formatTypeName } from '../view-data/type-names';
 import { formatHopKey } from '../view-data/hop-keys';
 import { EXTERNAL_TAGS } from '../view-data/external-services';
@@ -36,9 +37,9 @@ function createCard(id: string, fields: Pick<CardModel, 'kind' | 'title' | 'tag'
   return { ...card, width: measureCardWidth(card, ROUTE_CARD_WIDTH) };
 }
 
-function buildEndCard(hop: PathHop, report: ViewData): CardModel {
+function buildEndCard(hop: PathHop, report: ViewData, writes: boolean): CardModel {
   if (hop.target.startsWith('table:')) {
-    return createCard(`route-end:${hop.target}`, { kind: 'table', title: hop.name, tag: describeTableTag(report, hop.name), detail: translate(hop.kind === 'writes' ? 'common.edge.writes' : 'common.edge.reads'), region: 'database', mapTarget: hop.target });
+    return createCard(`route-end:${hop.target}`, { kind: 'table', title: hop.name, tag: describeTableTag(report, hop.name), detail: translate(writes ? 'common.edge.writes' : 'common.edge.reads'), region: 'database', mapTarget: hop.target });
   }
 
   const call = (report.external_calls ?? []).find((candidate) => `external:${candidate.service}` === hop.target);
@@ -80,13 +81,38 @@ export function describeRunningClass(run: readonly PathHop[]): string {
   return translate('canvas.route.runningClass', { name: describeClass(last), verb, parent: describeClass(parent), further: furtherText });
 }
 
-function buildRunCard(run: readonly PathHop[]): ColumnCard {
+function findRunIcon(run: readonly PathHop[], mapsTable: boolean): IconName {
+  if (mapsTable) {
+    return 'db-set';
+  }
+
+  return run[0]?.member === undefined ? 'class' : 'method';
+}
+
+function buildRunCard(run: readonly PathHop[], mapsTable: boolean): ColumnCard {
   const first = run[0] as PathHop;
   const last = run.at(-1) as PathHop;
   const classChain = run.map(describeClass).join(' → ');
   const runningClass = describeRunningClass(run);
 
-  return { column: 'backend', card: createCard(`route-hop:${formatHopKey(first)}`, { kind: 'class', title: first.member ?? first.name, titleHint: `${classChain}.${first.member ?? first.name}`, tag: translate('canvas.tag.backend'), detail: runningClass, region: 'backend', kindIcon: first.member === undefined ? undefined : 'method', detailKind: 'class', mapTarget: last.target, mapMember: last.member }) };
+  return { column: 'backend', card: createCard(`route-hop:${formatHopKey(first)}`, { kind: 'class', title: first.member ?? first.name, titleHint: `${classChain}.${first.member ?? first.name}`, tag: translate('canvas.tag.backend'), detail: runningClass, region: 'backend', kindIcon: findRunIcon(run, mapsTable), detailKind: 'class', mapTarget: last.target, mapMember: last.member }) };
+}
+
+function describeVia(runs: readonly PathHop[][], expanded: boolean, mapsTable: boolean): Pick<CardModel, 'title' | 'tag' | 'detail' | 'kindIcon' | 'detailKind' | 'stepToggle'> {
+  const tag = translate('canvas.tag.backend');
+  const last = runs.at(-1)?.at(-1);
+
+  if (expanded || last === undefined) {
+    return { title: translatePlural('canvas.route.viaTitle', runs.length), tag, detail: '', kindIcon: null, stepToggle: translate('canvas.route.viaCollapse') };
+  }
+
+  return { title: last.member ?? last.name, tag, detail: describeClass(last), kindIcon: findRunIcon([last], mapsTable), detailKind: 'class', stepToggle: translatePlural('canvas.route.viaExpand', runs.length) };
+}
+
+function buildViaCard(viaId: string, runs: readonly PathHop[][], expanded: boolean, mapsTable: boolean): ColumnCard {
+  const names = runs.map((run) => run[0]?.member ?? run[0]?.name ?? '');
+
+  return { column: 'backend', card: createCard(viaId, { kind: 'module', titleHint: names.join(' → '), region: 'backend', expandable: true, expanded, mapTarget: runs[0]?.[0]?.target, ...describeVia(runs, expanded, mapsTable) }) };
 }
 
 function buildBackendCards(parts: RouteParts, expandedVias: ReadonlySet<string>): ColumnCard[] {
@@ -97,16 +123,18 @@ function buildBackendCards(parts: RouteParts, expandedVias: ReadonlySet<string>)
     return [];
   }
 
-  if (!expandedVias.has(viaId)) {
-    const names = runs.map((run) => run[0]?.member ?? run[0]?.name ?? '');
+  const expanded = expandedVias.has(viaId);
+  const mapsTable = parts.end?.kind === 'maps';
+  const runCards = expanded ? runs.map((run, index) => buildRunCard(run, mapsTable && index === runs.length - 1)) : [];
 
-    return [{ column: 'backend', card: createCard(viaId, { kind: 'module', title: translatePlural('canvas.route.viaTitle', names.length), titleHint: names.join(' → '), tag: translate('canvas.route.viaTag'), detail: names.at(-1) ?? '', region: 'backend', expandable: true, kindIcon: null, mapTarget: parts.backend[0]?.target }) }];
-  }
-
-  return runs.map(buildRunCard);
+  return [buildViaCard(viaId, runs, expanded, mapsTable), ...runCards];
 }
 
-function listRouteCards(path: ImpactPath, report: ViewData, expandedVias: ReadonlySet<string>): ColumnCard[] {
+function collectWrittenEnds(paths: readonly ImpactPath[]): Set<string> {
+  return new Set(paths.map(splitRoute).flatMap((parts) => (parts?.end && parts.writesEnd ? [parts.end.target] : [])));
+}
+
+function listRouteCards(path: ImpactPath, report: ViewData, view: { expandedVias: ReadonlySet<string>; writtenEnds: ReadonlySet<string> }): ColumnCard[] {
   const parts = splitRoute(path);
 
   if (parts === undefined) {
@@ -115,9 +143,9 @@ function listRouteCards(path: ImpactPath, report: ViewData, expandedVias: Readon
 
   const page: ColumnCard[] = parts.page ? [{ column: 'page', card: createCard(`route-page:${parts.page.name}`, { kind: 'page', title: parts.page.name, tag: translate('canvas.tag.page'), detail: '', region: 'frontend', mapTarget: parts.page.target }) }] : [];
   const api: ColumnCard = { column: 'api', card: createCard(`route-api:${formatHopKey(parts.api)}`, { kind: 'class', title: parts.api.name, tag: parts.page ? 'API' : translate('canvas.tag.entry'), detail: '', region: 'backend', kindIcon: null, mapTarget: parts.api.target, mapMember: parts.api.member }) };
-  const end: ColumnCard[] = parts.end ? [{ column: 'store', card: buildEndCard(parts.end, report) }] : [];
+  const end: ColumnCard[] = parts.end ? [{ column: 'store', card: buildEndCard(parts.end, report, view.writtenEnds.has(parts.end.target)) }] : [];
 
-  return [...page, api, ...buildBackendCards(parts, expandedVias), ...end];
+  return [...page, api, ...buildBackendCards(parts, view.expandedVias), ...end];
 }
 
 function linkChain(chain: readonly ColumnCard[]): EdgeModel[] {
@@ -129,7 +157,8 @@ function linkChain(chain: readonly ColumnCard[]): EdgeModel[] {
 }
 
 export function buildRouteColumns(paths: readonly ImpactPath[], report: ViewData, expandedVias: ReadonlySet<string>): LayoutStructure {
-  const chains = paths.map((path) => listRouteCards(path, report, expandedVias));
+  const view = { expandedVias, writtenEnds: collectWrittenEnds(paths) };
+  const chains = paths.map((path) => listRouteCards(path, report, view));
   const placed = new Map(chains.flat().map((entry) => [entry.card.id, entry]));
   const edges = [...new Map(chains.flatMap(linkChain).map((edge) => [edge.id, edge])).values()];
   const groups: LayoutGroup[] = COLUMN_ORDER.map((column) => ({

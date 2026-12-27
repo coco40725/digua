@@ -235,13 +235,15 @@ digua 的畫面是一張深色工作台，中間攤著整張影響圖，其餘�
 殼層是固定的四條邊加一塊畫布：
 
 - **頂列**（52px，`--bar-height`）：品牌、版本（base → head）、模式切換（MR 審核／系統架構）、搜尋、工具按鈕。
-- **圖示列**（48px 寬）：路徑、檔案、筆記、畫布，36px 方形按鈕，間距 4px，筆記按鈕右上角掛未讀數。筆記只在 `digua serve` 時出現；單獨打開的 `report.html` 只有路徑、檔案、畫布三個。
+- **圖示列**（68px 寬）：分兩組，中間 1px `border` 線。上面是地圖的側欄（系統架構照導覽、路徑、檔案，審 MR 照路徑、檔案、導覽），下面是另外的畫面（資料庫、檢核；審 MR 沒有檢核），最底下是終端機。點下面那組，側欄和主畫面一起換；點上面那組就回到地圖（arc42 9.149）。
 - **側欄**（280px 寬，可收起）：40px 標題列加內容；收起後畫布直接補滿。
 - **畫布**：佔滿其餘空間。系統架構只有一張相依地圖，一路點下去到局部圖；畫布標題列右邊是「找檔案、類別或成員」和局部圖的並排／分頁切換。
 - **終端機面板**（可停靠、可收起）：裡面跑真的終端機（`claude` 或 shell），不是自己刻的聊天介面。使用者決定靠右或靠下，可以拖曳調整尺寸，位置和尺寸會記住。第一次打開預設展開、靠右。開關放在圖示列最下面，快捷鍵 `` Ctrl+` ``。40px 標題列（`surface` 底）：「終端機」、等寬字的指令、狀態（綠點執行中，橘字連線中或重連中，灰點已結束並寫出結束碼）、結束後的重新啟動、靠右／靠下的分段切換、收起；內容區用 `bg` 底，xterm 的配色從同一組 CSS 變數來。一直連不上時標題列下面多一行提示，請使用者重新載入頁面。重新整理頁面要接回原本的工作階段。直接打開的 `report.html` 沒有這塊面板。
 - **狀態列**（30px 高）：左邊「agent 看得到：頁面 · 選了哪個方法」，中間連線狀態（綠點已連線、橘字離線），右邊最新一則筆記摘要，最寬 44%；有未讀時標籤轉成亮藍粗體。左右兩段都是按鈕，點了會跳回那個頁面或打開筆記並移到那張卡。
 
 間距用 `--space-1` 到 `--space-5`（4／8／12／16／24px）。卡片標頭固定 76px，列高固定 32px，卡片左右內距 14px；這些固定高度是 ELK 排版算座標用的，改了就要一起改排版。
+
+**The Wheel-Follows-Pointer Rule.** 滾輪做什麼看滑鼠指在哪：指在圖上是縮放，指在側欄、清單、詳情、圖例這些有自己捲軸的地方是捲動。報告畫面整頁固定一個視窗高，不能有整頁的捲軸；圖縮放到底、清單捲到底時，滾輪就停住，不會換成捲別的東西。會捲動的區塊裡放 `sr-only` 文字時，外層要有 `position: relative`，不然會把整頁撐高。
 
 **The Canvas-Is-Largest Rule.** 新面板要收在圖示列後面，或做成可收起的側欄、可收起的停靠面板；收起時畫布一定回到全幅。唯一可以停靠在畫布旁的是終端機面板。
 
@@ -268,14 +270,14 @@ digua 的畫面是一張深色工作台，中間攤著整張影響圖，其餘�
 
 ### Buttons
 - **Tool button：** 32px 高、6px 圓角、`border-strong` 框、`surface` 底；hover 時框線轉亮藍、字轉 `ink`。只放圖示時是 32px 正方形。
-- **Activity rail button：** 36px 正方形、8px 圓角，平常透明底、`muted` 圖示；hover 換 `subtle` 底；啟用時亮藍 45% 框、`accent-soft` 底、亮藍圖示。
+- **Activity rail button：** 60×48px、8px 圓角，18px 圖示下面一行 12px 文字，間距 4px。平常透明底、`muted` 字；hover 換 `subtle` 底；現在的畫面用亮藍 45% 框、`accent-soft` 底、亮藍字，側欄收起來也一樣標。檢核右上角掛數字，有嚴重的用 `write`、注意用 `change`、過關用 `added`。
 - **Status bar button：** 24px 高、透明，hover 才出現 `border-strong` 框和 `subtle` 底。
 - **Focus：** 全域 `:focus-visible` 是 2px 亮藍外框，偏移 2px（殼層按鈕偏移 1px）。
 - **Transition：** 按鈕的底色、框線、文字色以 0.15s ease 變化。
 
 ### Chips
 - **Change pill：** 修改／新增／刪除的實心小標籤，4px 圓角、左右 6px、`on-accent` 深色字，底色分別是 `change`、`added`、`removed`。
-- **Count badge：** 圖示列的未讀數，亮藍底、深色字、11px／600、等寬數字。
+- **Count badge：** 圖示列檢核的數字，底色是狀態色 20–22%、字是狀態色、11px／600、等寬數字。
 - **Outline tag：** `indirect` 這類說明標籤，`border-strong` 框、`muted` 字、12px。
 - **Agent focus chip：** 局部圖聚焦列上的「agent 聚焦：名稱」，4px 圓角、亮藍 45% 框、`accent-soft` 底、`ink-strong` 字、12px／600。旁邊的顯示全部是 28px 高的文字 tool button，靠右。
 
@@ -283,7 +285,8 @@ digua 的畫面是一張深色工作台，中間攤著整張影響圖，其餘�
 - **Corner Style：** 8px。
 - **Background：** `card`；淡化時退成 `surface` 並拿掉陰影。
 - **Border：** 平常 `card-edge`；被改到時換成改動橘、新增綠或刪除灰（80% 濃度）；介面卡片用虛線。
-- **Structure：** 76px 標頭（種類列、標題列、說明列），下面是 32px 的成員列，`card-divider` 分隔。
+- **Structure：** 76px 標頭（18px 種類列、24px 標題列、18px 說明列，上下各留 8px），下面是 32px 的成員列，`card-divider` 分隔。
+- **Step toggle：** 路線卡收起中間步驟時，種類列左邊只放種類字，右邊放 12px 亮藍文字按鈕「展開 3 步」加向下箭頭，展開後換成「收合」加向上箭頭；整個標頭都能點，hover 時字轉 `ink-strong`。說明列只寫所屬類別，不混進步數或操作提示。
 - **Row states：** hover 換 `card-hover`；改動列以語意色 10–11% 鋪底；選取是 `accent-soft` 底加 1px 亮藍外框（向內 1px）；追蹤起點是亮藍 22% 底加實心亮藍外框。
 
 ### Inputs / Fields
@@ -292,7 +295,7 @@ digua 的畫面是一張深色工作台，中間攤著整張影響圖，其餘�
 
 ### Navigation
 - **Mode switch：** `subtle` 軌道、3px 內距、8px 圓角；被選的那一格換 `surface` 底、`ink` 字、500 字重、Raised control 陰影，計數字轉亮藍。
-- **Activity rail：** 見 Buttons。圖示列與側欄成對出現，同一個圖示再點一次收起側欄。
+- **Activity rail：** 見 Buttons。圖示列與側欄成對出現，同一個圖示再點一次收起側欄。換畫面只在圖示列；畫布上方的分頁只在局部圖選「分頁」時出現，只放相依地圖和局部圖。
 - **只有一種麵包屑。** 「›」分隔、可以點回去的一排字，只用在相依地圖的路徑面板（見 Dependency map）。其他「看起來像路徑」的東西不能長得像它：詳情面板的檔案路徑用等寬字、`/` 分隔（`frontend/src/composables/useLogMarks.ts`），每段都不能點，旁邊只有複製鈕；局部圖的起點寫成「在哪一層」的一句話。返回上一個畫面交給瀏覽器的上一頁（9.94 每換一層推一筆歷史），畫面上不另做返回按鈕。
 
 ### Region frame
@@ -337,7 +340,7 @@ agent 寫的筆記：`card` 底、`border` 框、8px 圓角、12px 內距。上�
 - **Do** 選取時用 `accent-soft` 底加完整一圈亮藍外框。
 - **Do** 相依方向出錯（循環、違反分層）一律用問題粉，其他問題不要借用它。
 - **Do** 把新的語意狀態對應到現有語意色之一；真的需要新顏色，先加進 `theme.css`，同時更新 `layout/theme-tokens.ts`。
-- **Do** 卡片、方法列、群組框的種類寫成 11px 等寬小寫英文字（`class`、`interface`、`namespace`、`project`、`folder`、`file`、`page`、`table`、`column`、`external`、`method`、`function`、`component`、`hook`、`field`、`query`），方法列的種類字固定 60px 寬，名字才對得齊；旁邊不再重複寫「類別」「後端」這類中文。
+- **Do** 卡片、方法列、群組框的種類寫成 11px 等寬小寫英文字（`class`、`interface`、`namespace`、`project`、`folder`、`file`、`page`、`table`、`column`、`external`、`method`、`function`、`component`、`hook`、`field`、`query`、`dbset`），方法列的種類字固定 60px 寬，名字才對得齊；旁邊不再重複寫「類別」「後端」這類中文。
 - **Do** 按鈕上的圖示用 16 單位 viewBox 的單線條 SVG：`fill: none`、`stroke: currentColor`、線寬 1.3–1.5、圓頭圓角。
 - **Do** 程式碼名稱、路由、表名、commit id 用 `--font-code`，字重 400。
 - **Do** 每個新動態都要在 `prefers-reduced-motion: reduce` 下關掉。

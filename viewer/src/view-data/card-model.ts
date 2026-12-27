@@ -52,6 +52,7 @@ export interface CardModel {
   moreLabel?: string;
   depthToggle?: DepthToggle;
   skipped?: SkippedTag;
+  stepToggle?: string;
   revealed?: boolean;
   mapTarget?: string;
   kindIcon?: IconName | null;

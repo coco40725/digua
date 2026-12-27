@@ -42,6 +42,10 @@ function decodeAt(path: string, query: Record<string, string | string[] | null> 
 }
 
 describe('第一個位置', () => {
+  it('一條路線一個 path= 的舊網址照樣讀得懂', () => {
+    expect(decodeAt('/architecture/dependencies', { path: ['1', '0'] }).architecture.paths).toEqual(new Set(['route-1', 'route-2']));
+  });
+
   it('照規則挑第一個模式、單元種類，單元選第一個，相依地圖停在最上層', () => {
     expect(first.mode).toBe('review');
     expect(first.review).toEqual({ kind: 'page', unit: 'page:/orders' });
@@ -72,7 +76,7 @@ describe('網址裡只有數字', () => {
     const formatted = formatPlaceRoute(route.path, route.query);
 
     expect(route.path).toMatch(/^\/architecture\/dependencies\/\d+$/);
-    expect(formatted).toMatch(/^[/a-z0-9?=&.]+$/);
+    expect(formatted).toMatch(/^[/a-z0-9?=&.-]+$/);
     expect(route.query.agent).toBe('1765353600000');
     expect(isSamePlace(roundTrip(place), place, NUMBERS)).toBe(true);
     expect(roundTrip(place).architecture.card).toBe('cs:Shop.Orders');
@@ -84,7 +88,7 @@ describe('網址裡只有數字', () => {
     const place = placeAt({ scope: ODD_SCOPE, starts: new Map([[ODD_CLASS, 'down']]) });
     const route = encodePlace(place, NUMBERS);
 
-    expect(formatPlaceRoute(route.path, route.query)).toMatch(/^[/a-z0-9?=&.]+$/);
+    expect(formatPlaceRoute(route.path, route.query)).toMatch(/^[/a-z0-9?=&.-]+$/);
     expect(roundTrip(place).architecture.scope).toBe(ODD_SCOPE);
     expect([...roundTrip(place).architecture.starts]).toEqual([[ODD_CLASS, 'down']]);
   });
