@@ -33,6 +33,32 @@ pub fn convert_column(column: &ColumnDef) -> SchemaColumn {
     }
 }
 
+pub fn replace_column(table: &mut SchemaTable, old_name: &Ident, definition: &ColumnDef) {
+    let Some(column) = table
+        .columns
+        .iter_mut()
+        .find(|column| column.name.eq_ignore_ascii_case(&old_name.value))
+    else {
+        return;
+    };
+    let redefined = convert_column(definition);
+    let primary_key = column.primary_key || redefined.primary_key;
+
+    *column = SchemaColumn {
+        nullable: redefined.nullable && !primary_key,
+        primary_key,
+        ..redefined
+    };
+}
+
+pub fn replace_column_name(names: &mut [String], old_name: &Ident, new_name: &Ident) {
+    for name in names {
+        if name.eq_ignore_ascii_case(&old_name.value) {
+            name.clone_from(&new_name.value);
+        }
+    }
+}
+
 pub fn is_primary_key_column(column: &ColumnDef) -> bool {
     column
         .options
@@ -93,6 +119,18 @@ pub fn mark_primary_key(table: &mut SchemaTable, name: &str, columns: Vec<String
         columns,
         unique: true,
     });
+}
+
+pub fn remove_index(table: &mut SchemaTable, name: &str) {
+    if name.eq_ignore_ascii_case(PRIMARY_INDEX_NAME) {
+        for column in &mut table.columns {
+            column.primary_key = false;
+        }
+    }
+
+    table
+        .indexes
+        .retain(|index| !index.name.eq_ignore_ascii_case(name));
 }
 
 fn push_index(table: &mut SchemaTable, name: Option<&Ident>, columns: Vec<String>, unique: bool) {

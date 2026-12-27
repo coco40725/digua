@@ -191,3 +191,117 @@ fn dump_wins_over_migration_and_migration_wins_over_ef_core() {
         ]
     );
 }
+
+fn merge_orders_script(changes: &str) -> Vec<SchemaTable> {
+    let tables = "CREATE TABLE customers (id BIGINT NOT NULL PRIMARY KEY);\nCREATE TABLE orders (id BIGINT NOT NULL PRIMARY KEY, customer_id INT NULL, UNIQUE KEY ux_customer (customer_id), FOREIGN KEY (customer_id) REFERENCES customers (id));";
+    let script = build_script(
+        "db/migrations/V1__create.sql",
+        &format!("{tables}\n{changes}"),
+    );
+
+    merge_schema_sources(None, &[script], &[]).tables
+}
+
+#[test]
+fn modified_column_takes_new_type_and_nullability() {
+    let tables = merge_orders_script(
+        "ALTER TABLE orders MODIFY COLUMN `customer_id` BIGINT NOT NULL COMMENT 'buyer', ALGORITHM = INPLACE, LOCK = NONE;",
+    );
+    let column = &tables[1].columns[1];
+
+    assert_eq!(
+        (column.type_name.as_str(), column.nullable),
+        ("bigint", false)
+    );
+}
+
+#[test]
+fn modified_column_turns_nullable_unless_it_is_the_primary_key() {
+    let tables = merge_orders_script(
+        "ALTER TABLE orders MODIFY customer_id INT NOT NULL;\nALTER TABLE orders MODIFY customer_id INT, MODIFY id INT;",
+    );
+    let columns = &tables[1].columns;
+
+    assert!(columns[1].nullable);
+    assert!(columns[0].primary_key && !columns[0].nullable);
+}
+
+#[test]
+fn changed_column_is_renamed_in_indexes_and_foreign_keys() {
+    let tables = merge_orders_script(
+        "ALTER TABLE orders CHANGE COLUMN customer_id buyer_id BIGINT NOT NULL;\nALTER TABLE customers CHANGE id customer_no BIGINT NOT NULL;",
+    );
+    let orders = &tables[1];
+
+    assert_eq!(orders.columns[1].name, "buyer_id");
+    assert_eq!(orders.columns[0].name, "id");
+    assert_eq!(orders.indexes[1].columns, ["buyer_id"]);
+    assert_eq!(orders.indexes[0].columns, ["id"]);
+    assert_eq!(orders.foreign_keys[0].columns, ["buyer_id"]);
+    assert_eq!(orders.foreign_keys[0].references, ["customer_no"]);
+}
+
+fn list_index_names(table: &SchemaTable) -> Vec<&str> {
+    table
+        .indexes
+        .iter()
+        .map(|index| index.name.as_str())
+        .collect()
+}
+
+#[test]
+fn dropped_foreign_key_goes_away_and_the_others_stay() {
+    let tables = merge_orders_script(
+        "ALTER TABLE orders ADD COLUMN payer_id INT, ADD COLUMN agent_id INT, ADD CONSTRAINT fk_payer FOREIGN KEY (payer_id) REFERENCES customers (id), ADD CONSTRAINT fk_agent FOREIGN KEY (agent_id) REFERENCES customers (id);\nALTER TABLE orders DROP FOREIGN KEY `FK_payer`, DROP FOREIGN KEY orders_ibfk_1;",
+    );
+    let kept: Vec<&str> = tables[1]
+        .foreign_keys
+        .iter()
+        .map(|key| key.columns[0].as_str())
+        .collect();
+
+    assert_eq!(kept, ["agent_id"]);
+}
+
+#[test]
+fn recreated_table_forgets_the_old_foreign_key_names() {
+    let tables = merge_orders_script(
+        "DROP TABLE orders;\nCREATE TABLE orders (id INT, buyer_id INT, CONSTRAINT fk_buyer FOREIGN KEY (buyer_id) REFERENCES customers (id));\nALTER TABLE orders DROP FOREIGN KEY fk_buyer;",
+    );
+
+    assert_eq!(tables[1].foreign_keys, [] as [SchemaForeignKey; 0]);
+}
+
+#[test]
+fn dropped_index_goes_away_in_every_spelling() {
+    let added = "ALTER TABLE orders ADD KEY ix_kept (id), ADD KEY ix_gone (id);";
+
+    for dropped in [
+        "ALTER TABLE orders DROP INDEX ix_gone;",
+        "ALTER TABLE orders DROP KEY `ix_gone`;",
+        "DROP INDEX ix_gone ON orders;",
+        "ALTER TABLE orders DROP CONSTRAINT ix_gone;",
+    ] {
+        let tables = merge_orders_script(&format!("{added}\n{dropped}"));
+
+        assert_eq!(
+            list_index_names(&tables[1]),
+            ["PRIMARY", "ux_customer", "ix_kept"],
+            "{dropped}"
+        );
+    }
+}
+
+#[test]
+fn replaced_primary_key_moves_to_the_new_columns() {
+    let tables =
+        merge_orders_script("ALTER TABLE orders DROP PRIMARY KEY, ADD PRIMARY KEY (customer_id);");
+    let primary: Vec<bool> = tables[1]
+        .columns
+        .iter()
+        .map(|column| column.primary_key)
+        .collect();
+
+    assert_eq!(primary, [false, true]);
+    assert_eq!(list_index_names(&tables[1]), ["ux_customer", "PRIMARY"]);
+}

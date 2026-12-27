@@ -1,6 +1,7 @@
 mod column_reader;
 mod column_usage;
 mod ddl_parts;
+mod foreign_key_names;
 mod keyword_scan;
 mod merged_schema;
 mod schema_catalog;

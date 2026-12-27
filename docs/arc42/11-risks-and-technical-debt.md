@@ -232,7 +232,7 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 ### 11.28 SQL 結構檔只認得常見的 DDL
 
-`ALTER TABLE ... MODIFY`／`CHANGE COLUMN`／`RENAME`、`CREATE TABLE ... LIKE`、view、預存程序裡的 DDL、用 `PREPARE` 執行的字串都不會套用；sqlparser 兩種方言都解析不了的陳述式整句略過，只在 stderr 印一行。路徑上有一層資料夾叫 `migrations`（不分大小寫）的 `.sql` 都當成 migration，只放資料的腳本（例如 `Migrations/PostDeploy/`）也會一起排序套用，裡面的 `INSERT`、`UPDATE` 不影響結構；`db/sql/`、`schema/` 這類不叫 `migrations` 的資料夾不會讀。EF Core 的 C# migration、Flyway 的 `R__` 可重複 migration 不分版本、照檔名排。
+`ALTER TABLE ... RENAME`、`RENAME TABLE`、PostgreSQL 的 `ALTER COLUMN`、欄位的 `FIRST`／`AFTER` 順序、`CREATE TABLE ... LIKE`、view、預存程序裡的 DDL、用 `PREPARE` 執行的字串都不會套用；sqlparser 兩種方言都解析不了的陳述式整句略過，只在 stderr 印一行。路徑上有一層資料夾叫 `migrations`（不分大小寫）的 `.sql` 都當成 migration，只放資料的腳本（例如 `Migrations/PostDeploy/`）也會一起排序套用，裡面的 `INSERT`、`UPDATE` 不影響結構；`db/sql/`、`schema/` 這類不叫 `migrations` 的資料夾不會讀。EF Core 的 C# migration、Flyway 的 `R__` 可重複 migration 不分版本、照檔名排。
 
 同一張表只取優先序最高的來源（9.40），所以 migration 少套用一句，EF Core 原本知道的欄位也會跟著不見。驗證的 repo 有 111 句被略過（多半是 trigger 和 `SET @x = ...`），少掉兩個 EF Core 有的欄位：一個是 `PREPARE` 執行的 `ADD COLUMN`，一個是 sqlparser 解析不了的 `ALTER TABLE`。
 
