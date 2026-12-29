@@ -1,0 +1,72 @@
+//! 功能：從 SQL 找出讀寫哪張表
+//! 規則：讀取列查到的和條件用到的欄位，修改和新增列寫進去的，刪除列條件用到的
+
+use digua_core::trace::sql::SqlOperation;
+
+use super::{build_usage, list_usages};
+
+/// `UPDATE` 改兩個欄位、用編號當條件：只列被改的兩個
+#[test]
+fn update_reports_only_the_columns_it_sets() {
+    let usages =
+        list_usages("UPDATE shop.orders SET total = @Total, updated_at = NOW() WHERE id = @Id");
+
+    assert_eq!(
+        usages,
+        [build_usage(
+            "shop.orders",
+            SqlOperation::Update,
+            &["total", "updated_at"]
+        )]
+    );
+}
+
+/// `INSERT` 的資料是從別張表查來的：寫入和讀取的欄位分開列
+#[test]
+fn insert_reports_its_column_list_and_reads_from_the_source_query() {
+    let usages = list_usages(
+        "INSERT INTO shop.order_audit (order_id, total) SELECT o.id, o.total FROM shop.orders o",
+    );
+
+    assert_eq!(
+        usages,
+        [
+            build_usage(
+                "shop.order_audit",
+                SqlOperation::Insert,
+                &["order_id", "total"]
+            ),
+            build_usage("shop.orders", SqlOperation::Select, &["id", "total"]),
+        ]
+    );
+}
+
+/// `DELETE` 用訂單編號當條件：列出訂單編號
+#[test]
+fn delete_reports_the_columns_in_its_condition() {
+    let usages = list_usages("DELETE FROM shop.order_items WHERE order_id = @Id");
+
+    assert_eq!(
+        usages,
+        [build_usage(
+            "shop.order_items",
+            SqlOperation::Delete,
+            &["order_id"]
+        )]
+    );
+}
+
+/// `SELECT *`：用 `*` 表示全部欄位，條件用到的欄位也列
+#[test]
+fn star_select_is_reported_as_every_column() {
+    let usages = list_usages("SELECT * FROM shop.orders WHERE id IN @Ids");
+
+    assert_eq!(
+        usages,
+        [build_usage(
+            "shop.orders",
+            SqlOperation::Select,
+            &["*", "id"]
+        )]
+    );
+}

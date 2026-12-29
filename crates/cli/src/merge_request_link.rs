@@ -116,16 +116,20 @@ fn create_link(remote: ForgeRemote, rest: &str) -> Option<MergeRequestLink> {
 }
 
 #[cfg(test)]
-mod tests {
+fn build_gitlab(host: &str, project_path: &str) -> ForgeRemote {
+    ForgeRemote::GitLab {
+        host: host.to_owned(),
+        project_path: project_path.to_owned(),
+    }
+}
+
+/// 功能：選要分析的 branch 或 MR
+/// 規則：貼上 MR 連結就認得出是哪個專案的第幾號，認不出來就拒絕
+#[cfg(test)]
+mod pasted_link_tests {
     use super::*;
 
-    fn build_gitlab(host: &str, project_path: &str) -> ForgeRemote {
-        ForgeRemote::GitLab {
-            host: host.to_owned(),
-            project_path: project_path.to_owned(),
-        }
-    }
-
+    /// GitLab 的連結，專案在好幾層群組底下，後面還帶著分頁和留言位置：認成 `!123`
     #[test]
     fn a_gitlab_link_keeps_nested_groups_and_ignores_tabs_and_anchors() {
         let link = MergeRequestLink::parse(
@@ -143,6 +147,7 @@ mod tests {
         assert_eq!(link.label(), "!123");
     }
 
+    /// GitHub 的 PR 連結，停在檔案分頁：認成 `#7`
     #[test]
     fn a_github_link_is_a_pull_request() {
         let link = MergeRequestLink::parse(
@@ -156,6 +161,7 @@ mod tests {
         assert_eq!(link.label(), "#7");
     }
 
+    /// 少了編號、少了專案、貼成 issue、沒寫 `https://`：都拒絕
     #[test]
     fn links_without_a_number_or_a_project_are_refused() {
         for link in [
@@ -170,7 +176,15 @@ mod tests {
             );
         }
     }
+}
 
+/// 功能：選要分析的 branch 或 MR
+/// 規則：連結的主機和專案跟 repo 的 origin 相同，才算同一個專案
+#[cfg(test)]
+mod same_project_tests {
+    use super::*;
+
+    /// 大小寫不同、origin 用 SSH 別名都算相同；主機或專案不一樣就不算
     #[test]
     fn the_link_matches_an_origin_on_the_same_host_or_an_ssh_alias() {
         let link = MergeRequestLink::parse(
@@ -184,6 +198,11 @@ mod tests {
         assert!(!link.is_same_project(&build_gitlab("gitlab.other.com", "shop/api")));
         assert!(!link.is_same_project(&build_gitlab("gitlab.example.com", "shop/web")));
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
 
     #[test]
     fn only_merge_request_refs_get_a_local_ref() {

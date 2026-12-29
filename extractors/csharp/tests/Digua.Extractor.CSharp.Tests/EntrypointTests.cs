@@ -55,12 +55,4 @@ public sealed class EntrypointTests(ExtractedSnapshot snapshot)
     {
         Assert.False(snapshot.FindSymbol("OrderType..ctor")!.Value.TryGetProperty("entrypoint", out _));
     }
-
-    [Fact]
-    public void StaticMain_IsAnEntrypoint()
-    {
-        var entrypoint = snapshot.FindSymbol("Program.Main")!.Value.GetProperty("entrypoint");
-
-        Assert.Equal("main", entrypoint.GetProperty("kind").GetString());
-    }
 }

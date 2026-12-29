@@ -2181,7 +2181,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 搜尋只看報告裡有的名字、成員和路徑。程式裡直接呼叫 `window.localStorage` 這種瀏覽器 API，extractor 沒有記下來，搜尋找不到；要找得到得先讓 TypeScript extractor 記錄全域 API 的使用。
 - 每打一個字都要走過所有類別的成員，4838 個類別、16500 個成員的報告，一次大約 20 到 80 ms。
 
-**落點**　`viewer/src/filter/search-match.ts` 的 `isSearchMatch`；`class-search.ts` 的 `findClasses`、`ClassHit.member`；`viewer/src/components/ClassSearch.vue`；`viewer/src/i18n/*/canvas.ts` 的 `search`；測試 `search-match.test.ts`、`class-search.test.ts`
+**落點**　`viewer/src/filter/search-match.ts` 的 `isSearchMatch`；`class-search.ts` 的 `findClasses`、`ClassHit.member`；`viewer/src/components/ClassSearch.vue`；`viewer/src/i18n/*/canvas.ts` 的 `search`；測試 `viewer/src/specs/search.test.ts`
 
 ## 9.132 側欄「畫布」改名「導覽」，打開檢核切到這一格；檢核說明變短，支援的語言和工具收進可折疊的清單
 
@@ -2235,7 +2235,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **代價**　只認 `AddHostedService<T>()` 的泛型寫法；用 factory（`AddHostedService(sp => ...)`）或直接實作 `IHostedService` 的不算，後者連入口都還不認。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ServiceRegistrations.cs` 的 `AddHostedService`、`FindHostedService`；`CompilationWalker.cs` 的 `AttachHostedRegistration`；`Snapshot/EntrypointEntry.cs`；`crates/core/src/schema/entrypoint.rs`、`view/architecture/system_entrypoint.rs`、`system_graph.rs`；`schemas/snapshot.schema.json` 的 `entrypoint`、`view-data.schema.json` 的 `system_entrypoint`；`viewer/src/view-data/entry-origin.ts` 的 `describeEntryOrigin`、`components/NeighborTreePanel.vue` 的 `upstreamNote`；測試 `HostedServiceTests.cs`、`crates/core/tests/system_map_edges.rs`、`viewer/src/view-data/entry-origin.test.ts`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ServiceRegistrations.cs` 的 `AddHostedService`、`FindHostedService`；`CompilationWalker.cs` 的 `AttachHostedRegistration`；`Snapshot/EntrypointEntry.cs`；`crates/core/src/schema/entrypoint.rs`、`view/architecture/system_entrypoint.rs`、`system_graph.rs`；`schemas/snapshot.schema.json` 的 `entrypoint`、`view-data.schema.json` 的 `system_entrypoint`；`viewer/src/view-data/entry-origin.ts` 的 `describeEntryOrigin`、`components/NeighborTreePanel.vue` 的 `upstreamNote`；測試 `extractors/csharp/tests/Digua.Extractor.CSharp.Tests/Specs/JobEntrypoints/BackgroundServiceIsAJob.cs`、`crates/core/tests/system_map_edges.rs`、`viewer/src/view-data/entry-origin.test.ts`
 
 ## 9.135 TypeScript extractor 記下碰到瀏覽器通道的地方（`channel_touches`），用型別認平台 API
 
@@ -2618,3 +2618,30 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 舊的報告沒有 `boundary_rules`，會寫「沒有找到相依規則」，要重新分析。
 
 **落點**　`viewer/src/filter/architecture-guards.ts` 的 `buildArchitectureGuards`；`boundary-rules.ts` 的 `buildBoundaryRules`；`rule-groups.ts` 的 `groupRules`；`code-rules.ts` 的 `buildCodeRules`；`code-rule-table.ts`；`lint-rules.ts`；`finding-groups.ts`；`viewer/src/components/ChecksPane.vue`、`ChecksSidebar.vue`、`ChecksCycles.vue`、`ChecksBoundaries.vue`、`ChecksRuleSet.vue`、`ChecksUntested.vue`、`ChecksCodeRules.vue`、`ChecksSupport.vue`、`checks-pane.css`、`ActivityRail.vue`；`viewer/src/i18n/*/guards.ts`；測試 `viewer/src/filter/*.test.ts`、`viewer/e2e/architecture.e2e.ts`
+
+## 9.155 測試寫成「功能 → 規則 → 例子」，用中文
+
+**決定**
+
+- 測試分成兩種。**規則**：壞掉時，用 digua 的人會用自己的話抱怨，寫明功能、規則、例子三層。**不是規則**：計算細節、格式契約、結構防線，維持普通測試。
+- **功能**是使用者認得的東西，例如「搜尋」，不是模組或檔名；**規則**是一句完整的話；**例子**講具體情況和結果。
+- **Rust**：檔案開頭兩行 `//! 功能：…`、`//! 規則：…`，每個 `#[test]` 上面一行 `///` 寫例子；放 `crates/<crate>/tests/specs/<功能>/<規則>.rs`，一條規則一個檔。用到私有函式的留在正式程式的檔案裡，一條規則一個模組，模組上面寫同樣兩行，跟 `mod tests` 平行，不包在裡面。
+- **C#**：`[Trait("Feature", …)]`、`[Trait("Rule", …)]`，例子寫在 `DisplayName`；放 `Specs/<功能>/<規則>.cs`。
+- **TypeScript extractor、viewer、e2e**：`describe('功能：…')` 裡面放 `describe('規則：…')`，一個功能一個檔；extractor 放 `test/specs/`，viewer 放 `src/specs/`，e2e 留在 `viewer/e2e/`。
+- 現有測試一次搬一個功能，還沒搬的維持原樣。
+
+**為什麼**　測試名稱是英文，又照模組分，不看程式碼就不知道某個功能有哪些規則、有沒有測過。
+
+**考慮過的作法**
+
+- Rust 用中文函式名：識別字不能有空白和標點，句子讀不下去。
+- Rust 用巨集包出三層：`cargo xtask lint` 和 rustfmt 看不到巨集裡面的程式。
+- 規則模組包在 `mod tests` 裡：巢狀多一層，過不了 clippy 的 `excessive_nesting`。
+- viewer 一條規則一個檔：vitest 每個檔都要開一次 jsdom，整體會變慢。
+
+**代價**
+
+- Rust 的例子寫在 `///`，`cargo test` 的輸出看不到中文，要看原始碼。
+- 句子寫得好不好懂、例子和斷言合不合，機器擋不了，要靠人看。
+
+**落點**　`crates/core/tests/specs/`、`crates/cli/src/merge_request_link.rs`、`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/Specs/`、`extractors/typescript/test/specs/`、`viewer/src/specs/`；`.claude/skills/rust-coding/SKILL.md` 第 6 節、`.claude/skills/csharp-extractor-coding/SKILL.md`
