@@ -46,7 +46,7 @@ function describeCurrent(check: GuardCheck): 'page' | undefined {
   flex-direction: column;
   gap: 2px;
   width: 100%;
-  padding: 10px;
+  padding: 7px 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
@@ -78,19 +78,19 @@ function describeCurrent(check: GuardCheck): 'page' | undefined {
 
 .check-name {
   color: var(--ink-strong);
-  font-size: var(--text-md);
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
 .check-attention {
   color: var(--change);
-  font-size: var(--text-sm);
+  font-size: 11px;
   font-weight: 600;
 }
 
 .check-summary {
   color: var(--text);
-  font-size: var(--text-sm);
+  font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }

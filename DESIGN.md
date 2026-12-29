@@ -223,7 +223,7 @@ digua 的畫面是一張深色工作台，中間攤著整張影響圖，其餘�
 - **Label**（500，13px）：卡片種類標籤、說明文字、狀態列。最小只到 11–12px，限徽章、`indirect` 標籤和方法簽章。
 - **Code**（400，13px，`.code`）：程式碼名稱以等寬字顯示時，字重固定 400，不加粗。
 
-`--text-lg`（18px）有定義，但目前畫面沒有用到。檢核頁是用來讀的，字比其他畫面大一級：標題 20px、內文 16px、說明 15px、程式碼和路徑 14px（`checks-pane.css` 在 `.check-detail` 改 `--text-xs`、`--text-sm`、`--code-size`）。
+`--text-lg`（18px）有定義，但目前畫面沒有用到。檢核頁右邊的內容是用來讀的，字比其他畫面大一級（左邊的項目清單照側欄的字級，不放大）：標題 20px、內文 16px、說明 15px、程式碼和路徑 14px（`checks-pane.css` 在 `.check-detail` 改 `--text-xs`、`--text-sm`、`--code-size`）。
 
 ### Named Rules
 **The Mono-Is-Data Rule.** 等寬字只用在程式碼、路由、表名和 id；介面文字、標題、按鈕一律用系統無襯線字。
