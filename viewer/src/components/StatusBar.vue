@@ -5,6 +5,7 @@ import { useReviewContext } from '../composables/useReviewState';
 import { readAgentView } from '../composables/useServeBridge';
 import { resolveCard } from '../view-data/card-keys';
 import { findCard, findNode } from '../view-data/lookups';
+import { findTestCase } from '../view-data/test-details';
 import DetailToggle from './DetailToggle.vue';
 import FreshnessStatus from './FreshnessStatus.vue';
 
@@ -22,6 +23,12 @@ function describeSelection(targetId: string): string {
 
   if (node !== undefined) {
     return node.name;
+  }
+
+  const testCase = findTestCase(state.report, targetId);
+
+  if (testCase !== undefined) {
+    return testCase.name;
   }
 
   const bareId = targetId.startsWith(ARCHITECTURE_CLASS_PREFIX) ? targetId.slice(ARCHITECTURE_CLASS_PREFIX.length) : targetId;

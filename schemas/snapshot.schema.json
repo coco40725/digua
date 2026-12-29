@@ -145,9 +145,96 @@
       "items": {
         "type": "string"
       }
+    },
+    "test_cases": {
+      "description": "專案裡寫了哪些測試；只代表有寫，不代表跑過",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/test_case"
+      }
     }
   },
   "$defs": {
+    "test_case": {
+      "description": "一個測試：groups 是外層分組（C# 的類別和方法、describe 的標題），tags 是測試自己標的分類，level 照程式碼實際碰到什麼判斷，proof 是判斷依據，skipped 是跳過的原因",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "groups",
+        "name",
+        "tags",
+        "level",
+        "location"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "value"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "level": {
+          "enum": [
+            "unit",
+            "integration",
+            "e2e",
+            "unknown"
+          ]
+        },
+        "proof": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "steps",
+            "target"
+          ],
+          "properties": {
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "target": {
+              "type": "string"
+            }
+          }
+        },
+        "skipped": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
     "graphql_field": {
       "type": "object",
       "additionalProperties": false,

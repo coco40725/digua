@@ -36,6 +36,7 @@ pub fn build_view_graph_index(view: &ViewData) -> CodeGraph {
         boundary_configs: Vec::new(),
         dispatches: view.dispatches.clone(),
         channel_touches: Vec::new(),
+        test_cases: Vec::new(),
         entity_changes: Vec::new(),
         entity_saves: Vec::new(),
     };

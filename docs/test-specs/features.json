@@ -26,6 +26,7 @@
   {"area": "檢核", "name": "相依規則", "folder": "boundary-rules"},
   {"area": "檢核", "name": "程式碼規則", "folder": "code-rules"},
   {"area": "檢核", "name": "測試覆蓋", "folder": "test-coverage"},
+  {"area": "檢核", "name": "測試清單", "folder": "test-list"},
   {"area": "agent", "name": "用指令查報告", "folder": "queries"},
   {"area": "agent", "name": "agent 聚焦", "folder": "agent-focus"},
   {"area": "agent", "name": "安裝 agent skill", "folder": "agent-skill"},

@@ -30,6 +30,7 @@ pub fn merge_snapshots(revision: &str, snapshots: Vec<Snapshot>) -> Snapshot {
         channel_touches: Vec::new(),
         entity_changes: Vec::new(),
         entity_saves: Vec::new(),
+        test_cases: Vec::new(),
     };
 
     for mut snapshot in snapshots {
@@ -67,6 +68,7 @@ fn extend_snapshot(merged: &mut Snapshot, snapshot: Snapshot) {
     merged.boundary_configs.extend(snapshot.boundary_configs);
     merged.dispatches.extend(snapshot.dispatches);
     merged.channel_touches.extend(snapshot.channel_touches);
+    merged.test_cases.extend(snapshot.test_cases);
 }
 
 fn extend_entity_changes(merged: &mut Snapshot, changing_snapshot: &mut Snapshot) {

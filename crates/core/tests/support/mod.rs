@@ -30,6 +30,7 @@ pub fn build_snapshot(symbols: Vec<Symbol>, edges: Vec<Edge>) -> Snapshot {
         channel_touches: Vec::new(),
         entity_changes: Vec::new(),
         entity_saves: Vec::new(),
+        test_cases: Vec::new(),
     }
 }
 

@@ -34,7 +34,7 @@ function selectLayout(layout: DependencyLayout): void {
 }
 
 function openChecks(): void {
-  state.openChecks();
+  state.openScreen('checks');
 }
 
 function toggleBoundaryGuards(): void {

@@ -19,4 +19,5 @@ public sealed record SnapshotDocument(
     IReadOnlyList<BoundaryConfigEntry>? BoundaryConfigs,
     IReadOnlyList<DispatchEntry>? Dispatches,
     IReadOnlyList<EntityChangeEntry>? EntityChanges,
-    IReadOnlyList<string>? EntitySaves);
+    IReadOnlyList<string>? EntitySaves,
+    IReadOnlyList<TestCaseEntry>? TestCases);

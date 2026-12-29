@@ -143,6 +143,24 @@ export interface ReviewView {
   units: ReviewUnitData[];
 }
 
+export type TestLevel = 'unit' | 'integration' | 'e2e' | 'unknown';
+
+export interface TestTag {
+  name: string;
+  value: string;
+}
+
+export interface TestCase {
+  id: string;
+  groups: string[];
+  name: string;
+  tags: TestTag[];
+  level: TestLevel;
+  proof?: { steps: string[]; target: string };
+  skipped?: string;
+  location: SourceLocation;
+}
+
 export interface ViewData {
   version: number;
   base: string;
@@ -163,4 +181,5 @@ export interface ViewData {
   external_calls?: ExternalCall[];
   diffs?: Record<string, string>;
   source_url?: string;
+  test_cases?: TestCase[];
 }

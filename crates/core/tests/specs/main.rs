@@ -19,3 +19,4 @@ mod summary;
 mod support;
 mod table_schema;
 mod test_coverage;
+mod test_list;

@@ -2017,7 +2017,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - finding 很多時沒有虛擬捲動，改成只展開第一組；一組裡面有上百筆時還是會一次畫出來。
 - 打開檢核會把使用者收起來的側欄打開。
 
-**落點**　`viewer/src/filter/check-nav.ts` 的 `buildCheckNav`；`filter/finding-groups.ts` 的 `groupFindings`、`countFindings`；`filter/architecture-guards.ts` 的 `GuardFinding.breakReferences`、`listCycleFindings`；`composables/useReviewState.ts` 的 `useGuardsState`（`selectedCheckId`、`openFindingGroups`、`selectCheck`、`markFindingGroupOpen`、`openChecks`）；`components/ChecksSidebar.vue`、`ChecksFindingGroups.vue`、`ChecksDetailPanel.vue`、`ChecksPane.vue`、`ChecksFindingRow.vue`、`LeftPanel.vue`、`checks-pane.css`；`viewer/e2e/architecture.e2e.ts`
+**落點**　`viewer/src/filter/check-nav.ts` 的 `buildCheckNav`；`filter/finding-groups.ts` 的 `groupFindings`、`countFindings`；`filter/architecture-guards.ts` 的 `GuardFinding.breakReferences`、`listCycleFindings`；`composables/useReviewState.ts` 的 `useGuardsState`（`selectedCheckId`、`openFindingGroups`、`selectCheck`、`markFindingGroupOpen`、`openScreen`）；`components/ChecksSidebar.vue`、`ChecksFindingGroups.vue`、`ChecksDetailPanel.vue`、`ChecksPane.vue`、`ChecksFindingRow.vue`、`LeftPanel.vue`、`checks-pane.css`；`viewer/e2e/architecture.e2e.ts`
 
 ## 9.125 測試透過 GraphQL 字串或畫出頁面間接測到的類別，也算有測試
 
@@ -2194,12 +2194,12 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **決定**
 
 - **改名**：左邊圖示列的「畫布」分頁改叫「導覽」（`shell.tabs.canvas`，英文 Navigator）。這一格的內容跟著主畫面換：相依地圖是本層導覽、局部圖是已選的卡、資料庫是表格清單、檢核是檢核項目，「畫布」說不出它是什麼。
-- **打開檢核切到導覽**：`useGuardsState` 的 `openChecks` 跟打開資料庫一樣，把 `leftTab` 切到 `canvas` 並展開側欄；`LeftPanel.vue` 只在 `canvas` 這一格顯示檢核清單。原本不管停在哪一格都蓋成檢核清單，圖示列亮的是「路徑」，側欄卻是檢核，對不起來。
+- **打開檢核切到導覽**：`useGuardsState` 的 `openScreen` 跟打開資料庫一樣，把 `leftTab` 切到 `canvas` 並展開側欄；`LeftPanel.vue` 只在 `canvas` 這一格顯示檢核清單。原本不管停在哪一格都蓋成檢核清單，圖示列亮的是「路徑」，側欄卻是檢核，對不起來。
 - **說明變短**：「分層與相依邊界」「程式複雜度」「框架與程式碼規範防呆」的說明只寫這一項檢查什麼、怎麼判斷；哪個語言讀哪些工具、讀得到和讀不到的，移到說明底下可折疊的「支援哪些語言和工具」（`ChecksSupport.vue`，`<details>`，預設收起），照 TypeScript／JavaScript、C# 分開列（`guards.support`）。原本一段說明塞了七八個工具名和例外，使用者說太長。
 
 **代價**　支援清單是寫死在 `ChecksSupport.vue` 的 `SUPPORT` 和 i18n 裡，Rust 端認的規則（`lint_complexity.rs` 的 `LINT_RULES`、`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`、`ROSLYN_ANALYZERS`）改了要記得一起改。
 
-**落點**　`viewer/src/i18n/*/shell.ts` 的 `tabs.canvas`；`viewer/src/composables/useReviewState.ts` 的 `openChecks`；`viewer/src/components/LeftPanel.vue` 的 `showChecks`；`viewer/src/components/ChecksSupport.vue`、`ChecksDetailPanel.vue`；`viewer/src/i18n/*/guards.ts` 的 `support`、`checks.*.description`；測試 `viewer/e2e/architecture.e2e.ts`
+**落點**　`viewer/src/i18n/*/shell.ts` 的 `tabs.canvas`；`viewer/src/composables/useReviewState.ts` 的 `openScreen`；`viewer/src/components/LeftPanel.vue` 的 `showChecks`；`viewer/src/components/ChecksSupport.vue`、`ChecksDetailPanel.vue`；`viewer/src/i18n/*/guards.ts` 的 `support`、`checks.*.description`；測試 `viewer/e2e/architecture.e2e.ts`
 
 ## 9.133 C# 的介面和虛擬呼叫另記實際執行的成員（`dispatches`），靜態的邊不動
 
@@ -2651,3 +2651,50 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 句子寫得好不好懂、例子和斷言合不合，機器擋不了，要靠人看。
 
 **落點**　`docs/test-specs/features.json`、`docs/test-specs/pending.txt`；`xtask/src/rules/test_specs.rs`、`spec_group.rs`、`spec_outline.rs`；`viewer/eslint-rules/test-specs.js`；`extractors/typescript/test/spec-format.test.ts`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/SpecFormatTests.cs`；`crates/core/tests/specs/`、`crates/cli/src/merge_request_link.rs`、`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/Specs/`、`extractors/typescript/test/specs/`、`viewer/src/specs/`；`.claude/skills/rust-coding/SKILL.md` 第 6 節、`.claude/skills/csharp-extractor-coding/SKILL.md`
+
+## 9.156 extractor 列出每個測試，種類照程式實際碰到什麼判斷
+
+**決定**　快照和 ViewData 多一份 `test_cases`：每個測試的名稱、外層分組、自己標的標籤、種類、判斷依據、有沒有跳過、位置。種類有四種：
+
+| 種類 | 條件 |
+|---|---|
+| e2e | 操作瀏覽器（Playwright、Selenium、Puppeteer、Cypress 這些） |
+| 整合 | 連到真的資料庫、快取、網路，或跑起後端；前端是畫出畫面，再配一個攔截請求的假後端 |
+| 單元 | 以上都沒有 |
+| 未知 | 有可能連到，但要看執行時用哪個實作；或有呼叫解析不出來 |
+
+- **C#** 從測試方法、它的類別和共用 fixture 開始，沿著呼叫往下追，看建立或呼叫了哪些型別。介面方法只追到路上真的建立或註冊過的實作：那個實作是測試自己建立的，算整合；是正式程式在別處建立的，只能算猜測，標未知。被 Moq、NSubstitute、FakeItEasy 換掉的型別不追。
+- **參數是不是 null 會影響走哪一邊**：`AddRepositories(null)` 不會走進 `if (configuration != null)`；有傳值時，`source ?? RealSource.Default` 不會走到右邊。只有這次呼叫確定是 null 或確定有值才跳過，不確定就兩邊都看。
+- **TypeScript** 看測試檔直接和間接 import 了哪些套件，被 `vi.mock`、`jest.mock` 換掉的不追。同一個檔案的測試種類都一樣。
+- 不看資料夾、專案名稱，也不看標籤。
+
+**為什麼**　每個專案的資料夾和命名都不同，只有「實際碰到什麼」換了專案還成立。介面只猜得到實作時，寧可寫未知：拿 `controlpanelapi` 對答案，靠猜才連到資料庫的測試，402 個裡有 394 個其實是單元測試。
+
+**驗證**　用專案名稱裡的 `UnitTest`、`IntegrationTest` 當答案：
+
+| 專案 | 測試數 | 跟專案名稱不同 | 未知 |
+|---|---|---|---|
+| `goodsrecsystem` | 803 | 0 | 118 |
+| `controlpanelapi` | 10,120 | 172 | 408 |
+| IMS | 6,481 | 74 | 59 |
+
+`controlpanelapi` 那 172 個裡，有一部分是放在整合專案、但沒有連線的純計算測試，專案名稱不一定才是對的。
+
+**代價**　追的是「有可能走到」，不是真的執行，所以條件分支兩邊都算；用反射換掉的實作看不出來。專案 build 失敗時，它的測試不會列出來，或大多是未知。
+
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/TestCaseCollector.cs`、`TestLevels.cs`、`TestTrace.cs`、`TestStarts.cs`、`TestTouches.cs`、`NullArguments.cs`、`ProgramMembers.cs`、`MemberFactsReader.cs`、`TestAttributes.cs`、`TestTags.cs`；`extractors/typescript/src/collectors/test-cases.ts`、`test-level.ts`；`crates/core/src/schema/test_case.rs`；`schemas/snapshot.schema.json` 的 `test_case`；測試 `Specs/TestList/`、`extractors/typescript/test/specs/test-list/`、`crates/core/tests/specs/test_list/`，fixture `fixtures/csharp/call-graph/Shop.Tests/Levels`
+
+## 9.157 「測試」頁照 功能 → 規則 → 例子 排，專案沒有標規則就照它自己的結構排
+
+**決定**　左邊圖示列在資料庫和檢核之間多一個「測試」，報告有測試才出現。左欄是搜尋、篩選和功能清單，主畫面列出規則和例子，點例子用原本的「細節」面板看原始碼和種類的判斷依據。
+
+- **認出規則**：不認固定的標籤名稱。把 xUnit 的 `[Trait]` 這類標籤，和寫成「名稱：內容」的 `describe` 標題放在一起，找出一對標籤：一條規則只屬於一個功能，而且規則多半寫成一句話。C# 和 TypeScript 分開認，同名的功能會合在一起。只比最常出現的 8 個名稱，因為標題裡剛好有冒號的很多。
+- **沒有標規則的專案**：C# 照類別、被測方法、情境排，TypeScript 照檔案、`describe`、測試排，名稱保留原文。同一個專案兩種都有時，沒寫規則的收在左欄最底下。
+- 一條規則先列 2 個例子，其他的展開才看得到；搜尋時，符合的例子一定列出來。
+- 搜尋只比對文字，每個詞都要出現在功能、規則或例子裡。有寫規則和沒寫規則的分開列，但另一邊也有符合的，會寫出幾個並附按鈕，不會讓人以為沒測過。
+
+**為什麼**　這一頁要回答「某個功能有哪些規則、測過沒有」，不看程式碼的人也要讀得懂。標籤名稱每個專案都不同，寫死 `Feature`、`Rule` 換了專案就認不出來。
+
+**代價**　這裡只看得出有沒有寫測試，看不出有沒有通過，畫面上有寫明。換個說法就搜尋不到。跟檢核一樣，重新整理後會回到地圖。
+
+**落點**　`viewer/src/filter/test-layers.ts`、`test-catalog.ts`、`test-search.ts`；`viewer/src/composables/useTestCatalog.ts`、`useTestFilter.ts`、`useRailTab.ts` 的 `RailScreen`；`viewer/src/components/TestsSidebar.vue`、`TestsPane.vue`、`TestRuleItem.vue`、`TestDetails.vue`；`viewer/src/view-data/test-details.ts`；測試 `viewer/src/specs/test-list/`、`viewer/e2e/tests.e2e.ts`

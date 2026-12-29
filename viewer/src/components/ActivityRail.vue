@@ -18,6 +18,7 @@ const CANVAS_STROKES = ['M1.5 4a1.5 1.5 0 0 1 1.5-1.5h10A1.5 1.5 0 0 1 14.5 4v8a
 const CANVAS: RailItem = { tab: 'canvas', label: t('shell.tabs.canvas'), strokes: CANVAS_STROKES };
 const SCHEMA_STROKES = ['M2.5 3.8c0-1.2 2.5-2.1 5.5-2.1s5.5.9 5.5 2.1s-2.5 2.1-5.5 2.1s-5.5-.9-5.5-2.1z', 'M2.5 3.8v8.4c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.8', 'M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1'];
 const SCHEMA: RailItem = { tab: 'schema', label: t('shell.tabs.schema'), strokes: SCHEMA_STROKES };
+const TESTS: RailItem = { tab: 'tests', label: t('tests.tab'), strokes: ['M5.5 1.8h5', 'M6.5 1.8v4.4l-3.7 6.300a1.2 1.2 0 0 0 1 1.700h8.400a1.2 1.2 0 0 0 1-1.700l-3.7-6.300V1.8', 'M5 9.500h6'] };
 const CHECKS: RailItem = { tab: 'checks', label: t('guards.tab'), strokes: ['M8 1.5l5.5 2v4c0 3.4-2.3 5.9-5.5 7c-3.2-1.1-5.5-3.6-5.5-7v-4z', 'M5.5 7.8l1.9 1.9l3.3-3.5'] };
 
 const TERMINAL_STROKES = ['M2 3.5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5z', 'M4.5 6l2 2l-2 2', 'M8 10.5h3.5'];
@@ -26,7 +27,7 @@ const state = useReviewContext();
 const terminal = useTerminalDockContext();
 const isArchitecture = computed(() => state.mode.value === 'architecture');
 const mapItems = computed(() => (isArchitecture.value ? [CANVAS, PATHS, FILES] : [PATHS, FILES, CANVAS]));
-const screenItems = computed(() => [...(state.schemaSummaries.value.length > 0 ? [SCHEMA] : []), ...(isArchitecture.value ? [CHECKS] : [])]);
+const screenItems = computed(() => [...(state.schemaSummaries.value.length > 0 ? [SCHEMA] : []), ...(state.tests.hasTests ? [TESTS] : []), ...(isArchitecture.value ? [CHECKS] : [])]);
 const railGroups = computed(() => [mapItems.value, screenItems.value].filter((group) => group.length > 0));
 const attentionCount = computed(() => state.guards.value.attentionCount);
 

@@ -34,6 +34,7 @@ export class SourceContext {
   readonly interfaceCalls: EdgeEntry[];
   readonly channelForwarders: Map<string, ForwardedTouch[]>;
   readonly boundaryConfigs: Map<string, BoundaryConfigRead>;
+  readonly importsByFile = new WeakMap<ts.SourceFile, { specifier: string; sourceFile: ts.SourceFile | undefined }[]>();
   readonly calleeIdsByCall = new WeakMap<ts.Node, string | undefined>();
   readonly #relativePathsByFile = new WeakMap<ts.SourceFile, string>();
   readonly #analyzedByFile = new WeakMap<ts.SourceFile, boolean>();

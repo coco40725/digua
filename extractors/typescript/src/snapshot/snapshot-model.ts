@@ -107,6 +107,17 @@ export interface ChannelTouch {
   evidence?: Evidence;
 }
 
+export interface TestCaseEntry {
+  id: string;
+  groups: string[];
+  name: string;
+  tags: { name: string; value: string }[];
+  level: 'unit' | 'integration' | 'e2e' | 'unknown';
+  proof?: { steps: string[]; target: string };
+  skipped?: string;
+  location: SourceLocation;
+}
+
 export interface ProjectEntry {
   path: string;
   status: 'analyzed' | 'skipped';
@@ -132,4 +143,5 @@ export interface SnapshotDocument {
   external_calls: ExternalCall[];
   boundary_configs?: BoundaryConfigEntry[];
   channel_touches?: ChannelTouch[];
+  test_cases?: TestCaseEntry[];
 }

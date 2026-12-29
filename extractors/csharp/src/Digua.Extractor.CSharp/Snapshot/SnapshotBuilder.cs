@@ -19,6 +19,7 @@ public sealed class SnapshotBuilder
     private readonly List<BoundaryConfigEntry> boundaryConfigs = [];
     private readonly Dictionary<(string From, string Via, string To), DispatchEntry> dispatchesByKey = [];
     private readonly Dictionary<(string From, string Table), EntityChangeEntry> entityChangesByKey = [];
+    private readonly List<TestCaseEntry> testCases = [];
     private readonly SortedSet<string> entitySaves = new(StringComparer.Ordinal);
 
     public bool HasSymbol(string id) => symbolsById.ContainsKey(id);
@@ -61,13 +62,15 @@ public sealed class SnapshotBuilder
 
     public void AddEntitySave(string ownerId) => entitySaves.Add(ownerId);
 
+    public void AddTestCase(TestCaseEntry testCase) => testCases.Add(testCase);
+
     public SnapshotDocument Build(string revision, ExtractorIdentity identity)
     {
         var symbols = symbolsById.Values.OrderBy(symbol => symbol.Id, StringComparer.Ordinal).ToList();
         var typeDeclarations = typeDeclarationsById.Values.OrderBy(declaration => declaration.Id, StringComparer.Ordinal).ToList();
         var externalCalls = externalCallsByKey.Values.OrderBy(call => call.From, StringComparer.Ordinal).ThenBy(call => call.Target, StringComparer.Ordinal).ToList();
 
-        return new SnapshotDocument(SchemaVersion, revision, identity, [.. projects], symbols, typeDeclarations, ListAnalyzedEdges(), [.. dbAccessEntries], [.. unresolvedEntries], [.. outboundRequests], externalCalls, [.. schemaTables], [.. graphqlFields], [.. databaseKinds], ListBoundaryConfigs(), ListDispatches(), ListEntityChanges(), entitySaves.Count == 0 ? null : [.. entitySaves]);
+        return new SnapshotDocument(SchemaVersion, revision, identity, [.. projects], symbols, typeDeclarations, ListAnalyzedEdges(), [.. dbAccessEntries], [.. unresolvedEntries], [.. outboundRequests], externalCalls, [.. schemaTables], [.. graphqlFields], [.. databaseKinds], ListBoundaryConfigs(), ListDispatches(), ListEntityChanges(), entitySaves.Count == 0 ? null : [.. entitySaves], ListTestCases());
     }
 
     private List<BoundaryConfigEntry>? ListBoundaryConfigs()
@@ -89,6 +92,13 @@ public sealed class SnapshotBuilder
         return entityChangesByKey.Count == 0
             ? null
             : entityChangesByKey.Values.OrderBy(change => change.From, StringComparer.Ordinal).ThenBy(change => change.Table, StringComparer.Ordinal).ToList();
+    }
+
+    private List<TestCaseEntry>? ListTestCases()
+    {
+        return testCases.Count == 0
+            ? null
+            : testCases.DistinctBy(testCase => testCase.Id, StringComparer.Ordinal).OrderBy(testCase => testCase.Location.Path, StringComparer.Ordinal).ThenBy(testCase => testCase.Location.StartLine).ToList();
     }
 
     private static bool IsEarlier(SourceLocation candidate, SourceLocation known)

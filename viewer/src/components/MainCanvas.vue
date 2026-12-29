@@ -17,6 +17,7 @@ import { findRouteDetailTarget, ROUTE_VIA_PREFIX } from '../layout/route-columns
 import FocusPane from './FocusPane.vue';
 import SchemaPane from './SchemaPane.vue';
 import SplitDivider from './SplitDivider.vue';
+import TestsPane from './TestsPane.vue';
 
 const state = useReviewContext();
 const { t } = useI18n();
@@ -65,7 +66,8 @@ const showFocus = state.showFocus;
 const isTabbed = computed(() => state.layout.focusLayout.value === 'tabs');
 const showTabs = computed(() => isTabbed.value && showFocus.value);
 const isSchemaActive = computed(() => state.schemaOpen.value);
-const isChecksActive = computed(() => isArchitecture.value && state.checksOpen.value);
+const isChecksActive = computed(() => state.railTab.value === 'checks');
+const isTestsActive = computed(() => state.railTab.value === 'tests');
 const isMapHidden = computed(() => showTabs.value && state.layout.canvasTab.value === 'focus');
 const isFocusHidden = computed(() => isTabbed.value && state.layout.canvasTab.value === 'map');
 const { focusCount } = useCanvasTabSwitch(state);
@@ -114,7 +116,7 @@ function openFocusCard(targetId: string): void {
   }
 
   state.closeSchema();
-  state.closeChecks();
+  state.closeScreen();
   state.layout.canvasTab.value = 'focus';
   openCanvasTab();
   state.showReviewCard(targetId);
@@ -262,7 +264,7 @@ function toggleCardTable(cardId: string): void {
 </script>
 
 <template>
-  <div v-if="showTabs && !isChecksActive && !isSchemaActive" class="canvas-tabs" role="tablist" :aria-label="t('canvas.main.tabs')">
+  <div v-if="showTabs && !isChecksActive && !isTestsActive && !isSchemaActive" class="canvas-tabs" role="tablist" :aria-label="t('canvas.main.tabs')">
     <button type="button" role="tab" :aria-selected="!isMapHidden" :class="{ active: !isMapHidden }" @click="showMapTab">{{ t('canvas.main.dependencies') }}</button>
     <button type="button" role="tab" :aria-selected="isMapHidden" :class="{ active: isMapHidden }" :title="t('canvas.focus.title', { title: focusTitle })" @click="showFocusTab">
       <span class="tab-title">{{ t('canvas.focus.label') }}</span>
@@ -270,6 +272,7 @@ function toggleCardTable(cardId: string): void {
     </button>
   </div>
   <ChecksPane v-if="isChecksActive" />
+  <TestsPane v-else-if="isTestsActive" />
   <SchemaPane v-else-if="isSchemaActive" />
   <div v-else class="canvas-split" :class="{ tabbed: isTabbed }">
     <div class="map-side" :class="{ 'is-hidden': isMapHidden }" :aria-hidden="isMapHidden">

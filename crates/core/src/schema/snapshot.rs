@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::schema::{
     BoundaryConfig, ChannelTouch, DbAccess, Dispatch, Edge, EntityChange, ExternalCall,
-    ExtractorIdentity, GraphqlField, OutboundRequest, ProjectEntry, SchemaTable, Symbol,
+    ExtractorIdentity, GraphqlField, OutboundRequest, ProjectEntry, SchemaTable, Symbol, TestCase,
     TypeDeclaration, UnresolvedReference,
 };
 
@@ -40,4 +40,6 @@ pub struct Snapshot {
     pub entity_changes: Vec<EntityChange>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub entity_saves: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub test_cases: Vec<TestCase>,
 }

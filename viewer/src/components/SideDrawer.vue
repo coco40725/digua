@@ -7,6 +7,7 @@ import DependencyEdgeDetails from './DependencyEdgeDetails.vue';
 import ExternalDetails from './ExternalDetails.vue';
 import SymbolDetails from './SymbolDetails.vue';
 import TableDetails from './TableDetails.vue';
+import TestDetails from './TestDetails.vue';
 import UiIcon from './UiIcon.vue';
 
 defineProps<{ standalone?: boolean }>();
@@ -53,6 +54,7 @@ function emitPopout(): void {
       <TableDetails v-else-if="selection.kind === 'table'" :table="selection.id" />
       <ExternalDetails v-else-if="selection.kind === 'external'" :service="selection.id" />
       <DependencyEdgeDetails v-else-if="selection.kind === 'dependency'" :selection-id="selection.id" />
+      <TestDetails v-else-if="selection.kind === 'test'" :test-id="selection.id" />
       <ClassDetails v-else :class-key="selection.id" />
     </div>
   </aside>

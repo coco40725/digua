@@ -59,6 +59,7 @@ pub fn build_view_data(
         source_url: extensions.source_url,
         dispatches: head.dispatches.clone(),
         channel_touches: head.channel_touches.clone(),
+        test_cases: head.test_cases.clone(),
     }
 }
 

@@ -1,4 +1,4 @@
-import type { BoundaryCheckEntry, BoundaryConfigEntry, ChannelTouch, EdgeEntry, ExternalCall, OutboundRequest, ProjectEntry, SnapshotDocument, SymbolEntry, UnresolvedEntry } from './snapshot-model.ts';
+import type { BoundaryCheckEntry, BoundaryConfigEntry, ChannelTouch, EdgeEntry, ExternalCall, OutboundRequest, ProjectEntry, SnapshotDocument, SymbolEntry, TestCaseEntry, UnresolvedEntry } from './snapshot-model.ts';
 
 function mergeTouchLines(known: EdgeEntry, added: EdgeEntry): EdgeEntry {
   const knownLines = known.evidence?.touch_lines;
@@ -23,6 +23,7 @@ export class SnapshotBuilder {
   readonly #sendersBySource = new Map<string, string>();
   readonly #externalCallsByKey = new Map<string, ExternalCall>();
   readonly #channelTouchesByKey = new Map<string, ChannelTouch>();
+  readonly #testCases: TestCaseEntry[] = [];
 
   addProject(project: ProjectEntry): void {
     this.#projects.push(project);
@@ -151,6 +152,10 @@ export class SnapshotBuilder {
     return [...this.#externalCallsByKey.values()];
   }
 
+  addTestCase(testCase: TestCaseEntry): void {
+    this.#testCases.push(testCase);
+  }
+
   build(revision: string, extractor: SnapshotDocument['extractor']): SnapshotDocument {
     return {
       schema_version: 1,
@@ -165,6 +170,7 @@ export class SnapshotBuilder {
       external_calls: this.listExternalCalls(),
       ...(this.#boundaryConfigsByPath.size === 0 ? {} : { boundary_configs: [...this.#boundaryConfigsByPath.values()] }),
       ...(this.#channelTouchesByKey.size === 0 ? {} : { channel_touches: this.listChannelTouches() }),
+      ...(this.#testCases.length === 0 ? {} : { test_cases: [...this.#testCases] }),
     };
   }
 }

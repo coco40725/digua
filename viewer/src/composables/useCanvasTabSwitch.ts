@@ -10,7 +10,7 @@ export function useCanvasTabSwitch(state: ReviewState) {
       state.closeSchema();
     }
 
-    state.closeChecks();
+    state.closeScreen();
   }
 
   watch(focusCount, (count, previousCount) => {

@@ -123,6 +123,13 @@
       "items": {
         "$ref": "snapshot.schema.json#/$defs/channel_touch"
       }
+    },
+    "test_cases": {
+      "description": "head 這版寫了哪些測試，給「測試」頁列出來",
+      "type": "array",
+      "items": {
+        "$ref": "snapshot.schema.json#/$defs/test_case"
+      }
     }
   },
   "$defs": {

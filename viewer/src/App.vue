@@ -48,7 +48,7 @@ function closeHelp(): void {
       <SplitDivider v-if="!state.layout.listCollapsed.value" v-model="state.layout.listWidth.value" measure="leading" :min="220" :max="640" :label="t('shell.app.listWidth')" />
       <TerminalDock>
         <main>
-          <CanvasHeader />
+          <CanvasHeader v-if="state.railTab.value !== 'tests'" />
           <MainCanvas />
         </main>
       </TerminalDock>

@@ -20,7 +20,8 @@ import { useLayoutPrefs } from './useLayoutPrefs';
 import { usePathChoice } from './usePathChoice';
 import { usePlace, type PlaceStore } from './usePlace';
 import { usePlaceHistory } from './usePlaceHistory';
-import { useRailTab } from './useRailTab';
+import { useRailTab, type RailScreen } from './useRailTab';
+import { useTestCatalog } from './useTestCatalog';
 import { useUnitSelection } from './useUnitSelection';
 
 export type ReviewState = ReturnType<typeof createReviewState>;
@@ -118,19 +119,19 @@ function useGuardsState(
   dependencyMap: ReturnType<typeof useDependencyMap>,
 ) {
   const guards = computed(() => buildArchitectureGuards(report));
-  const checksOpen = ref(false);
+  const screen = ref<RailScreen>();
   const showBoundaryGuards = ref(false);
   const selectedCheckId = ref<GuardCheckId>('cycles');
   const openFindingGroups = ref(new Map<string, boolean>());
 
   watch(navigation.schemaOpen, (open) => {
-    if (open) checksOpen.value = false;
+    if (open) screen.value = undefined;
   });
 
-  function openChecks(): void {
+  function openScreen(next: RailScreen): void {
     navigation.closeSchema();
     layout.listCollapsed.value = false;
-    checksOpen.value = true;
+    screen.value = next;
   }
 
   function selectCheck(checkId: GuardCheckId): void {
@@ -141,12 +142,12 @@ function useGuardsState(
     openFindingGroups.value = new Map(openFindingGroups.value).set(groupKey, open);
   }
 
-  function closeChecks(): void {
-    checksOpen.value = false;
+  function closeScreen(): void {
+    screen.value = undefined;
   }
 
   function showMap(): void {
-    checksOpen.value = false;
+    closeScreen();
     navigation.closeSchema();
     layout.canvasTab.value = 'map';
   }
@@ -170,7 +171,7 @@ function useGuardsState(
     }
   }
 
-  return { guards, checksOpen, showBoundaryGuards, selectedCheckId, openFindingGroups, openChecks, closeChecks, selectCheck, markFindingGroupOpen, openBoundaryMap, locateGuardFinding };
+  return { guards, screen, showBoundaryGuards, selectedCheckId, openFindingGroups, openScreen, closeScreen, selectCheck, markFindingGroupOpen, openBoundaryMap, locateGuardFinding };
 }
 
 function createReviewState(report: ViewData) {
@@ -187,9 +188,9 @@ function createReviewState(report: ViewData) {
   const focus = useAgentFocusCanvas(report, { ...navigation, place }, layout, entryCatalog.catalogPaths);
   const dependencyMap = useDependencyMap(report, place);
   const guardState = useGuardsState(report, navigation, layout, dependencyMap);
-  const locator = useCardLocator({ ...navigation, ...dependencyMap, closeChecks: guardState.closeChecks, canvasTab: layout.canvasTab });
+  const locator = useCardLocator({ ...navigation, ...dependencyMap, closeScreen: guardState.closeScreen, canvasTab: layout.canvasTab });
 
-  return { report, place, changes, units, ...unitView, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout, canvas, ...focus, ...dependencyMap, ...guardState, ...locator, ...schema, ...useRailTab({ ...navigation, ...guardState, ...layout }), layoutPending, served: ref(false), serveOnline: ref(true) };
+  return { report, place, changes, units, ...unitView, ...navigation, ...entryCatalog, ...useFileTree(report, changes), layout, canvas, ...focus, ...dependencyMap, ...guardState, ...locator, ...schema, tests: useTestCatalog(report), ...useRailTab({ ...navigation, ...guardState, ...layout }), layoutPending, served: ref(false), serveOnline: ref(true) };
 }
 
 export function useReviewState(report: ViewData): ReviewState {

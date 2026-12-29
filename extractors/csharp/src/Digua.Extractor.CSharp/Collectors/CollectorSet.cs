@@ -22,6 +22,7 @@ public static class CollectorSet
             new GraphqlTestRequestCollector(),
             new DatabaseKindCollector(),
             new ArchitectureRuleCollector(),
+            new TestCaseCollector(),
         ];
     }
 

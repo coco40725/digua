@@ -18,6 +18,7 @@ import { resolveRouteMounts } from './route-mounts.ts';
 import { collectSdkCalls } from './sdk-calls.ts';
 import { SourceContext, type SharedState } from './source-context.ts';
 import { describeSymbolDoc } from './symbol-docs.ts';
+import { collectTestCases } from './test-cases.ts';
 
 const SYMBOL_COLLECTORS: readonly Collector<DeclaredSymbol>[] = [
   { collect: (declared, context) => collectReferences(declared.id, declared.body, context) },
@@ -163,6 +164,7 @@ function walkTestFile(sourceFile: ts.SourceFile, declaredSymbols: readonly Decla
 
   context.builder.addSymbol({ id: fileId, kind: 'function', name: TEST_FILE_SYMBOL, location: context.locate(sourceFile), body_hash: computeBodyHash([sourceFile]) });
   collectReferences(fileId, sourceFile, context);
+  collectTestCases(sourceFile, context);
 }
 
 function linkInterfaceCalls(interfaceCalls: readonly EdgeEntry[], builder: SnapshotBuilder): void {

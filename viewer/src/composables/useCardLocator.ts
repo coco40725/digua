@@ -9,7 +9,7 @@ export interface CardLocatorSources {
   selectOnlyStart: (cardId: string) => void;
   openSchema: (table?: string) => void;
   closeSchema: () => void;
-  closeChecks: () => void;
+  closeScreen: () => void;
   canvasTab: Ref<CanvasTab>;
   findCardSpot: (targetId: string) => DependencySpot | undefined;
   showDependencyCard: (spot: Extract<DependencySpot, { card: string }>) => void;
@@ -39,7 +39,7 @@ export function useCardLocator(sources: CardLocatorSources) {
       sources.openSchema(spot.table);
     } else {
       sources.closeSchema();
-      sources.closeChecks();
+      sources.closeScreen();
       sources.canvasTab.value = 'map';
       sources.showDependencyCard(spot);
     }

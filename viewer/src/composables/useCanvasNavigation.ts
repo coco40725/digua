@@ -4,7 +4,7 @@ import { useExpansion } from './useExpansion';
 import type { PlaceStore } from './usePlace';
 
 export type { ReportMode } from '../place/place';
-type SelectionKind = 'symbol' | 'table' | 'external' | 'class' | 'dependency';
+type SelectionKind = 'symbol' | 'table' | 'external' | 'class' | 'dependency' | 'test';
 
 export interface Selection {
   kind: SelectionKind;

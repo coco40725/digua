@@ -9,10 +9,11 @@ import DependencyExplorerSidebar from './DependencyExplorerSidebar.vue';
 import EntryCatalog from './EntryCatalog.vue';
 import FileTree from './FileTree.vue';
 import SchemaTableList from './SchemaTableList.vue';
+import TestsSidebar from './TestsSidebar.vue';
 import UnitList from './UnitList.vue';
 
 const { t } = useI18n();
-const TITLES: Record<RailTab, string> = { paths: t('shell.tabs.paths'), files: t('shell.tabs.files'), canvas: t('shell.tabs.canvas'), schema: t('shell.tabs.schema'), checks: t('guards.tab') };
+const TITLES: Record<RailTab, string> = { paths: t('shell.tabs.paths'), files: t('shell.tabs.files'), canvas: t('shell.tabs.canvas'), schema: t('shell.tabs.schema'), tests: t('tests.tab'), checks: t('guards.tab') };
 
 const state = useReviewContext();
 const isArchitecture = computed(() => state.mode.value === 'architecture');
@@ -87,6 +88,7 @@ function selectSchemaTable(tableName: string): void {
       <button type="button" :class="{ active: !showLevelList }" :aria-pressed="!showLevelList" @click="showFocusPanel">{{ t('shell.tabs.picked') }} <span v-if="state.traceStarts.value.size > 0" class="count">{{ state.traceStarts.value.size }}</span></button>
     </div>
     <ChecksSidebar v-if="showChecks" />
+    <TestsSidebar v-else-if="activeTab === 'tests'" />
     <FileTree v-else-if="activeTab === 'files'" />
     <SchemaTableList v-else-if="showSchemaList" :summaries="state.schemaSummaries.value" :active-table="state.activeSchemaTable.value" @select="selectSchemaTable" />
     <DependencyExplorerSidebar
