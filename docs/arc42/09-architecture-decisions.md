@@ -2068,7 +2068,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - **逐一判斷每個 import**：對每個正式程式檔（不含測試）的 `import`、`export … from`、`import()`、`require`，用設定檔所在資料夾的相對路徑套 JS 的 regex（所以 lookahead、`$1` 照 dependency-cruiser 的意思）。一條規則「檢查」A → B 的意思是 A 落在 `from` 裡、B 落在 `to.path` 裡；B 又不在 `to.pathNot` 裡就是違反。結果照設定檔、規則分組寫進快照的 `boundary_configs`。
 - **core 彙整到線上**：`BoundaryIndex` 把檢查結果整理成「一對類別被哪幾條規則檢查、違反哪幾條」。相依地圖每條線查它底下所有類別對：每一對都有規則檢查時，`rules` 寫上這些規則；有一對違反時 `violation` 為真、`violated_rules` 寫上是哪幾條。`DependencyMap` 多 `boundary_rules`（線上的數字指向它）和 `boundary_configs`。
 - **畫面**：「邊界防線」綠的線就是 `rules` 有值的線，停在線上寫出是哪幾條規則；線的明細列出規則名稱、說明、設定檔，和被違反的規則。檢核頁「分層與相依邊界」：有違反是嚴重，有設定檔讀不出來是注意，讀到規則沒有違反是過關，只有讀不出方向的來源（ArchUnitNET、NetArchTest、xtask）是未覆蓋並寫明讀不出管哪些線。違反的項目寫出違反哪條規則。
-- **認架構測試改成看完整的字**：cli 和 viewer 都把檔名切成字（駝峰、`.`、`-`、`_`），有 `arch`、`architecture`、`layer`、`boundary`、`dependency` 這類完整的字，或 `graph rules`、`code rules`、`design rules` 才算，不再用子字串；拿掉 `guard`。
+- **認架構測試改成看完整的字**：cli 和 viewer 都把檔名切成字（駝峰、`.`、`-`、`_`），有 `arch`、`architecture`、`layers`、`boundaries`、`dependency`、`dependencies` 這類完整的字，或 `graph rules`、`code rules`、`design rules` 才算，不再用子字串；拿掉 `guard`。單數的 `layer`、`boundary` 要在檔名開頭（`LayerTests.cs`），或接在 `module`、`project`、`import` 後面（`ModuleBoundaryTests.cs`）才算：IMS 的 `MesCloseBoundaryTests.cs`、`ErrorBoundary.test.tsx`、`useFloatingLayer.test.tsx` 都不是架構測試，原本卻被列進去。一個測試檔最多列 200 條規則，原本 16 條會漏。
 
 **為什麼**　使用者問 IMS 的邊界防線是不是真的每條線都有擋。原本只要線的任一端（含上層資料夾）的名字出現在任何一份規則來源的「涵蓋範圍」裡就算守住，不看方向；ArchUnitNET 的涵蓋範圍是測試專案參考了哪些專案，dependency-cruiser 的是設定檔提到哪些頂層資料夾，兩端都有宣告分層時又直接算守住。結果 IMS 的 16183 條線有 16181 條是綠的。另外 `Search` 裡有 `arch`、輸入驗證的 `InputGuardTests` 有 `guard`，一堆搜尋和驗證測試被當成架構測試。使用者決定廢掉 digua 自己的 `architecture.yml`，只認專案真的寫了的規則；IMS 的 dependency-cruiser 設定用常數和 `forbid()`、`layer()` 這類函式組出規則，只看文字讀不出方向，使用者選了在 `vm` 裡執行、不給 `require`。
 

@@ -1,4 +1,4 @@
-const MAX_RULES: usize = 16;
+const MAX_RULES: usize = 200;
 const MAX_UNITS: usize = 40;
 const FRAMEWORK_ESLINT_RULES: &[(&str, &str)] = &[
     ("react-hooks", "react-hooks"),

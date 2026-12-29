@@ -19,15 +19,21 @@ const ESLINT_PREFIXES: &[&str] = &["eslint.config.", ".eslintrc"];
 const ARCH_TEST_WORDS: &[&str] = &[
     "arch",
     "architecture",
-    "layer",
     "layers",
-    "boundary",
     "boundaries",
     "dependency",
     "dependencies",
 ];
-const ARCH_TEST_WORD_PAIRS: &[(&str, &str)] =
-    &[("graph", "rules"), ("code", "rules"), ("design", "rules")];
+const ARCH_TEST_LEADING_WORDS: &[&str] = &["layer", "boundary"];
+const ARCH_TEST_WORD_PAIRS: &[(&str, &str)] = &[
+    ("graph", "rules"),
+    ("code", "rules"),
+    ("design", "rules"),
+    ("module", "layer"),
+    ("module", "boundary"),
+    ("project", "boundary"),
+    ("import", "boundary"),
+];
 
 pub fn load_guard_sources(files: &[RepoFile]) -> Vec<GuardSource> {
     let mut sources = BTreeSet::new();
@@ -218,13 +224,16 @@ fn is_architecture_test_name(name: &str) -> bool {
     let has_word = words
         .iter()
         .any(|word| ARCH_TEST_WORDS.contains(&word.as_str()));
+    let has_leading_word = words
+        .first()
+        .is_some_and(|word| ARCH_TEST_LEADING_WORDS.contains(&word.as_str()));
     let has_pair = words.windows(2).any(|pair| {
         ARCH_TEST_WORD_PAIRS
             .iter()
             .any(|(first, second)| pair[0] == *first && pair[1] == *second)
     });
 
-    has_word || has_pair
+    has_word || has_leading_word || has_pair
 }
 
 fn split_name_words(name: &str) -> Vec<String> {
@@ -363,6 +372,22 @@ mod tests {
     }
 
     #[test]
+    fn keeps_every_rule_of_a_long_test_file() {
+        let root = tempfile::tempdir().unwrap();
+        let test_path = root.path().join("architecture.test.ts");
+        let titles: Vec<String> = (0..40)
+            .map(|index| format!("it('rule {index}', () => {{}});"))
+            .collect();
+
+        std::fs::write(test_path, titles.join("\n")).unwrap();
+
+        let repo_files = RepoFile::list(root.path());
+        let detected = load_guard_sources(&repo_files);
+
+        assert_eq!(detected[0].rules.len(), 40);
+    }
+
+    #[test]
     fn only_whole_words_mark_an_architecture_test_so_search_and_guard_names_do_not() {
         let named_tests = [
             "ArchitectureTests.cs",
@@ -373,6 +398,11 @@ mod tests {
             "peopleSearch.test.tsx",
             "InputGuardTests.cs",
             "ElasticsearchTests.cs",
+            "ModuleBoundaryTests.cs",
+            "systemBoundaries.test.ts",
+            "MonthCloseBoundaryTests.cs",
+            "ErrorBoundary.test.tsx",
+            "useFloatingLayer.test.tsx",
         ];
         let architecture_tests: Vec<&str> = named_tests
             .into_iter()
@@ -385,7 +415,9 @@ mod tests {
                 "ArchitectureTests.cs",
                 "graphRules.test.ts",
                 "LayerBoundaryTests.cs",
-                "insightArchitecture.test.ts"
+                "insightArchitecture.test.ts",
+                "ModuleBoundaryTests.cs",
+                "systemBoundaries.test.ts"
             ]
         );
     }
