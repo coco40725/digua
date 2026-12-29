@@ -1,4 +1,4 @@
-import type { DependencyEdge, DependencyUnit } from './architecture';
+import type { DependencyEdge, DependencyUnit, SystemClass } from './architecture';
 import { findShortestLoop } from './cycle-loop';
 import { buildDependencyDetails, formatCycleSelectionId, type DependencyCycleEdgeDetail, type DependencyDetailLevel, type DependencySiteItem } from './dependency-edge-details';
 import type { ViewData } from './view-data';
@@ -22,17 +22,24 @@ export interface CycleRoute {
 
 interface RouteContext {
   unitsById: ReadonlyMap<string, DependencyUnit>;
-  pathsByClass: ReadonlyMap<string, string>;
+  classesByKey: ReadonlyMap<string, SystemClass>;
+  sharedPaths: ReadonlySet<string>;
   scopePath: string;
   scopeFolder: string;
 }
 
 const FOLDER_MARK = '/';
 
-function mapClassPaths(report: ViewData): Map<string, string> {
+function mapClasses(report: ViewData): Map<string, SystemClass> {
   const classes = (report.architecture?.map.projects ?? []).flatMap((project) => project.modules).flatMap((module) => module.classes);
 
-  return new Map(classes.map((cls) => [cls.key, cls.path]));
+  return new Map(classes.map((cls) => [cls.key, cls]));
+}
+
+function findSharedPaths(memberIds: readonly string[], classesByKey: ReadonlyMap<string, SystemClass>): Set<string> {
+  const paths = memberIds.map((memberId) => classesByKey.get(memberId)?.path).filter((path) => path !== undefined);
+
+  return new Set(paths.filter((path, index) => paths.indexOf(path) !== index));
 }
 
 function readScopePath(scopeId: string | null): string {
@@ -48,12 +55,18 @@ function formatFileLabel(path: string, context: RouteContext): string {
   return `${context.scopeFolder}/${`/${path}`.slice(found + marker.length)}`;
 }
 
+function formatClassLabel(cls: SystemClass, context: RouteContext): string {
+  const label = formatFileLabel(cls.path, context);
+
+  return context.sharedPaths.has(cls.path) ? `${label} (${cls.name})` : label;
+}
+
 function describeMember(unitId: string, context: RouteContext): CycleMember {
   const unit = context.unitsById.get(unitId);
-  const filePath = context.pathsByClass.get(unitId);
+  const cls = context.classesByKey.get(unitId);
 
-  if (unit?.kind === 'class' && filePath !== undefined) {
-    return { id: unitId, label: formatFileLabel(filePath, context) };
+  if (unit?.kind === 'class' && cls !== undefined) {
+    return { id: unitId, label: formatClassLabel(cls, context) };
   }
 
   const name = unit?.name ?? unitId;
@@ -62,9 +75,11 @@ function describeMember(unitId: string, context: RouteContext): CycleMember {
 }
 
 function describeFile(classKey: string | undefined, fallbackPath: string | undefined, context: RouteContext): CycleFile | undefined {
-  const path = (classKey === undefined ? undefined : context.pathsByClass.get(classKey)) ?? fallbackPath;
+  const cls = classKey === undefined ? undefined : context.classesByKey.get(classKey);
 
-  return path === undefined ? undefined : { label: formatFileLabel(path, context), path };
+  if (cls !== undefined) return { label: formatClassLabel(cls, context), path: cls.path };
+
+  return fallbackPath === undefined ? undefined : { label: formatFileLabel(fallbackPath, context), path: fallbackPath };
 }
 
 function selectSite(sites: readonly DependencySiteItem[], previousClassKey: string | undefined): DependencySiteItem | undefined {
@@ -146,9 +161,11 @@ export function buildCycleRoute(report: ViewData, level: DependencyDetailLevel |
   if (level === undefined || detail === undefined) return undefined;
 
   const scopePath = readScopePath(scopeId);
+  const classesByKey = mapClasses(report);
   const context: RouteContext = {
     unitsById: new Map((report.architecture?.dependencies?.units ?? []).map((unit) => [unit.id, unit])),
-    pathsByClass: mapClassPaths(report),
+    classesByKey,
+    sharedPaths: findSharedPaths(detail.cycleMembers.map((member) => member.id), classesByKey),
     scopePath,
     scopeFolder: scopePath.split('/').at(-1) ?? '',
   };

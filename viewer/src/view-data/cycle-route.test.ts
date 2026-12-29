@@ -98,4 +98,15 @@ describe('buildCycleRoute', () => {
     expect(files).toHaveLength(2);
     expect(files.flat()).toContain('dialogs/Sealed.tsx');
   });
+
+  it('兩個類別寫在同一個檔案裡互相用到時，檔名後面加類別名稱，不會兩邊一樣', () => {
+    const path = 'Api/Result.cs';
+    const classes = [{ key: 'one', name: 'Result', path, kind: 'class', members: [] }, { key: 'two', name: 'Result<T>', path, kind: 'class', members: [] }];
+    const units = classes.map((cls) => ({ id: cls.key, name: cls.name, kind: 'class', region: 'backend', parent: 'backend:Api', class_count: 1 }));
+    const base = buildReport();
+    const report = { ...base, architecture: { map: { projects: [{ name: 'Api', path: 'Api', region: 'backend', modules: [{ name: 'Api', classes }] }] }, dependencies: { units, externals: [], levels: [] } } } as unknown as ViewData;
+    const level: DependencyDetailLevel = { edges: [{ from: 'one', to: 'two', count: 1, kinds: { calls: 1 }, in_cycle: true }, { from: 'two', to: 'one', count: 1, kinds: { calls: 1 }, in_cycle: true }], cycles: [['one', 'two']], cycleBreaks: [] };
+
+    expect(buildCycleRoute(report, level, 'backend:Api', 0)?.members.map((member) => member.label)).toEqual(['Api/Result.cs (Result)', 'Api/Result.cs (Result<T>)']);
+  });
 });

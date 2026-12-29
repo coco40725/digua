@@ -1878,7 +1878,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **決定**　檢核頁的循環相依每一列、地圖上點循環框打開的側欄，都多一段同樣的說明（`buildCycleRoute` 算、`CycleRouteSummary` 畫）：
 
-- **誰跟誰**：「dialogs/parts/ 和 dialogs/MissingList.tsx 互相用到」。成員一律從這一層的資料夾寫起，資料夾後面加 `/`。成員是直接放在這一層的檔案時，多一句「dialogs/MissingList.tsx 直接放在 dialogs/ 底下，跟 dialogs/parts/ 並列」，講清楚它為什麼跟資料夾並列。
+- **誰跟誰**：「dialogs/parts/ 和 dialogs/MissingList.tsx 互相用到」。成員一律從這一層的資料夾寫起，資料夾後面加 `/`。成員是直接放在這一層的檔案時，多一句「dialogs/MissingList.tsx 直接放在 dialogs/ 底下，跟 dialogs/parts/ 並列」，講清楚它為什麼跟資料夾並列。成員是寫在同一個檔案裡的兩個類別時，檔名後面加類別名稱：`Api/Result.cs (Result)`、`Api/Result.cs (Result<T>)`，不然兩邊看起來一樣。
 - **怎麼繞一圈**：在這一層的單元之間找環（`findShortestLoop`），每一步從那條線的引用裡挑一處，寫成檔案接檔案：`dialogs/parts/CompleteMissingArea.tsx → dialogs/MissingList.tsx → dialogs/parts/AllFilledNotice.tsx`。挑引用時優先接上一步到達的那個檔案，環從哪個成員起頭也都試過，取斷開最少的寫法。每個成員至少有一條經過它的環；三個以上的成員會有好幾條，各自一段。滑鼠停在檔名上看完整路徑和行號。
 - 「位於」寫完整的資料夾路徑（`components/eform/dialogs/`），不只寫最後一段。
 
