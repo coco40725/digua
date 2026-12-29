@@ -236,19 +236,21 @@ test.describe('系統架構', () => {
     await expect(map.locator('.dep-card.located')).toHaveAccessibleName('標出 OrderAudit 的連線');
   });
 
-  test('檢核的項目在左側欄依類別列出，選了哪一項切到別的畫面再回來還在', async ({ page }) => {
+  test('檢核的項目在左側欄列出，選了哪一項切到別的畫面再回來還在', async ({ page }) => {
     await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: /檢核/ }).click();
 
     const sidebar = page.getByRole('navigation', { name: '檢核' });
     const detailTitle = page.locator('.check-detail h2');
 
+    await expect(sidebar.getByRole('button')).toHaveCount(4);
+    await expect(page.locator('.activity-rail .badge')).toHaveText(String(await sidebar.getByText('注意', { exact: true }).count()));
     await expect(sidebar.getByRole('button', { name: /循環相依/ })).toHaveAttribute('aria-current', 'page');
     await expect(detailTitle).toHaveText('循環相依');
-    await sidebar.getByRole('button', { name: /關鍵路徑測試覆蓋/ }).click();
-    await expect(detailTitle).toHaveText('關鍵路徑測試覆蓋');
+    await sidebar.getByRole('button', { name: /沒有測試引用的類別/ }).click();
+    await expect(detailTitle).toHaveText('沒有測試引用的類別');
     await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: '導覽' }).click();
     await page.getByRole('navigation', { name: '側欄' }).getByRole('button', { name: /檢核/ }).click();
-    await expect(detailTitle).toHaveText('關鍵路徑測試覆蓋');
+    await expect(detailTitle).toHaveText('沒有測試引用的類別');
   });
 
   test('檢核是左邊自己的一格，切到路徑就離開檢核、回到相依地圖', async ({ page }) => {

@@ -28,15 +28,7 @@ const isArchitecture = computed(() => state.mode.value === 'architecture');
 const mapItems = computed(() => (isArchitecture.value ? [CANVAS, PATHS, FILES] : [PATHS, FILES, CANVAS]));
 const screenItems = computed(() => [...(state.schemaSummaries.value.length > 0 ? [SCHEMA] : []), ...(isArchitecture.value ? [CHECKS] : [])]);
 const railGroups = computed(() => [mapItems.value, screenItems.value].filter((group) => group.length > 0));
-const guardBadge = computed(() => {
-  const { block, warn, uncovered } = state.guards.value.counts;
-
-  if (block > 0) return { tone: 'block', text: String(block) };
-  if (warn > 0) return { tone: 'warn', text: String(warn) };
-  if (uncovered > 0) return { tone: 'uncovered', text: String(uncovered) };
-
-  return { tone: 'pass', text: '✓' };
-});
+const attentionCount = computed(() => state.guards.value.attentionCount);
 
 const terminalTitle = computed(() => (terminal.shown.value ? t('terminal.rail.hide') : t('terminal.rail.show')));
 
@@ -71,7 +63,7 @@ function toggleTab(tab: RailTab): void {
       >
         <svg viewBox="0 0 16 16" aria-hidden="true"><path v-for="stroke in item.strokes" :key="stroke" :d="stroke" /></svg>
         <span>{{ item.label }}</span>
-        <span v-if="item.tab === 'checks'" class="badge" :class="guardBadge.tone">{{ guardBadge.text }}</span>
+        <span v-if="item.tab === 'checks' && attentionCount > 0" class="badge">{{ attentionCount }}</span>
       </button>
     </div>
     <button
@@ -164,17 +156,14 @@ button.active {
   min-width: 16px;
   padding: 0 4px;
   border-radius: 8px;
+  background: color-mix(in srgb, var(--change) 22%, var(--surface));
+  color: var(--change);
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 16px;
   text-align: center;
 }
-
-.badge.block { background: color-mix(in srgb, var(--write) 22%, var(--surface)); color: var(--write); }
-.badge.warn { background: color-mix(in srgb, var(--change) 22%, var(--surface)); color: var(--change); }
-.badge.pass { background: color-mix(in srgb, var(--added) 20%, var(--surface)); color: var(--added); }
-.badge.uncovered { background: var(--subtle); color: var(--muted); }
 
 svg {
   width: 18px;

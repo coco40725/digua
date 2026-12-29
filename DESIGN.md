@@ -223,7 +223,7 @@ digua 的畫面是一張深色工作台，中間攤著整張影響圖，其餘�
 - **Label**（500，13px）：卡片種類標籤、說明文字、狀態列。最小只到 11–12px，限徽章、`indirect` 標籤和方法簽章。
 - **Code**（400，13px，`.code`）：程式碼名稱以等寬字顯示時，字重固定 400，不加粗。
 
-`--text-lg`（18px）有定義，但目前畫面沒有用到。
+`--text-lg`（18px）有定義，但目前畫面沒有用到。檢核頁是用來讀的，字比其他畫面大一級：標題 20px、內文 16px、說明 15px、程式碼和路徑 14px（`checks-pane.css` 在 `.check-detail` 改 `--text-xs`、`--text-sm`、`--code-size`）。
 
 ### Named Rules
 **The Mono-Is-Data Rule.** 等寬字只用在程式碼、路由、表名和 id；介面文字、標題、按鈕一律用系統無襯線字。
@@ -270,14 +270,14 @@ digua 的畫面是一張深色工作台，中間攤著整張影響圖，其餘�
 
 ### Buttons
 - **Tool button：** 32px 高、6px 圓角、`border-strong` 框、`surface` 底；hover 時框線轉亮藍、字轉 `ink`。只放圖示時是 32px 正方形。
-- **Activity rail button：** 60×48px、8px 圓角，18px 圖示下面一行 12px 文字，間距 4px。平常透明底、`muted` 字；hover 換 `subtle` 底；現在的畫面用亮藍 45% 框、`accent-soft` 底、亮藍字，側欄收起來也一樣標。檢核右上角掛數字，有嚴重的用 `write`、注意用 `change`、過關用 `added`。
+- **Activity rail button：** 60×48px、8px 圓角，18px 圖示下面一行 12px 文字，間距 4px。平常透明底、`muted` 字；hover 換 `subtle` 底；現在的畫面用亮藍 45% 框、`accent-soft` 底、亮藍字，側欄收起來也一樣標。檢核右上角掛數字，寫有幾項要注意，用 `change`；沒有要注意的就不掛。
 - **Status bar button：** 24px 高、透明，hover 才出現 `border-strong` 框和 `subtle` 底。
 - **Focus：** 全域 `:focus-visible` 是 2px 亮藍外框，偏移 2px（殼層按鈕偏移 1px）。
 - **Transition：** 按鈕的底色、框線、文字色以 0.15s ease 變化。
 
 ### Chips
 - **Change pill：** 修改／新增／刪除的實心小標籤，4px 圓角、左右 6px、`on-accent` 深色字，底色分別是 `change`、`added`、`removed`。
-- **Count badge：** 圖示列檢核的數字，底色是狀態色 20–22%、字是狀態色、11px／600、等寬數字。
+- **Count badge：** 圖示列檢核的數字，底色是 `change` 22%、字是 `change`、11px／600、等寬數字。
 - **Outline tag：** `indirect` 這類說明標籤，`border-strong` 框、`muted` 字、12px。
 - **Agent focus chip：** 局部圖聚焦列上的「agent 聚焦：名稱」，4px 圓角、亮藍 45% 框、`accent-soft` 底、`ink-strong` 字、12px／600。旁邊的顯示全部是 28px 高的文字 tool button，靠右。
 

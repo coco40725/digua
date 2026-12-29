@@ -145,7 +145,7 @@ export default {
     },
     showCode: 'View code',
     hideCode: 'Hide',
-    noSites: 'No class-level or line-level reference sites recorded.',
+    noSites: 'No reference locations recorded.',
     moreSites: '{count} more reference not shown | {count} more references not shown',
   },
   pick: {

@@ -1832,7 +1832,9 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.114 「防線與測試」的循環相依每一列可以展開，列出兩個方向的檔案和行號
 
-**決定**　「防線與測試」面板「循環相依」底下的每一列多一顆「看引用位置」，按下去在那一列下面展開跟相依地圖點循環框一樣的明細：循環裡每條線一個區塊（`A → B`、引用數、是否構成閉環），區塊裡是 `DependencySiteList` 列出的檔案路徑和行號，可以展開看程式碼。循環只有三條線以內時，區塊預設全部展開；更多時先收起來，用「全部展開」打開。明細照那一列自己所在的那一層找線（`selectDetailLevel` 依 `scope` 找 `levels`），不看畫面目前停在哪一層。地圖側欄原本那段「互相依賴明細」抽成 `DependencyCycleLegs`，兩邊共用。
+> 檢核頁的列改成表格，「看引用位置」照舊，見 9.154。
+
+**決定**　「防線與測試」面板「循環相依」底下的每一列多一顆「看引用位置」，按下去在那一列下面展開跟相依地圖點循環框一樣的明細：循環裡每條線一個區塊（`A → B`、引用數、是否在循環上），區塊裡是 `DependencySiteList` 列出的檔案路徑和行號，可以展開看程式碼。循環只有三條線以內時，區塊預設全部展開；更多時先收起來，用「全部展開」打開。明細照那一列自己所在的那一層找線（`selectDetailLevel` 依 `scope` 找 `levels`），不看畫面目前停在哪一層。地圖側欄原本那段「互相依賴明細」抽成 `DependencyCycleLegs`，兩邊共用。
 
 同時修掉同一處引用列兩次的問題：符號層的 `renders` 線原本被當成 `references`，類別層記的卻是 `calls`（第 8 章：`renders` 算 `calls`），兩邊種類對不上，「已經列過」的比對就失效。現在 `renders` 一律當 `calls`。
 
@@ -1992,6 +1994,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.124 檢核的項目放進最左邊的側欄，finding 依所在的層分組
 
+> 檢核頁改成四項、不分類，循環不再依層分組，見 9.154。
+
 > 畫面上的狀態字被 9.138 取代：只標「注意」，其他不標。檢查項目內部照舊分嚴重、注意、未覆蓋、過關，用來排順序。
 
 > 取代 9.120 的上方卡片。
@@ -2052,6 +2056,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **落點**　`viewer/src/filter/dependency-level.ts` 的 `EXPLORER_UNIT_THRESHOLD`、`selectDefaultLayout`；`viewer/src/place/place.ts` 的 `isDefaultExplorer`；`viewer/src/components/DependencyExplorerView.vue`、`dependency-explorer.css` 的 `.explorer-auto-note`；`viewer/src/i18n/*/dependency.ts` 的 `explorer.autoNote`、`explorer.showGraph`；`viewer/src/filter/dependency-level.test.ts`、`viewer/src/place/place.test.ts`、`viewer/e2e/architecture.e2e.ts`
 
 ## 9.127 拿掉 `.digua/architecture.yml`，邊界防線改成照 dependency-cruiser 規則逐一判斷每個 import
+
+> 地圖上的「邊界防線」改叫「相依規則」，檢核頁的明細見 9.154。
 
 > 畫面上的狀態字被 9.138 取代：只標「注意」，其他不標。檢查項目內部照舊分嚴重、注意、未覆蓋、過關，用來排順序。
 
@@ -2129,6 +2135,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.130 檢核頁列出專案 lint 設定裡的複雜度規則，門檻由各專案設定
 
+> 檢核頁的「程式複雜度」併進「程式碼規則」，見 9.154。讀設定檔的方式不變。
+
 > 畫面上的狀態字被 9.138 取代：只標「注意」，其他不標。檢查項目內部照舊分嚴重、注意、未覆蓋、過關，用來排順序。
 
 **決定**
@@ -2176,6 +2184,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **落點**　`viewer/src/filter/search-match.ts` 的 `isSearchMatch`；`class-search.ts` 的 `findClasses`、`ClassHit.member`；`viewer/src/components/ClassSearch.vue`；`viewer/src/i18n/*/canvas.ts` 的 `search`；測試 `search-match.test.ts`、`class-search.test.ts`
 
 ## 9.132 側欄「畫布」改名「導覽」，打開檢核切到這一格；檢核說明變短，支援的語言和工具收進可折疊的清單
+
+> 「支援哪些語言和工具」改叫「digua 讀得懂哪些設定檔」，移到最下面，見 9.154。
 
 > 打開檢核切到「導覽」這點被 9.149 取代：檢核在圖示列有自己的一格。
 
@@ -2278,6 +2288,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.138 檢核只標「注意」，其他不標
 
+> 檢查項目內部不再分四種狀態，只記要不要注意；側欄順序固定，見 9.154。只標「注意」這點照舊。
+
 **決定**
 
 - 檢核的狀態字只剩一種：「注意」。有發現問題（循環、違反邊界規則、關鍵類別沒測試）、某一區沒設規則、設定檔讀不出來、完全沒有規則，都標「注意」，用同一個橘色。其他項目什麼都不標，沒有綠色、沒有「過關」。
@@ -2354,6 +2366,8 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **落點**　`viewer/src/view-data/card-keys.ts` 的 `findMemberSymbol`；`lookups.ts` 的 `listNodes`；`viewer/src/components/SymbolDetails.vue` 的 `openFileDetails`；`SourcePreview.vue` 的 `fileToggle`；`viewer/src/view-data/card-keys.test.ts`；`viewer/e2e/architecture.e2e.ts`
 
 ## 9.143 檢核頁列出專案抓未使用 import／using 的規則
+
+> 檢核頁的「未使用的 import／using」併進「程式碼規則」，見 9.154。讀設定檔的方式不變。
 
 **決定**
 
@@ -2580,3 +2594,27 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**　東勾一條、西勾一條時縮不了多少，每條還是要一個編號。
 
 **落點**　`viewer/src/place/id-ranges.ts`、`place-route.ts`；測試 `viewer/src/place/id-ranges.test.ts`
+
+## 9.154 檢核頁六項併成四項，用表格取代卡片
+
+**決定**
+
+- **四項**：循環相依、相依規則、沒有測試引用的類別、程式碼規則。順序固定，不分類。「程式複雜度」「未使用的 import／using」「框架與程式碼規範防呆」都在列專案設了什麼規則，併成「程式碼規則」。
+- **側欄每項兩行**：名稱（要看的加「注意」）和一句結果，例如「讀到 78 條規則，沒有違反」。明細第一行是同一句。
+- **圖示列的數字是有幾項要注意**（`attentionCount`），跟相依地圖上方的按鈕同一個數字。原本只數最嚴重的那一種，三項要注意只寫 2。沒有要注意的就不掛，不再打綠勾。`GuardStatus` 的四種狀態畫面上分不出來，改成 `needsAttention`。
+- **相依規則**：表格寫前端、後端各有幾條線有規則管、幾條沒有。「檢查了哪些規則」照 `boundary_rules` 列，這是真的拿來檢查的規則；原本照 `guard_sources` 列，那是另外用文字比對抓的，IMS 有 74 條只列出 16 條。讀不懂而跳過的規則（`skipped_rules`）寫出名稱。
+- **規則分組**（`groupRules`）：一份設定檔超過 12 條時，照名稱第一段分組（`layer-lib`、`layer-api` 是 `layer`），收起來，可以搜尋。同一組每條說明結尾都有的括號只寫一次。只有一條的，和 `no-`、`not-` 開頭的，放在「其他」。
+- **程式碼規則**：一條規則一列，前端、後端並排。整區都找不到才標橘色「沒找到」，不寫「沒有設定」：專案自己寫的 analyzer digua 讀不到，IMS 後端就是這樣設複雜度上限的。
+- **沒有測試引用的類別**：一張表。超過 50 個才照資料夾分組。說明寫清楚只看測試的程式有沒有用到類別。
+- **拿掉**：「防線主題總覽」、涵蓋層級的綠色標籤、「需要處理的項目 0」的空框、只裝了 ArchUnitNET 或 NetArchTest 套件的 `.csproj` 卡片（同一個工具已經有測試檔時）。
+- **版面看這一塊的寬度**（`@container`），不看視窗：終端機預設開在右邊，1400px 的視窗只剩約 480px 給檢核頁。窄於 760px 時，表格的按鈕和規則的說明換到下一行。
+
+**為什麼**　使用者說這一頁 AI 味很重、沒意義的卡片很多，展開後很長、混在一起難讀，字也太小。卡片裡大多是專案設了什麼，不是哪裡有問題；真正的結果（`summary`）算好了卻沒有顯示。
+
+**代價**
+
+- 三項併成一項後，複雜度和未使用的 import 都沒設時只算一項注意，要看那句結果才知道缺哪些。
+- 分組只看名稱，專案取名沒有共同開頭時會全部落在「其他」。
+- 舊的報告沒有 `boundary_rules`，會寫「沒有找到相依規則」，要重新分析。
+
+**落點**　`viewer/src/filter/architecture-guards.ts` 的 `buildArchitectureGuards`；`boundary-rules.ts` 的 `buildBoundaryRules`；`rule-groups.ts` 的 `groupRules`；`code-rules.ts` 的 `buildCodeRules`；`code-rule-table.ts`；`lint-rules.ts`；`finding-groups.ts`；`viewer/src/components/ChecksPane.vue`、`ChecksSidebar.vue`、`ChecksCycles.vue`、`ChecksBoundaries.vue`、`ChecksRuleSet.vue`、`ChecksUntested.vue`、`ChecksCodeRules.vue`、`ChecksSupport.vue`、`checks-pane.css`、`ActivityRail.vue`；`viewer/src/i18n/*/guards.ts`；測試 `viewer/src/filter/*.test.ts`、`viewer/e2e/architecture.e2e.ts`

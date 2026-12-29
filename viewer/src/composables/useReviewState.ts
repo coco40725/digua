@@ -1,7 +1,7 @@
 import { computed, inject, provide, ref, watch, type ComputedRef, type InjectionKey } from 'vue';
 import type { ImpactPath, ReviewUnits } from '../view-data/review-units';
 import type { ViewData } from '../view-data/view-data';
-import { buildArchitectureGuards, type GuardFinding } from '../filter/architecture-guards';
+import { buildArchitectureGuards, type GuardCheckId, type GuardFinding } from '../filter/architecture-guards';
 import { buildSchemaSummaries } from '../filter/schema-browser';
 import { formatCycleSelectionId } from '../view-data/dependency-edge-details';
 import { listReviewChanges } from '../view-data/review-changes';
@@ -120,7 +120,7 @@ function useGuardsState(
   const guards = computed(() => buildArchitectureGuards(report));
   const checksOpen = ref(false);
   const showBoundaryGuards = ref(false);
-  const selectedCheckId = ref('cycles');
+  const selectedCheckId = ref<GuardCheckId>('cycles');
   const openFindingGroups = ref(new Map<string, boolean>());
 
   watch(navigation.schemaOpen, (open) => {
@@ -133,7 +133,7 @@ function useGuardsState(
     checksOpen.value = true;
   }
 
-  function selectCheck(checkId: string): void {
+  function selectCheck(checkId: GuardCheckId): void {
     selectedCheckId.value = checkId;
   }
 
@@ -145,10 +145,19 @@ function useGuardsState(
     checksOpen.value = false;
   }
 
-  function locateGuardFinding(finding: GuardFinding): void {
+  function showMap(): void {
     checksOpen.value = false;
     navigation.closeSchema();
     layout.canvasTab.value = 'map';
+  }
+
+  function openBoundaryMap(): void {
+    showBoundaryGuards.value = true;
+    showMap();
+  }
+
+  function locateGuardFinding(finding: GuardFinding): void {
+    showMap();
 
     if (finding.scope !== undefined && finding.unitId !== undefined) {
       dependencyMap.showDependencyCard({ scope: finding.scope, card: finding.unitId });
@@ -161,7 +170,7 @@ function useGuardsState(
     }
   }
 
-  return { guards, checksOpen, showBoundaryGuards, selectedCheckId, openFindingGroups, openChecks, closeChecks, selectCheck, markFindingGroupOpen, locateGuardFinding };
+  return { guards, checksOpen, showBoundaryGuards, selectedCheckId, openFindingGroups, openChecks, closeChecks, selectCheck, markFindingGroupOpen, openBoundaryMap, locateGuardFinding };
 }
 
 function createReviewState(report: ViewData) {

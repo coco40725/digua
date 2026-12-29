@@ -17,7 +17,7 @@ const guardSummaryCount = computed(() => coveringTests.value.length + classFindi
   <DetailSection id="class.guards" :title="t('guards.drawer.title')" :count="guardSummaryCount">
     <div class="guard-box">
       <p v-if="coverageStats?.isPassive" class="guard-note">{{ t('guards.drawer.passiveNote') }}</p>
-      <p v-else-if="coveringTests.length > 0" class="guard-status covered">{{ t('guards.drawer.coveredBy', { count: coveringTests.length }) }}</p>
+      <p v-else-if="coveringTests.length > 0" class="guard-status covered">{{ t('guards.drawer.coveredBy', { count: coveringTests.length }, coveringTests.length) }}</p>
       <p v-else class="guard-status uncovered">{{ t('guards.drawer.notCovered') }}</p>
       <p v-if="coverageStats && coverageStats.riskUncovered > 0" class="guard-risk">{{ t('guards.drawer.riskNote') }}</p>
       <h4 v-if="coveringTests.length > 0" class="guard-subtitle">{{ t('guards.drawer.testsHeading') }}</h4>
@@ -30,7 +30,7 @@ const guardSummaryCount = computed(() => coveringTests.value.length + classFindi
       <h4 v-if="classFindings.length > 0" class="guard-subtitle">{{ t('guards.drawer.issuesHeading') }}</h4>
       <ul v-if="classFindings.length > 0" class="entries">
         <li v-for="finding in classFindings" :key="finding.id" class="guard-item">
-          <span class="guard-pill warn">{{ t('guards.status.attention') }}</span>
+          <span class="guard-pill warn">{{ t('guards.attention') }}</span>
           <span class="guard-item-name">{{ finding.reason }}</span>
         </li>
       </ul>

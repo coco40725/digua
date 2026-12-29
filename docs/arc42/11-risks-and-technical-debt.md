@@ -328,9 +328,9 @@ GitHub 的 `ubuntu-latest` 換成 Ubuntu 26.04 之後，viewer 用的 Playwright
 
 **落點**　`viewer/src/composables/useReviewState.ts` 的 `useGuardsState`；`viewer/src/place/place.ts`、`place-route.ts`
 
-### 11.48 檢核頁「支援哪些語言和工具」是手寫的清單
+### 11.48 檢核頁「digua 讀得懂哪些設定檔」是手寫的清單
 
-檢核說明底下可折疊的支援清單（9.132）寫死在 viewer 的 `ChecksSupport.vue` 和 i18n 裡，不是從 Rust 端讀規則的程式產生的。Rust 端多認一種工具或規則（`lint_complexity.rs` 的 `LINT_RULES`、`lint_unused_imports.rs` 的 `UNUSED_IMPORT_RULES`、`PLUGIN_PRESETS`、`FLAT_PRESETS`、`dotnet_complexity.rs` 的 `DOTNET_RULES`、`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`、`ROSLYN_ANALYZERS`），畫面上的清單不會跟著變，要手動一起改。要根治的話，core 把認得的工具清單寫進 ViewData，畫面照它列。
+檢核頁最下面可折疊的清單（9.132、9.154）寫死在 viewer 的 `ChecksSupport.vue` 和 i18n 裡，不是從 Rust 端讀規則的程式產生的。Rust 端多認一種工具或規則（`lint_complexity.rs` 的 `LINT_RULES`、`lint_unused_imports.rs` 的 `UNUSED_IMPORT_RULES`、`PLUGIN_PRESETS`、`FLAT_PRESETS`、`dotnet_complexity.rs` 的 `DOTNET_RULES`、`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`、`ROSLYN_ANALYZERS`），畫面上的清單不會跟著變，要手動一起改。要根治的話，core 把認得的工具清單寫進 ViewData，畫面照它列。
 
 **落點**　`viewer/src/components/ChecksSupport.vue` 的 `SUPPORT`；`viewer/src/i18n/*/guards.ts` 的 `support`
 
@@ -369,3 +369,9 @@ TypeScript extractor 不讀 `node_modules`（9.22），`useState(() => new Forem
 serve 收到 SIGTERM 就直接結束，沒有先取消分析。實際遇過一次：分析 IMS 時用 SIGTERM 關掉 serve，C# extractor 繼續佔滿一顆 CPU 超過 8 分鐘，匯出的暫存資料夾也留在 `/tmp`。要修的話，serve 收到結束訊號時先呼叫 `AnalysisStatus::cancel`（9.147），等分析停下來再結束。
 
 **落點**　`crates/cli/src/serve_command.rs`、`analysis_status.rs` 的 `AnalysisStatus::cancel`
+
+### 11.57 檢核頁讀不到專案自己寫的 analyzer
+
+「程式碼規則」只認得 CA1502、IDE0005 和 Sonar 這些固定的規則編號（9.130、9.143）。專案自己寫 Roslyn analyzer 來管的上限讀不到，那一格會寫「沒找到」。IMS 後端就是這樣：`Ims.Analyzers` 的 IMS0012 到 IMS0015 管陳述式數、巢狀深度、圈複雜度和類別行數，用 `TreatWarningsAsErrors` 擋下。畫面有寫「專案自己寫的 analyzer 讀不到」，但還是標「注意」。要做的話，得讓專案說明哪個編號管哪個指標，或從 analyzer 的原始碼讀。
+
+**落點**　`crates/cli/src/dotnet_complexity.rs` 的 `DOTNET_RULES`；`viewer/src/filter/code-rules.ts` 的 `buildCodeRules`

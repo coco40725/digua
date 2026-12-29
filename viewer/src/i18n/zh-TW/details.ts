@@ -133,7 +133,7 @@ export default {
     cycleEdgesTitle: '互相依賴明細',
     cycleOtherEdgesTitle: '同循環的其餘方向',
     cycleLoopTitle: '循環路徑',
-    loopBadge: '構成閉環',
+    loopBadge: '在循環上',
     expandAll: '全部展開',
     collapseAll: '全部收合',
     membersTitle: '參與循環的單元',
@@ -141,7 +141,7 @@ export default {
     refCount: '{count} 筆 | {count} 筆',
     showCode: '看程式',
     hideCode: '收起',
-    noSites: '沒有對應到可展開的類別或行號位置。',
+    noSites: '沒有記錄引用的位置。',
     moreSites: '另外還有 {count} 筆引用未列出 | 另外還有 {count} 筆引用未列出',
     cycleRoute: {
       title: '怎麼繞成一圈',

@@ -1,124 +1,60 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import UiIcon from './UiIcon.vue';
+import ChecksFoldout from './ChecksFoldout.vue';
+import ChecksRuleRows from './ChecksRuleRows.vue';
 
-type SupportLanguage = 'typescript' | 'csharp';
+type SupportTopic = 'boundaries' | 'codeRules';
 
-interface SupportTopic {
-  key: string;
-  points: Record<SupportLanguage, string[]>;
-}
-
-const SUPPORT: Record<string, SupportTopic> = {
-  boundaries: { key: 'boundaries', points: { typescript: ['depcruise'], csharp: ['projectReference', 'archTests', 'unreadable'] } },
-  complexity: { key: 'complexity', points: { typescript: ['json', 'script'], csharp: ['editorconfig', 'metrics'] } },
-  'unused-imports': { key: 'unusedImports', points: { typescript: ['eslint', 'tsc', 'knip'], csharp: ['ide0005', 'build'] } },
-  'framework-guards': { key: 'frameworkGuards', points: { typescript: ['eslint'], csharp: ['analyzers', 'archTests'] } },
+const SUPPORT: Record<SupportTopic, Record<string, { key: string; names: string[] }[]>> = {
+  boundaries: {
+    'TypeScript / JavaScript': [{ key: 'depcruise', names: ['.dependency-cruiser.cjs', '.dependency-cruiser.js', '.dependency-cruiser.json'] }],
+    'C#': [{ key: 'projectReference', names: ['ProjectReference'] }, { key: 'archRules', names: ['ArchUnitNET', 'NetArchTest'] }],
+  },
+  codeRules: {
+    'TypeScript / JavaScript': [
+      { key: 'lintJson', names: ['.oxlintrc.json', '.eslintrc.json'] },
+      { key: 'lintScript', names: ['eslint.config.js', '.eslintrc.js'] },
+      { key: 'unusedVars', names: ['no-unused-vars', '@typescript-eslint/no-unused-vars', 'unused-imports/no-unused-imports'] },
+      { key: 'tsc', names: ['noUnusedLocals'] },
+      { key: 'knip', names: ['knip.json'] },
+      { key: 'framework', names: ['react-hooks', 'no-restricted-syntax', 'eslint-plugin-vue', 'vue/max-template-depth'] },
+    ],
+    'C#': [
+      { key: 'complexity', names: ['CA1502', 'S1541', 'S3776', 'S134', 'S138', 'S104', 'S107'] },
+      { key: 'metrics', names: ['CodeMetricsConfig.txt'] },
+      { key: 'ide', names: ['IDE0005'] },
+      { key: 'build', names: ['EnforceCodeStyleInBuild', 'GenerateDocumentationFile'] },
+      { key: 'analyzers', names: ['BannedApiAnalyzers', 'SonarAnalyzer', 'Meziantou.Analyzer', 'Roslynator'] },
+      { key: 'archTests', names: ['ArchUnitNET', 'NetArchTest'] },
+    ],
+  },
 };
-const LANGUAGES: readonly SupportLanguage[] = ['typescript', 'csharp'];
 
-const props = defineProps<{ checkId: string }>();
+const props = defineProps<{ topic: SupportTopic }>();
 const { t } = useI18n();
-const topic = computed(() => SUPPORT[props.checkId]);
-const languages = computed(() => {
-  const current = topic.value;
-
-  if (current === undefined) return [];
-
-  return LANGUAGES.map((language) => ({ language, label: t(`guards.support.language.${language}`), points: current.points[language].map((item) => t(`guards.support.${current.key}.${language}.${item}`)) }));
-});
+const languages = computed(() => Object.entries(SUPPORT[props.topic]).map(([language, entries]) => ({ language, ruleRows: entries.map(({ key, names }) => ({ names, note: t(`guards.support.note.${key}`) })) })));
 </script>
 
 <template>
-  <details v-if="topic" class="support">
-    <summary>
-      <UiIcon name="chevron-right" :size="13" class="support-chevron" />
-      {{ t('guards.support.title') }}
-    </summary>
-    <div class="support-body">
-      <section v-for="entry in languages" :key="entry.language" class="support-language">
-        <h4>{{ entry.label }}</h4>
-        <ul>
-          <li v-for="item in entry.points" :key="item">{{ item }}</li>
-        </ul>
-      </section>
-    </div>
-  </details>
+  <ChecksFoldout :title="t('guards.support.title')" class="support">
+    <section v-for="{ language, ruleRows } in languages" :key="language" class="support-language">
+      <h4>{{ language }}</h4>
+      <ChecksRuleRows :rule-rows="ruleRows" />
+    </section>
+  </ChecksFoldout>
 </template>
 
 <style scoped>
 .support {
-  max-width: 76ch;
-  margin-top: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.support summary {
-  display: flex;
-  align-points: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  color: var(--ink-strong);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-
-.support summary::-webkit-details-marker {
-  display: none;
-}
-
-.support summary:hover {
-  color: var(--accent);
-}
-
-.support summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-  border-radius: var(--radius-md);
-}
-
-.support-chevron {
-  transition: transform 0.15s ease;
-}
-
-.support[open] .support-chevron {
-  transform: rotate(90deg);
-}
-
-.support-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-1) var(--space-3) var(--space-3) calc(var(--space-3) + 21px);
+  margin-top: var(--space-5);
+  border-top: 1px solid var(--border);
 }
 
 .support-language h4 {
-  margin: 0 0 var(--space-1);
+  margin: var(--space-3) 0 var(--space-2);
   color: var(--ink-strong);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: 600;
-}
-
-.support-language ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding-left: 1.1em;
-  color: var(--ink);
-  font-size: var(--text-xs);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .support-chevron {
-    transition: none;
-  }
 }
 </style>

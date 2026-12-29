@@ -1,31 +1,27 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { GuardCheck, GuardFinding } from '../filter/architecture-guards';
+import type { GuardCheckId } from '../filter/architecture-guards';
 import { useReviewContext } from '../composables/useReviewState';
-import ChecksDetailPanel from './ChecksDetailPanel.vue';
+import ChecksBoundaries from './ChecksBoundaries.vue';
+import ChecksCodeRules from './ChecksCodeRules.vue';
+import ChecksCycles from './ChecksCycles.vue';
+import ChecksUntested from './ChecksUntested.vue';
+
+const PANELS: Record<GuardCheckId, Component> = { cycles: ChecksCycles, boundaries: ChecksBoundaries, untested: ChecksUntested, codeRules: ChecksCodeRules };
 
 const state = useReviewContext();
 const { t } = useI18n();
-const guards = computed(() => state.guards.value);
-const selectedCheck = computed<GuardCheck | undefined>(() => guards.value.checks.find((check) => check.id === state.selectedCheckId.value) ?? guards.value.checks[0]);
-
-function locateFinding(finding: GuardFinding): void {
-  state.locateGuardFinding(finding);
-}
-
-function inspectFinding(finding: GuardFinding): void {
-  if (finding.classKey !== undefined) {
-    state.select({ kind: 'class', id: finding.classKey });
-  }
-}
+const check = computed(() => state.guards.value.checks.find((candidate) => candidate.id === state.selectedCheckId.value));
 </script>
 
 <template>
   <section class="checks-pane" :aria-label="t('guards.tab')">
-    <div class="checks-body">
-      <ChecksDetailPanel v-if="selectedCheck" :check="selectedCheck" @locate="locateFinding" @inspect="inspectFinding" />
-    </div>
+    <article v-if="check" :key="check.id" class="check-detail">
+      <h2>{{ t(`guards.checks.${check.id}`) }}</h2>
+      <p class="lead">{{ check.summary }}</p>
+      <component :is="PANELS[check.id]" :findings="check.findings" />
+    </article>
   </section>
 </template>
 

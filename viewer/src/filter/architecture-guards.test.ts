@@ -18,16 +18,11 @@ function createReport(overrides: Partial<ViewData> = {}): ViewData {
 }
 
 describe('buildArchitectureGuards', () => {
-  it('marks boundaries and framework guards as uncovered when no real repo guards exist', () => {
+  it('什麼規則和測試都沒有時，除了循環都要注意，圖示列數的就是這幾項', () => {
     const guards = buildArchitectureGuards(createReport());
 
-    expect(guards.checks.find((check) => check.id === 'boundaries')?.status).toBe('uncovered');
-    expect(guards.checks.find((check) => check.id === 'framework-guards')?.status).toBe('uncovered');
-    expect(guards.checks.find((check) => check.id === 'test-coverage')?.status).toBe('uncovered');
-    expect(guards.checks.find((check) => check.id === 'cycles')?.status).toBe('pass');
-    expect(guards.checks.find((check) => check.id === 'complexity')?.status).toBe('uncovered');
-    expect(guards.checks.find((check) => check.id === 'unused-imports')?.status).toBe('uncovered');
-    expect(guards.counts.uncovered).toBe(5);
+    expect(guards.checks.map((check) => [check.id, check.needsAttention])).toEqual([['cycles', false], ['boundaries', true], ['untested', true], ['codeRules', true]]);
+    expect(guards.attentionCount).toBe(3);
   });
 
   it('recognizes real repo guard sources and rolls up unit coverage and cycle severities', () => {
@@ -88,27 +83,24 @@ describe('buildArchitectureGuards', () => {
 
     const guards = buildArchitectureGuards(report);
 
-    expect(guards.checks.find((check) => check.id === 'boundaries')?.status).toBe('pass');
-    expect(guards.checks.find((check) => check.id === 'framework-guards')?.status).toBe('pass');
-    expect(guards.checks.find((check) => check.id === 'cycles')?.status).toBe('block');
-    expect(guards.checks.find((check) => check.id === 'test-coverage')?.status).toBe('warn');
+    expect(guards.checks.map((check) => [check.id, check.needsAttention])).toEqual([['cycles', true], ['boundaries', false], ['untested', true], ['codeRules', false]]);
+    expect(guards.checks.map((check) => check.summary)).toEqual(['1 個循環', '讀到 1 條規則，沒有違反', '1 個入口、寫資料表或呼叫外部服務的類別，沒有測試引用', '複雜度和未使用的 import／using 都有規則']);
     expect(guards.unitCoverage.get('backend:Api')).toEqual({ tested: 1, testable: 2, riskUncovered: 1, isPassive: false, tests: [] });
     expect(guards.unitCoverage.get('iface')?.isPassive).toBe(true);
-    expect(guards.findingsByClass.get('svc-b')?.map((finding) => finding.checkId)).toEqual(['test-coverage', 'cycles']);
-    expect(guards.checks.find((check) => check.id === 'boundaries')?.sources[0]?.rules).toEqual(['filter → 僅可相依 view-data, i18n']);
+    expect(guards.findingsByClass.get('svc-b')?.map((finding) => finding.checkId)).toEqual(['untested', 'cycles']);
   });
 
-  it('只有讀不出方向的規則來源時算未覆蓋，摘要寫出有來源但讀不出管哪些線', () => {
+  it('只有讀不出方向的規則時要注意，摘要寫找到幾份、讀不出方向', () => {
     const report = createReport({
       coverage: { projects: [], unresolved_count: 0, request_target_count: 0, unmatched_request_targets: [], unreached: [], guard_sources: [{ kind: 'dependency_boundary', tool: 'ArchUnitNET', path: 'tests/LayerTests.cs', rules: ['TheService_DoesNotNewUpTheInfrastructure'] }] },
     });
     const boundaries = buildArchitectureGuards(report).checks.find((check) => check.id === 'boundaries');
 
-    expect(boundaries?.status).toBe('uncovered');
-    expect(boundaries?.summary).toBe('有 1 份邊界規則來源，但讀不出它們管哪些線');
+    expect(boundaries?.needsAttention).toBe(true);
+    expect(boundaries?.summary).toBe('找到 1 份規則，但讀不出方向');
   });
 
-  it('違反的線寫出違反哪條規則；有設定檔讀不出來時，沒有違反也只算注意', () => {
+  it('違反的線寫出違反哪條規則；有設定檔讀不出來時，沒有違反也要注意', () => {
     const level = { scope: 'frontend:web', units: [], edges: [{ from: 'frontend:web/ui', to: 'frontend:web/data', count: 1, kinds: {}, violation: true, violated_rules: [0] }], cycles: [] };
     const units = [{ id: 'frontend:web', name: 'web', kind: 'folder' as const, region: 'frontend' as const, class_count: 2 }, { id: 'frontend:web/ui', name: 'ui', kind: 'folder' as const, region: 'frontend' as const, parent: 'frontend:web', class_count: 1 }, { id: 'frontend:web/data', name: 'data', kind: 'folder' as const, region: 'frontend' as const, parent: 'frontend:web', class_count: 1 }];
     const rules = [{ tool: 'dependency-cruiser', config: 'web/.dependency-cruiser.cjs', name: 'ui-not-data' }];
@@ -116,8 +108,8 @@ describe('buildArchitectureGuards', () => {
     const unreadable = createReport({ architecture: { map: { projects: [] }, dependencies: { units, externals: [], levels: [{ ...level, edges: [] }], boundary_rules: rules, boundary_configs: [{ tool: 'dependency-cruiser', path: 'web/.dependency-cruiser.cjs', status: 'unreadable', reason: 'require is not defined' }] } } });
     const violatedCheck = buildArchitectureGuards(violated).checks.find((check) => check.id === 'boundaries');
 
-    expect(violatedCheck?.status).toBe('block');
-    expect(violatedCheck?.findings[0]?.reason).toBe('位於 web，違反 ui-not-data');
-    expect(buildArchitectureGuards(unreadable).checks.find((check) => check.id === 'boundaries')?.status).toBe('warn');
+    expect(violatedCheck?.summary).toBe('1 條線違反規則');
+    expect(violatedCheck?.findings[0]).toMatchObject({ reason: '在 web，違反 ui-not-data', cause: 'ui-not-data' });
+    expect(buildArchitectureGuards(unreadable).checks.find((check) => check.id === 'boundaries')).toMatchObject({ needsAttention: true, summary: 'web/.dependency-cruiser.cjs 讀不出來，裡面的規則沒有檢查' });
   });
 });

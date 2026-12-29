@@ -20,8 +20,7 @@ const boundaryToggleLabel = computed(() => (state.showBoundaryGuards.value
   : t('guards.mapGuard.toggle')));
 
 const healthPill = computed(() => {
-  const { block, warn, uncovered } = state.guards.value.counts;
-  const attention = block + warn + uncovered;
+  const attention = state.guards.value.attentionCount;
 
   return attention > 0 ? { tone: 'warn', text: t('guards.health.attention', { count: attention }, attention) } : { tone: 'clear', text: t('guards.tab') };
 });
