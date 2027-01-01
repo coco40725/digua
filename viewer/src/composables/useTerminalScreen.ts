@@ -78,24 +78,10 @@ function isCopyKey(event: KeyboardEvent, hasSelection: boolean): boolean {
   return (event.ctrlKey || event.metaKey) && !event.shiftKey && hasSelection;
 }
 
-function isShiftPasteKey(event: KeyboardEvent): boolean {
-  return event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === 'v';
-}
-
 function isNativePasteKey(event: KeyboardEvent): boolean {
-  return (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'v';
-}
+  if (event.altKey || event.key.toLowerCase() !== 'v') return false;
 
-async function sendClipboardText(screen: Terminal): Promise<void> {
-  try {
-    const text = await navigator.clipboard?.readText();
-
-    if (text) {
-      screen.paste(text);
-    }
-  } catch {
-    return;
-  }
+  return event.ctrlKey || (event.metaKey && !event.shiftKey);
 }
 
 function createScreen(onCopySelection: () => void): Terminal {
@@ -114,12 +100,6 @@ function createScreen(onCopySelection: () => void): Terminal {
     if (event.type !== 'keydown') return true;
     if (isCopyKey(event, screen.hasSelection())) {
       onCopySelection();
-
-      return false;
-    }
-
-    if (isShiftPasteKey(event)) {
-      void sendClipboardText(screen);
 
       return false;
     }
