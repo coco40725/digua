@@ -107,9 +107,11 @@ function listStaleAllowances(files: readonly SourceFile[], rule: GraphRule): str
 
 const findRule = (name: string) => RULES.find((rule) => rule.name === name) as GraphRule;
 
-describe('判準本身', () => {
-  const walker = 'while (queue.length > 0) {\n  const trail = queue.shift() ?? [];\n  for (const use of classes.get(key)?.uses ?? []) queue.push([...trail, use]);\n}';
+const walker = 'while (queue.length > 0) {\n  const trail = queue.shift() ?? [];\n  for (const use of classes.get(key)?.uses ?? []) queue.push([...trail, use]);\n}';
 
+const files = sourceFiles().filter(isScanned);
+
+describe('不是規則：結構防線', () => {
   it('沿著 uses 一層一層往下走的寫法，三條規則都抓得到', () => {
     const file = { path: 'src/filter/route-reach.ts', text: walker };
 
@@ -153,10 +155,6 @@ describe('判準本身', () => {
     expect(isScanned({ path: 'src/filter/review-depth.test.ts', text: '' })).toBe(true);
     expect(isScanned({ path: 'src/test/graphRules.test.ts', text: '' })).toBe(false);
   });
-});
-
-describe('view-data、filter、layout、place、start 和測試資料不自己走圖：節點、線、路徑、上下層都從 ViewData 來', () => {
-  const files = sourceFiles().filter(isScanned);
 
   it('掃描範圍不是空的', () => {
     expect(files.length).toBeGreaterThan(0);

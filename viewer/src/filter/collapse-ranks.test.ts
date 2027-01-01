@@ -13,7 +13,7 @@ function requestRanks(links: readonly (readonly [string, string])[], starts: rea
   };
 }
 
-describe('照預先排好的上下層，算出每張卡是被誰帶出來的', () => {
+describe('不是規則：計算細節', () => {
   it('離起點近的先排；同一層裡，前面那張卡帶出來的排前面', () => {
     const ranks = settleRanks(requestRanks([['A', 'C'], ['B', 'D'], ['C', 'E'], ['D', 'E'], ['B', 'C']], ['A', 'B']));
 

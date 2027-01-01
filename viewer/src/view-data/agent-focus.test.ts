@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demoFocusText from '../../demo/focus.json?raw';
 import { parseAgentFocus } from './agent-focus';
 
-describe('讀 agent 寫的 focus.json', () => {
+describe('不是規則：格式契約', () => {
   it('伺服器回 null 時當成沒有焦點', () => {
     expect(parseAgentFocus('null')).toBeUndefined();
   });

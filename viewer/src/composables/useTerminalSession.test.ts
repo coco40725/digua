@@ -60,18 +60,10 @@ function startSession(root: ParentNode = createServedRoot()) {
   return { session: useTerminalSession({ root, page: PAGE, createSocket }), sockets };
 }
 
-describe('useTerminalSession', () => {
+describe('不是規則：格式契約', () => {
   beforeEach(() => vi.useFakeTimers());
+
   afterEach(() => vi.useRealTimers());
-
-  it('頁面裡沒有 token 時是 unavailable，打開也不連線', () => {
-    const { session, sockets } = startSession(document.createElement('div'));
-
-    session.open();
-
-    expect(session.state.value).toEqual({ status: 'unavailable' });
-    expect(sockets).toEqual([]);
-  });
 
   it('帶 token 連到同一個 host，接上時先清畫面再收輸出', () => {
     const { session, sockets } = startSession();
@@ -122,42 +114,5 @@ describe('useTerminalSession', () => {
     sockets[0]?.acceptConnection();
     expect(session.sendBytes(bytes)).toBe(true);
     expect(sockets[0]?.sentFrames).toEqual([bytes]);
-  });
-
-  it('斷線後照退避時間重連，頁面自己關掉就不再重連', () => {
-    const { session, sockets } = startSession();
-
-    session.open();
-    sockets[0]?.acceptConnection();
-    sockets[0]?.receive(ATTACHED);
-    sockets[0]?.dropConnection();
-
-    expect(session.state.value).toEqual({ status: 'reconnecting', attempt: 1, delayMs: 500 });
-
-    vi.advanceTimersByTime(499);
-    expect(sockets).toHaveLength(1);
-    vi.advanceTimersByTime(1);
-    expect(sockets).toHaveLength(2);
-    expect(session.state.value).toEqual({ status: 'connecting', attempt: 1 });
-
-    sockets[1]?.dropConnection();
-    session.close();
-    vi.advanceTimersByTime(60_000);
-
-    expect(sockets).toHaveLength(2);
-    expect(session.state.value).toEqual({ status: 'idle' });
-  });
-
-  it('程式結束時是 exited，伺服器的 error 留在 lastError', () => {
-    const { session, sockets } = startSession();
-
-    session.open();
-    sockets[0]?.acceptConnection();
-    sockets[0]?.receive(ATTACHED);
-    sockets[0]?.receive('{"type":"error","message":"bad size"}');
-    sockets[0]?.receive('{"type":"exited","code":0,"signal":null,"failure":null}');
-
-    expect(session.lastError.value).toBe('bad size');
-    expect(session.state.value).toMatchObject({ status: 'exited', exit: { code: 0 } });
   });
 });

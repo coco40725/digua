@@ -1159,7 +1159,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 循環框標題的寬度是估的（240px），目前的中英文都夠；標題再變長，線可能壓到字尾。9.97 曾在標題下多一行解法、把禁區放大成 560×48，那一行拿掉後改回來了。
 - 標題列加高，整張圖往下多了幾十 px。
 
-**落點**　`viewer/src/layout/dependency-edges.ts` 的 `routeDependencyEdges`、`showDependencyEdges`、`listDependencyObstacles`、`selectSourceSide`、`placePorts`、`measureStub`；`gutter-grid.ts` 的 `listGridLines`、`buildGutterGrid`；`gutter-search.ts` 的 `findGutterPath`；`gutter-spread.ts` 的 `splitSharedLanes`；`dependency-canvas.ts` 的 `DEPENDENCY_REGION_TOP`、`DEPENDENCY_CYCLE_TOP`；`viewer/src/components/DependencyCanvas.vue` 的 `routedEdges`、`placedEdges`；`viewer/src/layout/dependency-edges.test.ts`
+**落點**　`viewer/src/layout/dependency-edges.ts` 的 `routeDependencyEdges`、`showDependencyEdges`、`listDependencyObstacles`、`selectSourceSide`、`placePorts`、`measureStub`；`gutter-grid.ts` 的 `listGridLines`、`buildGutterGrid`；`gutter-search.ts` 的 `findGutterPath`；`gutter-spread.ts` 的 `splitSharedLanes`；`dependency-canvas.ts` 的 `DEPENDENCY_REGION_TOP`、`DEPENDENCY_CYCLE_TOP`；`viewer/src/components/DependencyCanvas.vue` 的 `routedEdges`、`placedEdges`；`viewer/src/specs/cycles/dependency-edges.test.ts`、`viewer/src/specs/dependency-map/dependency-edges.test.ts`
 
 ## 9.89 相依地圖每條線都畫：同一個終點合成一個入口，跨區從側邊進，同一列走弧線，外部群組放在用到它的那一區下面
 
@@ -1186,7 +1186,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 外部群組往右挪半張卡，是假設那一區中間有一疊卡；那一區的卡不在中間時，挪了也不一定比較直。
 - 舊報告裡的 `implied` 欄位畫面直接忽略；schema 不再認得這個欄位，用新的 schema 驗舊報告會報錯。
 
-**落點**　`viewer/src/layout/dependency-terminals.ts` 的 `selectSides`、`listTerminalChoices`、`measureOverlapLine`；`dependency-edges.ts` 的 `routeDependencyEdges`、`routeEdge`、`findRoute`、`showDependencyEdges`；`dependency-arcs.ts` 的 `routeRowArcs`、`isUnderZone`；`row-arcs.ts` 的 `placeArcLanes`、`measureArcRoom`；`gutter-search.ts` 的 `findGutterPath`（多個起點和終點、`TRUNK_SHARE`）；`gutter-spread.ts` 的 `splitSharedLanes`（照入口錯開）；`dependency-canvas.ts` 的 `measureCycleTop`、`placeExternals`、`findHomeRegion`；`viewer/src/components/DependencyCanvas.vue`；`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `mark_edges`，`dependency_edge.rs`；`crates/core/src/query/dependency_lookup.rs`、`dependency_answer.rs`；`schemas/view-data.schema.json`；`viewer/src/layout/dependency-edges.test.ts`、`dependency-canvas.test.ts`；`crates/core/tests/dependency_map.rs` 的 `edge_that_skips_a_layer_stays_on_the_map_as_a_plain_edge`
+**落點**　`viewer/src/layout/dependency-terminals.ts` 的 `selectSides`、`listTerminalChoices`、`measureOverlapLine`；`dependency-edges.ts` 的 `routeDependencyEdges`、`routeEdge`、`findRoute`、`showDependencyEdges`；`dependency-arcs.ts` 的 `routeRowArcs`、`isUnderZone`；`row-arcs.ts` 的 `placeArcLanes`、`measureArcRoom`；`gutter-search.ts` 的 `findGutterPath`（多個起點和終點、`TRUNK_SHARE`）；`gutter-spread.ts` 的 `splitSharedLanes`（照入口錯開）；`dependency-canvas.ts` 的 `measureCycleTop`、`placeExternals`、`findHomeRegion`；`viewer/src/components/DependencyCanvas.vue`；`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `mark_edges`，`dependency_edge.rs`；`crates/core/src/query/dependency_lookup.rs`、`dependency_answer.rs`；`schemas/view-data.schema.json`；`viewer/src/specs/cycles/dependency-edges.test.ts`、`viewer/src/specs/dependency-map/dependency-edges.test.ts`、`dependency-canvas.test.ts`；`crates/core/tests/dependency_map.rs` 的 `edge_that_skips_a_layer_stays_on_the_map_as_a_plain_edge`
 
 ## 9.90 循環裡的線改成框裡的相依矩陣，不再畫弧線
 
@@ -1211,7 +1211,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 矩陣的大小是固定的（格子 34px、名字欄 132px），名字太長會截斷，引用數到五位數時格子會擠。
 - 循環折成兩行以上時，矩陣只跟第一行對齊；成員很多時矩陣比卡片高，框的下緣照矩陣算。
 
-**落點**　`viewer/src/layout/cycle-matrix.ts` 的 `buildCycleMatrix`、`measureMatrixSize`；`dependency-canvas.ts` 的 `placeCycleSegment`、`placeCenteredBlocks`、`placeCycleFrame`；`dependency-edges.ts` 的 `isMatrixPair`、`listEdgeEnds`；`viewer/src/components/DependencyCycleMatrix.vue`、`DependencyCanvas.vue`（`hoveredPair`、`cellTitles`）；`viewer/src/filter/legend-entries.ts` 的 `cell-cycle`；`viewer/src/layout/dependency-canvas.test.ts`、`dependency-edges.test.ts`。拿掉 `row-arcs.ts`、`dependency-arcs.ts`、`DependencyTone` 的 `cycle`。
+**落點**　`viewer/src/layout/cycle-matrix.ts` 的 `buildCycleMatrix`、`measureMatrixSize`；`dependency-canvas.ts` 的 `placeCycleSegment`、`placeCenteredBlocks`、`placeCycleFrame`；`dependency-edges.ts` 的 `isMatrixPair`、`listEdgeEnds`；`viewer/src/components/DependencyCycleMatrix.vue`、`DependencyCanvas.vue`（`hoveredPair`、`cellTitles`）；`viewer/src/filter/legend-entries.ts` 的 `cell-cycle`；`viewer/src/specs/cycles/dependency-canvas.test.ts`、`viewer/src/specs/dependency-map/dependency-canvas.test.ts`、`dependency-edges.test.ts`。拿掉 `row-arcs.ts`、`dependency-arcs.ts`、`DependencyTone` 的 `cycle`。
 
 ## 9.91 只在 SQL 裡看到的表也算表，關鍵字掃描只認表的位置
 
@@ -1273,7 +1273,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 卡片 id 原樣寫在網址裡，namespace 長的話網址很長。複製出來的網址拿去開另一份報告時，不存在的起點不會被拿掉（不走圖就沒辦法確認卡片在不在），局部圖只會是空的。
 - 判斷「瀏覽器自己換網址」靠 `RouterHistory.listen`，它在 vue-router 的 popstate 處理裡同步呼叫。改用 `window` 的 `popstate` 不行：vue-router 的導航在它自己的 listener 之後就跑完了，輪到我們的 listener 時 `afterEach` 早就過了。之後的 vue-router 如果改了這個順序，上一頁會換了網址卻沒換畫面；`viewer/e2e/history.e2e.ts` 守著這件事，jsdom 的單元測試抓不到。
 
-**落點**　`viewer/src/place/place.ts` 的 `Place`、`PlaceRules`、`normalizePlace`、`createFirstPlace`，`place-route.ts` 的 `encodePlace`、`decodePlace`、`isSamePlace`、`formatPlaceRoute`、`PLACE_ROUTE_PATHS`，`place-rules.ts` 的 `buildPlaceRules`；`viewer/src/composables/usePlace.ts` 的 `usePlace`，`usePlaceHistory.ts` 的 `createPlaceRouter`、`linkPlaceRouter`、`usePlaceHistory`；`viewer/src/main.ts`（只有主視窗 `app.use(router)`，等 `router.isReady()` 才掛上）；`useArchitectureFocus.ts` 的 `useTraceStarts`；`useServeBridge.ts` 的 `receiveFocus`；`viewer/.dependency-cruiser.cjs` 的 `place-only-below`；測試 `viewer/src/place/place.test.ts`、`viewer/src/composables/usePlaceHistory.test.ts`、`viewer/e2e/history.e2e.ts`、`viewer/e2e/agent.e2e.ts`。拿掉 `viewer/src/filter/focus-history.ts`、`viewer/src/composables/useFocusHistory.ts`、`AgentFocusBar.vue` 的上一步、下一步。
+**落點**　`viewer/src/place/place.ts` 的 `Place`、`PlaceRules`、`normalizePlace`、`createFirstPlace`，`place-route.ts` 的 `encodePlace`、`decodePlace`、`isSamePlace`、`formatPlaceRoute`、`PLACE_ROUTE_PATHS`，`place-rules.ts` 的 `buildPlaceRules`；`viewer/src/composables/usePlace.ts` 的 `usePlace`，`usePlaceHistory.ts` 的 `createPlaceRouter`、`linkPlaceRouter`、`usePlaceHistory`；`viewer/src/main.ts`（只有主視窗 `app.use(router)`，等 `router.isReady()` 才掛上）；`useArchitectureFocus.ts` 的 `useTraceStarts`；`useServeBridge.ts` 的 `receiveFocus`；`viewer/.dependency-cruiser.cjs` 的 `place-only-below`；測試 `viewer/src/place/place.test.ts`、`viewer/src/specs/navigation/usePlaceHistory.test.ts`、`viewer/e2e/history.e2e.ts`、`viewer/e2e/agent.e2e.ts`。拿掉 `viewer/src/filter/focus-history.ts`、`viewer/src/composables/useFocusHistory.ts`、`AgentFocusBar.vue` 的上一步、下一步。
 
 ## 9.93 開著的報告在背景跟 origin 比對，可以不管快取重新分析，換了 digua、extractor 或執行環境就不重用
 
@@ -1306,7 +1306,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 
 **代價**　執行環境的版本一個 serve 只問一次：serve 開著的時候升級 .NET SDK 或 Node.js，要重開 serve 才會發現。第一次列報告或分析時要多等這三個指令：驗證的機器上 `dotnet --version` 約 0.12 秒，`dotnet --list-runtimes`、`node --version` 都不到 0.01 秒，之後不再花。要密碼的 SSH 金鑰、沒登入的 HTTPS 這種失敗，重試也不會好，畫面會一直是「不確定」，滑鼠提示寫著 git 的訊息，要使用者自己開 ssh-agent 或登入。`--report` 的比對只跟同一個 serve 裡的 fetch 共用鎖，另一個 serve 剛好同時 fetch 同一個 repo 時，其中一邊會失敗，靠上面的重試補回來。指紋寧可多變：改 `crates/cli/src` 裡跟分析無關的程式（終端機、HTTP）也會讓報告重跑；extractor 內容沒變但重編一次、或複製到別處，修改時間變了也會重跑。這些只是多跑一次分析。build script 讀約 1.6MB 原始碼，跑一次約 5ms，只在列出的路徑有檔案變動時才跑。每 5 分鐘一次 `git fetch` 會多一點網路流量，也會更新 `origin/` 開頭的 remote-tracking ref；這跟按「分析」時本來就會做的事一樣，不碰工作目錄、本機 branch 和設定。`source.json` 多兩個欄位：舊版 digua 讀新的 `source.json` 不受影響（多的欄位會被忽略），新版讀舊的就當成舊版做的、要重跑。
 
-**落點**　`crates/cli/build.rs`，`crates/cli/src/analyzer_fingerprint.rs` 的 `AnalyzerFingerprint::compute`、`compute_runtime_fingerprint`，`runner.rs` 的 `load_runtime_version`，`runner/extractor_runtime.rs` 的 `ExtractorRuntime::list_version_arguments`，`report_source.rs` 的 `DIGUA_VERSION`、`ReportSource::is_reusable`、`is_current_build`、`describe_rerun`，`analysis_job.rs` 的 `find_reusable_source`，`change_request.rs` 的 `ChangeRequest`，`analysis_job.rs` 的 `AnalysisJob`（`force`、`fetch_branches` 的 `fetch_gate`），`freshness_check.rs` 的 `FreshnessCheck::run`，`freshness_watch.rs` 的 `FreshnessWatch::start_due_check`、`describe`，`freshness_status.rs` 的 `FreshnessStatus::is_due`、`compute_wait`、`finish`，`report_session.rs` 的 `ReportSession::route`，`branch_lag.rs`，`start_state.rs` 的 `StartState::open_report`，`start_session.rs` 的 `describe_freshness`、`is_checkable`，`serve_command.rs` 的 `--freshness-interval`，`saved_report.rs` 的 `outdated`、`rerun`；`viewer/src/start/freshness.ts` 的 `parseFreshness`、`describeFreshness`、`computeFreshnessDelay`，`composables/useFreshness.ts`，`components/FreshnessStatus.vue`、`StartRecentReports.vue`；測試 `crates/cli/tests/freshness.rs`、`viewer/src/start/freshness.test.ts`、`viewer/src/composables/useFreshness.test.ts`、`viewer/e2e/freshness.e2e.ts`
+**落點**　`crates/cli/build.rs`，`crates/cli/src/analyzer_fingerprint.rs` 的 `AnalyzerFingerprint::compute`、`compute_runtime_fingerprint`，`runner.rs` 的 `load_runtime_version`，`runner/extractor_runtime.rs` 的 `ExtractorRuntime::list_version_arguments`，`report_source.rs` 的 `DIGUA_VERSION`、`ReportSource::is_reusable`、`is_current_build`、`describe_rerun`，`analysis_job.rs` 的 `find_reusable_source`，`change_request.rs` 的 `ChangeRequest`，`analysis_job.rs` 的 `AnalysisJob`（`force`、`fetch_branches` 的 `fetch_gate`），`freshness_check.rs` 的 `FreshnessCheck::run`，`freshness_watch.rs` 的 `FreshnessWatch::start_due_check`、`describe`，`freshness_status.rs` 的 `FreshnessStatus::is_due`、`compute_wait`、`finish`，`report_session.rs` 的 `ReportSession::route`，`branch_lag.rs`，`start_state.rs` 的 `StartState::open_report`，`start_session.rs` 的 `describe_freshness`、`is_checkable`，`serve_command.rs` 的 `--freshness-interval`，`saved_report.rs` 的 `outdated`、`rerun`；`viewer/src/start/freshness.ts` 的 `parseFreshness`、`describeFreshness`、`computeFreshnessDelay`，`composables/useFreshness.ts`，`components/FreshnessStatus.vue`、`StartRecentReports.vue`；測試 `crates/cli/tests/freshness.rs`、`viewer/src/specs/freshness/freshness.test.ts`、`viewer/src/specs/freshness/useFreshness.test.ts`、`viewer/e2e/freshness.e2e.ts`
 
 ## 9.94 系統架構只留相依地圖，定位一張卡改成跳到列著它的那一層；網址裡的位置一律寫數字
 
@@ -1623,7 +1623,7 @@ C# extractor 選依賴 framework，不選 self-contained：分析 C# 專案時�
 - 只有一區的層（展開之後都是）也照「前端放左邊」：前端的層那一格在左邊。
 - 不跟著滑鼠寫全名之後，列頭被縮短的名字（拿掉共同前綴、折兩行）要停一下等 `title` 才看得到全名。
 
-**落點**　`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `mark_isolated`、`is_level_link`；`ranked_unit.rs` 的 `isolated`；`crates/core/src/query/level_unit_answer.rs`；`schemas/view-data.schema.json`；`docs/agent-guide.md`；`crates/core/tests/dependency_map.rs` 的 `unit_linked_only_to_units_outside_its_level_is_isolated`、`unit_linked_only_to_a_database_on_the_top_level_is_isolated`；`viewer/src/layout/dependency-canvas.ts` 的 `placeColumnLines`、`placeRankedLines`、`placeShelf`、`addShelf`，`dependency-edges.ts` 的 `FRAME_KINDS`，`cycle-matrix.ts` 的 `MATRIX_CAPTION`；`viewer/src/components/DependencyCanvas.vue`、`DependencyFrameNode.vue`、`DependencyUnitNode.vue`、`DependencyCycleMatrix.vue`、`DependencyMatrixView.vue`；`viewer/src/test/graphRules.test.ts`；測試 `viewer/src/layout/dependency-canvas.test.ts`、`viewer/e2e/architecture.e2e.ts`
+**落點**　`crates/core/src/view/architecture/dependency_map_builder.rs` 的 `mark_isolated`、`is_level_link`；`ranked_unit.rs` 的 `isolated`；`crates/core/src/query/level_unit_answer.rs`；`schemas/view-data.schema.json`；`docs/agent-guide.md`；`crates/core/tests/dependency_map.rs` 的 `unit_linked_only_to_units_outside_its_level_is_isolated`、`unit_linked_only_to_a_database_on_the_top_level_is_isolated`；`viewer/src/layout/dependency-canvas.ts` 的 `placeColumnLines`、`placeRankedLines`、`placeShelf`、`addShelf`，`dependency-edges.ts` 的 `FRAME_KINDS`，`cycle-matrix.ts` 的 `MATRIX_CAPTION`；`viewer/src/components/DependencyCanvas.vue`、`DependencyFrameNode.vue`、`DependencyUnitNode.vue`、`DependencyCycleMatrix.vue`、`DependencyMatrixView.vue`；`viewer/src/test/graphRules.test.ts`；測試 `viewer/src/specs/cycles/dependency-canvas.test.ts`、`viewer/src/specs/dependency-map/dependency-canvas.test.ts`、`viewer/e2e/architecture.e2e.ts`
 
 ## 9.105 相依地圖照真的資料夾一路往下分，循環藏在哪一層由 core 標在卡上；extension 區塊算在包住它的 static class
 
@@ -1768,7 +1768,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - `via` 只認三種寫法。GraphQL 文件先存進變數、物件，再傳給送出的函式，或經過兩層函式才送出時，`via` 是第一個接到文件的函式，不一定是真正送出的那一層。舊快照沒有 `via`，相依地圖照舊由寫請求的地方出發。
 - 填進介面的那一行只看檔案，不看那個檔案有沒有被畫成單元；寫在專案根目錄、測試這類不畫的檔案時，這筆引用就不畫了。
 
-**落點**　`crates/core/src/view/card_identity.rs` 的 `compute_csharp_class_key`、`split_csharp_id`；`crates/core/src/view/architecture/type_index.rs` 的 `TypeIndex`（`new`、`find_outermost`）；`member_placement.rs` 的 `MemberPlacement::locate`、`describe_nested_member`；`system_graph.rs` 的 `map_declarations`；`member_changes.rs`、`crates/core/src/view/unplaced_db_sets.rs`；`class_reference.rs` 的 `find_source`、`find_foreign_writer`、`create_plugged_reference`；`crates/core/src/link.rs` 的 `push_request_edge`，`link/linked_requests.rs` 的 `senders_by_edge`；`crates/core/src/schema/outbound_request.rs` 的 `via`，`schemas/snapshot.schema.json`；`extractors/typescript/src/collectors/request-senders.ts` 的 `findForwarderId`、`findLiteralSender`、`recordDocumentSenders`，`request-origin.ts` 的 `RequestOrigin`、`describeSender`，`snapshot/snapshot-builder.ts` 的 `addRequestSender`；`crates/core/tests/dependency_types.rs`，`extractors/typescript/test/request-senders.test.ts`
+**落點**　`crates/core/src/view/card_identity.rs` 的 `compute_csharp_class_key`、`split_csharp_id`；`crates/core/src/view/architecture/type_index.rs` 的 `TypeIndex`（`new`、`find_outermost`）；`member_placement.rs` 的 `MemberPlacement::locate`、`describe_nested_member`；`system_graph.rs` 的 `map_declarations`；`member_changes.rs`、`crates/core/src/view/unplaced_db_sets.rs`；`class_reference.rs` 的 `find_source`、`find_foreign_writer`、`create_plugged_reference`；`crates/core/src/link.rs` 的 `push_request_edge`，`link/linked_requests.rs` 的 `senders_by_edge`；`crates/core/src/schema/outbound_request.rs` 的 `via`，`schemas/snapshot.schema.json`；`extractors/typescript/src/collectors/request-senders.ts` 的 `findForwarderId`、`findLiteralSender`、`recordDocumentSenders`，`request-origin.ts` 的 `RequestOrigin`、`describeSender`，`snapshot/snapshot-builder.ts` 的 `addRequestSender`；`crates/core/tests/dependency_types.rs`，`extractors/typescript/test/specs/dependency-map/request-senders.test.ts`
 
 ## 9.110 相依地圖從同一張卡出去的線合成一條，維持原本線寬
 
@@ -1787,7 +1787,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 出口那一段一起走，可能讓某條線多轉一個彎才回到自己的方向。
 - 多條線重疊時視覺上只看得到一條線，要 hover 或點擊卡片才看得出它連到哪些目標。
 
-**落點**　`viewer/src/layout/dependency-edges.ts` 的 `routeEdge`、`rememberEnds`、`markCrowd`、`mergeTrunks`、`showDependencyEdges`；`viewer/src/layout/trunk-runs.ts` 的 `classifySegments`；`gutter-spread.ts` 的 `splitSharedLanes`（每一段一組）；`viewer/src/components/DependencyCanvas.vue` 的 `describeEdgeLayer`；`viewer/src/layout/dependency-edges.test.ts`、`dependency-canvas.test.ts`；DESIGN.md 的 Dependency map
+**落點**　`viewer/src/layout/dependency-edges.ts` 的 `routeEdge`、`rememberEnds`、`markCrowd`、`mergeTrunks`、`showDependencyEdges`；`viewer/src/layout/trunk-runs.ts` 的 `classifySegments`；`gutter-spread.ts` 的 `splitSharedLanes`（每一段一組）；`viewer/src/components/DependencyCanvas.vue` 的 `describeEdgeLayer`；`viewer/src/specs/cycles/dependency-edges.test.ts`、`viewer/src/specs/dependency-map/dependency-edges.test.ts`、`dependency-canvas.test.ts`；DESIGN.md 的 Dependency map
 
 ## 9.111 相依地圖點擊卡片固定亮起連線，由卡片按鈕進入下一層或局部圖
 
@@ -1815,7 +1815,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 看不到「這一層所有單元之間同時的兩兩關係」，要切到「矩陣」才看得到整張 N×N 鳥瞰。
 - 右側連線用 `ResizeObserver` 量卡片位置畫 SVG 貝茲曲線，只在聚焦單一單元時維持低節點數才夠乾淨。
 
-**落點**　`viewer/src/filter/dependency-level.ts` 的 `DependencyLayout`、`selectDefaultLayout`；`viewer/src/place/place-route.ts` 的 `LAYOUT_NUMBERS`；`viewer/src/layout/dependency-explorer.ts` 的 `buildDependencyExplorer`、`filterExplorerLayers`、`buildExplorerFocus`；`viewer/src/components/DependencyExplorerView.vue`、`DependencyExplorerCycles.vue`、`DependencyExplorerSidebar.vue`、`DependencyExplorerStage.vue`、`DependencyExplorerRelation.vue`；`viewer/src/components/DependencyCanvas.vue`、`DependencyTrail.vue`、`CanvasLegend.vue`；`viewer/src/filter/legend-entries.ts`；`viewer/src/layout/dependency-explorer.test.ts`；DESIGN.md 的 Dependency map
+**落點**　`viewer/src/filter/dependency-level.ts` 的 `DependencyLayout`、`selectDefaultLayout`；`viewer/src/place/place-route.ts` 的 `LAYOUT_NUMBERS`；`viewer/src/layout/dependency-explorer.ts` 的 `buildDependencyExplorer`、`filterExplorerLayers`、`buildExplorerFocus`；`viewer/src/components/DependencyExplorerView.vue`、`DependencyExplorerCycles.vue`、`DependencyExplorerSidebar.vue`、`DependencyExplorerStage.vue`、`DependencyExplorerRelation.vue`；`viewer/src/components/DependencyCanvas.vue`、`DependencyTrail.vue`、`CanvasLegend.vue`；`viewer/src/filter/legend-entries.ts`；`viewer/src/specs/dependency-map/dependency-explorer.test.ts`；DESIGN.md 的 Dependency map
 
 ## 9.113 系統架構維持單一左側欄，動態主分頁跟著目前畫布切換，檔案樹依視圖定位
 
@@ -1828,7 +1828,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 在並排模式同時開著相依地圖和局部圖時，「本層導覽」和「局部圖已選」共用同一個主分頁，要在面板頂端切一下才看得到另一邊。
 - 進入探索版面時若原本停在「路徑」或主分頁會自動切到「本層導覽」（停在「檔案」或「筆記」則維持原樣，避免中斷瀏覽）。
 
-**落點**　`viewer/src/composables/useLayoutPrefs.ts` 的 `CanvasPanelView`、`canvasPanelView`；`viewer/src/composables/useDependencyMap.ts` 的 `dependencyExplorer`、`findFolderScope`；`viewer/src/composables/useReviewState.ts` 的 `showFocus`、`isFocusTabActive`、`isSplitFocus`、`activeCanvasView`；`viewer/src/components/ActivityRail.vue`、`LeftPanel.vue`、`DependencyExplorerView.vue`、`DependencyExplorerSidebar.vue`、`FocusPane.vue`、`MainCanvas.vue`、`CanvasPanel.vue`、`FileFolder.vue`；`viewer/src/composables/useFileFocus.ts` 的 `openFocusFile`、`openFolderLevel`；`viewer/src/filter/dependency-spot.ts` 的 `findFolderDependencyScope`；`viewer/src/filter/dependency-spot.test.ts`；DESIGN.md 的 Dependency map
+**落點**　`viewer/src/composables/useLayoutPrefs.ts` 的 `CanvasPanelView`、`canvasPanelView`；`viewer/src/composables/useDependencyMap.ts` 的 `dependencyExplorer`、`findFolderScope`；`viewer/src/composables/useReviewState.ts` 的 `showFocus`、`isFocusTabActive`、`isSplitFocus`、`activeCanvasView`；`viewer/src/components/ActivityRail.vue`、`LeftPanel.vue`、`DependencyExplorerView.vue`、`DependencyExplorerSidebar.vue`、`FocusPane.vue`、`MainCanvas.vue`、`CanvasPanel.vue`、`FileFolder.vue`；`viewer/src/composables/useFileFocus.ts` 的 `openFocusFile`、`openFolderLevel`；`viewer/src/filter/dependency-spot.ts` 的 `findFolderDependencyScope`；`viewer/src/specs/search/dependency-spot.test.ts`；DESIGN.md 的 Dependency map
 
 ## 9.114 「防線與測試」的循環相依每一列可以展開，列出兩個方向的檔案和行號
 
@@ -1845,7 +1845,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 行號有兩種來源：core 建議拿掉的線用快照的 `evidence`，是引用那一行；其他線用呼叫端成員的宣告位置（`start_line`），是那個函式或元件開始的那一行，不一定是引用那一行。這跟地圖側欄一樣。
 - 循環的標題照舊用 ` → ` 串起成員名字，看起來像有方向，其實只是成員清單。
 
-**落點**　`viewer/src/components/ChecksFindingRow.vue`、`ChecksCycleSites.vue`、`DependencyCycleLegs.vue`、`ChecksDetailPanel.vue`、`DependencyEdgeDetails.vue`、`checks-pane.css`；`viewer/src/view-data/dependency-edge-details.ts` 的 `selectDetailLevel`、`DependencyCycleEdgeDetail`；`dependency-edge-sites.ts` 的 `toSystemUseKind`；`viewer/src/view-data/dependency-edge-details.test.ts`；`viewer/src/i18n/*/guards.ts` 的 `detail.showSites`、`detail.hideSites`
+**落點**　`viewer/src/components/ChecksFindingRow.vue`、`ChecksCycleSites.vue`、`DependencyCycleLegs.vue`、`ChecksDetailPanel.vue`、`DependencyEdgeDetails.vue`、`checks-pane.css`；`viewer/src/view-data/dependency-edge-details.ts` 的 `selectDetailLevel`、`DependencyCycleEdgeDetail`；`dependency-edge-sites.ts` 的 `toSystemUseKind`；`viewer/src/specs/cycles/dependency-edge-details.test.ts`；`viewer/src/i18n/*/guards.ts` 的 `detail.showSites`、`detail.hideSites`
 
 ## 9.115 左側欄的「畫布」按鈕固定一個圖示，面板內容跟著主畫面的分頁
 
@@ -1892,7 +1892,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 不在建議拿掉的線上的引用，行號是呼叫端成員開始的那一行（9.114 的代價），所以路徑只寫檔名，不寫行號；行號在「看引用位置」裡。
 - 檢核頁每一列都在畫面上算一次，循環很多時會慢一點；IMS 目前 2 個循環。
 
-**落點**　`viewer/src/view-data/cycle-route.ts` 的 `buildCycleRoute`、`listCoveringLoops`、`traceShortestLines`；`dependency-edge-sites.ts` 的 `listBreakSites`（帶出兩端的類別）；`viewer/src/components/CycleRouteSummary.vue`、`ChecksFindingRow.vue`、`DependencyEdgeDetails.vue`；`viewer/src/i18n/*/details.ts` 的 `dependency.cycleRoute`；`viewer/src/view-data/cycle-route.test.ts`
+**落點**　`viewer/src/view-data/cycle-route.ts` 的 `buildCycleRoute`、`listCoveringLoops`、`traceShortestLines`；`dependency-edge-sites.ts` 的 `listBreakSites`（帶出兩端的類別）；`viewer/src/components/CycleRouteSummary.vue`、`ChecksFindingRow.vue`、`DependencyEdgeDetails.vue`；`viewer/src/i18n/*/details.ts` 的 `dependency.cycleRoute`；`viewer/src/specs/cycles/cycle-route.test.ts`
 
 ## 9.118 `git archive` 的輸出在 digua 裡解開，不呼叫系統的 `tar`
 
@@ -1921,7 +1921,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 鍵盤操作、讀屏的屬性要自己維護，瀏覽器內建的行為（例如手機上的原生選單）沒有了。
 - 用鍵盤移動時，清單不會自動把選到的那一項捲進畫面。
 
-**落點**　`viewer/src/components/BranchPicker.vue`；`viewer/src/start/branch-matches.ts` 的 `listMatchingBranches`；`StartArchitecturePanel.vue`、`StartReviewPanel.vue`、`StartLinkTarget.vue`、`StartProjectWorkspace.vue`；`viewer/src/start/branch-matches.test.ts`、`viewer/e2e/start.e2e.ts`
+**落點**　`viewer/src/components/BranchPicker.vue`；`viewer/src/start/branch-matches.ts` 的 `listMatchingBranches`；`StartArchitecturePanel.vue`、`StartReviewPanel.vue`、`StartLinkTarget.vue`、`StartProjectWorkspace.vue`；`viewer/src/specs/pick-changes/branch-matches.test.ts`、`viewer/e2e/start.e2e.ts`
 
 ## 9.120 檢核頁的檢查項目放在上方一排卡片，不再是第二條左欄
 
@@ -1963,7 +1963,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 認測試靠路徑和專案名稱；放在一般資料夾、不叫 `*.test.*` 的測試，或不照 `.Tests` 命名的 C# 測試專案，會被當成正式程式。
 - 舊版 digua 做的報告，測試覆蓋照舊是假的，要重新分析才會更新。
 
-**落點**　`extractors/typescript/src/collectors/source-context.ts` 的 `isTestFile`、`TEST_DIRECTORY_NAMES`；`source-walker.ts` 的 `walkTestFile`、`addDeclaredSymbol`、`TEST_FILE_SYMBOL`；`extractors/typescript/test/symbols.test.ts`；`extractors/csharp/src/Digua.Extractor.CSharp/Reader/ProjectDiscovery.cs` 的 `FindProjects`；`fixtures/csharp/call-graph/Shop.Tests`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/CallGraphTests.cs`；`crates/core/src/view/architecture/test_split.rs` 的 `strip_tests`、`collect_test_classes`、`is_test_reference`；`test_coverage_builder.rs` 的 `build_test_coverage`；`architecture_builder.rs` 的 `build_architecture_view`；`view_builder.rs` 的 `build_architecture`；`report_inputs.rs`、`report_extensions.rs` 的 `test_classes`；`crates/cli/src/analyze_arguments.rs` 的 `split_tests`；`crates/core/tests/test_split.rs`
+**落點**　`extractors/typescript/src/collectors/source-context.ts` 的 `isTestFile`、`TEST_DIRECTORY_NAMES`；`source-walker.ts` 的 `walkTestFile`、`addDeclaredSymbol`、`TEST_FILE_SYMBOL`；`extractors/typescript/test/specs/calls/symbols.test.ts`、`extractors/typescript/test/specs/pages/symbols.test.ts`、`extractors/typescript/test/specs/request-links/symbols.test.ts`、`extractors/typescript/test/specs/test-coverage/symbols.test.ts`；`extractors/csharp/src/Digua.Extractor.CSharp/Reader/ProjectDiscovery.cs` 的 `FindProjects`；`fixtures/csharp/call-graph/Shop.Tests`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/CallGraphTests.cs`；`crates/core/src/view/architecture/test_split.rs` 的 `strip_tests`、`collect_test_classes`、`is_test_reference`；`test_coverage_builder.rs` 的 `build_test_coverage`；`architecture_builder.rs` 的 `build_architecture_view`；`view_builder.rs` 的 `build_architecture`；`report_inputs.rs`、`report_extensions.rs` 的 `test_classes`；`crates/cli/src/analyze_arguments.rs` 的 `split_tests`；`crates/core/tests/test_split.rs`
 
 ## 9.122 專案概況寫架構報告的 branch、commit 和 commit 日期，不寫「多久以前做的」
 
@@ -1990,7 +1990,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **代價**　名字變長，側欄和清單比較容易換行。
 
-**落點**　`viewer/src/layout/matrix-names.ts` 的 `MatrixName.head`、`shortenMatrixName`；`components/MatrixRowName.vue`；`layout/matrix-names.test.ts`
+**落點**　`viewer/src/layout/matrix-names.ts` 的 `MatrixName.head`、`shortenMatrixName`；`components/MatrixRowName.vue`；`viewer/src/layout/matrix-names.test.ts`
 
 ## 9.124 檢核的項目放進最左邊的側欄，finding 依所在的層分組
 
@@ -2038,7 +2038,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 測試專案的判斷規則在 Rust（`is_test_project_name`）和 C#（`GraphqlTestRequestCollector.IsTestProjectName`）各寫一份，改一邊要記得改另一邊。
 - 自己寫的 GraphQL parser 只檢查語法夠不夠找欄位；參數值和變數定義只跳過不驗證，少數不合法的字串可能被當成 GraphQL。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/GraphqlTestRequestCollector.cs`、`GraphqlDocumentReader.cs`、`GraphqlParser.cs`、`GraphqlTokens.cs`、`GraphqlToken.cs`、`GraphqlTokenKind.cs`、`GraphqlSelection.cs`、`GraphqlSelectionKind.cs`、`GraphqlDefinition.cs`、`GraphqlOperationTarget.cs`、`CollectorSet.cs`；`Snapshot/OutboundRequestEntry.cs`、`SnapshotBuilder.cs` 的 `AddOutboundRequest`、`SnapshotDocument.cs`；`fixtures/csharp/call-graph/Shop.Tests/CatalogGraphqlTests.cs`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/GraphqlTestRequestTests.cs`；`extractors/typescript/src/collectors/import-picks.ts` 的 `findPickedExports`、`reference-collector.ts` 的 `recordImportedExports`、`lazy-routes.ts`；`extractors/typescript/test/lazy-routes.test.ts`；`crates/core/src/view/architecture/rendered_classes.rs` 的 `collect_rendered_classes`；`test_coverage_builder.rs` 的 `build_test_coverage`、`add_rendered_classes`；`architecture_builder.rs` 的 `build_architecture_view`；`report_inputs.rs`、`report_extensions.rs` 的 `rendered_classes`；`crates/cli/src/analyze_arguments.rs` 的 `split_tests`；`crates/core/tests/test_coverage.rs`、`rendered_classes.rs`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/GraphqlTestRequestCollector.cs`、`GraphqlDocumentReader.cs`、`GraphqlParser.cs`、`GraphqlTokens.cs`、`GraphqlToken.cs`、`GraphqlTokenKind.cs`、`GraphqlSelection.cs`、`GraphqlSelectionKind.cs`、`GraphqlDefinition.cs`、`GraphqlOperationTarget.cs`、`CollectorSet.cs`；`Snapshot/OutboundRequestEntry.cs`、`SnapshotBuilder.cs` 的 `AddOutboundRequest`、`SnapshotDocument.cs`；`fixtures/csharp/call-graph/Shop.Tests/CatalogGraphqlTests.cs`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/GraphqlTestRequestTests.cs`；`extractors/typescript/src/collectors/import-picks.ts` 的 `findPickedExports`、`reference-collector.ts` 的 `recordImportedExports`、`lazy-routes.ts`；`extractors/typescript/test/specs/pages/routes.test.ts`；`crates/core/src/view/architecture/rendered_classes.rs` 的 `collect_rendered_classes`；`test_coverage_builder.rs` 的 `build_test_coverage`、`add_rendered_classes`；`architecture_builder.rs` 的 `build_architecture_view`；`report_inputs.rs`、`report_extensions.rs` 的 `rendered_classes`；`crates/cli/src/analyze_arguments.rs` 的 `split_tests`；`crates/core/tests/test_coverage.rs`、`rendered_classes.rs`
 
 ## 9.126 25 個單元以上才自動切到探索，切換時畫面上方寫出原因
 
@@ -2053,7 +2053,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 從圖切回探索時，網址回到預設（不寫 `matrix`），說明列會再出現一次。
 - 24 個單元的層畫成圖時卡片很多，線比以前容易擠。
 
-**落點**　`viewer/src/filter/dependency-level.ts` 的 `EXPLORER_UNIT_THRESHOLD`、`selectDefaultLayout`；`viewer/src/place/place.ts` 的 `isDefaultExplorer`；`viewer/src/components/DependencyExplorerView.vue`、`dependency-explorer.css` 的 `.explorer-auto-note`；`viewer/src/i18n/*/dependency.ts` 的 `explorer.autoNote`、`explorer.showGraph`；`viewer/src/filter/dependency-level.test.ts`、`viewer/src/place/place.test.ts`、`viewer/e2e/architecture.e2e.ts`
+**落點**　`viewer/src/filter/dependency-level.ts` 的 `EXPLORER_UNIT_THRESHOLD`、`selectDefaultLayout`；`viewer/src/place/place.ts` 的 `isDefaultExplorer`；`viewer/src/components/DependencyExplorerView.vue`、`dependency-explorer.css` 的 `.explorer-auto-note`；`viewer/src/i18n/*/dependency.ts` 的 `explorer.autoNote`、`explorer.showGraph`；`viewer/src/specs/cycles/dependency-level.test.ts`、`viewer/src/specs/dependency-map/dependency-level.test.ts`、`viewer/src/place/place.test.ts`、`viewer/e2e/architecture.e2e.ts`
 
 ## 9.127 拿掉 `.digua/architecture.yml`，邊界防線改成照 dependency-cruiser 規則逐一判斷每個 import
 
@@ -2087,7 +2087,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - `vm` 不是完整的安全沙箱，設定檔還是被執行了，跟 C# extractor 跑 `dotnet build` 一樣只對信任的 repo 跑（第 8 章）。設定檔 `require` 別的檔就整份讀不出來。
 - 舊的報告裡沒有 `boundary_rules`，要重新分析，邊界防線才會有線是綠的。
 
-**落點**　`extractors/typescript/src/collectors/boundary-config.ts` 的 `findBoundaryConfigPath`、`readBoundaryConfig`；`boundary-checks.ts` 的 `listFileImports`、`checkRule`；`source-walker.ts` 的 `collectBoundaryChecks`；`snapshot/snapshot-model.ts` 的 `BoundaryConfigEntry`；`extractors/typescript/test/boundary-rules.test.ts`；`schemas/snapshot.schema.json` 的 `boundary_configs`；`crates/core/src/schema/boundary_config.rs`、`boundary_rule.rs`、`boundary_check.rs`、`boundary_config_status.rs`；`crates/core/src/view/architecture/boundary_index.rs` 的 `BoundaryIndex`、`boundary_verdict.rs`、`boundary_rule_summary.rs`、`boundary_config_summary.rs`；`dependency_map_builder.rs` 的 `mark_boundary_edges`；`scoped_edges.rs` 的 `list_class_pairs`；`dependency_edge.rs` 的 `rules`、`violated_rules`；`dependency_map.rs` 的 `boundary_rules`、`boundary_configs`；`crates/core/src/query/dependency_answer.rs`；`schemas/view-data.schema.json`；`crates/core/tests/dependency_map.rs`、`view_schema.rs`；`crates/cli/src/guard_sources.rs` 的 `is_architecture_test_name`；`crates/cli/tests/dependency_query.rs`；`viewer/src/filter/edge-guards.ts`、`architecture-guards.ts` 的 `readBoundaryState`、`resolveBoundaryStatus`、`describeBoundarySummary`；`viewer/src/view-data/class-uses.ts` 的 `isArchitectureTestName`；`viewer/src/components/DependencyCanvas.vue`、`DependencyEdgeDetails.vue`、`DependencyTrail.vue`
+**落點**　`extractors/typescript/src/collectors/boundary-config.ts` 的 `findBoundaryConfigPath`、`readBoundaryConfig`；`boundary-checks.ts` 的 `listFileImports`、`checkRule`；`source-walker.ts` 的 `collectBoundaryChecks`；`snapshot/snapshot-model.ts` 的 `BoundaryConfigEntry`；`extractors/typescript/test/specs/boundary-rules/boundary-rules.test.ts`；`schemas/snapshot.schema.json` 的 `boundary_configs`；`crates/core/src/schema/boundary_config.rs`、`boundary_rule.rs`、`boundary_check.rs`、`boundary_config_status.rs`；`crates/core/src/view/architecture/boundary_index.rs` 的 `BoundaryIndex`、`boundary_verdict.rs`、`boundary_rule_summary.rs`、`boundary_config_summary.rs`；`dependency_map_builder.rs` 的 `mark_boundary_edges`；`scoped_edges.rs` 的 `list_class_pairs`；`dependency_edge.rs` 的 `rules`、`violated_rules`；`dependency_map.rs` 的 `boundary_rules`、`boundary_configs`；`crates/core/src/query/dependency_answer.rs`；`schemas/view-data.schema.json`；`crates/core/tests/dependency_map.rs`、`view_schema.rs`；`crates/cli/src/guard_sources.rs` 的 `is_architecture_test_name`；`crates/cli/tests/dependency_query.rs`；`viewer/src/filter/edge-guards.ts`、`architecture-guards.ts` 的 `readBoundaryState`、`resolveBoundaryStatus`、`describeBoundarySummary`；`viewer/src/view-data/class-uses.ts` 的 `isArchitectureTestName`；`viewer/src/components/DependencyCanvas.vue`、`DependencyEdgeDetails.vue`、`DependencyTrail.vue`
 
 ## 9.128 後端專案之間的線，算被 `ProjectReference` 檢查
 
@@ -2181,7 +2181,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 搜尋只看報告裡有的名字、成員和路徑。程式裡直接呼叫 `window.localStorage` 這種瀏覽器 API，extractor 沒有記下來，搜尋找不到；要找得到得先讓 TypeScript extractor 記錄全域 API 的使用。
 - 每打一個字都要走過所有類別的成員，4838 個類別、16500 個成員的報告，一次大約 20 到 80 ms。
 
-**落點**　`viewer/src/filter/search-match.ts` 的 `isSearchMatch`；`class-search.ts` 的 `findClasses`、`ClassHit.member`；`viewer/src/components/ClassSearch.vue`；`viewer/src/i18n/*/canvas.ts` 的 `search`；測試 `viewer/src/specs/search.test.ts`
+**落點**　`viewer/src/filter/search-match.ts` 的 `isSearchMatch`；`class-search.ts` 的 `findClasses`、`ClassHit.member`；`viewer/src/components/ClassSearch.vue`；`viewer/src/i18n/*/canvas.ts` 的 `search`；測試 `viewer/src/specs/search/class-search.test.ts`
 
 ## 9.132 側欄「畫布」改名「導覽」，打開檢核切到這一格；檢核說明變短，支援的語言和工具收進可折疊的清單
 
@@ -2221,7 +2221,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 只做 C#；TypeScript 的注入（物件實字填介面方法）還沒有對應。
 - 樣板方法的特化成員有自己的邊，相依地圖上具體 handler 會多出基底那一段用到的東西（同一個專案裡的居多）。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DispatchIndex.cs` 的 `FindTarget`、`ListTemplates`；`DispatchMembers.cs` 的 `FindImplementation`、`CreateSpecializedId`；`ServiceRegistrations.cs`；`ConcreteTypes.cs`；`InheritedTemplates.cs` 的 `CollectTemplates`；`ReferenceCollector.cs` 的 `AddDispatch`；`Snapshot/DispatchEntry.cs`；`schemas/snapshot.schema.json` 的 `dispatch`；`crates/core/src/schema/dispatch.rs` 的 `Dispatch`；`crates/core/src/graph/dispatched_calls.rs` 的 `DispatchedCalls`；`callee_index.rs`、`caller_index.rs`；`crates/core/src/view/architecture/system_map_builder.rs` 的 `add_dispatch_uses`、`system_use.rs` 的 `registration`；`call_map_builder.rs` 的 `build_call_map`、`architecture_builder.rs` 的 `build_architecture_view`；`viewer/src/view-data/dispatch-edges.ts` 的 `describeDispatchEdge`、`describeRegistration`，`layout/focus-canvas.ts` 的 `listRegistrationsByTarget`、`layout/edge-style.ts` 的 `RUNS_LINE`、`filter/legend-entries.ts`；測試 `crates/core/tests/system_map_edges.rs`、`viewer/src/layout/focus-dispatch.test.ts`；測試 `extractors/csharp/tests/Digua.Extractor.CSharp.Tests/DispatchTests.cs`、fixture `fixtures/csharp/call-graph/Shop/Commands/`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/DispatchIndex.cs` 的 `FindTarget`、`ListTemplates`；`DispatchMembers.cs` 的 `FindImplementation`、`CreateSpecializedId`；`ServiceRegistrations.cs`；`ConcreteTypes.cs`；`InheritedTemplates.cs` 的 `CollectTemplates`；`ReferenceCollector.cs` 的 `AddDispatch`；`Snapshot/DispatchEntry.cs`；`schemas/snapshot.schema.json` 的 `dispatch`；`crates/core/src/schema/dispatch.rs` 的 `Dispatch`；`crates/core/src/graph/dispatched_calls.rs` 的 `DispatchedCalls`；`callee_index.rs`、`caller_index.rs`；`crates/core/src/view/architecture/system_map_builder.rs` 的 `add_dispatch_uses`、`system_use.rs` 的 `registration`；`call_map_builder.rs` 的 `build_call_map`、`architecture_builder.rs` 的 `build_architecture_view`；`viewer/src/view-data/dispatch-edges.ts` 的 `describeDispatchEdge`、`describeRegistration`，`layout/focus-canvas.ts` 的 `listRegistrationsByTarget`、`layout/edge-style.ts` 的 `RUNS_LINE`、`filter/legend-entries.ts`；測試 `crates/core/tests/system_map_edges.rs`、`viewer/src/specs/local-graph/focus-dispatch.test.ts`；測試 `extractors/csharp/tests/Digua.Extractor.CSharp.Tests/DispatchTests.cs`、fixture `fixtures/csharp/call-graph/Shop/Commands/`
 
 ## 9.134 沒有上游的入口寫出它為什麼是起點；背景服務帶註冊它的那一行
 
@@ -2235,7 +2235,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **代價**　只認 `AddHostedService<T>()` 的泛型寫法；用 factory（`AddHostedService(sp => ...)`）或直接實作 `IHostedService` 的不算，後者連入口都還不認。
 
-**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ServiceRegistrations.cs` 的 `AddHostedService`、`FindHostedService`；`CompilationWalker.cs` 的 `AttachHostedRegistration`；`Snapshot/EntrypointEntry.cs`；`crates/core/src/schema/entrypoint.rs`、`view/architecture/system_entrypoint.rs`、`system_graph.rs`；`schemas/snapshot.schema.json` 的 `entrypoint`、`view-data.schema.json` 的 `system_entrypoint`；`viewer/src/view-data/entry-origin.ts` 的 `describeEntryOrigin`、`components/NeighborTreePanel.vue` 的 `upstreamNote`；測試 `extractors/csharp/tests/Digua.Extractor.CSharp.Tests/Specs/JobEntrypoints/BackgroundServiceIsAJob.cs`、`crates/core/tests/system_map_edges.rs`、`viewer/src/view-data/entry-origin.test.ts`
+**落點**　`extractors/csharp/src/Digua.Extractor.CSharp/Collectors/ServiceRegistrations.cs` 的 `AddHostedService`、`FindHostedService`；`CompilationWalker.cs` 的 `AttachHostedRegistration`；`Snapshot/EntrypointEntry.cs`；`crates/core/src/schema/entrypoint.rs`、`view/architecture/system_entrypoint.rs`、`system_graph.rs`；`schemas/snapshot.schema.json` 的 `entrypoint`、`view-data.schema.json` 的 `system_entrypoint`；`viewer/src/view-data/entry-origin.ts` 的 `describeEntryOrigin`、`components/NeighborTreePanel.vue` 的 `upstreamNote`；測試 `extractors/csharp/tests/Digua.Extractor.CSharp.Tests/Specs/JobEntrypoints/BackgroundServiceIsAJob.cs`、`crates/core/tests/system_map_edges.rs`、`viewer/src/specs/selection/entry-origin.test.ts`
 
 ## 9.135 TypeScript extractor 記下碰到瀏覽器通道的地方（`channel_touches`），用型別認平台 API
 
@@ -2250,7 +2250,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **代價**　只記 symbol 裡面的，模組最上層直接執行的程式碼不記（11.49）。key 只往回追 3 層變數，再遠就記成動態。函式庫自己的監聽只靠名字和第一個參數是連線、生命週期的事件名認。
 
-**落點**　`extractors/typescript/src/reader/platform-types.ts` 的 `PLATFORM_TYPES_TEXT`、`program-factory.ts` 的 `EMBEDDED_FILES`；`collectors/platform-touch.ts`、`channel-keys.ts`、`channel-touches.ts`、`channel-forwarders.ts`、`event-handlers.ts`、`interface-members.ts` 的 `linkContextualObjects`；`snapshot/snapshot-model.ts` 的 `ChannelTouch`；`schemas/snapshot.schema.json` 的 `channel_touch`；測試 `test/channel-touches.test.ts`、`test/injected-implementations.test.ts`
+**落點**　`extractors/typescript/src/reader/platform-types.ts` 的 `PLATFORM_TYPES_TEXT`、`program-factory.ts` 的 `EMBEDDED_FILES`；`collectors/platform-touch.ts`、`channel-keys.ts`、`channel-touches.ts`、`channel-forwarders.ts`、`event-handlers.ts`、`interface-members.ts` 的 `linkContextualObjects`；`snapshot/snapshot-model.ts` 的 `ChannelTouch`；`schemas/snapshot.schema.json` 的 `channel_touch`；測試 `extractors/typescript/test/specs/queries/channel-touches.test.ts`、`extractors/typescript/test/specs/calls/injected-implementations.test.ts`
 
 ## 9.136 `digua query mechanism` 從起點長出前端機制，core 算、CLI 只排版
 
@@ -2284,7 +2284,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **代價**　雙向的卡跟起點之間兩個方向都有線，下游群組照樣可能被 ELK 排到左邊，這次只修了字和張數。展開的群組裡又展開子群組時，子群組的框另外包一層，不會放進父群組的外框。
 
-**落點**　`viewer/src/filter/focus-collapse.ts` 的 `collapseFocusStructure`、`describeGroupDirection`、`describeDownstream`、`recordExpansion`、`mapUsersByScope`、`mapDispatchTargets`、`listSideTrees`；`viewer/src/filter/focus-expansion-frames.ts` 的 `wrapExpansionFrames`；`method-neighbors.ts` 的 `listMethodNeighbors`；`viewer/src/i18n/zh-TW/canvas.ts`、`en/canvas.ts` 的 `focus.group*`、`focus.expansion*`；`viewer/src/filter/focus-collapse.test.ts`
+**落點**　`viewer/src/filter/focus-collapse.ts` 的 `collapseFocusStructure`、`describeGroupDirection`、`describeDownstream`、`recordExpansion`、`mapUsersByScope`、`mapDispatchTargets`、`listSideTrees`；`viewer/src/filter/focus-expansion-frames.ts` 的 `wrapExpansionFrames`；`method-neighbors.ts` 的 `listMethodNeighbors`；`viewer/src/i18n/zh-TW/canvas.ts`、`en/canvas.ts` 的 `focus.group*`、`focus.expansion*`；`viewer/src/specs/local-graph/focus-collapse.test.ts`
 
 ## 9.138 檢核只標「注意」，其他不標
 
@@ -2316,7 +2316,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **代價**　卡片留著、線少一條時，畫布上看不出它在哪一邊被隱藏，要看左邊清單。換聚焦時清空的規則照舊。
 
-**落點**　`viewer/src/filter/focus-hidden.ts` 的 `formatHiddenKey`、`removeFocusCards`、`filterHiddenNeighbors`；`viewer/src/composables/useFocusCanvas.ts` 的 `buildVisibleFocusStructure`；`viewer/src/components/PickNeighbors.vue`、`NeighborTreePanel.vue`、`PickNeighborBranch.vue`；`viewer/src/filter/focus-hidden.test.ts`
+**落點**　`viewer/src/filter/focus-hidden.ts` 的 `formatHiddenKey`、`removeFocusCards`、`filterHiddenNeighbors`；`viewer/src/composables/useFocusCanvas.ts` 的 `buildVisibleFocusStructure`；`viewer/src/components/PickNeighbors.vue`、`NeighborTreePanel.vue`、`PickNeighborBranch.vue`；`viewer/src/specs/local-graph/focus-hidden.test.ts`
 
 ## 9.140 卡片寫出 TypeScript 檔案裡誰實作了誰，實作的那一列寫出它實作哪個方法
 
@@ -2332,7 +2332,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **代價**　標題下那行和列的註明都是英文關鍵字，跟 C# 的寫法一致，不翻譯。extractor 把實作對錯人時會照錯的寫出來：IMS 的 `recordFormContentParts.ts` 有三個介面方法都記成由 `isLegacySourceCellKey` 實作，看起來是物件裡的實作被算到旁邊的具名函式，還沒查。
 
-**落點**　`viewer/src/view-data/class-implementations.ts` 的 `mapClassImplementations`；`class-lineage.ts` 的 `mapClassLineage`；`type-names.ts` 的 `describeClassKey`；`viewer/src/layout/focus-canvas.ts` 的 `listMemberRows`；`viewer/src/test/graphRules.test.ts`；`viewer/src/view-data/class-implementations.test.ts`；`viewer/e2e/architecture.e2e.ts`
+**落點**　`viewer/src/view-data/class-implementations.ts` 的 `mapClassImplementations`；`class-lineage.ts` 的 `mapClassLineage`；`type-names.ts` 的 `describeClassKey`；`viewer/src/layout/focus-canvas.ts` 的 `listMemberRows`；`viewer/src/test/graphRules.test.ts`；`viewer/src/specs/local-graph/class-implementations.test.ts`；`viewer/e2e/architecture.e2e.ts`
 
 ## 9.141 只改 digua 本身不重抽快照；抽過的 commit 從存過的報告拿快照
 
@@ -2448,7 +2448,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 測試覆蓋的「沒人用到」判斷（`is_lineage_referenced`）讀 `lineage`，物件字面值的實作不再因為介面被用到就算有人用。前端檔案多半被 import 或呼叫，影響應該不大，但這次沒在真的 repo 上量（11.54）。
 - 舊快照沒有 `structural`，舊報告的物件字面值實作照舊寫成「實作」，要重新分析。
 
-**落點**　`extractors/typescript/src/collectors/interface-members.ts` 的 `linkMember`、`findInlineOwnerId`、`hasInlineBody`，`declared-symbol.ts` 的 `findEnclosingDeclaredSymbol`；`extractors/typescript/src/snapshot/snapshot-model.ts` 的 `EdgeEntry`；`schemas/snapshot.schema.json` 的 `resolution`；`crates/core/src/schema/edge_resolution.rs` 的 `EdgeResolution::Structural`；`crates/core/src/view/architecture/system_use.rs` 的 `structural`，`system_map_builder.rs` 的 `collect_structural_ends`、`is_structural`，`lineage_builder.rs` 的 `collect_class_lineage`；`schemas/view-data.schema.json` 的 `system_use`；`viewer/src/view-data/class-implementations.ts` 的 `listImplementations`，`viewer/src/layout/focus-canvas.ts` 的 `classifyUseEdge`；測試 `extractors/typescript/test/injected-implementations.test.ts`、`crates/core/tests/system_map_edges.rs`、`architecture_view.rs`、`impact.rs`、`snapshot_format.rs`、`view_schema.rs`，`viewer/src/view-data/class-implementations.test.ts`、`viewer/src/layout/focus-dispatch.test.ts`
+**落點**　`extractors/typescript/src/collectors/interface-members.ts` 的 `linkMember`、`findInlineOwnerId`、`hasInlineBody`，`declared-symbol.ts` 的 `findEnclosingDeclaredSymbol`；`extractors/typescript/src/snapshot/snapshot-model.ts` 的 `EdgeEntry`；`schemas/snapshot.schema.json` 的 `resolution`；`crates/core/src/schema/edge_resolution.rs` 的 `EdgeResolution::Structural`；`crates/core/src/view/architecture/system_use.rs` 的 `structural`，`system_map_builder.rs` 的 `collect_structural_ends`、`is_structural`，`lineage_builder.rs` 的 `collect_class_lineage`；`schemas/view-data.schema.json` 的 `system_use`；`viewer/src/view-data/class-implementations.ts` 的 `listImplementations`，`viewer/src/layout/focus-canvas.ts` 的 `classifyUseEdge`；測試 `extractors/typescript/test/specs/calls/injected-implementations.test.ts`、`crates/core/tests/system_map_edges.rs`、`architecture_view.rs`、`impact.rs`、`snapshot_format.rs`、`view_schema.rs`，`viewer/src/specs/local-graph/class-implementations.test.ts`、`viewer/src/specs/local-graph/focus-dispatch.test.ts`
 
 ## 9.146 資料庫關聯圖照 ER／UML 畫：選中的表在中間，外鍵線兩端標出幾筆對幾筆；拿掉「鳥瞰全部」
 
@@ -2479,7 +2479,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 關聯圖不記使用者調過的縮放，換一張表就重新適配。
 - 有些交叉避不掉（例如下面的表接到選中的表上面幾欄，一定會穿過上面表的短線），排序只保證不疊線、交叉盡量少。
 
-**落點**　`viewer/src/layout/schema-canvas.ts` 的 `buildSchemaCanvas`、`listRelations`、`buildRelationEdge`、`describeRelationEnds`、`isUniqueKey`、`splitSharedSources`、`buildCompositeRows`、`buildRelationCard`、`buildNeighborCard`、`listRelationColumns`、`RELATION_COLUMN_GAP`；`layout/column-stack.ts` 的 `placeColumns`；`layout/relation-markers.ts` 的 `formatRelationMarkerId`、`RELATION_ENDS`；`layout/relation-lanes.ts` 的 `routeRelationLanes`、`selectOrder`、`measurePairCost`；`filter/relation-hover.ts` 的 `listHoveredRelations`、`formatTrunkKey`；`composables/useRelationHover.ts`；`layout/edge-style.ts` 的 `EDGE_LINES.relation`；`view-data/card-model.ts` 的 `RelationEnd`、`RelationEnds`、`EdgeModel.ends`；`components/RelationEdge.vue`、`RelationMarkers.vue`、`FlowCanvas.vue` 的 `describeEdgeType`、`describeRelationMarkers`、`placeFitOrCenter`、`placeCardOnTop`、`SchemaPane.vue`、`CanvasLegend.vue`、`LegendSample.vue`；`filter/legend-entries.ts` 的 `SCHEMA_GROUPS`；測試 `viewer/src/layout/schema-canvas.test.ts`、`relation-lanes.test.ts`、`viewer/src/filter/relation-hover.test.ts`、`viewer/e2e/architecture.e2e.ts`、`viewer/src/view-data/review-units.test.ts`
+**落點**　`viewer/src/layout/schema-canvas.ts` 的 `buildSchemaCanvas`、`listRelations`、`buildRelationEdge`、`describeRelationEnds`、`isUniqueKey`、`splitSharedSources`、`buildCompositeRows`、`buildRelationCard`、`buildNeighborCard`、`listRelationColumns`、`RELATION_COLUMN_GAP`；`layout/column-stack.ts` 的 `placeColumns`；`layout/relation-markers.ts` 的 `formatRelationMarkerId`、`RELATION_ENDS`；`layout/relation-lanes.ts` 的 `routeRelationLanes`、`selectOrder`、`measurePairCost`；`filter/relation-hover.ts` 的 `listHoveredRelations`、`formatTrunkKey`；`composables/useRelationHover.ts`；`layout/edge-style.ts` 的 `EDGE_LINES.relation`；`view-data/card-model.ts` 的 `RelationEnd`、`RelationEnds`、`EdgeModel.ends`；`components/RelationEdge.vue`、`RelationMarkers.vue`、`FlowCanvas.vue` 的 `describeEdgeType`、`describeRelationMarkers`、`placeFitOrCenter`、`placeCardOnTop`、`SchemaPane.vue`、`CanvasLegend.vue`、`LegendSample.vue`；`filter/legend-entries.ts` 的 `SCHEMA_GROUPS`；測試 `viewer/src/layout/schema-canvas.test.ts`、`relation-lanes.test.ts`、`viewer/src/specs/schema-relations/relation-hover.test.ts`、`viewer/e2e/architecture.e2e.ts`、`viewer/src/specs/impact/review-units.test.ts`、`viewer/src/specs/review-canvas/review-units.test.ts`、`viewer/src/specs/review-routes/review-units.test.ts`、`viewer/src/specs/schema-relations/review-units.test.ts`
 
 ## 9.147 分析到一半可以取消：停掉正在跑的外部程式，原本的報告留著
 
@@ -2502,7 +2502,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - Windows 用 `taskkill /T /F`，沒有在 Windows 上實際跑過。
 - extractor 被停掉時不會清自己的暫存資料夾，見 11.55。
 
-**落點**　`crates/cli/src/cancel_signal.rs` 的 `CancelSignal`，`process_tree.rs` 的 `stop_process_tree`，`analysis_status.rs` 的 `AnalysisStatus::Canceled`、`cancel`，`analysis_job.rs` 的 `wait_fetch_turn`、`finish_job`，`analyze_arguments.rs` 的 `replace_report`，`report_source.rs` 的 `ReportSource::remove`，`runner.rs` 的 `run_extractor`，`git.rs` 的 `export_tree`、`run_fetch`，`start_session.rs` 的 `cancel_analysis`；`viewer/src/composables/useStartPage.ts` 的 `cancelAnalysis`、`useFreshness.ts` 的 `cancelRerun`，`components/StartAnalysisPanel.vue`、`FreshnessStatus.vue`；測試 `crates/cli/tests/start_page.rs`、`crates/cli/tests/analyze_output.rs`、`viewer/src/composables/useFreshness.test.ts`、`viewer/e2e/start.e2e.ts`
+**落點**　`crates/cli/src/cancel_signal.rs` 的 `CancelSignal`，`process_tree.rs` 的 `stop_process_tree`，`analysis_status.rs` 的 `AnalysisStatus::Canceled`、`cancel`，`analysis_job.rs` 的 `wait_fetch_turn`、`finish_job`，`analyze_arguments.rs` 的 `replace_report`，`report_source.rs` 的 `ReportSource::remove`，`runner.rs` 的 `run_extractor`，`git.rs` 的 `export_tree`、`run_fetch`，`start_session.rs` 的 `cancel_analysis`；`viewer/src/composables/useStartPage.ts` 的 `cancelAnalysis`、`useFreshness.ts` 的 `cancelRerun`，`components/StartAnalysisPanel.vue`、`FreshnessStatus.vue`；測試 `crates/cli/tests/start_page.rs`、`crates/cli/tests/analyze_output.rs`、`viewer/src/specs/freshness/useFreshness.test.ts`、`viewer/e2e/start.e2e.ts`
 
 ## 9.148 C# extractor 先看名字，符合才解析符號
 
@@ -2540,7 +2540,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **代價**　圖示列多佔 20px 寬。資料表總數不再顯示在分頁上，要打開資料庫，看側欄「全部」那顆篩選。局部圖選分頁時，從資料庫回局部圖要先點左邊上面那組，不能一步跳過去。
 
-**落點**　`viewer/src/composables/useRailTab.ts` 的 `railTab`、`openRailTab`；`viewer/src/composables/useReviewState.ts`；`viewer/src/components/ActivityRail.vue`、`LeftPanel.vue`、`MainCanvas.vue`、`SchemaPane.vue`；測試 `viewer/src/composables/useRailTab.test.ts`、`viewer/e2e/architecture.e2e.ts`、`history.e2e.ts`；DESIGN.md 的 Layout、Buttons、Navigation
+**落點**　`viewer/src/composables/useRailTab.ts` 的 `railTab`、`openRailTab`；`viewer/src/composables/useReviewState.ts`；`viewer/src/components/ActivityRail.vue`、`LeftPanel.vue`、`MainCanvas.vue`、`SchemaPane.vue`；測試 `viewer/src/specs/sidebar/useRailTab.test.ts`、`viewer/e2e/architecture.e2e.ts`、`history.e2e.ts`；DESIGN.md 的 Layout、Buttons、Navigation
 
 報告畫面整頁不能捲：`App.vue` 的 `.app` 是定位的外框，加上 `overflow: clip`。原本「找機制」搜尋框（9.152 拿掉了）裡給螢幕報讀用的 `sr-only` 文字，因為外層沒有定位，不跟著側欄捲，把整頁撐高；圖縮放到底之後，滾輪就變成捲整頁。滾輪的規則寫在 DESIGN.md 的 The Wheel-Follows-Pointer Rule，測試在 `viewer/e2e/architecture.e2e.ts`。
 
@@ -2627,7 +2627,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - **功能**是使用者認得的東西，例如「搜尋」，不是模組或檔名；**規則**是一句完整的話；**例子**講具體情況和結果。
 - **Rust**：檔案開頭兩行 `//! 功能：…`、`//! 規則：…`，每個 `#[test]` 上面一行 `///` 寫例子；放 `crates/<crate>/tests/specs/<功能>/<規則>.rs`，一條規則一個檔。用到私有函式的留在正式程式的檔案裡，一條規則一個模組，模組上面寫同樣兩行，跟 `mod tests` 平行，不包在裡面。
 - **C#**：`[Trait("Feature", …)]`、`[Trait("Rule", …)]`，例子寫在 `DisplayName`；放 `Specs/<功能>/<規則>.cs`。
-- **TypeScript extractor、viewer、e2e**：`describe('功能：…')` 裡面放 `describe('規則：…')`，一個功能一個檔；extractor 放 `test/specs/`，viewer 放 `src/specs/`，e2e 留在 `viewer/e2e/`。
+- **TypeScript extractor、viewer、e2e**：`describe('功能：…')` 裡面放 `describe('規則：…')`，一個檔只放一個功能；extractor 放 `test/specs/<功能>/`，viewer 放 `src/specs/<功能>/`，e2e 留在 `viewer/e2e/`，一個檔可以有好幾個功能。
 - **用 lint 擋**：沒寫功能、規則、例子，也沒標類別的測試過不了；功能名要在 `docs/test-specs/features.json` 裡，規則測試要放在那個功能的資料夾，同一種語言裡一條規則只能屬於一個功能，規則和例子要有中文、句尾不加句號。Rust 由 `cargo xtask lint` 擋，viewer 由 ESLint 擋，兩個 extractor 沒有能掛這條的 lint，各用一個測試擋。
 - 現有測試一次搬一個功能。還沒搬的檔案列在 `docs/test-specs/pending.txt`，搬完就拿掉，忘了拿掉也會被擋；全部搬完後刪掉這份名單。
 

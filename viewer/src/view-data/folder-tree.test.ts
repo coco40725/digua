@@ -25,7 +25,7 @@ const report = {
   architecture: { map: { projects: [{ name: 'all', path: '', region: 'backend', modules: [{ name: 'all', classes: [main, page, program, service, rule] }] }] }, groups },
 } as unknown as ViewData;
 
-describe('ViewData 的專案分組', () => {
+describe('不是規則：計算細節', () => {
   it('專案模組裡的類別 key 換回類別本身', () => {
     const [, , backend] = listMapProjects(report);
 

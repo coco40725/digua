@@ -4,7 +4,7 @@ import { listNumberedIds } from './numbered-ids';
 
 const numbered = listNumberedIds(['a', 'b', 'c', 'd', 'e', 'f', 'g']);
 
-describe('網址裡的編號範圍', () => {
+describe('不是規則：格式契約', () => {
   it('連號的收成一段，不連的分開寫，跟勾的順序無關', () => {
     expect(encodeIdRanges(numbered, ['g', 'b', 'a', 'c', 'e'])).toBe('0-2.4.6');
     expect(encodeIdRanges(numbered, ['沒有這個'])).toBeUndefined();

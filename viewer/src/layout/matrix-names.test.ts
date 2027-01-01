@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findCommonPrefix, shortenMatrixName } from './matrix-names';
 
-describe('共同前綴與簡化檔名', () => {
+describe('不是規則：計算細節', () => {
   it('一半以上的名字用同一段開頭（不分大小寫），就把那段當共同前綴', () => {
     expect(findCommonPrefix(['guideRollerState.ts', 'GuideRollerPaper.tsx', 'guideRollerRows.ts', 'useCarryNote.ts'])).toBe('guideRoller');
   });

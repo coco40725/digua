@@ -22,60 +22,64 @@ async function addByPath(page: Page, repository: string): Promise<void> {
   await page.getByRole('button', { name: 'Add', exact: true }).click();
 }
 
-test.describe('English', () => {
-  test('an English browser gets the start page and server messages in English', async ({ page, workspace }) => {
-    const server = await workspace.start();
+test.describe('功能：畫面語言', () => {
+  test.describe('規則：切換語言，畫面和伺服器的訊息一起換', () => {
+    test('按「繁體中文」，分頁變成「MR 審核」，再按 English 變回來', async ({ page, demo }) => {
+      await page.goto(demo.server.url);
+      await expect(page.getByRole('tab', { name: 'MR review' })).toBeVisible();
+      await page.getByRole('button', { name: '繁體中文' }).click();
+      await expect(page.getByRole('tab', { name: 'MR 審核' })).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
+      await page.getByRole('button', { name: 'English' }).click();
+      await expect(page.getByRole('tab', { name: 'MR review' })).toBeVisible();
+    });
 
-    await page.goto(server.url);
-    await expect(page.getByRole('heading', { name: 'Add a project' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: /./ }).first()).toContainText('Home');
-    await addByPath(page, workspace.home);
-    await expect(page.getByText(/is not inside a git repository/)).toBeVisible();
-    expect(await listChineseLines(page)).toEqual([]);
-    server.stop();
+    test('切成中文後加入不是 repo 的資料夾，錯誤訊息是「不在 git repo 裡」', async ({ page, workspace }) => {
+      const server = await workspace.start();
+
+      await page.goto(server.url);
+      await page.getByRole('button', { name: '繁體中文' }).click();
+      await expect(page.getByRole('heading', { name: '加入專案' })).toBeVisible();
+      await page.getByText('直接貼路徑').click();
+      await page.getByPlaceholder('例如 /home/me/shop').fill(workspace.home);
+      await page.getByRole('button', { name: '加入', exact: true }).click();
+      await expect(page.getByText(/不在 git repo 裡/)).toBeVisible();
+      server.stop();
+    });
   });
 
-  test('an analysis opens an English report with no Chinese left in the interface', async ({ page, workspace }) => {
-    const repository = createShopRepository(workspace.root);
+  test.describe('規則：英文畫面裡不會漏出中文', () => {
+    test('英文瀏覽器打開起始頁、加入失敗的資料夾，畫面找不到中文', async ({ page, workspace }) => {
+      const server = await workspace.start();
 
-    attachGitLabOrigin(workspace.root, repository);
+      await page.goto(server.url);
+      await expect(page.getByRole('heading', { name: 'Add a project' })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: /./ }).first()).toContainText('Home');
+      await addByPath(page, workspace.home);
+      await expect(page.getByText(/is not inside a git repository/)).toBeVisible();
+      expect(await listChineseLines(page)).toEqual([]);
+      server.stop();
+    });
 
-    const server = await workspace.start();
+    test('分析一個 MR，MR 審核和系統架構兩頁都找不到中文', async ({ page, workspace }) => {
+      const repository = createShopRepository(workspace.root);
 
-    await page.goto(server.url);
-    await addByPath(page, repository);
-    await page.getByPlaceholder('Paste an MR link (merged ones work too)').fill(MERGE_REQUEST_LINK);
-    await page.getByRole('button', { name: 'Load' }).click();
-    await page.getByRole('button', { name: 'Analyze this MR' }).click();
-    await expect(page.getByRole('tab', { name: 'MR review' })).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole('button', { name: 'Changes only' })).toBeVisible();
-    expect(await listChineseLines(page)).toEqual([]);
-    await page.getByRole('tab', { name: 'Architecture' }).click();
-    await expect(page.getByPlaceholder(/entry point/i)).toBeVisible();
-    expect(await listChineseLines(page)).toEqual([]);
-    server.stop();
-  });
+      attachGitLabOrigin(workspace.root, repository);
 
-  test('the language switch flips the page and the server to Chinese and back', async ({ page, demo }) => {
-    await page.goto(demo.server.url);
-    await expect(page.getByRole('tab', { name: 'MR review' })).toBeVisible();
-    await page.getByRole('button', { name: '繁體中文' }).click();
-    await expect(page.getByRole('tab', { name: 'MR 審核' })).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
-    await page.getByRole('button', { name: 'English' }).click();
-    await expect(page.getByRole('tab', { name: 'MR review' })).toBeVisible();
-  });
+      const server = await workspace.start();
 
-  test('after switching to Chinese, server messages come back in Chinese', async ({ page, workspace }) => {
-    const server = await workspace.start();
-
-    await page.goto(server.url);
-    await page.getByRole('button', { name: '繁體中文' }).click();
-    await expect(page.getByRole('heading', { name: '加入專案' })).toBeVisible();
-    await page.getByText('直接貼路徑').click();
-    await page.getByPlaceholder('例如 /home/me/shop').fill(workspace.home);
-    await page.getByRole('button', { name: '加入', exact: true }).click();
-    await expect(page.getByText(/不在 git repo 裡/)).toBeVisible();
-    server.stop();
+      await page.goto(server.url);
+      await addByPath(page, repository);
+      await page.getByPlaceholder('Paste an MR link (merged ones work too)').fill(MERGE_REQUEST_LINK);
+      await page.getByRole('button', { name: 'Load' }).click();
+      await page.getByRole('button', { name: 'Analyze this MR' }).click();
+      await expect(page.getByRole('tab', { name: 'MR review' })).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByRole('button', { name: 'Changes only' })).toBeVisible();
+      expect(await listChineseLines(page)).toEqual([]);
+      await page.getByRole('tab', { name: 'Architecture' }).click();
+      await expect(page.getByPlaceholder(/entry point/i)).toBeVisible();
+      expect(await listChineseLines(page)).toEqual([]);
+      server.stop();
+    });
   });
 });

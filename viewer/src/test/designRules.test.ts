@@ -113,7 +113,10 @@ export function listHoverOnlyReveals(style: string): string[] {
     .map((block) => block.selector);
 }
 
-describe('判準本身', () => {
+const files = sourceFiles();
+const styled = files.filter((file) => file.path !== THEME_CSS);
+
+describe('不是規則：結構防線', () => {
   it('文字被截掉：ellipsis、line-clamp，或同一條規則裡 overflow: hidden 加 nowrap；只給螢幕閱讀器的隱藏字不算', () => {
     expect(listTruncatedText('.a { text-overflow: ellipsis; } .b { -webkit-line-clamp: 2; }')).toEqual(['text-overflow: ellipsis', '-webkit-line-clamp: 2']);
     expect(listTruncatedText('.c { overflow: hidden; white-space: nowrap; }')).toEqual(['.c { overflow: hidden; white-space: nowrap }']);
@@ -138,7 +141,6 @@ describe('判準本身', () => {
     expect(listHoverOnlyReveals('.card:hover .x, .card.selected .x { opacity: 1; } .row:hover .y { display: block; } .z:hover { color: red; }')).toEqual(['.row:hover .y']);
   });
 
-
   it('模糊的陰影要用 --shadow；只有外環可以用別的顏色', () => {
     expect(splitShadowLayers('0 0 0 2px var(--accent), 0 6px 18px var(--shadow)')).toEqual(['0 0 0 2px var(--accent)', '0 6px 18px var(--shadow)']);
     expect(isBlurredWithoutShadowToken('0 0 0 2px var(--accent)')).toBe(false);
@@ -154,11 +156,6 @@ describe('判準本身', () => {
   it('按鈕裡的 SVG 只能用 16 單位 viewBox', () => {
     expect(listButtonSvgViewBoxes('<button><svg viewBox="0 0 12 12"></svg></button><span><svg viewBox="0 0 8 8" /></span>')).toEqual(['0 0 12 12']);
   });
-});
-
-describe('DESIGN.md：寫成機器擋得住的規則', () => {
-  const files = sourceFiles();
-  const styled = files.filter((file) => file.path !== THEME_CSS);
 
   it('顏色只寫在 theme.css 和 theme-tokens.ts，其他地方用 var(--token)', () => {
     const outside = files.filter((file) => file.path !== THEME_CSS && file.path !== THEME_TOKENS);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { test } from 'node:test';
+import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 type Layer = 'reader' | 'collectors' | 'snapshot';
@@ -32,31 +32,33 @@ function listImportedFiles(filePath: string): string[] {
   return [...text.matchAll(IMPORT_PATTERN)].map((match) => path.resolve(path.dirname(filePath), match[1] ?? ''));
 }
 
-test('every source file sits in a layer folder or is one of the top-level entry files', () => {
-  const stray = listFiles(SOURCE_ROOT).filter((filePath) => findLayer(filePath) === undefined);
+describe('不是規則：結構防線', () => {
+  test('every source file sits in a layer folder or is one of the top-level entry files', () => {
+    const stray = listFiles(SOURCE_ROOT).filter((filePath) => findLayer(filePath) === undefined);
 
-  assert.deepEqual(stray, []);
-});
+    assert.deepEqual(stray, []);
+  });
 
-test('reader and snapshot do not import a layer that depends on them, and no layer imports the top-level files', () => {
-  const violations = LAYERS.flatMap((layer) =>
-    listFiles(path.join(SOURCE_ROOT, layer)).flatMap((filePath) =>
-      listImportedFiles(filePath)
-        .filter((imported) => {
-          const importedLayer = findLayer(imported);
+  test('reader and snapshot do not import a layer that depends on them, and no layer imports the top-level files', () => {
+    const violations = LAYERS.flatMap((layer) =>
+      listFiles(path.join(SOURCE_ROOT, layer)).flatMap((filePath) =>
+        listImportedFiles(filePath)
+          .filter((imported) => {
+            const importedLayer = findLayer(imported);
 
-          return importedLayer === 'top' || (importedLayer !== undefined && !ALLOWED_IMPORTS[layer].includes(importedLayer));
-        })
-        .map((imported) => `${path.relative(SOURCE_ROOT, filePath)} -> ${path.relative(SOURCE_ROOT, imported)}`),
-    ),
-  );
+            return importedLayer === 'top' || (importedLayer !== undefined && !ALLOWED_IMPORTS[layer].includes(importedLayer));
+          })
+          .map((imported) => `${path.relative(SOURCE_ROOT, filePath)} -> ${path.relative(SOURCE_ROOT, imported)}`),
+      ),
+    );
 
-  assert.deepEqual(violations, []);
-});
+    assert.deepEqual(violations, []);
+  });
 
-test('the import check sees the imports of a collector file', () => {
-  const imported = listImportedFiles(path.join(SOURCE_ROOT, 'collectors/source-walker.ts')).map((filePath) => findLayer(filePath));
+  test('the import check sees the imports of a collector file', () => {
+    const imported = listImportedFiles(path.join(SOURCE_ROOT, 'collectors/source-walker.ts')).map((filePath) => findLayer(filePath));
 
-  assert.ok(imported.includes('snapshot'));
-  assert.ok(imported.includes('collectors'));
+    assert.ok(imported.includes('snapshot'));
+    assert.ok(imported.includes('collectors'));
+  });
 });

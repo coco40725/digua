@@ -47,7 +47,7 @@ export const listLongJsdocs = (code: string) =>
 
 const listFunctionsByFile = () => sourceFiles().flatMap((file) => listNamedFunctions(readScript(file)).map((named) => ({ file: file.path, ...named })));
 
-describe('判準本身', () => {
+describe('不是規則：結構防線', () => {
   it('動詞清單讀得到 xtask 的那一份', () => {
     expect(VERBS.has('find')).toBe(true);
     expect(PREPOSITIONS.has('with')).toBe(true);
@@ -97,9 +97,7 @@ describe('判準本身', () => {
     expect(blocks.template).toBe('<div><template v-if="value">x</template></div>');
     expect(blocks.style).toBe('.card {}');
   });
-});
 
-describe('原始碼：ESLint 擋不到的規則', () => {
   it('掃描範圍不是空的', () => {
     expect(sourceFiles().length).toBeGreaterThan(0);
   });

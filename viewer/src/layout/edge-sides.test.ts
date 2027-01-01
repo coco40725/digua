@@ -6,7 +6,7 @@ const placeCard = (id: string, left: number, top: number) => ({ id, x: left, y: 
 const edge = { id: 'a>b', source: 'a', target: 'b', sourceHandle: 'out', targetHandle: 'in' } as EdgeModel;
 const sidesFor = (target: CardModel) => resolveEdgeSides(edge, new Map([['a', placeCard('a', 0, 0)], ['b', target]]));
 
-describe('resolveEdgeSides', () => {
+describe('不是規則：計算細節', () => {
   it('目標在右邊：右出左進；在左邊下方：下出上進，不從目標右邊進去', () => {
     expect(sidesFor(placeCard('b', CARD_WIDTH + 80, 300))).toEqual({ sourceHandle: 'out', targetHandle: 'in' });
     expect(sidesFor(placeCard('b', -CARD_WIDTH - 80, 300))).toEqual({ sourceHandle: 'out-bottom', targetHandle: 'in-top' });

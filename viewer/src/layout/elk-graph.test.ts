@@ -12,9 +12,9 @@ function buildEdge(target: string, targetHandle: string): EdgeModel {
   return { id: `service>${target}|${targetHandle}`, source: 'service', target, sourceHandle: 'out', targetHandle } as unknown as EdgeModel;
 }
 
-describe('buildElkGraph', () => {
-  const cards = [buildCard('service', 'class', []), buildCard('database', 'database', ['table:dbo.Orders'])];
+const cards = [buildCard('service', 'class', []), buildCard('database', 'database', ['table:dbo.Orders'])];
 
+describe('不是規則：計算細節', () => {
   it('資料表在資料庫卡片上時，線接到那一列', () => {
     const graph = buildElkGraph([], cards, [buildEdge('database', 'in:table:dbo.Orders')]);
 
@@ -31,16 +31,6 @@ describe('buildElkGraph', () => {
     const graph = buildElkGraph([], cards, [buildEdge('missing', 'in')]);
 
     expect(graph.edges).toEqual([]);
-  });
-});
-
-describe('measureGroupHeadingWidth', () => {
-  it('框至少要寬到標題整行放得下，名字越長框越寬，不把標題截掉', () => {
-    const short = measureGroupHeadingWidth({ label: 'i18n', level: 1 });
-    const long = measureGroupHeadingWidth({ label: 'eform/productionRecord › formService/features/resumePosition', level: 1 });
-
-    expect(long).toBeGreaterThan(short);
-    expect(long).toBeGreaterThan(420);
   });
 
   it('框名寫進 ELK 的最小寬度', () => {

@@ -3,7 +3,7 @@ import { buildTerminalUrl, encodeInput, encodeResize, encodeRestart, encodeStart
 
 const parseFrame = (frame: string): unknown => JSON.parse(frame);
 
-describe('終端機的訊息格式', () => {
+describe('不是規則：格式契約', () => {
   it('讀得出伺服器的四種控制訊息', () => {
     expect(parseServerControl('{"type":"attached","command":"claude","directory":"/repo","exit":null,"presets":[{"id":"codex","label":"Codex CLI","command":"codex","installed":true}]}')).toEqual({
       type: 'attached', command: 'claude', directory: '/repo', exit: null,

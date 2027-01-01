@@ -16,7 +16,7 @@ const cards = [card('near', 0, 0, ['id']), card('far', 0, 800, ['id']), card('fo
 const lanes = routeRelationLanes(cards, [edge('near', 'id', 'focus', 'b'), edge('far', 'id', 'focus', 'a'), edge('near', 'id', 'focus', 'c')]);
 const laneOf = (index: number) => lanes[index]?.ends?.laneX ?? Number.NaN;
 
-describe('關聯線的垂直通道', () => {
+describe('不是規則：計算細節', () => {
   it('一條線的起點和另一條線的終點在同一個高度時，先轉彎的是起點那條，兩段橫線才不會疊在一起', () => {
     expect(laneOf(0)).toBeLessThan(laneOf(1));
   });
