@@ -133,6 +133,59 @@ pub fn remove_index(table: &mut SchemaTable, name: &str) {
         .retain(|index| !index.name.eq_ignore_ascii_case(name));
 }
 
+/// 拿掉欄位，索引裡的那一欄也一起拿掉；欄位都沒了的索引整個拿掉，跟 `MySQL` 一樣。
+pub fn remove_columns(table: &mut SchemaTable, dropped_keys: &[String]) {
+    let is_kept = |name: &String| !dropped_keys.contains(&name.to_ascii_lowercase());
+
+    table.columns.retain(|column| is_kept(&column.name));
+
+    for index in &mut table.indexes {
+        index.columns.retain(is_kept);
+    }
+
+    table.indexes.retain(|index| !index.columns.is_empty());
+}
+
+/// `owner` 這張表的外鍵裡，用到或指到被刪欄位的那幾個，照順序列出位置。
+pub fn find_broken_keys(
+    (owner_key, owner): (&str, &SchemaTable),
+    (table_key, dropped_keys): (&str, &[String]),
+) -> Vec<usize> {
+    let is_broken = |foreign_key: &SchemaForeignKey| {
+        let uses_owned = owner_key == table_key && has_column(&foreign_key.columns, dropped_keys);
+        let uses_referred = foreign_key.table.eq_ignore_ascii_case(table_key)
+            && has_column(&foreign_key.references, dropped_keys);
+
+        uses_owned || uses_referred
+    };
+
+    owner
+        .foreign_keys
+        .iter()
+        .enumerate()
+        .filter(|(_, foreign_key)| is_broken(foreign_key))
+        .map(|(position, _)| position)
+        .collect()
+}
+
+pub fn remove_positions<Item>(items: &mut Vec<Item>, positions: &[usize]) {
+    let mut position = 0;
+
+    items.retain(|_| {
+        let is_kept = !positions.contains(&position);
+
+        position += 1;
+
+        is_kept
+    });
+}
+
+fn has_column(names: &[String], column_keys: &[String]) -> bool {
+    names
+        .iter()
+        .any(|name| column_keys.contains(&name.to_ascii_lowercase()))
+}
+
 fn push_index(table: &mut SchemaTable, name: Option<&Ident>, columns: Vec<String>, unique: bool) {
     let fallback_name = columns.join("_");
 

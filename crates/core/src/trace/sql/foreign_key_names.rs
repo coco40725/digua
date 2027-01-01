@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use sqlparser::ast::{Ident, TableConstraint};
 
+use crate::trace::sql::ddl_parts::remove_positions;
+
 /// 每張表的外鍵名稱，順序跟 `SchemaTable::foreign_keys` 一樣。
 #[derive(Debug, Clone, Default)]
 pub struct ForeignKeyNames {
@@ -28,6 +30,12 @@ impl ForeignKeyNames {
         );
 
         names.push(name);
+    }
+
+    pub fn remove_positions(&mut self, table_key: &str, positions: &[usize]) {
+        if let Some(names) = self.names_by_table.get_mut(table_key) {
+            remove_positions(names, positions);
+        }
     }
 
     pub fn remove_name(&mut self, table_key: &str, name: &Ident) -> Option<usize> {

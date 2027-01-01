@@ -13,8 +13,9 @@ use crate::schema::{SchemaIndex, SchemaTable, SchemaTableSource};
 use crate::trace::sql::SqlScript;
 use crate::trace::sql::ddl_parts::{
     PRIMARY_INDEX_NAME, apply_table_constraint, convert_column, convert_index_columns,
-    is_primary_key_column, mark_primary_key, normalize_object_name, read_column_key,
-    read_table_key, remove_index, replace_column, replace_column_name,
+    find_broken_keys, is_primary_key_column, mark_primary_key, normalize_object_name,
+    read_column_key, read_table_key, remove_columns, remove_index, remove_positions,
+    replace_column, replace_column_name,
 };
 
 use crate::trace::sql::foreign_key_names::ForeignKeyNames;
@@ -171,9 +172,8 @@ impl SchemaCatalog {
             AlterTableOperation::DropColumn { column_names, .. } => {
                 let dropped_keys: Vec<String> = column_names.iter().map(read_column_key).collect();
 
-                table
-                    .columns
-                    .retain(|column| !dropped_keys.contains(&column.name.to_ascii_lowercase()));
+                remove_columns(table, &dropped_keys);
+                self.remove_column_references(table_key, &dropped_keys);
             }
             AlterTableOperation::ModifyColumn {
                 col_name,
@@ -197,6 +197,16 @@ impl SchemaCatalog {
                 &create_definition(new_name, data_type, options),
             ),
             _ => {}
+        }
+    }
+
+    fn remove_column_references(&mut self, table_key: &str, dropped_keys: &[String]) {
+        for (owner_key, table) in &mut self.tables_by_key {
+            let broken_positions = find_broken_keys((owner_key, table), (table_key, dropped_keys));
+
+            self.foreign_key_names
+                .remove_positions(owner_key, &broken_positions);
+            remove_positions(&mut table.foreign_keys, &broken_positions);
         }
     }
 

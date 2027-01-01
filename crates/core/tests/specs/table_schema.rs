@@ -1,5 +1,6 @@
 mod database_dumps;
 mod database_kinds;
+mod dropped_columns;
 mod dropped_keys;
 mod migration_order;
 mod prefix_matching;
