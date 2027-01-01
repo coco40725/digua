@@ -28,4 +28,9 @@ impl ViewEdge {
             from_base: false,
         }
     }
+    /// head 的程式裡直接寫著的線；只有 base 才有的、實際執行才派送過去的都不算。
+    #[must_use]
+    pub fn is_static(&self) -> bool {
+        !self.from_base && self.kind != ViewEdgeKind::Runs
+    }
 }

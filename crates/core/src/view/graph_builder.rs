@@ -4,8 +4,8 @@ use crate::compare::ChangeKind;
 use crate::graph::CodeGraph;
 use crate::schema::{ExternalCall, ExternalCallKind, Symbol};
 use crate::trace::{
-    GraphEdge, GraphNode, ImpactReport, NodeLayer, TABLE_ID_PREFIX, build_table_edges,
-    classify_layer, convert_edge_kind, create_db_set_node,
+    GraphEdge, GraphEdgeKind, GraphNode, ImpactReport, NodeLayer, TABLE_ID_PREFIX,
+    build_table_edges, classify_layer, convert_edge_kind, create_db_set_node,
 };
 use crate::view::{
     CardIdentity, NodeSql, ViewCard, ViewEdge, ViewEdgeKind, ViewGraph, ViewNode, ViewRegion,
@@ -64,6 +64,7 @@ fn collect_edges(
         .chain(table_edges)
         .chain(direct_table_edges)
         .map(|edge| create_view_edge(&edge, change_reach));
+    let running_edges = list_running_edges(report).map(|edge| create_view_edge(edge, change_reach));
     let external_edges = external_calls.iter().map(|call| {
         ViewEdge::new(
             &call.from,
@@ -72,6 +73,7 @@ fn collect_edges(
         )
     });
     let mut edges_by_id: BTreeMap<String, ViewEdge> = head_edges
+        .chain(running_edges)
         .chain(external_edges)
         .map(|edge| (edge.id.clone(), edge))
         .collect();
@@ -84,6 +86,14 @@ fn collect_edges(
     }
 
     edges_by_id
+}
+
+fn list_running_edges(report: &ImpactReport) -> impl Iterator<Item = &GraphEdge> {
+    report
+        .backend_trees
+        .iter()
+        .flat_map(|tree| &tree.edges)
+        .filter(|edge| edge.kind == GraphEdgeKind::Runs)
 }
 
 fn list_report_edges(report: &ImpactReport) -> Vec<GraphEdge> {

@@ -31,7 +31,7 @@ impl ClassReference {
 
         view_edges
             .iter()
-            .filter(|edge| !edge.from_base)
+            .filter(|edge| edge.is_static())
             .filter_map(|edge| {
                 let site = evidence_by_edge
                     .get(edge.id.as_str())

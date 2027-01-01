@@ -5,6 +5,7 @@ mod graphql_documents;
 mod named_requests;
 mod page_boundaries;
 mod removed_methods;
+mod running_handlers;
 mod screen_changes;
 mod signature_changes;
 mod touched_routes;

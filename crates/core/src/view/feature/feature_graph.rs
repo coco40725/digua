@@ -23,7 +23,7 @@ impl FeatureGraph {
         let head_edges: Vec<&ViewEdge> = view
             .edges
             .iter()
-            .filter(|edge| !edge.from_base)
+            .filter(|edge| edge.is_static())
             .filter(|edge| {
                 !removed.contains(edge.from.as_str()) && !removed.contains(edge.to.as_str())
             })

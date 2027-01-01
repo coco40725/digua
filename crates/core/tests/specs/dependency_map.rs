@@ -18,3 +18,4 @@ mod same_named_classes;
 mod several_frontends;
 mod skipped_layers;
 mod test_counts;
+mod written_references;

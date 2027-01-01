@@ -113,6 +113,7 @@ fn classify_use_kind(kind: ViewEdgeKind) -> SystemUseKind {
         ViewEdgeKind::Reads => SystemUseKind::Reads,
         ViewEdgeKind::Writes => SystemUseKind::Writes,
         ViewEdgeKind::Maps => SystemUseKind::Maps,
+        ViewEdgeKind::Runs => SystemUseKind::Runs,
     }
 }
 

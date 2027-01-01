@@ -1,6 +1,8 @@
 pub mod sql;
 
 mod api_path;
+mod backend_step;
+mod backend_steps;
 mod backend_tree;
 mod change_trace;
 mod entrypoint_path;
@@ -19,6 +21,8 @@ mod touched_path;
 mod touched_path_kind;
 
 pub use api_path::ApiPath;
+pub(crate) use backend_step::BackendStep;
+pub(crate) use backend_steps::BackendSteps;
 pub use backend_tree::BackendTree;
 pub use change_trace::ChangeTrace;
 pub use entrypoint_path::EntrypointPath;

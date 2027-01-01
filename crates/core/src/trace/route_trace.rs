@@ -4,7 +4,7 @@ use crate::graph::CodeGraph;
 use crate::schema::{Edge, EdgeKind, EntrypointKind};
 use crate::trace::collect_change_tables;
 use crate::trace::impact_graph::{build_table_edges, convert_edge_kind, is_frontend_id};
-use crate::trace::{ApiPath, BackendTree, GraphEdge, PageRoute};
+use crate::trace::{ApiPath, BackendStep, BackendSteps, BackendTree, GraphEdge, PageRoute};
 
 pub(crate) type EdgesBySource<'graph> = BTreeMap<&'graph str, Vec<&'graph Edge>>;
 
@@ -28,8 +28,9 @@ impl BackendWalk {
         }
     }
 
-    fn add_step(&mut self, edge: &Edge) {
-        let is_new = !self.visited.contains(&edge.to);
+    fn add_step(&mut self, step: BackendStep) {
+        let target = step.edge.to.clone();
+        let is_new = !self.visited.contains(&target);
         let is_over_limit = is_new && self.visited.len() >= MAX_TREE_SYMBOLS;
 
         self.truncated = self.truncated || is_over_limit;
@@ -38,11 +39,11 @@ impl BackendWalk {
             return;
         }
 
-        self.tree_edges.push(convert_graph_edge(edge));
+        self.tree_edges.push(step.edge);
 
-        if is_new {
-            self.visited.insert(edge.to.clone());
-            self.queue.push_back(edge.to.clone());
+        if is_new && step.is_followed {
+            self.visited.insert(target.clone());
+            self.queue.push_back(target);
         }
     }
 }
@@ -265,29 +266,27 @@ pub(crate) fn convert_graph_edge(edge: &Edge) -> GraphEdge {
 
 #[must_use]
 pub fn trace_backend_trees(graph: &CodeGraph) -> Vec<BackendTree> {
-    let edges_by_source = group_edges_by_source(&graph.edges);
+    let backend_steps = BackendSteps::new(graph);
 
     graph
         .entrypoints_by_id
         .iter()
         .filter(|(_, entrypoint)| entrypoint.kind != EntrypointKind::Page)
-        .map(|(entry_id, _)| trace_backend_tree(entry_id, graph, &edges_by_source))
+        .map(|(entry_id, _)| trace_backend_tree(entry_id, graph, &backend_steps))
         .collect()
 }
 
 #[must_use]
 pub fn trace_entry_tree(entry_id: &str, graph: &CodeGraph) -> BackendTree {
-    let edges_by_source = group_edges_by_source(&graph.edges);
-
-    trace_backend_tree(entry_id, graph, &edges_by_source)
+    trace_backend_tree(entry_id, graph, &BackendSteps::new(graph))
 }
 
 fn trace_backend_tree(
     entry_id: &str,
     graph: &CodeGraph,
-    edges_by_source: &EdgesBySource<'_>,
+    backend_steps: &BackendSteps<'_>,
 ) -> BackendTree {
-    let walk = walk_backend(entry_id, edges_by_source);
+    let walk = walk_backend(entry_id, backend_steps);
     let table_edges = walk.visited.iter().flat_map(|id| {
         graph
             .sql_by_symbol
@@ -309,29 +308,14 @@ fn trace_backend_tree(
     }
 }
 
-fn walk_backend(entry_id: &str, edges_by_source: &EdgesBySource<'_>) -> BackendWalk {
+fn walk_backend(entry_id: &str, backend_steps: &BackendSteps<'_>) -> BackendWalk {
     let mut walk = BackendWalk::new(entry_id);
 
     while let Some(current) = walk.queue.pop_front() {
-        let step_edges = list_backend_steps(&current, edges_by_source);
-
-        for edge in &step_edges {
-            walk.add_step(edge);
+        for step in backend_steps.list_steps(&current) {
+            walk.add_step(step);
         }
     }
 
     walk
-}
-
-fn list_backend_steps<'graph>(
-    current: &str,
-    edges_by_source: &EdgesBySource<'graph>,
-) -> Vec<&'graph Edge> {
-    edges_by_source
-        .get(current)
-        .map_or(&[][..], Vec::as_slice)
-        .iter()
-        .copied()
-        .filter(|edge| edge.kind != EdgeKind::Requests && !is_frontend_id(&edge.to))
-        .collect()
 }

@@ -198,7 +198,7 @@ fn add_edge_uses<'edge>(
     view_edges: impl IntoIterator<Item = &'edge ViewEdge>,
     graph: &SystemGraph,
 ) {
-    let head_edges = view_edges.into_iter().filter(|edge| !edge.from_base);
+    let head_edges = view_edges.into_iter().filter(|edge| edge.is_static());
     let structural_ends = collect_structural_ends(graph);
 
     for edge in head_edges {

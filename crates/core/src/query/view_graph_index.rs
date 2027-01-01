@@ -98,7 +98,8 @@ fn convert_edge_kind(kind: ViewEdgeKind) -> Option<EdgeKind> {
         ViewEdgeKind::Reads
         | ViewEdgeKind::Writes
         | ViewEdgeKind::Maps
-        | ViewEdgeKind::External => None,
+        | ViewEdgeKind::External
+        | ViewEdgeKind::Runs => None,
     }
 }
 

@@ -29,6 +29,7 @@ impl From<ViewEdgeKind> for SystemUseKind {
             ViewEdgeKind::Reads => Self::Reads,
             ViewEdgeKind::Writes => Self::Writes,
             ViewEdgeKind::Maps => Self::Maps,
+            ViewEdgeKind::Runs => Self::Runs,
         }
     }
 }

@@ -279,7 +279,8 @@
         "reads",
         "writes",
         "maps",
-        "external"
+        "external",
+        "runs"
       ]
     },
     "edge": {

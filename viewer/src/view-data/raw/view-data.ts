@@ -7,7 +7,7 @@ export type {  ReviewChangeKind } from '../change-kinds';
 export const VIEW_DATA_VERSION = 1;
 
 type NodeLayer = 'page' | 'frontend' | 'request' | 'backend-entry' | 'backend' | 'table' | 'external';
-type ViewEdgeKind = 'calls' | 'references' | 'implements' | 'overrides' | 'renders' | 'requests' | 'reads' | 'writes' | 'maps' | 'external';
+type ViewEdgeKind = 'calls' | 'references' | 'implements' | 'overrides' | 'renders' | 'requests' | 'reads' | 'writes' | 'maps' | 'external' | 'runs';
 export type CardKind = 'page' | 'class' | 'interface' | 'file' | 'table' | 'external';
 export type ViewRegion = 'frontend' | 'backend' | 'database' | 'external';
 export type TouchedPathKind = 'api' | 'screen' | 'entry';

@@ -2,13 +2,14 @@ use std::collections::BTreeMap;
 
 use crate::graph::{CalleeIndex, CallerIndex, TableAliases};
 use crate::link::{LinkedRequests, link_requests};
-use crate::schema::{Edge, Entrypoint, Snapshot, Symbol};
+use crate::schema::{Dispatch, Edge, Entrypoint, Snapshot, Symbol};
 
-/// 一個版本可以拿來追蹤的圖：symbol、邊（含接上的前端請求）、入口、送出的 SQL、它經過的 `DbSet`，
+/// 一個版本可以拿來追蹤的圖：symbol、邊（含接上的前端請求）、介面呼叫實際執行的成員、入口、送出的 SQL、它經過的 `DbSet`，
 /// 以及表名該用哪個寫法。
 pub struct CodeGraph {
     pub symbols_by_id: BTreeMap<String, Symbol>,
     pub edges: Vec<Edge>,
+    pub dispatches: Vec<Dispatch>,
     pub callers: CallerIndex,
     pub callees: CalleeIndex,
     pub entrypoints_by_id: BTreeMap<String, Entrypoint>,
@@ -44,6 +45,7 @@ impl CodeGraph {
             callers: CallerIndex::new(&edges, &snapshot.dispatches),
             callees: CalleeIndex::new(&edges, &snapshot.dispatches),
             edges,
+            dispatches: snapshot.dispatches.clone(),
             entrypoints_by_id,
             sql_by_symbol: group_sql(snapshot),
             db_sets_by_access: group_db_sets(snapshot),
