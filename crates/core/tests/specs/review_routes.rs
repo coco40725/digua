@@ -12,4 +12,5 @@ mod screen_changes;
 mod signature_changes;
 mod touched_routes;
 mod uncalled_entrypoints;
+mod unfinished_paths;
 mod useful_backend_calls;

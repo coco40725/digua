@@ -29,6 +29,7 @@ const isCodeLabel = computed(() => isRouteText(props.entry.label) || props.entry
       <span class="path-text">
         <BreakableText class="path-name" :class="{ code: isCodeLabel }" :text="entry.label" />
         <span class="path-meta">{{ t('shell.reviewPathItem.changeCount', { count: changeCount }, changeCount) }}</span>
+        <span v-if="entry.path.isUnfinished" class="path-unfinished">{{ t('shell.reviewPathItem.unfinished') }}</span>
       </span>
     </label>
   </li>
@@ -75,5 +76,11 @@ input {
 .path-meta {
   color: var(--muted);
   font-size: 12px;
+}
+
+.path-unfinished {
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
 }
 </style>

@@ -110,6 +110,7 @@ fn match_api_paths(
                 frontend_edges: api_path.frontend_edges.clone(),
                 backend_edges: list_base_edges(&trees, scope),
                 from_base: scope.from_base,
+                truncated: trees.iter().any(|tree| tree.truncated),
             })
         })
         .collect()
@@ -185,6 +186,7 @@ fn find_screen_path(
         change_ids: hits,
         backend_edges: Vec::new(),
         from_base: scope.from_base,
+        truncated: false,
     })
 }
 
@@ -263,6 +265,7 @@ fn match_entries(
                 frontend_edges: Vec::new(),
                 backend_edges: list_base_edges(&[tree], scope),
                 from_base: scope.from_base,
+                truncated: tree.truncated,
             })
         })
         .collect()

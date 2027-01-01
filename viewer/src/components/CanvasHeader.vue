@@ -5,7 +5,7 @@ import { useReviewContext } from '../composables/useReviewState';
 import type { FocusLayout } from '../filter/canvas-tabs';
 import ClassSearch from './ClassSearch.vue';
 import { describeArchitecture } from '../view-data/canvas-captions';
-import { describeUnitCaption } from '../view-data/unit-summary';
+import { describeUnfinishedPaths, describeUnitCaption } from '../view-data/unit-summary';
 
 const state = useReviewContext();
 const { t } = useI18n();
@@ -26,6 +26,12 @@ const caption = computed(() => {
   return state.selectedUnit.value ? describeUnitCaption(state.selectedUnit.value) : '';
 });
 
+const unfinishedNote = computed(() => {
+  if (state.mode.value !== 'review' || !state.selectedUnit.value) return undefined;
+
+  return describeUnfinishedPaths(state.selectedUnit.value);
+});
+
 function selectCardScope(changesOnly: boolean): void {
   state.layout.changesOnly.value = changesOnly;
 }
@@ -38,6 +44,7 @@ function selectFocusLayout(layout: FocusLayout): void {
 <template>
   <div class="canvas-header">
     <p class="caption">{{ caption }}</p>
+    <p v-if="unfinishedNote" class="unfinished">{{ unfinishedNote }}</p>
     <span v-if="state.layoutPending.value && state.mode.value === 'review'" class="pending" role="status">{{ t('canvas.layoutPending') }}</span>
     <div v-if="state.mode.value === 'review'" class="expand-all">
       <span v-if="state.layout.changesOnly.value && hiddenCount > 0" class="hidden-note">{{ t('canvas.header.hiddenCards', { count: hiddenCount }, hiddenCount) }}</span>
@@ -75,6 +82,13 @@ function selectFocusLayout(layout: FocusLayout): void {
 </template>
 
 <style scoped>
+.unfinished {
+  margin: 0 0 0 var(--space-3);
+  color: var(--text);
+  font-size: var(--text-sm);
+  white-space: normal;
+}
+
 .canvas-header {
   display: flex;
   flex-shrink: 0;

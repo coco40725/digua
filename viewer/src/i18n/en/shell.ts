@@ -100,6 +100,7 @@ export default {
   },
   reviewPathItem: {
     changeCount: '{count} change | {count} changes',
+    unfinished: 'Too many back-end methods to follow to the end; there may be more changes and tables further down',
   },
   reviewUnits: {
     screenPathLabel: 'Screen changes',
@@ -110,6 +111,7 @@ export default {
     readsOnly: 'only reads {count} table | only reads {count} tables',
     noTables: 'no tables touched',
     caption: '{title} reaches {count} change, {tables} | {title} reaches {count} changes, {tables}',
+    unfinishedPaths: '{count} path has too many back-end methods to follow to the end | {count} paths have too many back-end methods to follow to the end',
     testRoute: 'test route, not counted',
     changeCount: '{count} change | {count} changes',
   },

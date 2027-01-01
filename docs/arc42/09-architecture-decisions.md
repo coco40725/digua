@@ -644,7 +644,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 **決定**　分析時先在 head 的圖上，不管這次改了什麼，替整個 codebase 算出兩種路線：
 
 - **頁面路線**：每個頁面入口沿著 `renders`、`calls` 等邊往下走，只走前端，碰到別的頁面入口就停。走到的 `requests` 邊依發出請求的 symbol 分組，一個請求（一份 GraphQL 文件或一次 HTTP 呼叫）是一支 API。它的前端段是「從頁面走得到、而且走得到這個請求」的所有節點，不只最短的那一條；它接到的後端入口可能有好幾個（根欄位加上巢狀欄位的 resolver）。API 的名稱取根欄位（`Query.`、`Mutation.`、`Subscription.` 開頭）或 HTTP 路由，都沒有時用請求 symbol 的名字。
-- **後端呼叫樹**：每個後端入口往下走 `calls`、`implements`、`overrides`，有 SQL 的 symbol 接上 `table:` 的讀寫邊（EF Core 的存取照第 8 章「圖上的線」先讀寫經過的 `DbSet`，`DbSet` 再用 `maps` 邊接到表；`DbSet` 不是 symbol，影響圖另外產生它的節點，名字取 `DbContext.DbSet`），同一個入口只算一次，最多 400 個節點，超過就停並標 `truncated`。
+- **後端呼叫樹**：每個後端入口往下走 `calls`、`implements`、`overrides`，有 SQL 的 symbol 接上 `table:` 的讀寫邊（EF Core 的存取照第 8 章「圖上的線」先讀寫經過的 `DbSet`，`DbSet` 再用 `maps` 邊接到表；`DbSet` 不是 symbol，影響圖另外產生它的節點，名字取 `DbContext.DbSet`），同一個入口只算一次，最多 400 個節點，超過就停並標 `truncated`。這個標記跟著路徑進 `ViewData`（`ReviewPath.truncated`，沒追完才寫）：清單裡那條路徑寫「後端方法太多，沒有追完」，畫布上方寫有幾條這樣的路徑。從 base 找到的路徑照 base 的呼叫樹標。
 
 接著用改動的 **method** 挑出被碰到的路徑（`touched_paths`）：改動在某支 API 的前端段或它入口的後端呼叫樹上，就是那條 **API 路徑**；改動是頁面走得到、但不在這頁任何 API 前端段上的前端 symbol，同一頁的併成一條**畫面路徑**，前端段是頁面到每個改動的最短鏈；改動在沒有任何頁面呼叫的後端入口的呼叫樹上，是**入口路徑**。新增、修改的 method 用 head 的路線比；刪掉的 method 改用 base 的路線比，標 `from_base`，因為 head 已經沒有它，這種路徑另外帶上後端段的邊。
 
@@ -654,7 +654,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　後端呼叫樹超過 400 個節點會截斷，截掉的部分碰到改動時找不到路徑（11.37）。用動態字串組出來的 GraphQL 文件接不到後端入口，打它的前端改動會落進畫面路徑（11.37）。畫面路徑只畫最短鏈，同一個元件被頁面上好幾個地方用到時只畫一條。整個 codebase 的路線多算一次 head、改動有刪除時再算一次 base，但跟 build 重播比起來可以忽略。
 
-**落點**　`crates/core/src/trace/route_trace.rs` 的 `trace_page_routes`、`trace_backend_trees`、`walk_page`、`describe_api_route`，`touch_trace.rs` 的 `collect_touched_paths`、`find_screen_path`、`filter_touched_trees`、`collect_touched_nodes`，`impact_graph.rs` 的 `list_graph_ids`，`crates/core/src/trace.rs` 的 `trace_impact`
+**落點**　`crates/core/src/trace/route_trace.rs` 的 `trace_page_routes`、`trace_backend_trees`、`walk_page`、`describe_api_route`，`touched_path.rs`、`view/review/review_path.rs` 的 `truncated`，`viewer/src/view-data/unit-summary.ts` 的 `describeUnfinishedPaths`，`viewer/src/components/ReviewPathItem.vue`，`touch_trace.rs` 的 `collect_touched_paths`、`find_screen_path`、`filter_touched_trees`、`collect_touched_nodes`，`impact_graph.rs` 的 `list_graph_ids`，`crates/core/src/trace.rs` 的 `trace_impact`
 
 ## 9.52 資料庫種類取自 EF Core 設定的 provider
 

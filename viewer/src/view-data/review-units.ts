@@ -40,6 +40,7 @@ function toImpactPath(path: ReviewPathData, report: ViewData): RawImpactPath {
     cardDepths: path.card_depths,
     anchorCards: path.anchor_cards,
     collapseCards: path.collapse_cards,
+    isUnfinished: path.truncated ?? false,
   };
 }
 

@@ -15,6 +15,7 @@ export interface RawImpactPath {
   cardDepths?: Readonly<Record<string, number>>;
   anchorCards?: readonly string[];
   collapseCards?: readonly CollapseCardData[];
+  isUnfinished?: boolean;
 }
 
 export type ImpactPath = Omit<RawImpactPath, 'hops' | 'edges' | 'collapseCards'>;

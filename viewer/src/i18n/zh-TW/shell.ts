@@ -102,6 +102,7 @@ export default {
   },
   reviewPathItem: {
     changeCount: '{count} 個改動 | {count} 個改動',
+    unfinished: '後端方法太多，沒有追完，後面可能還有改動和資料表',
   },
   reviewUnits: {
     screenPathLabel: '畫面改動',
@@ -112,6 +113,7 @@ export default {
     readsOnly: '只讀 {count} 張表 | 只讀 {count} 張表',
     noTables: '沒碰到資料表',
     caption: '{title} 會走到 {count} 個改動，{tables} | {title} 會走到 {count} 個改動，{tables}',
+    unfinishedPaths: '{count} 條路徑的後端方法太多，沒有追完 | {count} 條路徑的後端方法太多，沒有追完',
     testRoute: '測試路由，不計入',
     changeCount: '{count} 個改動 | {count} 個改動',
   },

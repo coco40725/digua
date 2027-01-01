@@ -647,6 +647,9 @@
           "items": {
             "$ref": "#/$defs/collapse_card"
           }
+        },
+        "truncated": {
+          "type": "boolean"
         }
       }
     },

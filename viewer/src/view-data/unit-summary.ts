@@ -16,6 +16,12 @@ export function describeUnitCaption(unit: ReviewUnit): string {
   return translatePlural('shell.unitSummary.caption', unit.changeKeys.length, { title: unit.title, tables: describeTables(unit) });
 }
 
+export function describeUnfinishedPaths(unit: ReviewUnit): string | undefined {
+  const unfinished = unit.paths.filter((path) => path.isUnfinished).length;
+
+  return unfinished > 0 ? translatePlural('shell.unitSummary.unfinishedPaths', unfinished) : undefined;
+}
+
 export interface UnitFact {
   text: string;
 }

@@ -97,6 +97,7 @@ fn merge_touched_path(known: &mut TouchedPath, touched: &TouchedPath) {
     extend_unique(&mut known.change_ids, &touched.change_ids);
     extend_unique(&mut known.frontend_edges, &touched.frontend_edges);
     extend_unique(&mut known.backend_edges, &touched.backend_edges);
+    known.truncated |= touched.truncated;
 }
 
 fn extend_unique<T: PartialEq + Clone>(known: &mut Vec<T>, added: &[T]) {
@@ -294,6 +295,7 @@ fn build_path(
         card_depths: path_cards.depths,
         anchor_cards: path_cards.anchors,
         collapse_cards: path_cards.collapse_cards,
+        truncated: touched.truncated,
     }
 }
 

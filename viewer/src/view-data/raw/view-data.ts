@@ -118,6 +118,7 @@ export interface ReviewPathData {
   card_depths: Record<string, number>;
   anchor_cards: string[];
   collapse_cards: CollapseCardData[];
+  truncated?: boolean;
 }
 
 export interface CollapseCardData {
