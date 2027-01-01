@@ -150,7 +150,12 @@ test.describe('功能：詳細資料', () => {
       await table.locator('button[aria-label="看細節"]').first().dispatchEvent('click');
       await expect(drawer.getByRole('heading', { name: 'shop.order_audit' })).toBeVisible();
 
-      await Promise.all([drawer.waitForEvent('close'), drawer.locator('.window-button').click()]);
+      const closed = drawer.waitForEvent('close');
+
+      await drawer.locator('.window-button').evaluate((button: HTMLElement) => {
+        setTimeout(() => button.click());
+      });
+      await closed;
       await expect(page.getByRole('heading', { name: 'shop.order_audit' })).toBeVisible();
     });
   });
