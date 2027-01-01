@@ -2644,6 +2644,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 - Rust 的例子寫在 `///`，`cargo test` 的輸出看不到中文，要看原始碼，或跑 `cargo xtask specs` 列出來。
 - 同樣的檢查寫了四份，改寫法要四份一起改。
+- viewer 的測試檔從 105 個變 153 個，每個檔都要開一次 jsdom，`vitest` 在同一台機器上從約 10 秒變成約 14 秒。
 - 句子寫得好不好懂、例子和斷言合不合，機器擋不了，要靠人看。
 
 **落點**　`docs/test-specs/features.json`、`docs/test-specs/pending.txt`；`xtask/src/rules/test_specs.rs`、`spec_group.rs`、`spec_outline.rs`；`viewer/eslint-rules/test-specs.js`；`extractors/typescript/test/spec-format.test.ts`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/SpecFormatTests.cs`；`crates/core/tests/specs/`、`crates/cli/src/merge_request_link.rs`、`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/Specs/`、`extractors/typescript/test/specs/`、`viewer/src/specs/`；`.claude/skills/rust-coding/SKILL.md` 第 6 節、`.claude/skills/csharp-extractor-coding/SKILL.md`
