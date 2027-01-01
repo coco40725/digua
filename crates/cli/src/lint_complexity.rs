@@ -96,8 +96,10 @@ fn parse_threshold(value: &Value) -> Option<u32> {
     u32::try_from(number.as_u64()?).ok()
 }
 
+/// 功能：程式碼規則
+/// 規則：從 ESLint、oxlint 設定讀出上限、超過會擋下還是警告，以及例外的檔案；整份關掉的不列
 #[cfg(test)]
-mod tests {
+mod lint_limits_tests {
     use super::*;
 
     const OXLINT: &str = r#"{
@@ -114,18 +116,7 @@ mod tests {
       ]
     }"#;
 
-    fn describe(rules: &[ComplexityRule]) -> Vec<String> {
-        rules
-            .iter()
-            .map(|rule| {
-                format!(
-                    "{} {:?} {:?} default={} {:?}",
-                    rule.rule, rule.severity, rule.threshold, rule.default_threshold, rule.files
-                )
-            })
-            .collect()
-    }
-
+    /// 函式最多 50 行，`*.tsx` 放寬到 80 行，測試檔不檢查認知複雜度；沒寫數字就用工具的預設值
     #[test]
     fn json_config_reads_thresholds_overrides_and_exemptions() {
         let rules = parse_lint_json(("oxlint", "frontend/.oxlintrc.json"), OXLINT);
@@ -142,6 +133,7 @@ mod tests {
         );
     }
 
+    /// 整份設定都關掉的規則不會出現
     #[test]
     fn a_rule_turned_off_for_the_whole_config_is_not_listed() {
         let rules = parse_lint_json(
@@ -152,6 +144,7 @@ mod tests {
         assert_eq!(rules, Vec::new());
     }
 
+    /// JS 寫的設定，寫死的數字讀得到；用變數的不列
     #[test]
     fn script_config_reads_literal_rule_values_with_bare_or_quoted_names() {
         let text = "export default [{ rules: { complexity: ['error', { max: 12 }], 'max-depth': [2, 3], 'max-params': LIMIT } }];";
@@ -164,5 +157,17 @@ mod tests {
                 "max-depth Error Some(3) default=false []",
             ]
         );
+    }
+
+    fn describe(rules: &[ComplexityRule]) -> Vec<String> {
+        rules
+            .iter()
+            .map(|rule| {
+                format!(
+                    "{} {:?} {:?} default={} {:?}",
+                    rule.rule, rule.severity, rule.threshold, rule.default_threshold, rule.files
+                )
+            })
+            .collect()
     }
 }

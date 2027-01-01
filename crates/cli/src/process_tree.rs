@@ -85,10 +85,13 @@ fn parse_process_line(process_line: &str) -> Option<(u32, u32)> {
     Some((process_id, parent_id))
 }
 
+/// 功能：執行和取消分析
+/// 規則：取消分析會停掉它開的所有程式，之後可以再開始新的分析
 #[cfg(all(test, unix))]
-mod tests {
+mod cancelled_analysis_tests {
     use super::*;
 
+    /// 程式 10 開了 11，11 又開了 12：兩個都列進要停的，其他程式不列
     #[test]
     fn children_and_grandchildren_are_listed_and_other_processes_are_not() {
         let process_table = "    1     0\n   10     1\n   11    10\n   12    11\n   20     1\n";

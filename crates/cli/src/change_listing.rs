@@ -136,10 +136,13 @@ fn find_default_base(origin_head: Option<String>, branches: &[String]) -> Option
     })
 }
 
+/// 功能：選要分析的 branch 或 MR
+/// 規則：起始頁列出 repo 的 branch，並先挑好要跟哪個 branch 比
 #[cfg(test)]
-mod tests {
+mod branch_choices_tests {
     use super::*;
 
+    /// 遠端 branch 顯示成 `origin/feature/x`，`origin/HEAD` 不列
     #[test]
     fn remote_branches_keep_the_origin_prefix_and_origin_head_is_dropped() {
         let branch_refs =
@@ -151,6 +154,7 @@ mod tests {
         );
     }
 
+    /// origin 有預設 branch 就用它，沒有就用 `main`，都沒有就不預選
     #[test]
     fn the_default_base_is_origin_head_then_a_main_branch() {
         let branches = ["feature".to_owned(), "master".to_owned(), "main".to_owned()];
@@ -162,7 +166,15 @@ mod tests {
         assert_eq!(find_default_base(None, &branches).as_deref(), Some("main"));
         assert_eq!(find_default_base(None, &["feature".to_owned()]), None);
     }
+}
 
+/// 功能：選要分析的 branch 或 MR
+/// 規則：列 MR 失敗時，顯示工具錯誤訊息的前三行
+#[cfg(test)]
+mod listing_errors_tests {
+    use super::*;
+
+    /// `gh` 要求登入的長訊息，只留前三行有字的內容
     #[test]
     fn long_errors_keep_their_first_lines() {
         assert_eq!(

@@ -146,9 +146,26 @@ fn describe_focus(focus: &Focus) -> Value {
     summary
 }
 
+/// 功能：agent 聚焦
+/// 規則：一次聚焦超過 16 張卡，會提醒太多並教怎麼縮小
 #[cfg(test)]
-mod tests {
+mod crowded_focus_tests {
     use super::*;
+
+    /// 16 張不提醒；17 張提醒太多，並建議用 `--show`
+    #[test]
+    fn large_focus_sets_too_large_and_hint_while_small_focus_does_not() {
+        let small = describe_focus(&build_sized_focus(READABLE_CARD_LIMIT));
+        let large = describe_focus(&build_sized_focus(READABLE_CARD_LIMIT + 1));
+
+        assert!(small.get("too_large").is_none());
+        assert_eq!(large["too_large"], true);
+        assert!(
+            large["hint"]
+                .as_str()
+                .is_some_and(|text| text.contains("--show"))
+        );
+    }
 
     fn build_sized_focus(count: usize) -> Focus {
         Focus {
@@ -166,19 +183,5 @@ mod tests {
             node_limit: 300,
             cut_at: Vec::new(),
         }
-    }
-
-    #[test]
-    fn large_focus_sets_too_large_and_hint_while_small_focus_does_not() {
-        let small = describe_focus(&build_sized_focus(READABLE_CARD_LIMIT));
-        let large = describe_focus(&build_sized_focus(READABLE_CARD_LIMIT + 1));
-
-        assert!(small.get("too_large").is_none());
-        assert_eq!(large["too_large"], true);
-        assert!(
-            large["hint"]
-                .as_str()
-                .is_some_and(|text| text.contains("--show"))
-        );
     }
 }

@@ -183,26 +183,146 @@ fn is_skipped_source_folder(folder: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+const ENGLISH_LINUX: (HostPlatform, UiLanguage) = (HostPlatform::Linux, UiLanguage::English);
+
+#[cfg(test)]
+fn list_paths(paths: &[&str]) -> Vec<String> {
+    paths.iter().map(|path| (*path).to_owned()).collect()
+}
+
+#[cfg(test)]
+fn find_no_broken_setting(_runtime: ExtractorRuntime) -> Option<PathBuf> {
+    None
+}
+
+#[cfg(test)]
+fn create_extractors() -> Vec<(ExtractorRuntime, PathBuf)> {
+    vec![
+        (ExtractorRuntime::Dotnet, PathBuf::from("csharp.dll")),
+        (ExtractorRuntime::Node, PathBuf::from("typescript.cjs")),
+    ]
+}
+
+/// 功能：執行和取消分析
+/// 規則：repo 需要的 .NET 或 Node 找不到時，還沒開始讀就停下來，並說怎麼安裝
+#[cfg(test)]
+mod missing_runtimes_tests {
     use super::*;
 
-    const ENGLISH_LINUX: (HostPlatform, UiLanguage) = (HostPlatform::Linux, UiLanguage::English);
+    /// 訊息附安裝網址，也說裝在別處時可以設 `DIGUA_DOTNET`
+    #[test]
+    fn a_missing_runtime_the_repo_needs_stops_the_analysis_with_the_install_hint() {
+        let tracked_paths = list_paths(&["src/Shop/Shop.csproj", "web/package.json"]);
+        let only_node = |runtime| runtime == ExtractorRuntime::Node;
 
-    fn list_paths(paths: &[&str]) -> Vec<String> {
-        paths.iter().map(|path| (*path).to_owned()).collect()
+        let message = select_extractors(
+            create_extractors(),
+            &tracked_paths,
+            (&only_node, &find_no_broken_setting),
+            ENGLISH_LINUX,
+        )
+        .unwrap_err();
+
+        assert_eq!(
+            message,
+            ".NET SDK was not found, and this repo needs it: it has C# projects (src/Shop/Shop.csproj).\nInstall .NET SDK: https://learn.microsoft.com/dotnet/core/install/linux; installed somewhere else, set DIGUA_DOTNET to the dotnet program."
+        );
     }
 
-    fn find_no_broken_setting(_runtime: ExtractorRuntime) -> Option<PathBuf> {
-        None
+    /// .NET 和 Node 都沒有，就分別說明
+    #[test]
+    fn with_no_runtime_at_all_the_analysis_names_each_missing_one() {
+        let no_runtime = |_| false;
+
+        let message = select_extractors(
+            create_extractors(),
+            &list_paths(&["src/order.ts"]),
+            (&no_runtime, &find_no_broken_setting),
+            (HostPlatform::Linux, UiLanguage::Chinese),
+        )
+        .unwrap_err();
+
+        assert!(
+            message.starts_with(
+                "找不到 .NET SDK。分析 C# 專案要用（8.0.100 以上）。\n安裝 .NET SDK："
+            ),
+            "{message}"
+        );
+        assert!(message.contains("\n\n找不到 Node.js。"), "{message}");
     }
 
-    fn create_extractors() -> Vec<(ExtractorRuntime, PathBuf)> {
-        vec![
-            (ExtractorRuntime::Dotnet, PathBuf::from("csharp.dll")),
-            (ExtractorRuntime::Node, PathBuf::from("typescript.cjs")),
-        ]
+    /// `DIGUA_DOTNET` 指到不存在的檔案，訊息會點出來
+    #[test]
+    fn a_variable_naming_no_file_is_called_out_under_the_install_hint() {
+        let tracked_paths = list_paths(&["src/Shop/Shop.csproj"]);
+        let only_node = |runtime| runtime == ExtractorRuntime::Node;
+        let find_broken_dotnet = |runtime| {
+            (runtime == ExtractorRuntime::Dotnet).then(|| PathBuf::from("/opt/dotnet/dotnet"))
+        };
+
+        let message = select_extractors(
+            create_extractors(),
+            &tracked_paths,
+            (&only_node, &find_broken_dotnet),
+            (HostPlatform::Linux, UiLanguage::Chinese),
+        )
+        .unwrap_err();
+
+        assert!(
+            message.starts_with("找不到 .NET SDK，這個 repo 需要它："),
+            "{message}"
+        );
+        assert!(
+            message.ends_with("\nDIGUA_DOTNET 設成 /opt/dotnet/dotnet，但那裡沒有這個檔案。"),
+            "{message}"
+        );
+    }
+}
+
+/// 功能：執行和取消分析
+/// 規則：repo 用不到的語言，缺工具也照樣分析
+#[cfg(test)]
+mod unneeded_languages_tests {
+    use super::*;
+
+    /// 只有 `web/package.json` 的 repo 缺 .NET，只用 Node 讀 TypeScript
+    #[test]
+    fn a_missing_runtime_the_repo_does_not_need_is_left_out() {
+        let tracked_paths = list_paths(&["web/package.json"]);
+        let only_node = |runtime| runtime == ExtractorRuntime::Node;
+
+        let selected = select_extractors(
+            create_extractors(),
+            &tracked_paths,
+            (&only_node, &find_no_broken_setting),
+            ENGLISH_LINUX,
+        )
+        .unwrap();
+
+        assert_eq!(
+            selected,
+            [(ExtractorRuntime::Node, PathBuf::from("typescript.cjs"))]
+        );
     }
 
+    /// 工具都在的話，沒有專案檔也兩種都跑
+    #[test]
+    fn found_runtimes_run_even_when_no_project_file_is_tracked() {
+        let tracked_paths = list_paths(&["src/order.ts"]);
+        let every_runtime = |_| true;
+
+        let selected = select_extractors(
+            create_extractors(),
+            &tracked_paths,
+            (&every_runtime, &find_no_broken_setting),
+            ENGLISH_LINUX,
+        )
+        .unwrap();
+
+        assert_eq!(selected, create_extractors());
+    }
+
+    /// `bin`、`node_modules`、`.cache` 裡的專案檔不算
     #[test]
     fn project_files_in_build_output_or_dependencies_do_not_count() {
         let tracked_paths = list_paths(&[
@@ -228,107 +348,6 @@ mod tests {
         assert_eq!(
             RuntimeNeed::find(ExtractorRuntime::Node, &counted_paths).map(|need| need.evidence),
             Some("web/package.json".to_owned())
-        );
-    }
-
-    #[test]
-    fn a_missing_runtime_the_repo_needs_stops_the_analysis_with_the_install_hint() {
-        let tracked_paths = list_paths(&["src/Shop/Shop.csproj", "web/package.json"]);
-        let only_node = |runtime| runtime == ExtractorRuntime::Node;
-
-        let message = select_extractors(
-            create_extractors(),
-            &tracked_paths,
-            (&only_node, &find_no_broken_setting),
-            ENGLISH_LINUX,
-        )
-        .unwrap_err();
-
-        assert_eq!(
-            message,
-            ".NET SDK was not found, and this repo needs it: it has C# projects (src/Shop/Shop.csproj).\nInstall .NET SDK: https://learn.microsoft.com/dotnet/core/install/linux; installed somewhere else, set DIGUA_DOTNET to the dotnet program."
-        );
-    }
-
-    #[test]
-    fn a_missing_runtime_the_repo_does_not_need_is_left_out() {
-        let tracked_paths = list_paths(&["web/package.json"]);
-        let only_node = |runtime| runtime == ExtractorRuntime::Node;
-
-        let selected = select_extractors(
-            create_extractors(),
-            &tracked_paths,
-            (&only_node, &find_no_broken_setting),
-            ENGLISH_LINUX,
-        )
-        .unwrap();
-
-        assert_eq!(
-            selected,
-            [(ExtractorRuntime::Node, PathBuf::from("typescript.cjs"))]
-        );
-    }
-
-    #[test]
-    fn found_runtimes_run_even_when_no_project_file_is_tracked() {
-        let tracked_paths = list_paths(&["src/order.ts"]);
-        let every_runtime = |_| true;
-
-        let selected = select_extractors(
-            create_extractors(),
-            &tracked_paths,
-            (&every_runtime, &find_no_broken_setting),
-            ENGLISH_LINUX,
-        )
-        .unwrap();
-
-        assert_eq!(selected, create_extractors());
-    }
-
-    #[test]
-    fn with_no_runtime_at_all_the_analysis_names_each_missing_one() {
-        let no_runtime = |_| false;
-
-        let message = select_extractors(
-            create_extractors(),
-            &list_paths(&["src/order.ts"]),
-            (&no_runtime, &find_no_broken_setting),
-            (HostPlatform::Linux, UiLanguage::Chinese),
-        )
-        .unwrap_err();
-
-        assert!(
-            message.starts_with(
-                "找不到 .NET SDK。分析 C# 專案要用（8.0.100 以上）。\n安裝 .NET SDK："
-            ),
-            "{message}"
-        );
-        assert!(message.contains("\n\n找不到 Node.js。"), "{message}");
-    }
-
-    #[test]
-    fn a_variable_naming_no_file_is_called_out_under_the_install_hint() {
-        let tracked_paths = list_paths(&["src/Shop/Shop.csproj"]);
-        let only_node = |runtime| runtime == ExtractorRuntime::Node;
-        let find_broken_dotnet = |runtime| {
-            (runtime == ExtractorRuntime::Dotnet).then(|| PathBuf::from("/opt/dotnet/dotnet"))
-        };
-
-        let message = select_extractors(
-            create_extractors(),
-            &tracked_paths,
-            (&only_node, &find_broken_dotnet),
-            (HostPlatform::Linux, UiLanguage::Chinese),
-        )
-        .unwrap_err();
-
-        assert!(
-            message.starts_with("找不到 .NET SDK，這個 repo 需要它："),
-            "{message}"
-        );
-        assert!(
-            message.ends_with("\nDIGUA_DOTNET 設成 /opt/dotnet/dotnet，但那裡沒有這個檔案。"),
-            "{message}"
         );
     }
 }

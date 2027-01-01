@@ -1,0 +1,12 @@
+mod backend_limit;
+mod backend_paths;
+mod frontend_walks;
+mod graphql_documents;
+mod named_requests;
+mod page_boundaries;
+mod removed_methods;
+mod screen_changes;
+mod signature_changes;
+mod touched_routes;
+mod uncalled_entrypoints;
+mod useful_backend_calls;

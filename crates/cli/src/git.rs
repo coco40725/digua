@@ -305,37 +305,44 @@ fn run_git(repository: &Path, arguments: &[&str]) -> Result<String, String> {
 }
 
 #[cfg(test)]
-mod tests {
+const CHINESE_DOC: &str = "docs/控制台 API 紀錄 2026-03-20.md";
+
+#[cfg(test)]
+const DOC_TEXT: &str = "紀錄";
+
+#[cfg(test)]
+fn create_committed_file(repository: &Path, relative_path: &str) {
+    let file_path = repository.join(relative_path);
+    let commit_steps: [&[&str]; 3] = [
+        &["init", "--quiet"],
+        &["add", "."],
+        &[
+            "-c",
+            "user.name=digua",
+            "-c",
+            "user.email=digua@example.com",
+            "commit",
+            "--quiet",
+            "-m",
+            "docs",
+        ],
+    ];
+
+    std::fs::create_dir_all(file_path.parent().unwrap()).unwrap();
+    std::fs::write(&file_path, DOC_TEXT).unwrap();
+
+    for arguments in commit_steps {
+        run_git(repository, arguments).unwrap();
+    }
+}
+
+/// 功能：執行和取消分析
+/// 規則：中文檔名的檔案也能分析
+#[cfg(test)]
+mod chinese_file_names_tests {
     use super::*;
 
-    const CHINESE_DOC: &str = "docs/控制台 API 紀錄 2026-03-20.md";
-    const DOC_TEXT: &str = "紀錄";
-
-    fn create_committed_file(repository: &Path, relative_path: &str) {
-        let file_path = repository.join(relative_path);
-        let commit_steps: [&[&str]; 3] = [
-            &["init", "--quiet"],
-            &["add", "."],
-            &[
-                "-c",
-                "user.name=digua",
-                "-c",
-                "user.email=digua@example.com",
-                "commit",
-                "--quiet",
-                "-m",
-                "docs",
-            ],
-        ];
-
-        std::fs::create_dir_all(file_path.parent().unwrap()).unwrap();
-        std::fs::write(&file_path, DOC_TEXT).unwrap();
-
-        for arguments in commit_steps {
-            run_git(repository, arguments).unwrap();
-        }
-    }
-
+    /// 中文檔名的文件匯出後，檔名和內容都不變
     #[test]
     fn a_file_with_a_chinese_name_is_exported_under_the_same_name() {
         let repository = tempfile::tempdir().unwrap();
@@ -355,7 +362,15 @@ mod tests {
             DOC_TEXT
         );
     }
+}
 
+/// 功能：最近開過的報告
+/// 規則：報告標出 branch、commit 和 commit 的時間
+#[cfg(test)]
+mod commit_labels_tests {
+    use super::*;
+
+    /// commit 已經不在 repo 裡就沒有時間，不會出錯
     #[test]
     fn a_commit_time_is_read_and_a_missing_commit_has_none() {
         let repository = tempfile::tempdir().unwrap();

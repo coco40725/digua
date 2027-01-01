@@ -53,10 +53,13 @@ fn list_last_segment(symbol_id: &str) -> String {
     symbol_id.rsplit(':').next().unwrap_or(symbol_id).to_owned()
 }
 
+/// 功能：MR 審核的畫布
+/// 規則：卡片上的方法只寫方法名，路徑清單上寫「類別.方法」，不露出內部代號
 #[cfg(test)]
-mod tests {
+mod member_labels_tests {
     use super::{format_member_name, format_symbol_name};
 
+    /// `OrderService.Load` 在卡片上只寫 `Load`
     #[test]
     fn member_name_is_the_last_segment_of_the_name() {
         assert_eq!(
@@ -65,6 +68,7 @@ mod tests {
         );
     }
 
+    /// 只有內部代號的介面方法，卡片上寫 `Save`
     #[test]
     fn member_name_falls_back_to_the_csharp_id() {
         assert_eq!(
@@ -76,11 +80,13 @@ mod tests {
         );
     }
 
+    /// 前端函式本來就叫 `load`，照原樣顯示
     #[test]
     fn symbol_name_keeps_a_readable_name() {
         assert_eq!(format_symbol_name("ts:web/a.ts:load", "load"), "load");
     }
 
+    /// 只有內部代號的介面方法，路徑清單寫 `IOrders.Save`
     #[test]
     fn symbol_name_of_a_csharp_id_is_type_and_member() {
         assert_eq!(

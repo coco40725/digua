@@ -29,8 +29,9 @@ fn compare_case(left: &str, right: &str) -> Ordering {
     left_cases.cmp(right_cases)
 }
 
+/// 不是規則：計算細節
 #[cfg(test)]
-mod tests {
+mod calculation_tests {
     use std::cmp::Ordering;
 
     use super::compare_text;

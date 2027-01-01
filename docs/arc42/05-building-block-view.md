@@ -33,7 +33,7 @@ flowchart LR
 | `schemas/` | 層之間 | `extractor-request`、`snapshot`、`view-data`、`notes`、`context`、`focus` 六份 JSON Schema | — |
 | `xtask` | — | `cargo xtask lint`：clippy 管不到的寫法規則，含模組 import 方向、測試的寫法；`cargo xtask specs`：列出 Rust 測試的功能、規則和例子 | 會發布的東西 |
 | `fixtures/csharp`、`fixtures/typescript` | — | extractor 測試用的小型專案 | 任何公司的程式碼 |
-| `fixtures/monorepo` | — | 前後端放在同一個 repo 的端對端測試，`crates/cli/tests/monorepo.rs` 用 | 任何公司的程式碼 |
+| `fixtures/monorepo` | — | 前後端放在同一個 repo 的端對端測試，`crates/cli/tests/specs/fixtures/monorepo.rs` 用 | 任何公司的程式碼 |
 | `fixtures/demo` | — | 產生 viewer 示範資料的虛構商店：`base/` 是改動前，`head/` 只放改過的檔案 | 任何公司的程式碼 |
 
 crate 之間的相依由 Cargo 擋：`cli` 依賴 `core`，`core` 不依賴本專案任何 crate（`crates/core/Cargo.toml` 只有 `serde`、`sqlparser`、`petgraph`）。extractor 是另外的程式，跟 Rust 之間只有 stdin、stdout 上的 JSON（9.3）。
@@ -87,7 +87,7 @@ C# 和 TypeScript 切法一樣，三塊加一個串接檔：
 - 不碰 IO：根目錄 `clippy.toml` 的 `disallowed-types`、`disallowed-methods` 禁掉檔案、子 process、網路、環境變數、標準輸入輸出；`crates/cli/src/main.rs` 和 `xtask` 在檔頭關掉這兩條，所以只有 core 受限。
 - 模組方向：`cargo xtask lint` 的 `import_direction`，分層表在 `xtask/src/module_layers.rs` 的 `MODULE_LAYERS`（9.11），同層之間也不能互相 import。
 - ViewData 跟 schema 對得上：`crates/core/tests/view_schema.rs`（第 8 章）。
-- 規則 3 在 core 這邊的測試：`view_review.rs` 的 `every_id_a_review_path_draws_exists_in_the_view_data`（審查路徑畫的每個 id 都在 ViewData 裡）；`focus.rs` 的 `every_id_a_focus_references_exists_in_the_view_data`、`every_id_the_demo_focus_references_exists_in_the_demo_view_data`（焦點提到的每張卡、每個節點都在 ViewData 裡，每個成員的卡也在焦點的卡裡）；`view_query.rs` 的 `every_symbol_a_query_answers_with_is_a_view_data_node`、`queries_on_view_data_answer_like_queries_on_the_head_snapshot`（查詢回答的都是 ViewData 的節點，答案跟直接查 head 快照一樣）；`architecture_projection.rs` 的 `map_uses_are_exactly_the_head_edges_projected_onto_class_members` 和 `system_map_edges.rs`（系統地圖的 `uses` 只是 ViewData 邊的投影，9.44）；`dependency_map.rs`、`dependency_demo.rs`（相依地圖的每個數字都是 ViewData 邊的條數，用手算的期待值對）。
+- 規則 3 在 core 這邊的測試：`crates/core/tests/view_review.rs` 的 `every_id_a_review_path_draws_exists_in_the_view_data`（審查路徑畫的每個 id 都在 ViewData 裡）；`crates/core/tests/specs/agent_focus/known_cards.rs` 的 `every_id_a_focus_references_exists_in_the_view_data`，`crates/core/tests/focus.rs` 的 `every_id_the_demo_focus_references_exists_in_the_demo_view_data`（焦點提到的每張卡、每個節點都在 ViewData 裡，每個成員的卡也在焦點的卡裡）；`crates/core/tests/specs/queries/consistent_answers.rs` 的 `every_symbol_a_query_answers_with_is_a_view_data_node`、`queries_on_view_data_answer_like_queries_on_the_head_snapshot`（查詢回答的都是 ViewData 的節點，答案跟直接查 head 快照一樣）；`crates/core/tests/specs/dependency_map/head_version_edges.rs` 的 `map_uses_are_exactly_the_head_edges_projected_onto_class_members`（系統地圖的 `uses` 只是 ViewData 邊的投影，9.44）；`crates/core/tests/specs/dependency_map/`（相依地圖的每個數字都是 ViewData 邊的條數，用手算的期待值對）。
 
 ## ③ render
 

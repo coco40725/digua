@@ -80,11 +80,14 @@ fn resolve_agent_folder(home: &Path, agent: &str) -> PathBuf {
     }
 }
 
+/// 功能：安裝 agent skill
+/// 規則：skill 裝到各個 agent 自己的資料夾
 #[cfg(test)]
-mod tests {
+mod skill_folders_tests {
     use super::*;
     use crate::test_paths::{create_absolute_path, create_absolute_variable};
 
+    /// agy 裝到 `~/.gemini/config/skills`，Claude 裝到 `~/.claude/skills`，其他裝到 `~/.agents/skills`
     #[test]
     fn each_agent_resolves_to_its_own_skills_folder() {
         let home = Some(create_absolute_variable("home/coco"));
@@ -103,6 +106,7 @@ mod tests {
         );
     }
 
+    /// 用環境變數改過 Claude 的設定資料夾，就裝到那裡
     #[test]
     fn claude_config_environment_variable_wins_over_home() {
         let home = Some(create_absolute_variable("home/coco"));
@@ -117,6 +121,7 @@ mod tests {
         );
     }
 
+    /// 家目錄設成相對路徑，找不到能裝的地方，就報錯
     #[test]
     fn without_any_folder_it_asks_for_dir() {
         assert!(resolve_skills_folder("agy", None, Some("relative".into())).is_err());

@@ -70,27 +70,16 @@ fn create_shell_preset(user_shell: Option<&OsStr>) -> TerminalPreset {
     }
 }
 
+/// 功能：終端機面板
+/// 規則：沒指定指令時等使用者選，並列出已安裝的 agent 和 shell
 #[cfg(test)]
-mod tests {
-    #[cfg(unix)]
+mod terminal_choices_tests {
     use std::ffi::OsString;
-    #[cfg(unix)]
     use std::path::Path;
 
     use super::*;
 
-    #[cfg(unix)]
-    fn create_program(folder: &Path, name: &str, mode: u32) {
-        let program = folder.join(name);
-
-        std::fs::write(&program, "#!/bin/sh\n").unwrap();
-        std::fs::set_permissions(
-            &program,
-            <std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(mode),
-        )
-        .unwrap();
-    }
-
+    /// 只裝了 agy 時，agy 和 shell 標成可用；shell 用使用者自己的 `/bin/zsh`
     #[test]
     #[cfg(unix)]
     fn installed_agents_are_marked_and_shell_is_always_available() {
@@ -113,6 +102,7 @@ mod tests {
         assert_eq!(shell.command, "/bin/zsh");
     }
 
+    /// 沒設定自己的 shell，就列系統預設的
     #[test]
     fn without_a_user_shell_the_fallback_shell_is_listed() {
         let presets = TerminalPreset::list_available(None, Some(OsStr::new("  ")));
@@ -120,5 +110,17 @@ mod tests {
 
         assert_eq!(shell.command, FALLBACK_SHELL);
         assert!(shell.installed);
+    }
+
+    #[cfg(unix)]
+    fn create_program(folder: &Path, name: &str, mode: u32) {
+        let program = folder.join(name);
+
+        std::fs::write(&program, "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(
+            &program,
+            <std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(mode),
+        )
+        .unwrap();
     }
 }

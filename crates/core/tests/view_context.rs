@@ -1,3 +1,5 @@
+//! 不是規則：格式契約
+
 use digua_core::query::ViewContext;
 use serde_json::json;
 

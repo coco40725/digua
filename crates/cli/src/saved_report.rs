@@ -9,6 +9,8 @@ use crate::change_request::ChangeRequest;
 use crate::git;
 use crate::opened_report::OpenedReport;
 use crate::report_cache::compute_project_folder;
+#[cfg(test)]
+use crate::report_cache::compute_report_folder;
 use crate::report_source::ReportSource;
 use crate::report_summary::ReportSummary;
 
@@ -160,55 +162,62 @@ fn read_saved_at(report_folder: &Path) -> u64 {
 }
 
 #[cfg(test)]
-mod tests {
+const CURRENT_FINGERPRINT: &str = "0.1.0+1111.2222";
+
+#[cfg(test)]
+fn save_report(
+    cache_root: &Path,
+    repository: &Path,
+    label: &str,
+    (base_sha, head_sha): (&str, &str),
+) {
+    save_report_built(cache_root, repository, label, (base_sha, head_sha), None);
+}
+
+#[cfg(test)]
+fn save_report_built(
+    cache_root: &Path,
+    repository: &Path,
+    label: &str,
+    (base_sha, head_sha): (&str, &str),
+    analyzer_fingerprint: Option<&str>,
+) {
+    let source = ReportSource {
+        title: format!("title of {label}"),
+        base_sha: base_sha.to_owned(),
+        head_sha: head_sha.to_owned(),
+        summary: None,
+        digua_version: None,
+        analyzer_fingerprint: analyzer_fingerprint.map(str::to_owned),
+        extraction_fingerprint: None,
+        request: None,
+        repository: Some(repository.to_path_buf()),
+    };
+
+    save_source(cache_root, repository, label, &source);
+}
+
+#[cfg(test)]
+fn save_source(cache_root: &Path, repository: &Path, label: &str, source: &ReportSource) {
+    let report_folder = compute_report_folder(cache_root, repository, label);
+
+    std::fs::create_dir_all(&report_folder).unwrap();
+    std::fs::write(
+        report_folder.join(crate::report_summary::VIEW_DATA_FILE),
+        "{}",
+    )
+    .unwrap();
+    source.save(&report_folder).unwrap();
+}
+
+/// 功能：最近開過的報告
+/// 規則：列出專案做好的報告，沒做完的不列，只看架構的另外標
+#[cfg(test)]
+mod finished_reports_tests {
     use super::*;
     use crate::report_cache::compute_report_folder;
 
-    const CURRENT_FINGERPRINT: &str = "0.1.0+1111.2222";
-
-    fn save_report(
-        cache_root: &Path,
-        repository: &Path,
-        label: &str,
-        (base_sha, head_sha): (&str, &str),
-    ) {
-        save_report_built(cache_root, repository, label, (base_sha, head_sha), None);
-    }
-
-    fn save_report_built(
-        cache_root: &Path,
-        repository: &Path,
-        label: &str,
-        (base_sha, head_sha): (&str, &str),
-        analyzer_fingerprint: Option<&str>,
-    ) {
-        let source = ReportSource {
-            title: format!("title of {label}"),
-            base_sha: base_sha.to_owned(),
-            head_sha: head_sha.to_owned(),
-            summary: None,
-            digua_version: None,
-            analyzer_fingerprint: analyzer_fingerprint.map(str::to_owned),
-            extraction_fingerprint: None,
-            request: None,
-            repository: Some(repository.to_path_buf()),
-        };
-
-        save_source(cache_root, repository, label, &source);
-    }
-
-    fn save_source(cache_root: &Path, repository: &Path, label: &str, source: &ReportSource) {
-        let report_folder = compute_report_folder(cache_root, repository, label);
-
-        std::fs::create_dir_all(&report_folder).unwrap();
-        std::fs::write(
-            report_folder.join(crate::report_summary::VIEW_DATA_FILE),
-            "{}",
-        )
-        .unwrap();
-        source.save(&report_folder).unwrap();
-    }
-
+    /// 列出 `mr-7` 和 `architecture-main`，後者標成只看架構；做到一半的不列
     #[test]
     fn finished_reports_are_listed_and_architecture_ones_are_marked() {
         let cache = tempfile::tempdir().unwrap();
@@ -242,127 +251,15 @@ mod tests {
 
         assert_eq!(labels, [("architecture-main", true), ("mr-7", false)]);
     }
+}
 
-    #[test]
-    fn only_a_listed_label_can_be_found_so_paths_cannot_escape_the_project() {
-        let cache = tempfile::tempdir().unwrap();
-        let repository = Path::new("/home/me/shop");
+/// 功能：最近開過的報告
+/// 規則：報告標出 branch、commit 和 commit 的時間
+#[cfg(test)]
+mod commit_labels_tests {
+    use super::*;
 
-        save_report(cache.path(), repository, "mr-7", ("aaa", "bbb"));
-
-        let found = SavedReport::find(
-            cache.path(),
-            repository,
-            "mr-7",
-            CURRENT_FINGERPRINT,
-            UiLanguage::English,
-        )
-        .unwrap();
-
-        assert_eq!(
-            found
-                .map(|saved_report| saved_report.into_opened(repository))
-                .map(|opened| (opened.title, opened.repository)),
-            Some(("title of mr-7".to_owned(), repository.to_path_buf()))
-        );
-        assert_eq!(
-            SavedReport::find(
-                cache.path(),
-                repository,
-                "../mr-7",
-                CURRENT_FINGERPRINT,
-                UiLanguage::English,
-            )
-            .unwrap(),
-            None
-        );
-        assert_eq!(
-            SavedReport::list(
-                cache.path(),
-                Path::new("/never/used"),
-                CURRENT_FINGERPRINT,
-                UiLanguage::English,
-            )
-            .unwrap(),
-            Vec::new()
-        );
-    }
-
-    #[test]
-    fn only_reports_from_another_analyzer_build_are_outdated() {
-        let cache = tempfile::tempdir().unwrap();
-        let repository = Path::new("/home/me/shop");
-
-        save_report_built(
-            cache.path(),
-            repository,
-            "mr-1",
-            ("aaa", "bbb"),
-            Some(CURRENT_FINGERPRINT),
-        );
-        save_report_built(
-            cache.path(),
-            repository,
-            "mr-2",
-            ("aaa", "bbb"),
-            Some("0.1.0+1111.3333"),
-        );
-        save_report(cache.path(), repository, "mr-3", ("aaa", "bbb"));
-
-        let saved_reports = SavedReport::list(
-            cache.path(),
-            repository,
-            CURRENT_FINGERPRINT,
-            UiLanguage::English,
-        )
-        .unwrap();
-        let mut outdated_by_label: Vec<(&str, bool)> = saved_reports
-            .iter()
-            .map(|saved_report| (saved_report.label.as_str(), saved_report.outdated))
-            .collect();
-
-        outdated_by_label.sort_unstable();
-
-        assert_eq!(
-            outdated_by_label,
-            [("mr-1", false), ("mr-2", true), ("mr-3", true)]
-        );
-    }
-
-    fn create_empty_commit(repository: &Path) -> String {
-        let commit_steps: [&[&str]; 3] = [
-            &["init", "--quiet"],
-            &[
-                "-c",
-                "user.name=digua",
-                "-c",
-                "user.email=digua@example.com",
-                "commit",
-                "--quiet",
-                "--allow-empty",
-                "--date=2026-12-11T15:23:28+00:00",
-                "-m",
-                "base",
-            ],
-            &["rev-parse", "HEAD"],
-        ];
-        let mut last_output = String::new();
-
-        for arguments in commit_steps {
-            let output = std::process::Command::new("git")
-                .arg("-C")
-                .arg(repository)
-                .args(arguments)
-                .env("GIT_COMMITTER_DATE", "2026-12-11T15:23:28+00:00")
-                .output()
-                .unwrap();
-
-            last_output = String::from_utf8(output.stdout).unwrap();
-        }
-
-        last_output.trim().to_owned()
-    }
-
+    /// 架構報告標出 `origin/develop`、它的 commit 和 commit 時間
     #[test]
     fn an_architecture_report_names_its_branch_commit_and_commit_time() {
         let cache = tempfile::tempdir().unwrap();
@@ -420,6 +317,142 @@ mod tests {
                 head_sha.as_str(),
                 Some(1_797_002_608)
             )]
+        );
+    }
+
+    fn create_empty_commit(repository: &Path) -> String {
+        let commit_steps: [&[&str]; 3] = [
+            &["init", "--quiet"],
+            &[
+                "-c",
+                "user.name=digua",
+                "-c",
+                "user.email=digua@example.com",
+                "commit",
+                "--quiet",
+                "--allow-empty",
+                "--date=2026-12-11T15:23:28+00:00",
+                "-m",
+                "base",
+            ],
+            &["rev-parse", "HEAD"],
+        ];
+        let mut last_output = String::new();
+
+        for arguments in commit_steps {
+            let output = std::process::Command::new("git")
+                .arg("-C")
+                .arg(repository)
+                .args(arguments)
+                .env("GIT_COMMITTER_DATE", "2026-12-11T15:23:28+00:00")
+                .output()
+                .unwrap();
+
+            last_output = String::from_utf8(output.stdout).unwrap();
+        }
+
+        last_output.trim().to_owned()
+    }
+}
+
+/// 功能：最近開過的報告
+/// 規則：別版 digua 做的報告標成過舊
+#[cfg(test)]
+mod outdated_reports_tests {
+    use super::*;
+
+    /// 同版做的不標；別版做的和沒記錄版本的都標
+    #[test]
+    fn only_reports_from_another_analyzer_build_are_outdated() {
+        let cache = tempfile::tempdir().unwrap();
+        let repository = Path::new("/home/me/shop");
+
+        save_report_built(
+            cache.path(),
+            repository,
+            "mr-1",
+            ("aaa", "bbb"),
+            Some(CURRENT_FINGERPRINT),
+        );
+        save_report_built(
+            cache.path(),
+            repository,
+            "mr-2",
+            ("aaa", "bbb"),
+            Some("0.1.0+1111.3333"),
+        );
+        save_report(cache.path(), repository, "mr-3", ("aaa", "bbb"));
+
+        let saved_reports = SavedReport::list(
+            cache.path(),
+            repository,
+            CURRENT_FINGERPRINT,
+            UiLanguage::English,
+        )
+        .unwrap();
+        let mut outdated_by_label: Vec<(&str, bool)> = saved_reports
+            .iter()
+            .map(|saved_report| (saved_report.label.as_str(), saved_report.outdated))
+            .collect();
+
+        outdated_by_label.sort_unstable();
+
+        assert_eq!(
+            outdated_by_label,
+            [("mr-1", false), ("mr-2", true), ("mr-3", true)]
+        );
+    }
+}
+
+/// 功能：最近開過的報告
+/// 規則：清單上的報告可以再打開，而且只能打開清單裡有的
+#[cfg(test)]
+mod reopened_reports_tests {
+    use super::*;
+
+    /// `mr-7` 找得到，`../mr-7` 找不到
+    #[test]
+    fn only_a_listed_label_can_be_found_so_paths_cannot_escape_the_project() {
+        let cache = tempfile::tempdir().unwrap();
+        let repository = Path::new("/home/me/shop");
+
+        save_report(cache.path(), repository, "mr-7", ("aaa", "bbb"));
+
+        let found = SavedReport::find(
+            cache.path(),
+            repository,
+            "mr-7",
+            CURRENT_FINGERPRINT,
+            UiLanguage::English,
+        )
+        .unwrap();
+
+        assert_eq!(
+            found
+                .map(|saved_report| saved_report.into_opened(repository))
+                .map(|opened| (opened.title, opened.repository)),
+            Some(("title of mr-7".to_owned(), repository.to_path_buf()))
+        );
+        assert_eq!(
+            SavedReport::find(
+                cache.path(),
+                repository,
+                "../mr-7",
+                CURRENT_FINGERPRINT,
+                UiLanguage::English,
+            )
+            .unwrap(),
+            None
+        );
+        assert_eq!(
+            SavedReport::list(
+                cache.path(),
+                Path::new("/never/used"),
+                CURRENT_FINGERPRINT,
+                UiLanguage::English,
+            )
+            .unwrap(),
+            Vec::new()
         );
     }
 }

@@ -87,19 +87,13 @@ fn is_named_program(program: &Path, expected: &str) -> bool {
     name == Some(OsStr::new(expected))
 }
 
+/// 功能：終端機面板
+/// 規則：從面板啟動 Claude Code 或 agy 時，自動帶上 digua 的 skill
 #[cfg(test)]
-mod tests {
+mod agent_skill_flags_tests {
     use super::*;
 
-    #[test]
-    fn parse_splits_program_and_arguments() {
-        let command = TerminalCommand::parse("agy  --model gemini").unwrap();
-
-        assert_eq!(command.program, "agy");
-        assert_eq!(command.arguments, ["--model", "gemini"]);
-        assert!(TerminalCommand::parse("   ").is_none());
-    }
-
+    /// `claude` 和 `agy` 各自加上自己的參數，`bash` 不加
     #[test]
     fn each_agent_gets_only_its_own_skill_flag() {
         let claude_plugin = Path::new("/cache/digua/serve/7/claude-plugin");
@@ -131,6 +125,7 @@ mod tests {
         assert_eq!(shell.describe(), "bash -i");
     }
 
+    /// `claude.CMD`、`agy.exe` 也會帶，`claude.sh` 不會
     #[test]
     fn windows_agent_executables_also_get_their_skill_flag() {
         let plugin_folder = Path::new("plugin");
@@ -146,6 +141,21 @@ mod tests {
         assert_eq!(claude.describe(), "claude.CMD --plugin-dir plugin");
         assert_eq!(agy.describe(), "agy.exe --add-dir agy-ws");
         assert_eq!(lookalike.describe(), "claude.sh");
+    }
+}
+
+/// 不是規則：計算細節
+#[cfg(test)]
+mod calculation_tests {
+    use super::*;
+
+    #[test]
+    fn parse_splits_program_and_arguments() {
+        let command = TerminalCommand::parse("agy  --model gemini").unwrap();
+
+        assert_eq!(command.program, "agy");
+        assert_eq!(command.arguments, ["--model", "gemini"]);
+        assert!(TerminalCommand::parse("   ").is_none());
     }
 
     #[test]

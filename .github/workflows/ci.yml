@@ -144,7 +144,7 @@ jobs:
         env:
           DIGUA_E2E_CSHARP_EXTRACTOR: ${{ github.workspace }}/extractors-out/csharp/digua-extractor-csharp.dll
           DIGUA_E2E_TYPESCRIPT_EXTRACTOR: ${{ github.workspace }}/extractors/typescript/dist/digua-extractor-typescript.cjs
-        run: cargo test --package digua-cli --test monorepo -- --ignored
+        run: cargo test --package digua-cli --test specs --test monorepo -- --ignored
 
   browser:
     runs-on: ubuntu-24.04

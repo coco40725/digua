@@ -81,10 +81,13 @@ fn format_slug(text: &str) -> String {
     trimmed.to_owned()
 }
 
+/// 功能：執行和取消分析
+/// 規則：不同專案、不同改動的報告各存各的，不會互相蓋掉
 #[cfg(test)]
-mod tests {
+mod separate_reports_tests {
     use super::*;
 
+    /// `shop` 的 12 號 MR 存在 `shop` 專案底下的 `mr-12`
     #[test]
     fn the_folder_is_named_after_the_repo_and_the_change() {
         let folder = compute_report_folder(
@@ -103,6 +106,7 @@ mod tests {
         assert_eq!(repository_key.len(), "shop-".len() + PATH_HASH_DIGITS);
     }
 
+    /// 兩個都叫 `shop`、位置不同的 repo，報告存在不同資料夾
     #[test]
     fn two_repos_with_the_same_name_get_different_folders() {
         let first = compute_report_folder(Path::new("/c"), Path::new("/work/a/shop"), "mr-1");
@@ -113,11 +117,7 @@ mod tests {
         assert_eq!(first, again);
     }
 
-    #[test]
-    fn the_path_hash_is_fnv1a_so_it_stays_the_same_across_builds() {
-        assert_eq!(compute_path_hash(Path::new("a")), "af63dc4c86");
-    }
-
+    /// MR 用編號命名，branch 名稱裡的特殊字元換成 `-`
     #[test]
     fn merge_requests_use_their_number_and_branches_a_safe_slug() {
         assert_eq!(format_change_label(Some(12), "origin/feature/x"), "mr-12");
@@ -127,7 +127,15 @@ mod tests {
         );
         assert_eq!(format_change_label(None, "../.."), "branch-change");
     }
+}
 
+/// 功能：執行和取消分析
+/// 規則：分析前只向 origin 更新用到的遠端 branch
+#[cfg(test)]
+mod updated_branches_tests {
+    use super::*;
+
+    /// `origin/main`、`origin/feature/x` 會更新，本機 branch 不會；兩邊是同一個就只抓一次
     #[test]
     fn only_origin_branches_are_fetched() {
         assert_eq!(
@@ -138,5 +146,16 @@ mod tests {
             list_fetched_branches(&["origin/main", "origin/main"]),
             ["main"]
         );
+    }
+}
+
+/// 不是規則：計算細節
+#[cfg(test)]
+mod calculation_tests {
+    use super::*;
+
+    #[test]
+    fn the_path_hash_is_fnv1a_so_it_stays_the_same_across_builds() {
+        assert_eq!(compute_path_hash(Path::new("a")), "af63dc4c86");
     }
 }

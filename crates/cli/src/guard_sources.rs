@@ -290,12 +290,15 @@ fn insert_source(
     });
 }
 
+/// 功能：相依規則
+/// 規則：從 repo 找出管相依方向的設定和架構測試，列出裡面的規則
 #[cfg(test)]
-mod tests {
+mod rule_sources_tests {
     use digua_core::view::architecture::{GuardSource, GuardSourceKind};
 
     use super::{RepoFile, is_architecture_test_name, load_guard_sources};
 
+    /// 讀到 `viewer/.dependency-cruiser.cjs`，列出 `filter` 只能用 `view-data` 和 `i18n`
     #[test]
     fn detects_real_boundary_configs_with_parsed_layer_rules_and_units() {
         let root = tempfile::tempdir().unwrap();
@@ -351,6 +354,7 @@ mod tests {
         }));
     }
 
+    /// 一般程式碼和 `node_modules` 裡的檔案不算
     #[test]
     fn ignores_ordinary_source_and_node_modules_files() {
         let root = tempfile::tempdir().unwrap();
@@ -371,6 +375,7 @@ mod tests {
         assert_eq!(load_guard_sources(&RepoFile::list(root.path())), Vec::new());
     }
 
+    /// 架構測試檔裡有 40 條規則時，40 條全部列出，不會只列前面幾條
     #[test]
     fn keeps_every_rule_of_a_long_test_file() {
         let root = tempfile::tempdir().unwrap();
@@ -387,6 +392,7 @@ mod tests {
         assert_eq!(detected[0].rules.len(), 40);
     }
 
+    /// `ArchitectureTests.cs` 算架構測試，`ReportSearchServiceTests.cs` 不算
     #[test]
     fn only_whole_words_mark_an_architecture_test_so_search_and_guard_names_do_not() {
         let named_tests = [

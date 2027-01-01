@@ -201,17 +201,13 @@ fn list_gitlab_arguments(host: &str, project_path: &str) -> Vec<String> {
     arguments
 }
 
+/// 功能：選要分析的 branch 或 MR
+/// 規則：從 origin 網址認出 GitHub 或 GitLab，去對的專案列 MR
 #[cfg(test)]
-mod tests {
+mod forge_detection_tests {
     use super::*;
 
-    fn build_github(host: &str, project_path: &str) -> ForgeRemote {
-        ForgeRemote::GitHub {
-            host: host.to_owned(),
-            project_path: project_path.to_owned(),
-        }
-    }
-
+    /// `git@`、`ssh://`、`https://` 三種寫法都認成同一個 GitHub 專案
     #[test]
     fn scp_ssh_and_https_urls_name_the_same_github_project() {
         let expected = build_github("github.com", "coco/digua");
@@ -230,6 +226,7 @@ mod tests {
         );
     }
 
+    /// SSH 別名 `github-personal` 也認得，原始碼連結指到 `github.com`
     #[test]
     fn ssh_alias_hosts_are_recognised_by_name() {
         let remote = ForgeRemote::parse("git@github-personal:coco/digua.git");
@@ -241,6 +238,7 @@ mod tests {
         );
     }
 
+    /// 自架 GitLab 的多層群組會完整帶給 `glab`
     #[test]
     fn gitlab_keeps_nested_groups_and_its_own_host() {
         let remote = ForgeRemote::parse("git@gitlab.example.com:shop/backend/api.git");
@@ -254,16 +252,7 @@ mod tests {
         ]));
     }
 
-    #[test]
-    fn local_paths_and_unknown_hosts_have_no_forge() {
-        assert_eq!(ForgeRemote::parse("/srv/git/digua.git"), ForgeRemote::Other);
-        assert_eq!(
-            ForgeRemote::parse("git@git.example.com:coco/digua.git"),
-            ForgeRemote::Other
-        );
-        assert_eq!(ForgeRemote::Other.list_command(), None);
-    }
-
+    /// 自架 GitHub 的主機名稱會帶給 `gh`
     #[test]
     fn github_enterprise_hosts_are_passed_to_gh() {
         let remote = build_github("github.example.com", "coco/digua");
@@ -275,6 +264,18 @@ mod tests {
         );
     }
 
+    /// origin 是本機路徑或不認得的主機時，不列 MR
+    #[test]
+    fn local_paths_and_unknown_hosts_have_no_forge() {
+        assert_eq!(ForgeRemote::parse("/srv/git/digua.git"), ForgeRemote::Other);
+        assert_eq!(
+            ForgeRemote::parse("git@git.example.com:coco/digua.git"),
+            ForgeRemote::Other
+        );
+        assert_eq!(ForgeRemote::Other.list_command(), None);
+    }
+
+    /// 查單一 MR 時帶上編號和專案
     #[test]
     fn viewing_one_merge_request_names_its_number_and_project() {
         let gitlab = ForgeRemote::parse("git@gitlab.example.com:shop/api.git");
@@ -303,5 +304,12 @@ mod tests {
             github_arguments.last().map(String::as_str),
             Some("coco/digua")
         );
+    }
+
+    fn build_github(host: &str, project_path: &str) -> ForgeRemote {
+        ForgeRemote::GitHub {
+            host: host.to_owned(),
+            project_path: project_path.to_owned(),
+        }
     }
 }

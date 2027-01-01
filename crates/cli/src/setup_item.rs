@@ -172,10 +172,13 @@ const fn find_node_install(platform: HostPlatform) -> &'static str {
     }
 }
 
+/// 功能：檢查分析環境
+/// 規則：逐項列出找到什麼，缺的才附安裝方式
 #[cfg(test)]
-mod tests {
+mod setup_list_tests {
     use super::*;
 
+    /// Windows 給 `winget` 指令，macOS 給 `brew` 指令
     #[test]
     fn each_platform_gets_its_own_install_command() {
         let windows = SetupItem::Node.describe_hint(HostPlatform::Windows, UiLanguage::English);
@@ -189,6 +192,7 @@ mod tests {
         assert!(!macos.contains("winget"), "{macos}");
     }
 
+    /// 用途寫明 .NET 要 8.0.100 以上、Node 要 20.0.0 以上，中英文照終端機的語言
     #[test]
     fn the_purpose_names_the_minimum_version_in_the_terminal_language() {
         let chinese = SetupItem::DotnetSdk.describe_purpose(UiLanguage::Chinese);

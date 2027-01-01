@@ -29,8 +29,9 @@ impl TerminalInput {
     }
 }
 
+/// 不是規則：格式契約
 #[cfg(test)]
-mod tests {
+mod format_tests {
     use super::*;
 
     #[test]

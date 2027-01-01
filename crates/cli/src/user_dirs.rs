@@ -85,11 +85,14 @@ fn resolve_folder(
         .ok_or_else(|| format!("set {CONFIG_VARIABLE} and {CACHE_VARIABLE}, or the home folder"))
 }
 
+/// 功能：最近開過的報告
+/// 規則：專案清單和報告存在使用者的設定和快取資料夾
 #[cfg(test)]
-mod tests {
+mod user_folders_tests {
     use super::*;
     use crate::test_paths::{create_absolute_path, create_absolute_variable};
 
+    /// 設了 XDG 資料夾就存在那裡，不存在家目錄
     #[test]
     fn xdg_folders_win_over_home() {
         let user_dirs = UserDirs::resolve(
@@ -106,6 +109,7 @@ mod tests {
         assert_eq!(user_dirs.cache, create_absolute_path("xdg/cache/digua"));
     }
 
+    /// XDG 沒設或設成相對路徑，就存在家目錄的 `.config/digua` 和 `.cache/digua`
     #[test]
     fn relative_or_missing_xdg_folders_fall_back_to_home() {
         let user_dirs = UserDirs::resolve(
@@ -126,6 +130,7 @@ mod tests {
         assert_eq!(user_dirs.home, Some(create_absolute_path("home/coco")));
     }
 
+    /// 家目錄設成相對路徑，當成沒有家目錄
     #[test]
     fn a_relative_home_is_no_home() {
         let user_dirs = UserDirs::resolve(
@@ -138,6 +143,7 @@ mod tests {
         assert_eq!(user_dirs.home, None);
     }
 
+    /// 兩種都沒有就報錯
     #[test]
     fn without_home_or_xdg_there_is_no_folder() {
         assert!(UserDirs::resolve(None, None, None).is_err());

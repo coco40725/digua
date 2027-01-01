@@ -2,6 +2,9 @@
 //! 規則：讀取列查到的和條件用到的欄位，修改和新增列寫進去的，刪除列條件用到的
 
 use digua_core::trace::sql::SqlOperation;
+use digua_core::view::compose_report_extensions;
+
+use crate::fixtures::extensions::{build_inputs, build_shop_snapshot};
 
 use super::{build_usage, list_usages};
 
@@ -69,4 +72,13 @@ fn star_select_is_reported_as_every_column() {
             &["*", "id"]
         )]
     );
+}
+
+/// 報告記下存訂單的方法改了 `shop.orders` 的 `total`，並附上那句 SQL
+#[test]
+fn column_access_lists_the_columns_each_method_touches() {
+    let snapshot = build_shop_snapshot();
+    let extensions = compose_report_extensions(&snapshot, &snapshot, build_inputs());
+
+    insta::assert_json_snapshot!(extensions.column_access);
 }

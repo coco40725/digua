@@ -29,10 +29,13 @@ pub fn find_extension_member(name: &str) -> Option<&str> {
     name.get(position + 1..)
 }
 
+/// 功能：MR 審核的畫布
+/// 規則：C# 的 `extension` 區塊算在包住它的類別上，不露出編譯器產生的名稱
 #[cfg(test)]
-mod tests {
+mod extension_members_tests {
     use super::{find_extension_member, remove_extension_segments, strip_extension_block};
 
+    /// 區塊裡的成員歸到 `AbnormalJudge`
     #[test]
     fn extension_block_type_folds_into_its_static_class() {
         assert_eq!(
@@ -41,6 +44,7 @@ mod tests {
         );
     }
 
+    /// 一般的巢狀類別 `Outer.Inner` 照原樣，不會被併掉
     #[test]
     fn ordinary_nested_type_is_kept() {
         assert_eq!(
@@ -49,6 +53,7 @@ mod tests {
         );
     }
 
+    /// 成員的完整名稱只寫 `AbnormalJudge.AsksRule`，中間那段編譯器名稱拿掉
     #[test]
     fn member_path_loses_the_compiler_name() {
         assert_eq!(
@@ -57,6 +62,7 @@ mod tests {
         );
     }
 
+    /// 成員名稱保留它擴充的型別，寫成 `extension(FieldDefinition).AsksRule`
     #[test]
     fn extension_member_keeps_its_receiver() {
         assert_eq!(

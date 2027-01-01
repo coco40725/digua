@@ -203,21 +203,25 @@ fn is_identifier_char(character: char) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+fn describe(rules: &[UnusedImportRule]) -> Vec<String> {
+    rules
+        .iter()
+        .map(|rule| {
+            format!(
+                "{} {} {:?} {:?} {:?}",
+                rule.tool, rule.rule, rule.severity, rule.preset, rule.files
+            )
+        })
+        .collect()
+}
+
+/// 功能：程式碼規則
+/// 規則：從 ESLint、oxlint 設定找出管沒用到 import 的規則，整份關掉的不列
+#[cfg(test)]
+mod unused_import_rules_tests {
     use super::*;
 
-    fn describe(rules: &[UnusedImportRule]) -> Vec<String> {
-        rules
-            .iter()
-            .map(|rule| {
-                format!(
-                    "{} {} {:?} {:?} {:?}",
-                    rule.tool, rule.rule, rule.severity, rule.preset, rule.files
-                )
-            })
-            .collect()
-    }
-
+    /// 一條只警告、一條會擋下，`*.test.ts` 關掉其中一條
     #[test]
     fn json_config_reads_unused_import_rules_in_root_and_overrides() {
         let text = r#"{
@@ -243,49 +247,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_rule_turned_off_for_the_whole_config_is_not_listed() {
-        let text = r#"{"rules": {"no-unused-vars": "off", "max-depth": "error"}}"#;
-
-        assert_eq!(
-            parse_lint_json(("eslint", ".eslintrc.json"), text),
-            Vec::new()
-        );
-    }
-
-    #[test]
-    fn json_extends_with_the_typescript_eslint_preset_counts_as_the_preset_rule() {
-        let text = r#"{"extends": ["eslint:recommended", "plugin:@typescript-eslint/strict"]}"#;
-        let rules = parse_lint_json(("eslint", ".eslintrc.json"), text);
-
-        assert_eq!(
-            describe(&rules),
-            [
-                "eslint @typescript-eslint/no-unused-vars Error Some(\"plugin:@typescript-eslint/strict\") []"
-            ]
-        );
-    }
-
-    #[test]
-    fn an_explicit_setting_replaces_the_preset_rule() {
-        let text = r#"{"extends": "plugin:@typescript-eslint/recommended", "rules": {"@typescript-eslint/no-unused-vars": "off"}}"#;
-
-        assert_eq!(
-            parse_lint_json(("eslint", ".eslintrc.json"), text),
-            Vec::new()
-        );
-    }
-
-    #[test]
-    fn eslint_only_preset_without_unused_vars_is_not_a_preset_rule() {
-        let text = r#"{"extends": ["plugin:@typescript-eslint/eslint-recommended"]}"#;
-
-        assert_eq!(
-            parse_lint_json(("eslint", ".eslintrc.json"), text),
-            Vec::new()
-        );
-    }
-
+    /// JS 寫的設定，自己寫的規則和套用的現成規則組都讀得到；用變數的不列
     #[test]
     fn script_config_reads_explicit_rules_and_flat_presets() {
         let text = "export default tseslint.config(js.configs.recommended, ...tseslint.configs.recommendedTypeChecked, { rules: { 'unused-imports/no-unused-imports': 'error', 'no-unused-vars': LEVEL } });";
@@ -300,16 +262,39 @@ mod tests {
         );
     }
 
+    /// 整份設定關掉 `no-unused-vars`，就不列
     #[test]
-    fn script_config_ignores_presets_that_do_not_turn_on_unused_vars() {
-        let text = "export default [js.configs.recommended, ...tseslint.configs.recommendedTypeCheckedOnly, ...tseslint.configs.stylistic];";
+    fn a_rule_turned_off_for_the_whole_config_is_not_listed() {
+        let text = r#"{"rules": {"no-unused-vars": "off", "max-depth": "error"}}"#;
 
         assert_eq!(
-            parse_lint_script(("eslint", "eslint.config.js"), text),
+            parse_lint_json(("eslint", ".eslintrc.json"), text),
             Vec::new()
         );
     }
+}
 
+/// 功能：程式碼規則
+/// 規則：套用的現成規則組有開這條規則也算，自己另外設定時以自己的為準
+#[cfg(test)]
+mod preset_rules_tests {
+    use super::*;
+
+    /// 套用 `plugin:@typescript-eslint/strict`，算有開，並寫出是哪一組
+    #[test]
+    fn json_extends_with_the_typescript_eslint_preset_counts_as_the_preset_rule() {
+        let text = r#"{"extends": ["eslint:recommended", "plugin:@typescript-eslint/strict"]}"#;
+        let rules = parse_lint_json(("eslint", ".eslintrc.json"), text);
+
+        assert_eq!(
+            describe(&rules),
+            [
+                "eslint @typescript-eslint/no-unused-vars Error Some(\"plugin:@typescript-eslint/strict\") []"
+            ]
+        );
+    }
+
+    /// 舊式 `.eslintrc.cjs` 套用 `recommended` 也算
     #[test]
     fn legacy_script_config_reads_the_plugin_preset_in_extends() {
         let text = "module.exports = { extends: ['plugin:@typescript-eslint/recommended'] };";
@@ -323,6 +308,47 @@ mod tests {
         );
     }
 
+    /// 套用了規則組，但自己把這條關掉，就算沒開
+    #[test]
+    fn an_explicit_setting_replaces_the_preset_rule() {
+        let text = r#"{"extends": "plugin:@typescript-eslint/recommended", "rules": {"@typescript-eslint/no-unused-vars": "off"}}"#;
+
+        assert_eq!(
+            parse_lint_json(("eslint", ".eslintrc.json"), text),
+            Vec::new()
+        );
+    }
+
+    /// 套用 `eslint-recommended` 不算，它沒開這條
+    #[test]
+    fn eslint_only_preset_without_unused_vars_is_not_a_preset_rule() {
+        let text = r#"{"extends": ["plugin:@typescript-eslint/eslint-recommended"]}"#;
+
+        assert_eq!(
+            parse_lint_json(("eslint", ".eslintrc.json"), text),
+            Vec::new()
+        );
+    }
+
+    /// 套用 `recommendedTypeCheckedOnly` 和 `stylistic` 也不算
+    #[test]
+    fn script_config_ignores_presets_that_do_not_turn_on_unused_vars() {
+        let text = "export default [js.configs.recommended, ...tseslint.configs.recommendedTypeCheckedOnly, ...tseslint.configs.stylistic];";
+
+        assert_eq!(
+            parse_lint_script(("eslint", "eslint.config.js"), text),
+            Vec::new()
+        );
+    }
+}
+
+/// 功能：程式碼規則
+/// 規則：TypeScript 開了 `noUnusedLocals` 才算有檢查
+#[cfg(test)]
+mod unused_locals_tests {
+    use super::*;
+
+    /// `tsconfig.app.json` 設成 `true`，列為會擋下的規則
     #[test]
     fn tsconfig_with_no_unused_locals_is_a_tsc_rule() {
         let text = "{\n  // strict\n  \"compilerOptions\": { \"strict\": true, \"noUnusedLocals\": true, },\n}";
@@ -333,6 +359,7 @@ mod tests {
         );
     }
 
+    /// 設成 `false`，就不列
     #[test]
     fn tsconfig_without_no_unused_locals_has_no_rule() {
         let text = r#"{"compilerOptions": {"noUnusedLocals": false, "noUnusedParameters": true}}"#;

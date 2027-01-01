@@ -223,11 +223,14 @@ fn is_repository_root(folder: &Path) -> bool {
     folder.join(GIT_FOLDER).exists()
 }
 
+/// 功能：加入專案
+/// 規則：挑資料夾時只列看得到的子資料夾，照名稱排，並標出哪些是 repo
 #[cfg(test)]
-mod tests {
+mod folder_listing_tests {
     use super::*;
     use crate::test_paths::FILESYSTEM_ROOT;
 
+    /// `.cache`、`$Recycle.Bin` 和檔案都不列，`Admin` 排在 `shop` 前面，只有 `shop` 標成 repo
     #[test]
     fn only_visible_child_folders_are_listed_by_name_and_repos_are_marked() {
         let root = tempfile::tempdir().unwrap();
@@ -256,6 +259,7 @@ mod tests {
         assert!(!listing.is_repository);
     }
 
+    /// 打開的資料夾本身就是 repo 時也會標出來
     #[test]
     fn a_repository_root_says_so_about_itself() {
         let root = tempfile::tempdir().unwrap();
@@ -269,15 +273,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_relative_or_missing_folder_is_refused() {
-        let root = tempfile::tempdir().unwrap();
-        let missing_folder = root.path().join("gone");
-
-        assert!(FolderListing::load(Path::new("relative"), None, UiLanguage::English).is_err());
-        assert!(FolderListing::load(&missing_folder, None, UiLanguage::English).is_err());
-    }
-
+    /// 到了根目錄就沒有上一層
     #[test]
     fn the_filesystem_root_has_no_parent() {
         assert_eq!(
@@ -288,6 +284,24 @@ mod tests {
         );
     }
 
+    /// 相對路徑或不存在的資料夾都打不開
+    #[test]
+    fn a_relative_or_missing_folder_is_refused() {
+        let root = tempfile::tempdir().unwrap();
+        let missing_folder = root.path().join("gone");
+
+        assert!(FolderListing::load(Path::new("relative"), None, UiLanguage::English).is_err());
+        assert!(FolderListing::load(&missing_folder, None, UiLanguage::English).is_err());
+    }
+}
+
+/// 功能：加入專案
+/// 規則：挑資料夾的捷徑先列家目錄，再列 C 槽、D 槽等磁碟；Windows 上也列出 WSL
+#[cfg(test)]
+mod folder_shortcuts_tests {
+    use super::*;
+
+    /// `/mnt` 底下有 `c`、`d`、`wsl`，只列家目錄、C 槽、D 槽；英文介面顯示英文名稱
     #[test]
     fn home_comes_first_then_single_letter_mounts_as_drives() {
         let mount_root = tempfile::tempdir().unwrap();
@@ -319,6 +333,7 @@ mod tests {
         assert_eq!(places[1].path, mount_root.path().join("c"));
     }
 
+    /// 沒有 `/mnt` 時不列磁碟
     #[test]
     fn without_a_mount_root_there_are_no_drives() {
         let places = load_mount_places(None, Path::new("/no/such/mount/root"), UiLanguage::English);
@@ -326,6 +341,16 @@ mod tests {
         assert_eq!(places, Vec::<FolderPlace>::new());
     }
 
+    /// `Ubuntu` 顯示成「WSL: Ubuntu」，路徑是 `\\wsl.localhost\Ubuntu\`
+    #[test]
+    fn wsl_place_uses_localhost_unc_root() {
+        let place = build_wsl_place("Ubuntu");
+
+        assert_eq!(place.label, "WSL: Ubuntu");
+        assert_eq!(place.path, PathBuf::from("\\\\wsl.localhost\\Ubuntu\\"));
+    }
+
+    /// `wsl.exe` 用 UTF-8 或 UTF-16 輸出都讀得出名稱；沒有輸出就不列
     #[test]
     fn wsl_distributions_parse_from_utf8_utf16_and_empty_output() {
         assert_eq!(
@@ -341,13 +366,5 @@ mod tests {
 
         assert_eq!(parse_wsl_distributions(&utf16_bytes), vec!["Ubuntu-24.04"]);
         assert_eq!(parse_wsl_distributions(b""), Vec::<String>::new());
-    }
-
-    #[test]
-    fn wsl_place_uses_localhost_unc_root() {
-        let place = build_wsl_place("Ubuntu");
-
-        assert_eq!(place.label, "WSL: Ubuntu");
-        assert_eq!(place.path, PathBuf::from("\\\\wsl.localhost\\Ubuntu\\"));
     }
 }

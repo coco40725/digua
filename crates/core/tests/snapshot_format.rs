@@ -1,3 +1,5 @@
+//! 不是規則：格式契約
+
 use digua_core::schema::{
     EdgeResolution, EntrypointKind, ExternalCallKind, GraphqlOperation, ProjectStatus,
     RequestTarget, SchemaTableSource, Snapshot,

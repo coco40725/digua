@@ -84,10 +84,13 @@ impl CancelSignal {
     }
 }
 
+/// 功能：執行和取消分析
+/// 規則：取消分析會停掉它開的所有程式，之後可以再開始新的分析
 #[cfg(test)]
-mod tests {
+mod cancelled_analysis_tests {
     use super::*;
 
+    /// 取消之後不再啟動新的程式
     #[test]
     fn a_canceled_signal_starts_no_new_process() {
         let signal = CancelSignal::default();

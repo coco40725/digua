@@ -73,13 +73,74 @@ fn load_snapshot(snapshot_path: &Path) -> Result<Snapshot, String> {
         .map_err(|error| format!("{} is not a snapshot: {error}", snapshot_path.display()))
 }
 
+/// 功能：執行和取消分析
+/// 規則：讀過的 commit 不會再讀一次，除非 extractor 換了或存檔壞了
 #[cfg(test)]
-mod tests {
+mod saved_snapshots_tests {
     use super::*;
 
     const BASE: &str = "1111111111111111111111111111111111111111";
+
     const HEAD: &str = "2222222222222222222222222222222222222222";
+
     const EXTRACTION: &str = "00000000000000aa.00000000000000bb";
+
+    /// 存過的版本，不論當時是改動前還是改動後都找得到；沒存過的找不到
+    #[test]
+    fn a_revision_saved_with_the_same_extractors_is_found_on_either_side() {
+        let project = tempfile::tempdir().unwrap();
+
+        save_report(&project.path().join("mr-12"), Some(EXTRACTION));
+
+        let saved_snapshots = SavedSnapshots::list(project.path(), EXTRACTION);
+
+        assert_eq!(
+            saved_snapshots.find(BASE).map(|snapshot| snapshot.revision),
+            Some(BASE.to_owned())
+        );
+        assert_eq!(
+            saved_snapshots.find(HEAD).map(|snapshot| snapshot.revision),
+            Some(HEAD.to_owned())
+        );
+        assert!(
+            saved_snapshots
+                .find("3333333333333333333333333333333333333333")
+                .is_none()
+        );
+    }
+
+    /// 別版 extractor 讀的，或舊報告沒記錄版本的，都不拿來用
+    #[test]
+    fn snapshots_from_other_extractors_or_older_reports_are_not_used() {
+        let project = tempfile::tempdir().unwrap();
+
+        save_report(
+            &project.path().join("mr-12"),
+            Some("00000000000000cc.00000000000000bb"),
+        );
+        save_report(&project.path().join("mr-13"), None);
+
+        assert!(
+            SavedSnapshots::list(project.path(), EXTRACTION)
+                .find(BASE)
+                .is_none()
+        );
+    }
+
+    /// 存檔內容壞掉就當成沒存過
+    #[test]
+    fn a_snapshot_file_that_no_longer_parses_is_extracted_again() {
+        let project = tempfile::tempdir().unwrap();
+        let report_folder = project.path().join("mr-12");
+
+        save_report(&report_folder, Some(EXTRACTION));
+
+        let saved_snapshots = SavedSnapshots::list(project.path(), EXTRACTION);
+
+        std::fs::write(report_folder.join(BASE_SNAPSHOT_FILE), "not json").unwrap();
+
+        assert!(saved_snapshots.find(BASE).is_none());
+    }
 
     fn save_report(report_folder: &Path, extraction_fingerprint: Option<&str>) {
         std::fs::create_dir_all(report_folder).unwrap();
@@ -112,59 +173,5 @@ mod tests {
         };
 
         source.save(report_folder).unwrap();
-    }
-
-    #[test]
-    fn a_revision_saved_with_the_same_extractors_is_found_on_either_side() {
-        let project = tempfile::tempdir().unwrap();
-
-        save_report(&project.path().join("mr-12"), Some(EXTRACTION));
-
-        let saved_snapshots = SavedSnapshots::list(project.path(), EXTRACTION);
-
-        assert_eq!(
-            saved_snapshots.find(BASE).map(|snapshot| snapshot.revision),
-            Some(BASE.to_owned())
-        );
-        assert_eq!(
-            saved_snapshots.find(HEAD).map(|snapshot| snapshot.revision),
-            Some(HEAD.to_owned())
-        );
-        assert!(
-            saved_snapshots
-                .find("3333333333333333333333333333333333333333")
-                .is_none()
-        );
-    }
-
-    #[test]
-    fn snapshots_from_other_extractors_or_older_reports_are_not_used() {
-        let project = tempfile::tempdir().unwrap();
-
-        save_report(
-            &project.path().join("mr-12"),
-            Some("00000000000000cc.00000000000000bb"),
-        );
-        save_report(&project.path().join("mr-13"), None);
-
-        assert!(
-            SavedSnapshots::list(project.path(), EXTRACTION)
-                .find(BASE)
-                .is_none()
-        );
-    }
-
-    #[test]
-    fn a_snapshot_file_that_no_longer_parses_is_extracted_again() {
-        let project = tempfile::tempdir().unwrap();
-        let report_folder = project.path().join("mr-12");
-
-        save_report(&report_folder, Some(EXTRACTION));
-
-        let saved_snapshots = SavedSnapshots::list(project.path(), EXTRACTION);
-
-        std::fs::write(report_folder.join(BASE_SNAPSHOT_FILE), "not json").unwrap();
-
-        assert!(saved_snapshots.find(BASE).is_none());
     }
 }

@@ -235,33 +235,13 @@ fn inspect_extractor(item: SetupItem) -> Finding {
     }
 }
 
+/// 功能：檢查分析環境
+/// 規則：.NET 要有 SDK 才算找到，並顯示最新的版本
 #[cfg(test)]
-mod tests {
+mod dotnet_sdks_tests {
     use super::*;
 
-    #[test]
-    fn the_newest_sdk_is_read_from_the_listing() {
-        let sdk_listing = "6.0.428 [/usr/share/dotnet/sdk]\n8.0.404 [/usr/share/dotnet/sdk]\n8.0.110 [/usr/share/dotnet/sdk]\n";
-
-        assert_eq!(
-            find_newest_sdk(sdk_listing),
-            Some(VersionNumber::new(8, 0, 404))
-        );
-        assert_eq!(find_newest_sdk(""), None);
-    }
-
-    #[test]
-    fn an_old_version_is_listed_as_found_without_a_verdict() {
-        let finding = describe_program(
-            Some(VersionNumber::new(18, 19, 0)),
-            Path::new("/usr/bin/node"),
-            UiLanguage::English,
-        );
-
-        assert!(finding.available);
-        assert_eq!(finding.found.as_deref(), Some("18.19.0 (/usr/bin/node)"));
-    }
-
+    /// 只有 runtime 算找不到，並寫明「只有 runtime，沒有 SDK」
     #[test]
     fn a_dotnet_without_any_sdk_counts_as_not_found() {
         let runtime_only = describe_sdk(None, Path::new("dotnet"), UiLanguage::Chinese);
@@ -277,5 +257,37 @@ mod tests {
             Some("dotnet（只有 runtime，沒有 SDK）")
         );
         assert!(with_sdk.available);
+    }
+
+    /// 裝了 6.0.428、8.0.404、8.0.110，顯示 8.0.404
+    #[test]
+    fn the_newest_sdk_is_read_from_the_listing() {
+        let sdk_listing = "6.0.428 [/usr/share/dotnet/sdk]\n8.0.404 [/usr/share/dotnet/sdk]\n8.0.110 [/usr/share/dotnet/sdk]\n";
+
+        assert_eq!(
+            find_newest_sdk(sdk_listing),
+            Some(VersionNumber::new(8, 0, 404))
+        );
+        assert_eq!(find_newest_sdk(""), None);
+    }
+}
+
+/// 功能：檢查分析環境
+/// 規則：工具版本太舊也照實列出，不判斷能不能用
+#[cfg(test)]
+mod old_tools_tests {
+    use super::*;
+
+    /// Node 18.19.0 列為找到
+    #[test]
+    fn an_old_version_is_listed_as_found_without_a_verdict() {
+        let finding = describe_program(
+            Some(VersionNumber::new(18, 19, 0)),
+            Path::new("/usr/bin/node"),
+            UiLanguage::English,
+        );
+
+        assert!(finding.available);
+        assert_eq!(finding.found.as_deref(), Some("18.19.0 (/usr/bin/node)"));
     }
 }

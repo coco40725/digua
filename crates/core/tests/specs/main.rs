@@ -1,1 +1,21 @@
+mod agent_focus;
+mod boundary_rules;
+mod cycles;
+mod dependency_map;
+mod entry_routes;
+mod external_services;
+mod fixtures;
+mod impact;
+mod local_graph;
+mod queries;
+mod request_links;
+mod review_canvas;
+mod review_routes;
+mod selection;
+mod signatures;
 mod sql_tables;
+mod summary;
+#[path = "../support/mod.rs"]
+mod support;
+mod table_schema;
+mod test_coverage;

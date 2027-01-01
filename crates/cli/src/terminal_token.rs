@@ -43,10 +43,23 @@ impl TerminalToken {
     }
 }
 
+/// 功能：本機伺服器的存取限制
+/// 規則：只有 digua 自己的頁面帶對的 token，才能開終端機
 #[cfg(test)]
-mod tests {
+mod page_token_tests {
     use super::*;
 
+    /// 每次產生的 token 都不同
+    #[test]
+    fn generated_tokens_differ() {
+        let first = TerminalToken::generate().unwrap();
+        let second = TerminalToken::generate().unwrap();
+
+        assert_eq!(first.as_str().len(), TOKEN_BYTES * 2);
+        assert_ne!(first, second);
+    }
+
+    /// token 要完全一樣才算對
     #[test]
     fn only_the_exact_token_matches() {
         let token = TerminalToken::new(&[0xab, 0x01]);
@@ -57,14 +70,5 @@ mod tests {
         assert!(!token.is_equal("ab0"));
         assert!(!token.is_equal("ab011"));
         assert!(!token.is_equal(""));
-    }
-
-    #[test]
-    fn generated_tokens_differ() {
-        let first = TerminalToken::generate().unwrap();
-        let second = TerminalToken::generate().unwrap();
-
-        assert_eq!(first.as_str().len(), TOKEN_BYTES * 2);
-        assert_ne!(first, second);
     }
 }

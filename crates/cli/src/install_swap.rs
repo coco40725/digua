@@ -122,27 +122,32 @@ fn remove_path(path: &Path) -> std::io::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
+fn write_entry(folder: &Path, name: &str, text: &str) {
+    let path = folder.join(name);
+
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+}
+
+#[cfg(test)]
+fn list_names(folder: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+
+    names.sort();
+
+    names
+}
+
+/// 功能：更新 digua
+/// 規則：有新版就下載換上，並說從哪一版換到哪一版；已是最新就說明
+#[cfg(test)]
+mod version_upgrade_tests {
     use super::*;
 
-    fn write_entry(folder: &Path, name: &str, text: &str) {
-        let path = folder.join(name);
-
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, text).unwrap();
-    }
-
-    fn list_names(folder: &Path) -> Vec<String> {
-        let mut names: Vec<String> = std::fs::read_dir(folder)
-            .unwrap()
-            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-
-        names.sort();
-
-        names
-    }
-
+    /// digua 的舊檔都換掉，自己放的 `notes.txt` 還在
     #[test]
     fn new_entries_replace_old_ones_and_nothing_old_is_left() {
         let install = tempfile::tempdir().unwrap();
@@ -166,7 +171,15 @@ mod tests {
         );
         assert_eq!(list_names(&install.path().join("extractor")), ["new.dll"]);
     }
+}
 
+/// 功能：更新 digua
+/// 規則：更新到一半失敗，會換回原本的版本
+#[cfg(test)]
+mod failed_upgrade_tests {
+    use super::*;
+
+    /// 換完主程式後下一個檔案換不了，主程式換回舊的
     #[test]
     fn a_failed_step_puts_every_old_entry_back() {
         let install = tempfile::tempdir().unwrap();

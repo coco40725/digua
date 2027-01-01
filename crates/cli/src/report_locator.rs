@@ -100,25 +100,35 @@ fn describe_several(live_records: &[ServeRecord], folder_count: usize) -> String
 }
 
 #[cfg(test)]
-mod tests {
+fn create_record(port: u16, report: Option<&str>) -> ServeRecord {
+    ServeRecord {
+        pid: u32::from(port),
+        port,
+        report: report.map(PathBuf::from),
+    }
+}
+
+#[cfg(test)]
+fn is_present(_folder: &Path) -> bool {
+    true
+}
+
+/// 功能：用指令查報告
+/// 規則：沒指定報告時，指令讀正在開著的那份
+#[cfg(test)]
+mod open_report_default_tests {
     use super::*;
 
-    fn create_record(port: u16, report: Option<&str>) -> ServeRecord {
-        ServeRecord {
-            pid: u32::from(port),
-            port,
-            report: report.map(PathBuf::from),
-        }
+    /// 有用 `--report` 指定就讀指定的
+    #[test]
+    fn an_explicit_report_wins_over_everything() {
+        assert_eq!(
+            resolve_report_folder(Some(Path::new("/reports/explicit"))),
+            Ok(PathBuf::from("/reports/explicit"))
+        );
     }
 
-    fn is_present(_folder: &Path) -> bool {
-        true
-    }
-
-    fn is_missing(_folder: &Path) -> bool {
-        false
-    }
-
+    /// 同時開了兩個 digua serve，在終端機面板裡讀自己這邊的報告
     #[test]
     fn the_terminal_s_own_serve_wins_over_other_instances() {
         let own = create_record(5310, Some("/reports/own"));
@@ -130,6 +140,42 @@ mod tests {
         );
     }
 
+    /// 在外面的終端機，只有一個 digua serve 開著報告，就讀那一份
+    #[test]
+    fn outside_the_panel_the_only_opened_report_is_used() {
+        let others = [
+            create_record(5310, None),
+            create_record(5311, Some("/reports/shop")),
+        ];
+
+        assert_eq!(
+            select_report_folder(None, &others, &is_present),
+            Ok(PathBuf::from("/reports/shop"))
+        );
+    }
+
+    /// 兩個 digua serve 開同一份報告，直接讀，不用指定
+    #[test]
+    fn two_instances_on_the_same_report_are_not_ambiguous() {
+        let others = [
+            create_record(5310, Some("/reports/shop")),
+            create_record(5311, Some("/reports/shop")),
+        ];
+
+        assert_eq!(
+            select_report_folder(None, &others, &is_present),
+            Ok(PathBuf::from("/reports/shop"))
+        );
+    }
+}
+
+/// 功能：用指令查報告
+/// 規則：找不到或不確定要讀哪份報告時，說明怎麼指定
+#[cfg(test)]
+mod report_choice_tests {
+    use super::*;
+
+    /// 這邊還沒打開報告，訊息給出網址去打開，也提到 `--report`，不會去讀別人的
     #[test]
     fn the_terminal_s_own_serve_without_a_report_says_where_to_open_one() {
         let own = create_record(5310, None);
@@ -140,6 +186,7 @@ mod tests {
         assert!(message.contains("--report"), "{message}");
     }
 
+    /// 報告資料夾被刪了就不用，訊息寫出是哪個資料夾
     #[test]
     fn a_report_folder_that_was_removed_is_not_used() {
         let own = create_record(5310, Some("/reports/gone"));
@@ -156,32 +203,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn outside_the_panel_the_only_opened_report_is_used() {
-        let others = [
-            create_record(5310, None),
-            create_record(5311, Some("/reports/shop")),
-        ];
-
-        assert_eq!(
-            select_report_folder(None, &others, &is_present),
-            Ok(PathBuf::from("/reports/shop"))
-        );
-    }
-
-    #[test]
-    fn two_instances_on_the_same_report_are_not_ambiguous() {
-        let others = [
-            create_record(5310, Some("/reports/shop")),
-            create_record(5311, Some("/reports/shop")),
-        ];
-
-        assert_eq!(
-            select_report_folder(None, &others, &is_present),
-            Ok(PathBuf::from("/reports/shop"))
-        );
-    }
-
+    /// 開著 `shop` 和 `billing` 兩份不同的報告，請你用 `--report` 指定，並列出有哪些
     #[test]
     fn different_reports_in_several_instances_ask_for_report_and_list_them() {
         let others = [
@@ -197,6 +219,7 @@ mod tests {
         );
     }
 
+    /// 沒有開著的 digua serve，訊息說可以先開，或用 `--report`
     #[test]
     fn without_any_serve_the_message_says_how_to_pass_report() {
         let message = select_report_folder(None, &[], &is_present).unwrap_err();
@@ -205,11 +228,7 @@ mod tests {
         assert!(message.contains("digua serve"), "{message}");
     }
 
-    #[test]
-    fn an_explicit_report_wins_over_everything() {
-        assert_eq!(
-            resolve_report_folder(Some(Path::new("/reports/explicit"))),
-            Ok(PathBuf::from("/reports/explicit"))
-        );
+    fn is_missing(_folder: &Path) -> bool {
+        false
     }
 }

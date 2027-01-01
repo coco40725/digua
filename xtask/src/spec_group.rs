@@ -6,7 +6,7 @@ use crate::source_kind::SourceKind;
 use crate::spec_example::SpecExample;
 use crate::spec_label::SpecLabel;
 
-/// 共用同一段標註的一組測試：整合測試是一個檔，正式程式裡的是一個模組。
+/// 共用同一段標註的一組測試：整合測試是一個檔，檔頭沒標時是一個模組；正式程式裡的是一個模組。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpecGroup {
     pub label: Option<SpecLabel>,
@@ -18,7 +18,7 @@ impl SpecGroup {
     #[must_use]
     pub fn collect(source: &ParsedSource) -> Vec<Self> {
         let groups = match source.kind {
-            SourceKind::Test => vec![read_file_group(source)],
+            SourceKind::Test => read_file_groups(source),
             SourceKind::Production => read_module_groups(source),
         };
 
@@ -27,6 +27,29 @@ impl SpecGroup {
             .filter(|group| !group.examples.is_empty())
             .collect()
     }
+}
+
+fn read_file_groups(source: &ParsedSource) -> Vec<SpecGroup> {
+    let file_group = read_file_group(source);
+
+    if file_group.label.is_some() {
+        return vec![file_group];
+    }
+
+    let root = source.root();
+    let loose_group = SpecGroup {
+        examples: root
+            .children()
+            .filter_map(ast::Fn::cast)
+            .filter_map(|function| read_example(source, &function))
+            .collect(),
+        ..file_group
+    };
+
+    read_module_groups(source)
+        .into_iter()
+        .chain([loose_group])
+        .collect()
 }
 
 fn read_file_group(source: &ParsedSource) -> SpecGroup {

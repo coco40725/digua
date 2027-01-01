@@ -66,21 +66,14 @@ fn push_caller(callers_by_id: &mut BTreeMap<String, Vec<String>>, edge: &Edge) {
         .push(edge.from.clone());
 }
 
+/// 功能：追出改動影響到哪裡
+/// 規則：同一個介面有好幾個實作，而且知道實際跑哪一個時，只追真的會跑的那個
 #[cfg(test)]
-mod tests {
+mod registered_dispatch_tests {
     use super::*;
     use crate::schema::EdgeResolution;
 
-    fn create_edge(from: &str, to: &str, kind: EdgeKind) -> Edge {
-        Edge {
-            from: from.to_owned(),
-            to: to.to_owned(),
-            kind,
-            resolution: EdgeResolution::Exact,
-            evidence: None,
-        }
-    }
-
+    /// 從存檔的處理器往上，只找到存檔的操作；介面往上只剩另一個操作
     #[test]
     fn dispatched_caller_reaches_only_the_member_it_runs() {
         let edges = [
@@ -109,5 +102,15 @@ mod tests {
             callers.list_callers("SaveHandler.Execute"),
             ["SaveMutation"]
         );
+    }
+
+    fn create_edge(from: &str, to: &str, kind: EdgeKind) -> Edge {
+        Edge {
+            from: from.to_owned(),
+            to: to.to_owned(),
+            kind,
+            resolution: EdgeResolution::Exact,
+            evidence: None,
+        }
     }
 }

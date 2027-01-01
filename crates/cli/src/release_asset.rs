@@ -76,10 +76,13 @@ pub const fn find_archive_name() -> Option<&'static str> {
     }
 }
 
+/// 功能：更新 digua
+/// 規則：可以改從別的網址下載
 #[cfg(test)]
-mod tests {
+mod download_source_tests {
     use super::*;
 
+    /// 設了網址就從那裡下載，留空就用 GitHub
     #[test]
     fn a_configured_url_replaces_the_github_one_without_its_trailing_slash() {
         let configured = ReleaseAsset::locate(Some("file:///tmp/release/".to_owned())).unwrap();

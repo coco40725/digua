@@ -90,22 +90,13 @@ fn find_untrusted_repository(git_message: &str) -> Option<&str> {
         .map(|(repository, _)| repository)
 }
 
+/// 功能：加入專案
+/// 規則：選到 git repo 裡任何一層資料夾，都會加入整個 repo 並記住它；不在 repo 裡就說明原因
 #[cfg(test)]
-mod tests {
+mod repository_root_tests {
     use super::*;
 
-    #[test]
-    fn a_repo_git_refuses_to_trust_points_at_its_root_not_the_picked_subfolder() {
-        let git_message = "/repo is not a git repo: fatal: detected dubious ownership in repository at '/mnt/d/shop'";
-
-        let failure = classify_toplevel_failure(Path::new("/mnt/d/shop/src"), git_message);
-
-        assert_eq!(
-            failure,
-            RepositoryFailure::Untrusted(PathBuf::from("/mnt/d/shop"))
-        );
-    }
-
+    /// 選 `/tmp`，中文和英文訊息都說它不在 git repo 裡
     #[test]
     fn any_other_git_failure_still_says_it_is_not_a_repo() {
         let git_message = "/tmp is not a git repo: fatal: not a git repository";
@@ -119,6 +110,26 @@ mod tests {
         assert_eq!(
             failure.describe(UiLanguage::English),
             "/tmp is not inside a git repository"
+        );
+    }
+}
+
+/// 功能：加入專案
+/// 規則：git 因為擁有者不同而不肯讀的 repo，會先問要不要信任，信任後才加入
+#[cfg(test)]
+mod untrusted_repositories_tests {
+    use super::*;
+
+    /// 選 `/mnt/d/shop/src`，要信任的是 `/mnt/d/shop`
+    #[test]
+    fn a_repo_git_refuses_to_trust_points_at_its_root_not_the_picked_subfolder() {
+        let git_message = "/repo is not a git repo: fatal: detected dubious ownership in repository at '/mnt/d/shop'";
+
+        let failure = classify_toplevel_failure(Path::new("/mnt/d/shop/src"), git_message);
+
+        assert_eq!(
+            failure,
+            RepositoryFailure::Untrusted(PathBuf::from("/mnt/d/shop"))
         );
     }
 }

@@ -49,21 +49,13 @@ fn render_check(check: &SetupCheck, language: UiLanguage) -> String {
     format!("{headline}\n{}", detail_lines.join("\n"))
 }
 
+/// 功能：檢查分析環境
+/// 規則：逐項列出找到什麼，缺的才附安裝方式
 #[cfg(test)]
-mod tests {
+mod setup_list_tests {
     use super::*;
 
-    fn create_check(id: &'static str, found: Option<&str>) -> SetupCheck {
-        SetupCheck {
-            id,
-            name: id.to_owned(),
-            available: found.is_some(),
-            found: found.map(str::to_owned),
-            purpose: format!("{id} is used for this."),
-            hint: found.is_none().then(|| format!("Install {id}.")),
-        }
-    }
-
+    /// 找到的列版本和用途，找不到的多一行怎麼安裝
     #[test]
     fn each_item_lists_what_was_found_and_only_a_missing_one_gets_the_install_hint() {
         let checks = [
@@ -77,5 +69,16 @@ mod tests {
             report,
             "git: git version 2.43.0\n  git is used for this.\nnode: not found\n  node is used for this.\n  Install node."
         );
+    }
+
+    fn create_check(id: &'static str, found: Option<&str>) -> SetupCheck {
+        SetupCheck {
+            id,
+            name: id.to_owned(),
+            available: found.is_some(),
+            found: found.map(str::to_owned),
+            purpose: format!("{id} is used for this."),
+            hint: found.is_none().then(|| format!("Install {id}.")),
+        }
     }
 }

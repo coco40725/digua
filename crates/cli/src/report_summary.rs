@@ -81,11 +81,15 @@ fn count_changes(view_data: &Value, change_kind: &str) -> usize {
         .count()
 }
 
+/// 功能：最近開過的報告
+/// 規則：每份報告附上規模：專案、資料表、外部服務、入口和改動的數量
 #[cfg(test)]
-mod tests {
-    use super::*;
+mod report_scale_tests {
     use serde_json::json;
 
+    use super::*;
+
+    /// 同一個外部服務被呼叫兩次，只算一個
     #[test]
     fn the_summary_counts_regions_tables_services_and_change_kinds() {
         let view_data = json!({
@@ -114,6 +118,7 @@ mod tests {
         );
     }
 
+    /// 讀不到表結構時，改數程式讀寫到的表；缺的項目算 0
     #[test]
     fn without_a_schema_the_touched_tables_count_and_missing_parts_are_zero() {
         let view_data = json!({ "tables": [{ "table": "orders" }] });

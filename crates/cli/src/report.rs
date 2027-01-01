@@ -116,13 +116,10 @@ fn encode_gzip_base64(impact_json: &str) -> Result<String, String> {
     Ok(STANDARD.encode(compressed_json))
 }
 
+/// 功能：agent 聚焦
+/// 規則：報告重做後，原本的焦點照新的程式重算，找不到的目標會列出來
 #[cfg(test)]
-mod tests {
-    use std::io::Read;
-
-    use base64::Engine;
-    use base64::engine::general_purpose::STANDARD;
-    use flate2::read::GzDecoder;
+mod refreshed_focus_tests {
 
     use digua_core::query::{FocusRequest, UnresolvedReason, build_focus};
     use digua_core::schema::Snapshot;
@@ -131,64 +128,18 @@ mod tests {
     use digua_core::view::{ReportExtensions, ViewData, build_view_data};
     use serde_json::{Value, json};
 
-    use super::{DATA_ELEMENT_END, GZIP_DATA_ELEMENT_START, render_html, write_report};
+    use super::write_report;
     use crate::report_folder::{find_focus, save_focus};
 
     const API: &str = "cs:Api:M:Shop.OrderController.Update";
+
     const ORDER_LOAD: &str = "cs:Api:M:Shop.OrderService.Load";
+
     const INVOICE_LOAD: &str = "cs:Api:M:Shop.InvoiceService.Load";
+
     const NOTIFIER: &str = "cs:Api:M:Shop.OrderNotifier.Send";
 
-    fn build_symbol(id: &str, route: Option<&str>) -> Value {
-        let mut symbol = json!({
-            "id": id,
-            "kind": "method",
-            "name": id.rsplit_once("Shop.").map_or(id, |(_, name)| name),
-            "location": { "path": "Shop.cs", "start_line": 1, "end_line": 2 },
-            "body_hash": "same",
-        });
-
-        if let Some(http_route) = route {
-            symbol["entrypoint"] = json!({ "kind": "http", "route": http_route });
-        }
-
-        symbol
-    }
-
-    fn build_snapshot(revision: &str, symbols: &[Value], calls: &[(&str, &str)]) -> Snapshot {
-        let edges: Vec<Value> = calls
-            .iter()
-            .map(|(from, to)| json!({ "from": from, "to": to, "kind": "calls", "resolution": "exact" }))
-            .collect();
-
-        serde_json::from_value(json!({
-            "schema_version": 1,
-            "revision": revision,
-            "extractor": { "id": "test", "version": "0" },
-            "projects": [],
-            "symbols": symbols,
-            "edges": edges,
-            "db_access": [],
-            "unresolved": [],
-        }))
-        .unwrap()
-    }
-
-    fn write_snapshot_report(directory: &std::path::Path, snapshot: &Snapshot) -> ViewData {
-        let report = trace_impact(snapshot, snapshot);
-        let view_data = build_view_data(&report, (snapshot, snapshot), ReportExtensions::default());
-
-        write_report(
-            &view_data,
-            (snapshot, snapshot),
-            directory,
-            UiLanguage::English,
-        )
-        .unwrap();
-
-        view_data
-    }
-
+    /// 新版多了 `OrderNotifier.Send`，焦點把它納入；已刪掉的 `InvoiceService.Load` 列為找不到
     #[test]
     fn writing_a_report_for_a_new_head_recomputes_the_saved_focus_from_its_targets() {
         let report = tempfile::tempdir().unwrap();
@@ -239,6 +190,7 @@ mod tests {
         assert_ne!(recomputed.created_at, "2026-12-10T00:00:00Z");
     }
 
+    /// 原本沒有焦點，重做後也沒有
     #[test]
     fn writing_a_report_without_a_saved_focus_leaves_none() {
         let report = tempfile::tempdir().unwrap();
@@ -247,6 +199,78 @@ mod tests {
         write_snapshot_report(report.path(), &snapshot);
 
         assert_eq!(find_focus(report.path()).unwrap(), None);
+    }
+
+    fn build_symbol(id: &str, route: Option<&str>) -> Value {
+        let mut symbol = json!({
+            "id": id,
+            "kind": "method",
+            "name": id.rsplit_once("Shop.").map_or(id, |(_, name)| name),
+            "location": { "path": "Shop.cs", "start_line": 1, "end_line": 2 },
+            "body_hash": "same",
+        });
+
+        if let Some(http_route) = route {
+            symbol["entrypoint"] = json!({ "kind": "http", "route": http_route });
+        }
+
+        symbol
+    }
+
+    fn build_snapshot(revision: &str, symbols: &[Value], calls: &[(&str, &str)]) -> Snapshot {
+        let edges: Vec<Value> = calls
+            .iter()
+            .map(|(from, to)| json!({ "from": from, "to": to, "kind": "calls", "resolution": "exact" }))
+            .collect();
+
+        serde_json::from_value(json!({
+            "schema_version": 1,
+            "revision": revision,
+            "extractor": { "id": "test", "version": "0" },
+            "projects": [],
+            "symbols": symbols,
+            "edges": edges,
+            "db_access": [],
+            "unresolved": [],
+        }))
+        .unwrap()
+    }
+
+    fn write_snapshot_report(directory: &std::path::Path, snapshot: &Snapshot) -> ViewData {
+        let report = trace_impact(snapshot, snapshot);
+        let view_data = build_view_data(&report, (snapshot, snapshot), ReportExtensions::default());
+
+        write_report(
+            &view_data,
+            (snapshot, snapshot),
+            directory,
+            UiLanguage::English,
+        )
+        .unwrap();
+
+        view_data
+    }
+}
+
+/// 功能：打開報告
+/// 規則：報告檔可以單獨打開，資料都在裡面
+#[cfg(test)]
+mod standalone_report_tests {
+    use std::io::Read;
+
+    use base64::Engine;
+    use base64::engine::general_purpose::STANDARD;
+    use flate2::read::GzDecoder;
+
+    use super::{DATA_ELEMENT_END, GZIP_DATA_ELEMENT_START, render_html};
+
+    /// 資料裡有 `</script>` 和中文，讀出來也一模一樣
+    #[test]
+    fn embedded_data_decompresses_to_the_same_json() {
+        let impact_json = r#"{"name":"</script><b>訂單</b>","route":"/orders"}"#;
+        let report_html = render_html(impact_json).unwrap();
+
+        assert_eq!(decode_embedded_data(&report_html), impact_json);
     }
 
     fn decode_embedded_data(report_html: &str) -> String {
@@ -264,14 +288,13 @@ mod tests {
 
         impact_json
     }
+}
 
-    #[test]
-    fn embedded_data_decompresses_to_the_same_json() {
-        let impact_json = r#"{"name":"</script><b>訂單</b>","route":"/orders"}"#;
-        let report_html = render_html(impact_json).unwrap();
+/// 不是規則：格式契約
+#[cfg(test)]
+mod format_tests {
 
-        assert_eq!(decode_embedded_data(&report_html), impact_json);
-    }
+    use super::render_html;
 
     #[test]
     fn template_placeholder_is_replaced_by_the_gzip_element() {

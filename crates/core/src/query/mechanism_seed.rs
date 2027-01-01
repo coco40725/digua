@@ -83,11 +83,58 @@ fn parse_kind(value: &str) -> Result<ChannelKind, String> {
         })
 }
 
+/// 功能：用指令查報告
+/// 規則：起點可以寫種類、儲存名稱或方法名稱，不分大小寫，能一次給好幾個；寫錯或沒給就報錯
 #[cfg(test)]
-mod tests {
+mod mechanism_seeds_tests {
+    use super::MechanismSeed;
+    use crate::schema::ChannelKind;
+
+    /// `kind:Storage` 認得；`kind:disk`、`file:drafts`、`drafts` 都報錯
+    #[test]
+    fn a_seed_names_its_type_before_the_colon() {
+        assert_eq!(
+            MechanismSeed::parse("kind:Storage"),
+            Ok(MechanismSeed::Kind(ChannelKind::Storage))
+        );
+        assert!(MechanismSeed::parse("kind:disk").is_err());
+        assert!(MechanismSeed::parse("file:drafts").is_err());
+        assert!(MechanismSeed::parse("drafts").is_err());
+    }
+
+    /// `kind:timer channel:Draft` 算兩個起點；只有空白，或其中一個寫錯，就報錯
+    #[test]
+    fn a_seed_list_splits_on_spaces_and_needs_at_least_one_seed() {
+        assert_eq!(
+            MechanismSeed::parse_list(" kind:timer  channel:Draft "),
+            Ok(vec![
+                MechanismSeed::Kind(ChannelKind::Timer),
+                MechanismSeed::Channel("draft".to_owned()),
+            ])
+        );
+        assert!(MechanismSeed::parse_list("   ").is_err());
+        assert!(MechanismSeed::parse_list("kind:timer drafts").is_err());
+    }
+}
+
+/// 功能：用指令查報告
+/// 規則：透過包裝函式讀寫儲存的地方，用方法名稱才找得到，用儲存名稱找不到
+#[cfg(test)]
+mod storage_wrappers_tests {
+    use super::MechanismSeed;
     use crate::schema::{ChannelKeySource, ChannelKind, ChannelOperation, ChannelTouch};
 
-    use super::MechanismSeed;
+    /// `readDraft` 透過包裝函式讀草稿，查方法名稱 `readdraft` 找得到，查儲存名稱 `app.draft` 找不到
+    #[test]
+    fn a_touch_through_a_wrapper_matches_only_a_symbol_seed() {
+        let forwarded = create_touch(Some("ts:src/storage.ts:readStored"));
+        let channel_seed = MechanismSeed::Channel("app.draft".to_owned());
+        let symbol_seed = MechanismSeed::Symbol("readdraft".to_owned());
+
+        assert!(channel_seed.is_matching_touch(&create_touch(None)));
+        assert!(!channel_seed.is_matching_touch(&forwarded));
+        assert!(symbol_seed.is_matching_touch(&forwarded));
+    }
 
     fn create_touch(via: Option<&str>) -> ChannelTouch {
         ChannelTouch {
@@ -102,40 +149,5 @@ mod tests {
             handlers: Vec::new(),
             evidence: None,
         }
-    }
-
-    #[test]
-    fn a_seed_names_its_type_before_the_colon() {
-        assert_eq!(
-            MechanismSeed::parse("kind:Storage"),
-            Ok(MechanismSeed::Kind(ChannelKind::Storage))
-        );
-        assert!(MechanismSeed::parse("kind:disk").is_err());
-        assert!(MechanismSeed::parse("file:drafts").is_err());
-        assert!(MechanismSeed::parse("drafts").is_err());
-    }
-
-    #[test]
-    fn a_seed_list_splits_on_spaces_and_needs_at_least_one_seed() {
-        assert_eq!(
-            MechanismSeed::parse_list(" kind:timer  channel:Draft "),
-            Ok(vec![
-                MechanismSeed::Kind(ChannelKind::Timer),
-                MechanismSeed::Channel("draft".to_owned()),
-            ])
-        );
-        assert!(MechanismSeed::parse_list("   ").is_err());
-        assert!(MechanismSeed::parse_list("kind:timer drafts").is_err());
-    }
-
-    #[test]
-    fn a_touch_through_a_wrapper_matches_only_a_symbol_seed() {
-        let forwarded = create_touch(Some("ts:src/storage.ts:readStored"));
-        let channel_seed = MechanismSeed::Channel("app.draft".to_owned());
-        let symbol_seed = MechanismSeed::Symbol("readdraft".to_owned());
-
-        assert!(channel_seed.is_matching_touch(&create_touch(None)));
-        assert!(!channel_seed.is_matching_touch(&forwarded));
-        assert!(symbol_seed.is_matching_touch(&forwarded));
     }
 }

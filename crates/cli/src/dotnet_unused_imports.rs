@@ -50,10 +50,13 @@ fn is_property_true(text: &str, property: &str) -> bool {
     })
 }
 
+/// 功能：程式碼規則
+/// 規則：C# 看 `IDE0005` 的設定，並標出 build 時有沒有強制檢查
 #[cfg(test)]
-mod tests {
+mod unused_usings_tests {
     use super::*;
 
+    /// 整個專案設成警告，`Migrations` 關掉，並標出 build 會不會檢查
     #[test]
     fn editorconfig_reads_ide0005_and_carries_the_build_settings() {
         let text = "[*.cs]\ndotnet_diagnostic.IDE0005.severity = warning\ndotnet_diagnostic.CA1502.severity = error\n[Migrations/**.cs]\ndotnet_diagnostic.IDE0005.severity = none\n";
@@ -81,6 +84,7 @@ mod tests {
         );
     }
 
+    /// 只設成建議就不列
     #[test]
     fn ide0005_set_to_suggestion_for_the_whole_project_is_not_listed() {
         let text = "[*]\ndotnet_diagnostic.IDE0005.severity = suggestion\n";
@@ -91,6 +95,7 @@ mod tests {
         );
     }
 
+    /// `EnforceCodeStyleInBuild` 和 `GenerateDocumentationFile` 都設成 `true`，兩個都算有開
     #[test]
     fn build_settings_read_enforce_code_style_and_documentation_file() {
         let props = "<Project><PropertyGroup>\n  <EnforceCodeStyleInBuild> True </EnforceCodeStyleInBuild>\n  <GenerateDocumentationFile>true</GenerateDocumentationFile>\n</PropertyGroup></Project>";
@@ -98,6 +103,7 @@ mod tests {
         assert_eq!(parse_build_settings(props), (true, true));
     }
 
+    /// 設成 `false` 或沒寫，都不算有開
     #[test]
     fn build_settings_set_to_false_do_not_count() {
         let project = "<Project><PropertyGroup><EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild><Nullable>enable</Nullable></PropertyGroup></Project>";

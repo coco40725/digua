@@ -62,10 +62,13 @@ fn list_extensions() -> Vec<OsString> {
     vec![OsString::new()]
 }
 
+/// 功能：檢查分析環境
+/// 規則：只有能執行的檔案才算找到程式
 #[cfg(test)]
-mod tests {
+mod executable_files_tests {
     use super::*;
 
+    /// PATH 上有個不能執行的 `git` 檔不算；加上執行權限才算
     #[test]
     #[cfg(unix)]
     fn only_a_file_with_an_execute_bit_counts_as_a_program() {
@@ -89,6 +92,7 @@ mod tests {
         );
     }
 
+    /// 在 Windows 上找 `claude`，找得到 `claude.cmd`（只在 Windows 跑）
     #[test]
     #[cfg(windows)]
     fn a_program_is_found_by_its_pathext_extension() {

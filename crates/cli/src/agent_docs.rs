@@ -52,10 +52,20 @@ fn write_file(path: &Path, text: &str) -> Result<(), String> {
     std::fs::write(path, text).map_err(describe_failure)
 }
 
+/// 功能：安裝 agent skill
+/// 規則：skill 教 agent 用 `digua guide` 查怎麼用
 #[cfg(test)]
-mod tests {
+mod skill_guide_tests {
     use super::*;
 
+    /// skill 叫 `digua`，內容提到 `digua guide`
+    #[test]
+    fn the_skill_names_itself_and_points_to_the_guide() {
+        assert!(SKILL_TEXT.starts_with("---\nname: digua\n"));
+        assert!(SKILL_TEXT.contains("digua guide"));
+    }
+
+    /// 給 Claude Code 的外掛裡，帶的是同一份 skill
     #[test]
     fn the_plugin_holds_a_manifest_and_the_skill() {
         let plugin_folder = tempfile::tempdir().unwrap();
@@ -71,11 +81,5 @@ mod tests {
 
         assert_eq!(manifest["name"], "digua");
         assert_eq!(skill_text, SKILL_TEXT);
-    }
-
-    #[test]
-    fn the_skill_names_itself_and_points_to_the_guide() {
-        assert!(SKILL_TEXT.starts_with("---\nname: digua\n"));
-        assert!(SKILL_TEXT.contains("digua guide"));
     }
 }

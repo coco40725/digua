@@ -83,33 +83,15 @@ fn load_migration(file_path: &Path, relative_path: &Path) -> Result<SqlScript, S
     })
 }
 
+/// 功能：讀出資料表結構
+/// 規則：讀 `migrations` 資料夾裡的 SQL 檔，不分大小寫，也包含子資料夾
 #[cfg(test)]
-mod tests {
+mod migration_folders_tests {
     use std::path::Path;
 
     use super::load_migrations;
 
-    fn write_sql_files(tree_root: &Path, relative_paths: &[&str]) {
-        for relative_path in relative_paths {
-            let file_path = tree_root.join(relative_path);
-
-            std::fs::create_dir_all(file_path.parent().unwrap()).unwrap();
-            std::fs::write(file_path, "CREATE TABLE orders (id INT);").unwrap();
-        }
-    }
-
-    fn list_loaded_paths(tree_root: &Path) -> Vec<String> {
-        let mut loaded_paths: Vec<String> = load_migrations(tree_root)
-            .unwrap()
-            .into_iter()
-            .map(|migration| migration.path)
-            .collect();
-
-        loaded_paths.sort();
-
-        loaded_paths
-    }
-
+    /// `backend/Migrations/Scripts/0219_drop.sql` 和 `db/migrations/V1__create.sql` 都會讀
     #[test]
     fn sql_anywhere_under_a_migrations_folder_of_any_case_is_loaded() {
         let workspace = tempfile::tempdir().unwrap();
@@ -131,6 +113,7 @@ mod tests {
         );
     }
 
+    /// `sql/report.sql` 和 `migrations/README.md` 都不讀
     #[test]
     fn files_outside_a_migrations_folder_or_not_sql_are_not_loaded() {
         let workspace = tempfile::tempdir().unwrap();
@@ -143,6 +126,7 @@ mod tests {
         assert_eq!(list_loaded_paths(workspace.path()), Vec::<String>::new());
     }
 
+    /// repo 外層的資料夾剛好叫 `migrations`，不算
     #[test]
     fn migrations_folder_above_the_tree_root_does_not_count() {
         let workspace = tempfile::tempdir().unwrap();
@@ -151,5 +135,26 @@ mod tests {
         write_sql_files(&tree_root, &["sql/report.sql"]);
 
         assert_eq!(list_loaded_paths(&tree_root), Vec::<String>::new());
+    }
+
+    fn write_sql_files(tree_root: &Path, relative_paths: &[&str]) {
+        for relative_path in relative_paths {
+            let file_path = tree_root.join(relative_path);
+
+            std::fs::create_dir_all(file_path.parent().unwrap()).unwrap();
+            std::fs::write(file_path, "CREATE TABLE orders (id INT);").unwrap();
+        }
+    }
+
+    fn list_loaded_paths(tree_root: &Path) -> Vec<String> {
+        let mut loaded_paths: Vec<String> = load_migrations(tree_root)
+            .unwrap()
+            .into_iter()
+            .map(|migration| migration.path)
+            .collect();
+
+        loaded_paths.sort();
+
+        loaded_paths
     }
 }

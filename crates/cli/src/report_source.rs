@@ -96,41 +96,30 @@ fn is_report_source(source_path: &Path) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+const CURRENT_FINGERPRINT: &str = "0.1.0+1111.2222";
+
+#[cfg(test)]
+fn build_source() -> ReportSource {
+    ReportSource {
+        title: "#12 Add login".to_owned(),
+        base_sha: "aaa".to_owned(),
+        head_sha: "bbb".to_owned(),
+        summary: None,
+        digua_version: Some(DIGUA_VERSION.to_owned()),
+        analyzer_fingerprint: Some(CURRENT_FINGERPRINT.to_owned()),
+        extraction_fingerprint: None,
+        request: None,
+        repository: None,
+    }
+}
+
+/// 功能：執行和取消分析
+/// 規則：分析完自動打開報告；同樣的 commit 再分析一次，直接沿用做好的報告
+#[cfg(test)]
+mod reused_reports_tests {
     use super::*;
 
-    const CURRENT_FINGERPRINT: &str = "0.1.0+1111.2222";
-
-    fn build_source() -> ReportSource {
-        ReportSource {
-            title: "#12 Add login".to_owned(),
-            base_sha: "aaa".to_owned(),
-            head_sha: "bbb".to_owned(),
-            summary: None,
-            digua_version: Some(DIGUA_VERSION.to_owned()),
-            analyzer_fingerprint: Some(CURRENT_FINGERPRINT.to_owned()),
-            extraction_fingerprint: None,
-            request: None,
-            repository: None,
-        }
-    }
-
-    #[test]
-    fn a_saved_source_is_found_only_next_to_a_finished_report() {
-        let folder = tempfile::tempdir().unwrap();
-
-        build_source().save(folder.path()).unwrap();
-
-        assert_eq!(ReportSource::find(folder.path()).unwrap(), None);
-
-        std::fs::write(folder.path().join(VIEW_DATA_FILE), "{}").unwrap();
-
-        assert_eq!(
-            ReportSource::find(folder.path()).unwrap(),
-            Some(build_source())
-        );
-    }
-
+    /// 任何一邊有新的 commit，就算不同的改動
     #[test]
     fn a_new_commit_on_either_side_is_a_different_change() {
         let source = build_source();
@@ -139,7 +128,41 @@ mod tests {
         assert!(!source.is_same_change("aaa", "ccc"));
         assert!(!source.is_same_change("zzz", "bbb"));
     }
+}
 
+/// 功能：執行和取消分析
+/// 規則：digua、extractor、Node 或 .NET 換版後，同樣的 commit 會重新分析
+#[cfg(test)]
+mod analyzer_versions_tests {
+    use super::*;
+
+    /// 別版做的報告，或沒記錄版本的報告，都不沿用
+    #[test]
+    fn a_report_made_by_another_analyzer_build_is_not_reused() {
+        let current = build_source();
+        let rebuilt = ReportSource {
+            analyzer_fingerprint: Some("0.1.0+1111.3333".to_owned()),
+            ..build_source()
+        };
+        let versioned_only = ReportSource {
+            analyzer_fingerprint: None,
+            ..build_source()
+        };
+
+        assert!(current.is_reusable("aaa", "bbb", CURRENT_FINGERPRINT));
+        assert!(!current.is_reusable("aaa", "ccc", CURRENT_FINGERPRINT));
+        assert!(!rebuilt.is_reusable("aaa", "bbb", CURRENT_FINGERPRINT));
+        assert!(!versioned_only.is_reusable("aaa", "bbb", CURRENT_FINGERPRINT));
+    }
+}
+
+/// 功能：執行和取消分析
+/// 規則：按重新分析就一定重跑，不用存過的結果
+#[cfg(test)]
+mod forced_rerun_tests {
+    use super::*;
+
+    /// 重跑時沿用原本的 branch、MR 編號和標題；報告沒記錄這些就不能重跑
     #[test]
     fn a_rerun_repeats_the_recorded_change_and_skips_the_cache() {
         let recorded = ReportSource {
@@ -168,22 +191,28 @@ mod tests {
         );
         assert_eq!(build_source().describe_rerun(Path::new("/work/shop")), None);
     }
+}
 
+/// 功能：最近開過的報告
+/// 規則：列出專案做好的報告，沒做完的不列，只看架構的另外標
+#[cfg(test)]
+mod finished_reports_tests {
+    use super::*;
+
+    /// 只有來源紀錄、還沒有報告內容，不算做好
     #[test]
-    fn a_report_made_by_another_analyzer_build_is_not_reused() {
-        let current = build_source();
-        let rebuilt = ReportSource {
-            analyzer_fingerprint: Some("0.1.0+1111.3333".to_owned()),
-            ..build_source()
-        };
-        let versioned_only = ReportSource {
-            analyzer_fingerprint: None,
-            ..build_source()
-        };
+    fn a_saved_source_is_found_only_next_to_a_finished_report() {
+        let folder = tempfile::tempdir().unwrap();
 
-        assert!(current.is_reusable("aaa", "bbb", CURRENT_FINGERPRINT));
-        assert!(!current.is_reusable("aaa", "ccc", CURRENT_FINGERPRINT));
-        assert!(!rebuilt.is_reusable("aaa", "bbb", CURRENT_FINGERPRINT));
-        assert!(!versioned_only.is_reusable("aaa", "bbb", CURRENT_FINGERPRINT));
+        build_source().save(folder.path()).unwrap();
+
+        assert_eq!(ReportSource::find(folder.path()).unwrap(), None);
+
+        std::fs::write(folder.path().join(VIEW_DATA_FILE), "{}").unwrap();
+
+        assert_eq!(
+            ReportSource::find(folder.path()).unwrap(),
+            Some(build_source())
+        );
     }
 }

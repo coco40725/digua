@@ -1,6 +1,13 @@
+//! 不是規則：計算細節
+
+#[allow(dead_code, reason = "這個檔只用到其中幾個 helper")]
+#[path = "specs/fixtures/feedback_arc_set.rs"]
+mod fixtures;
+
 use std::collections::BTreeSet;
 
 use digua_core::view::architecture::{FeedbackArcSet, WeightedArc};
+use fixtures::create_arc;
 
 const PAIRS_OF_FOUR: [(usize, usize); 12] = [
     (0, 1),
@@ -16,11 +23,8 @@ const PAIRS_OF_FOUR: [(usize, usize); 12] = [
     (3, 1),
     (3, 2),
 ];
-const WEIGHT_PATTERN: [usize; 12] = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8];
 
-fn create_arc(from: usize, to: usize, weight: usize) -> WeightedArc {
-    WeightedArc { from, to, weight }
-}
+const WEIGHT_PATTERN: [usize; 12] = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8];
 
 fn is_acyclic(node_count: usize, arcs: &[WeightedArc], removed: &BTreeSet<usize>) -> bool {
     let kept: Vec<&WeightedArc> = arcs
@@ -96,28 +100,6 @@ fn build_scrambled_graph(node_count: usize, seed: u64) -> Vec<WeightedArc> {
 }
 
 #[test]
-fn two_units_using_each_other_drop_the_lighter_direction() {
-    let arcs = [create_arc(0, 1, 209), create_arc(1, 0, 1)];
-    let arc_set = FeedbackArcSet::new(2, &arcs);
-
-    assert_eq!(arc_set.arcs, [1]);
-    assert!(arc_set.exact);
-}
-
-#[test]
-fn one_heavier_shared_edge_beats_two_light_edges() {
-    let arcs = [
-        create_arc(0, 1, 3),
-        create_arc(1, 0, 2),
-        create_arc(1, 2, 5),
-        create_arc(2, 0, 2),
-    ];
-    let arc_set = FeedbackArcSet::new(3, &arcs);
-
-    assert_eq!(arc_set.arcs, [0]);
-}
-
-#[test]
 fn small_cycles_get_the_lightest_break_brute_force_finds() {
     for mask in (0_usize..1 << PAIRS_OF_FOUR.len()).step_by(7) {
         let arcs = build_four_node_graph(mask);
@@ -157,17 +139,4 @@ fn large_cycles_get_a_minimal_break_within_half_of_all_references() {
             );
         }
     }
-}
-
-#[test]
-fn twelve_units_are_still_solved_exactly_and_thirteen_are_not() {
-    let ring = |node_count: usize| -> Vec<WeightedArc> {
-        (0..node_count)
-            .map(|from| create_arc(from, (from + 1) % node_count, if from == 5 { 1 } else { 9 }))
-            .collect()
-    };
-
-    assert!(FeedbackArcSet::new(12, &ring(12)).exact);
-    assert_eq!(FeedbackArcSet::new(12, &ring(12)).arcs, [5]);
-    assert!(!FeedbackArcSet::new(13, &ring(13)).exact);
 }

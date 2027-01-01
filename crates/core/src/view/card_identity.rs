@@ -154,17 +154,21 @@ fn is_interface_name(title: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::CardIdentity;
+fn resolve_key(symbol_id: &str) -> (String, CardKind, String) {
+    let identity = CardIdentity::resolve(symbol_id, NodeLayer::Backend, "hint");
+
+    (identity.key, identity.kind, identity.title)
+}
+
+/// 功能：MR 審核的畫布
+/// 規則：後端一個類別一張卡，前端一個檔案一張卡，頁面自己一張卡
+#[cfg(test)]
+mod card_owners_tests {
+    use super::{CardIdentity, resolve_key};
     use crate::trace::NodeLayer;
     use crate::view::CardKind;
 
-    fn resolve_key(symbol_id: &str) -> (String, CardKind, String) {
-        let identity = CardIdentity::resolve(symbol_id, NodeLayer::Backend, "hint");
-
-        (identity.key, identity.kind, identity.title)
-    }
-
+    /// 讀訂單的方法放在 `OrderService` 卡上
     #[test]
     fn csharp_method_lands_on_its_type_card() {
         let resolved = resolve_key("cs:Api:M:Shop.Orders.OrderService.Load(System.Int32)");
@@ -179,6 +183,7 @@ mod tests {
         );
     }
 
+    /// 建構子放在它自己的類別 `Order` 卡上
     #[test]
     fn constructor_lands_on_its_type_card() {
         assert_eq!(
@@ -187,15 +192,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn type_named_like_an_interface_is_an_interface_card() {
-        assert_eq!(
-            resolve_key("cs:Api:M:Shop.IOrderRepository.Save").1,
-            CardKind::Interface
-        );
-        assert_eq!(resolve_key("cs:Api:M:Shop.Item.Save").1, CardKind::Class);
-    }
-
+    /// `loadOrders` 放在 `orders.ts` 卡上
     #[test]
     fn frontend_symbol_lands_on_its_file_card() {
         assert_eq!(
@@ -208,6 +205,17 @@ mod tests {
         );
     }
 
+    /// `/orders` 頁面不併進 `App.tsx`，自己一張卡
+    #[test]
+    fn page_symbol_is_its_own_page_card() {
+        let identity =
+            CardIdentity::resolve("ts:web/App.tsx:route:/orders", NodeLayer::Page, "/orders");
+
+        assert_eq!(identity.kind, CardKind::Page);
+        assert_eq!(identity.key, "ts:web/App.tsx:route:/orders");
+    }
+
+    /// 看不出屬於哪個類別的方法自己一張卡
     #[test]
     fn unrecognised_id_keeps_its_own_card_with_the_hint_title() {
         assert_eq!(
@@ -219,7 +227,33 @@ mod tests {
             )
         );
     }
+}
 
+/// 功能：MR 審核的畫布
+/// 規則：名稱以大寫 I 開頭、後面接大寫字母的型別標成介面
+#[cfg(test)]
+mod interface_names_tests {
+    use super::resolve_key;
+    use crate::view::CardKind;
+
+    /// `IOrderRepository` 是介面卡，`Item` 是類別卡
+    #[test]
+    fn type_named_like_an_interface_is_an_interface_card() {
+        assert_eq!(
+            resolve_key("cs:Api:M:Shop.IOrderRepository.Save").1,
+            CardKind::Interface
+        );
+        assert_eq!(resolve_key("cs:Api:M:Shop.Item.Save").1, CardKind::Class);
+    }
+}
+
+/// 功能：MR 審核的畫布
+/// 規則：泛型類別的卡片標題寫出型別參數
+#[cfg(test)]
+mod generic_titles_tests {
+    use super::resolve_key;
+
+    /// 顯示 `MinJsonResult<T>`、`PairCache<T1, T2>`，不顯示編譯器的寫法
     #[test]
     fn generic_csharp_type_displays_type_parameters_in_title() {
         assert_eq!(
@@ -230,14 +264,5 @@ mod tests {
             resolve_key("cs:Api:M:Shop.PairCache`2.Get").2,
             "PairCache<T1, T2>"
         );
-    }
-
-    #[test]
-    fn page_symbol_is_its_own_page_card() {
-        let identity =
-            CardIdentity::resolve("ts:web/App.tsx:route:/orders", NodeLayer::Page, "/orders");
-
-        assert_eq!(identity.kind, CardKind::Page);
-        assert_eq!(identity.key, "ts:web/App.tsx:route:/orders");
     }
 }

@@ -1,0 +1,20 @@
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
+
+mod add_project;
+mod agent_focus;
+mod boundary_rules;
+mod dependency_map;
+mod environment;
+mod fixtures;
+mod freshness;
+mod impact;
+mod language;
+mod open_report;
+mod pick_changes;
+mod queries;
+mod recent_reports;
+mod review_routes;
+mod run_analysis;
+mod self_update;
+mod server_access;
+mod terminal;

@@ -151,39 +151,28 @@ fn parse_context_update(body: &[u8], now: &str) -> Option<ViewContext> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
-mod tests {
+const NOW: &str = "2026-12-08T10:00:00Z";
+
+#[cfg(test)]
+const PAGE_TOKEN: &str = "feed";
+
+#[cfg(test)]
+fn build_request(method: &str, path: &str) -> HttpRequest {
+    HttpRequest {
+        method: method.to_owned(),
+        path: path.to_owned(),
+        host: "127.0.0.1:5310".to_owned(),
+        ..HttpRequest::default()
+    }
+}
+
+/// 功能：用指令查報告
+/// 規則：agent 用指令問得到畫面正在看什麼
+#[cfg(test)]
+mod viewed_context_tests {
     use super::*;
 
-    const NOW: &str = "2026-12-08T10:00:00Z";
-    const PAGE_TOKEN: &str = "feed";
-
-    fn build_request(method: &str, path: &str) -> HttpRequest {
-        HttpRequest {
-            method: method.to_owned(),
-            path: path.to_owned(),
-            host: "127.0.0.1:5310".to_owned(),
-            ..HttpRequest::default()
-        }
-    }
-
-    #[test]
-    fn focus_defaults_to_null() {
-        let report = tempfile::tempdir().unwrap();
-        let response = route_request(
-            &build_request("GET", "/api/focus"),
-            report.path(),
-            None,
-            NOW,
-            PAGE_TOKEN,
-        );
-
-        assert_eq!(
-            (response.status, response.body.as_slice()),
-            (200, b"null".as_slice())
-        );
-    }
-
+    /// 存下來的內容附上時間
     #[test]
     fn posted_context_is_saved_with_the_server_time() {
         let report = tempfile::tempdir().unwrap();
@@ -201,28 +190,7 @@ mod tests {
         assert_eq!(context.updated_at, NOW);
     }
 
-    #[test]
-    fn other_hosts_are_refused_but_localhost_is_served() {
-        let report = tempfile::tempdir().unwrap();
-        let foreign = HttpRequest {
-            host: "attacker.example:5310".to_owned(),
-            ..build_request("GET", "/api/focus")
-        };
-        let local = HttpRequest {
-            host: "localhost:5310".to_owned(),
-            ..build_request("GET", "/api/focus")
-        };
-
-        assert_eq!(
-            route_request(&foreign, report.path(), None, NOW, PAGE_TOKEN).status,
-            403
-        );
-        assert_eq!(
-            route_request(&local, report.path(), None, NOW, PAGE_TOKEN).status,
-            200
-        );
-    }
-
+    /// 畫面顯示 agent 的聚焦時會一起記下，離開聚焦就不再帶
     #[test]
     fn posted_context_keeps_the_agent_focus_the_viewer_shows() {
         let report = tempfile::tempdir().unwrap();
@@ -247,6 +215,64 @@ mod tests {
         assert_eq!(focused_context.focus.as_deref(), Some("order-audit"));
         assert!(!left.contains("focus"), "{left}");
     }
+}
+
+/// 功能：本機伺服器的存取限制
+/// 規則：伺服器只回應連到 `127.0.0.1` 和 `localhost` 的請求
+#[cfg(test)]
+mod local_hosts_tests {
+    use super::*;
+
+    /// 用別的主機名稱連會被拒絕，用 `localhost` 可以
+    #[test]
+    fn other_hosts_are_refused_but_localhost_is_served() {
+        let report = tempfile::tempdir().unwrap();
+        let foreign = HttpRequest {
+            host: "attacker.example:5310".to_owned(),
+            ..build_request("GET", "/api/focus")
+        };
+        let local = HttpRequest {
+            host: "localhost:5310".to_owned(),
+            ..build_request("GET", "/api/focus")
+        };
+
+        assert_eq!(
+            route_request(&foreign, report.path(), None, NOW, PAGE_TOKEN).status,
+            403
+        );
+        assert_eq!(
+            route_request(&local, report.path(), None, NOW, PAGE_TOKEN).status,
+            200
+        );
+    }
+}
+
+/// 功能：打開報告
+/// 規則：用 `--report` 打開就直接看報告，沒有起始頁
+#[cfg(test)]
+mod report_only_mode_tests {
+    use super::*;
+
+    /// 頁面問有沒有起始頁，伺服器回答沒有
+    #[test]
+    fn a_server_started_with_a_report_has_no_start_page() {
+        let report = tempfile::tempdir().unwrap();
+        let response = route_request(
+            &build_request("GET", "/api/session"),
+            report.path(),
+            None,
+            NOW,
+            PAGE_TOKEN,
+        );
+
+        assert_eq!(response.body, br#"{"start_page":false}"#);
+    }
+}
+
+/// 不是規則：格式契約
+#[cfg(test)]
+mod format_tests {
+    use super::*;
 
     #[test]
     fn context_must_be_sent_as_json() {
@@ -262,20 +288,6 @@ mod tests {
             415
         );
         assert!(!report.path().join("context.json").exists());
-    }
-
-    #[test]
-    fn a_server_started_with_a_report_has_no_start_page() {
-        let report = tempfile::tempdir().unwrap();
-        let response = route_request(
-            &build_request("GET", "/api/session"),
-            report.path(),
-            None,
-            NOW,
-            PAGE_TOKEN,
-        );
-
-        assert_eq!(response.body, br#"{"start_page":false}"#);
     }
 
     #[test]

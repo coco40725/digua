@@ -1,11 +1,11 @@
+//! 不是規則：格式契約
+
 mod support;
 
 use digua_core::query::{FocusRequest, ViewContext, build_focus};
 use digua_core::schema::{
-    BoundaryCheck, BoundaryConfig, BoundaryConfigStatus, BoundaryRule, Snapshot,
-};
-use digua_core::schema::{
-    Edge, EdgeKind, EdgeResolution, EntrypointKind, Evidence, ProjectEntry, ProjectStatus,
+    BoundaryCheck, BoundaryConfig, BoundaryConfigStatus, BoundaryRule, Edge, EdgeKind,
+    EdgeResolution, EntrypointKind, Evidence, ProjectEntry, ProjectStatus, Snapshot,
 };
 use digua_core::trace::trace_impact;
 use digua_core::view::architecture::{
@@ -18,17 +18,28 @@ use serde_json::{Map, Value};
 use support::{build_db_access, build_edge, build_snapshot, build_symbol, build_typed_entrypoint};
 
 const VIEW_DATA_SCHEMA: &str = "view-data.schema.json";
+
 const SNAPSHOT_SCHEMA: &str = "snapshot.schema.json";
+
 const FOCUS_SCHEMA: &str = "focus.schema.json";
+
 const VIEW_DATA_SCHEMA_TEXT: &str = include_str!("../../../schemas/view-data.schema.json");
+
 const SNAPSHOT_SCHEMA_TEXT: &str = include_str!("../../../schemas/snapshot.schema.json");
+
 const FOCUS_SCHEMA_TEXT: &str = include_str!("../../../schemas/focus.schema.json");
+
 const CONTEXT_SCHEMA: &str = "context.schema.json";
+
 const CONTEXT_SCHEMA_TEXT: &str = include_str!("../../../schemas/context.schema.json");
+
 const DEMO_VIEW_DATA_TEXT: &str = include_str!("../../../viewer/demo/report.json");
+
 const DEMO_FOCUS_TEXT: &str = include_str!("../../../viewer/demo/focus.json");
+
 const DEMO_HEAD_SNAPSHOT_TEXT: &str =
     include_str!("../../../viewer/e2e/fixtures/head-snapshot.json");
+
 const LOCAL_REFERENCE: &str = "\"$ref\": \"#/";
 
 fn parse_json(text: &str) -> Value {
@@ -187,6 +198,100 @@ fn validate_against(schema_name: &str, document: &Value) -> Option<String> {
     find_problem(document, &schemas[schema_name], &schemas, "$")
 }
 
+fn build_demo_view_data() -> Value {
+    let head: Snapshot = serde_json::from_str(DEMO_HEAD_SNAPSHOT_TEXT)
+        .unwrap_or_else(|_| build_snapshot(Vec::new(), Vec::new()));
+    let report = trace_impact(&head, &head);
+    let extensions = compose_report_extensions(&head, &head, ReportInputs::default());
+    let view_data = build_view_data(&report, (&head, &head), extensions);
+
+    serde_json::to_value(view_data).unwrap_or(Value::Null)
+}
+
+fn build_ruled_frontend() -> Snapshot {
+    let button = "ts:web/src/components/Button.tsx:Button";
+    let order = "ts:web/src/model/order.ts:order";
+    let symbols = [
+        (button, "web/src/components/Button.tsx"),
+        (order, "web/src/model/order.ts"),
+    ]
+    .into_iter()
+    .map(|(id, path)| {
+        let mut symbol = build_symbol(id, "same");
+
+        path.clone_into(&mut symbol.location.path);
+
+        symbol
+    })
+    .collect();
+    let mut snapshot = build_snapshot(symbols, vec![build_edge(button, order, EdgeKind::Calls)]);
+    let check = BoundaryCheck {
+        from: "web/src/components/Button.tsx".to_owned(),
+        to: "web/src/model/order.ts".to_owned(),
+        violation: true,
+    };
+
+    snapshot.projects = vec![ProjectEntry {
+        path: "web/tsconfig.json".to_owned(),
+        assembly: None,
+        status: ProjectStatus::Analyzed,
+        reason: None,
+        references: Vec::new(),
+    }];
+    snapshot.boundary_configs = vec![BoundaryConfig {
+        tool: "dependency-cruiser".to_owned(),
+        path: "web/.dependency-cruiser.cjs".to_owned(),
+        status: BoundaryConfigStatus::Read,
+        reason: None,
+        rules: vec![BoundaryRule {
+            name: "components-not-model".to_owned(),
+            comment: Some("components only take props".to_owned()),
+            checks: vec![check],
+            namespaces: None,
+        }],
+        skipped_rules: vec!["no-circular".to_owned()],
+    }];
+
+    snapshot
+}
+
+fn build_cycle_snapshot() -> Snapshot {
+    let load = "cs:Ims.Service:M:Ims.Service.Orders.OrderService.Load";
+    let check = "cs:Ims.Core:M:Ims.Core.Rules.OrderRule.Check";
+    let find = "cs:Ims.Core:M:Ims.Core.Orders.OrderStore.Find";
+    let located_call = Edge {
+        evidence: Some(Evidence {
+            path: "Ims.Core/Rules/OrderRule.cs".to_owned(),
+            line: 12,
+            touch_lines: Vec::new(),
+        }),
+        ..build_edge(check, load, EdgeKind::Calls)
+    };
+    let symbols = [load, check, find]
+        .into_iter()
+        .map(|id| build_symbol(id, "same"))
+        .collect();
+    let edges = vec![
+        build_edge(load, find, EdgeKind::Calls),
+        build_edge(load, check, EdgeKind::Calls),
+        located_call,
+    ];
+    let mut head = build_snapshot(symbols, edges);
+
+    head.projects = ["Ims.Service", "Ims.Core"]
+        .into_iter()
+        .map(|name| ProjectEntry {
+            path: format!("{name}/{name}.csproj"),
+            assembly: Some(name.to_owned()),
+            status: ProjectStatus::Analyzed,
+            reason: None,
+            references: Vec::new(),
+        })
+        .collect();
+
+    head
+}
+
 #[test]
 fn view_data_built_from_snapshots_matches_the_schema() {
     let page = "ts:web/src/App.tsx:route:/orders";
@@ -302,16 +407,6 @@ fn demo_focus_matches_the_schema() {
     );
 }
 
-fn build_demo_view_data() -> Value {
-    let head: Snapshot = serde_json::from_str(DEMO_HEAD_SNAPSHOT_TEXT)
-        .unwrap_or_else(|_| build_snapshot(Vec::new(), Vec::new()));
-    let report = trace_impact(&head, &head);
-    let extensions = compose_report_extensions(&head, &head, ReportInputs::default());
-    let view_data = build_view_data(&report, (&head, &head), extensions);
-
-    serde_json::to_value(view_data).unwrap_or(Value::Null)
-}
-
 #[test]
 fn isolated_units_and_skipped_counts_match_the_schema() {
     let mut view_data = build_demo_view_data();
@@ -324,53 +419,6 @@ fn isolated_units_and_skipped_counts_match_the_schema() {
         1
     );
     assert_eq!(validate_view_data(&view_data), None);
-}
-
-fn build_ruled_frontend() -> Snapshot {
-    let button = "ts:web/src/components/Button.tsx:Button";
-    let order = "ts:web/src/model/order.ts:order";
-    let symbols = [
-        (button, "web/src/components/Button.tsx"),
-        (order, "web/src/model/order.ts"),
-    ]
-    .into_iter()
-    .map(|(id, path)| {
-        let mut symbol = build_symbol(id, "same");
-
-        path.clone_into(&mut symbol.location.path);
-
-        symbol
-    })
-    .collect();
-    let mut snapshot = build_snapshot(symbols, vec![build_edge(button, order, EdgeKind::Calls)]);
-    let check = BoundaryCheck {
-        from: "web/src/components/Button.tsx".to_owned(),
-        to: "web/src/model/order.ts".to_owned(),
-        violation: true,
-    };
-
-    snapshot.projects = vec![ProjectEntry {
-        path: "web/tsconfig.json".to_owned(),
-        assembly: None,
-        status: ProjectStatus::Analyzed,
-        reason: None,
-        references: Vec::new(),
-    }];
-    snapshot.boundary_configs = vec![BoundaryConfig {
-        tool: "dependency-cruiser".to_owned(),
-        path: "web/.dependency-cruiser.cjs".to_owned(),
-        status: BoundaryConfigStatus::Read,
-        reason: None,
-        rules: vec![BoundaryRule {
-            name: "components-not-model".to_owned(),
-            comment: Some("components only take props".to_owned()),
-            checks: vec![check],
-            namespaces: None,
-        }],
-        skipped_rules: vec!["no-circular".to_owned()],
-    }];
-
-    snapshot
 }
 
 #[test]
@@ -472,43 +520,6 @@ fn unused_import_rules_from_lint_and_build_settings_match_the_schema() {
         true
     );
     assert_eq!(validate_view_data(&view_data), None);
-}
-
-fn build_cycle_snapshot() -> Snapshot {
-    let load = "cs:Ims.Service:M:Ims.Service.Orders.OrderService.Load";
-    let check = "cs:Ims.Core:M:Ims.Core.Rules.OrderRule.Check";
-    let find = "cs:Ims.Core:M:Ims.Core.Orders.OrderStore.Find";
-    let located_call = Edge {
-        evidence: Some(Evidence {
-            path: "Ims.Core/Rules/OrderRule.cs".to_owned(),
-            line: 12,
-            touch_lines: Vec::new(),
-        }),
-        ..build_edge(check, load, EdgeKind::Calls)
-    };
-    let symbols = [load, check, find]
-        .into_iter()
-        .map(|id| build_symbol(id, "same"))
-        .collect();
-    let edges = vec![
-        build_edge(load, find, EdgeKind::Calls),
-        build_edge(load, check, EdgeKind::Calls),
-        located_call,
-    ];
-    let mut head = build_snapshot(symbols, edges);
-
-    head.projects = ["Ims.Service", "Ims.Core"]
-        .into_iter()
-        .map(|name| ProjectEntry {
-            path: format!("{name}/{name}.csproj"),
-            assembly: Some(name.to_owned()),
-            status: ProjectStatus::Analyzed,
-            reason: None,
-            references: Vec::new(),
-        })
-        .collect();
-
-    head
 }
 
 #[test]

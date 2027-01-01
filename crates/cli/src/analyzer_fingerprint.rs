@@ -6,6 +6,8 @@ use std::time::UNIX_EPOCH;
 use crate::extractor_paths::ExtractorPaths;
 use crate::report_source::DIGUA_VERSION;
 use crate::runner::ExtractorRuntime;
+#[cfg(test)]
+use std::path::PathBuf;
 
 const SOURCE_FINGERPRINT: &str = env!("DIGUA_SOURCE_FINGERPRINT");
 
@@ -103,77 +105,32 @@ fn write_extractor(extractor_hasher: &mut DefaultHasher, extractor: Option<&Path
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::path::PathBuf;
-    use std::sync::Mutex;
+fn create_fingerprint(extractors: ExtractorPaths, version: Option<&str>) -> AnalyzerFingerprint {
+    let answered_version = version.map(str::to_owned);
+
+    AnalyzerFingerprint::new(
+        extractors,
+        Arc::new(move |_runtime| answered_version.clone()),
+    )
+}
+
+#[cfg(test)]
+fn list_both_extractors() -> ExtractorPaths {
+    ExtractorPaths {
+        csharp: Some(PathBuf::from("/nowhere/digua-extractor-csharp.dll")),
+        typescript: Some(PathBuf::from("/nowhere/digua-extractor-typescript.cjs")),
+    }
+}
+
+/// 功能：執行和取消分析
+/// 規則：digua、extractor、Node 或 .NET 換版後，同樣的 commit 會重新分析
+#[cfg(test)]
+mod analyzer_versions_tests {
     use std::time::{Duration, SystemTime};
 
-    fn write_extractor_file(path: &Path, contents: &str, modified: SystemTime) {
-        std::fs::write(path, contents).unwrap();
-        std::fs::File::options()
-            .write(true)
-            .open(path)
-            .unwrap()
-            .set_modified(modified)
-            .unwrap();
-    }
+    use super::*;
 
-    fn create_fingerprint(
-        extractors: ExtractorPaths,
-        version: Option<&str>,
-    ) -> AnalyzerFingerprint {
-        let answered_version = version.map(str::to_owned);
-
-        AnalyzerFingerprint::new(
-            extractors,
-            Arc::new(move |_runtime| answered_version.clone()),
-        )
-    }
-
-    fn list_both_extractors() -> ExtractorPaths {
-        ExtractorPaths {
-            csharp: Some(PathBuf::from("/nowhere/digua-extractor-csharp.dll")),
-            typescript: Some(PathBuf::from("/nowhere/digua-extractor-typescript.cjs")),
-        }
-    }
-
-    #[test]
-    fn the_fingerprint_starts_with_the_human_version() {
-        let fingerprint = create_fingerprint(ExtractorPaths::default(), None).compute();
-
-        assert!(fingerprint.starts_with(&format!("{DIGUA_VERSION}+{SOURCE_FINGERPRINT}.")));
-    }
-
-    #[test]
-    fn the_extraction_fingerprint_leaves_out_digua_itself() {
-        let fingerprint = create_fingerprint(list_both_extractors(), Some("10.0.100"));
-        let extraction_fingerprint = fingerprint.compute_extraction();
-
-        assert_eq!(
-            fingerprint.compute(),
-            format!("{DIGUA_VERSION}+{SOURCE_FINGERPRINT}.{extraction_fingerprint}")
-        );
-        assert!(!extraction_fingerprint.contains(SOURCE_FINGERPRINT));
-    }
-
-    #[test]
-    fn the_fingerprint_stays_while_the_extractors_stay() {
-        let folder = tempfile::tempdir().unwrap();
-        let typescript = folder.path().join("digua-extractor-typescript.cjs");
-        let fingerprint = create_fingerprint(
-            ExtractorPaths {
-                csharp: None,
-                typescript: Some(typescript.clone()),
-            },
-            Some("v22.1.0"),
-        );
-
-        write_extractor_file(&typescript, "old", UNIX_EPOCH + Duration::from_secs(100));
-
-        assert_eq!(fingerprint.compute(), fingerprint.compute());
-    }
-
+    /// extractor 檔案大小一樣、只有時間變新，也算換版
     #[test]
     fn a_rebuilt_extractor_changes_the_fingerprint() {
         let folder = tempfile::tempdir().unwrap();
@@ -195,6 +152,20 @@ mod tests {
         assert_ne!(fingerprint.compute(), before_rebuild);
     }
 
+    /// 升級或移除 Node、.NET 都算換版，裝回原版就恢復
+    #[test]
+    fn an_upgraded_or_missing_runtime_changes_the_fingerprint() {
+        let before_upgrade = create_fingerprint(list_both_extractors(), Some("10.0.100")).compute();
+        let after_upgrade = create_fingerprint(list_both_extractors(), Some("10.0.101")).compute();
+        let uninstalled = create_fingerprint(list_both_extractors(), None).compute();
+        let reinstalled = create_fingerprint(list_both_extractors(), Some("10.0.100")).compute();
+
+        assert_ne!(after_upgrade, before_upgrade);
+        assert_ne!(uninstalled, before_upgrade);
+        assert_eq!(reinstalled, before_upgrade);
+    }
+
+    /// 多找到一個 extractor 也算換版
     #[test]
     fn finding_another_extractor_changes_the_fingerprint() {
         let folder = tempfile::tempdir().unwrap();
@@ -215,16 +186,53 @@ mod tests {
         assert_ne!(with_typescript, without_typescript);
     }
 
+    /// extractor、Node、.NET 都沒換時，算出來的版本標記不變，做好的報告可以沿用
     #[test]
-    fn an_upgraded_or_missing_runtime_changes_the_fingerprint() {
-        let before_upgrade = create_fingerprint(list_both_extractors(), Some("10.0.100")).compute();
-        let after_upgrade = create_fingerprint(list_both_extractors(), Some("10.0.101")).compute();
-        let uninstalled = create_fingerprint(list_both_extractors(), None).compute();
-        let reinstalled = create_fingerprint(list_both_extractors(), Some("10.0.100")).compute();
+    fn the_fingerprint_stays_while_the_extractors_stay() {
+        let folder = tempfile::tempdir().unwrap();
+        let typescript = folder.path().join("digua-extractor-typescript.cjs");
+        let fingerprint = create_fingerprint(
+            ExtractorPaths {
+                csharp: None,
+                typescript: Some(typescript.clone()),
+            },
+            Some("v22.1.0"),
+        );
 
-        assert_ne!(after_upgrade, before_upgrade);
-        assert_ne!(uninstalled, before_upgrade);
-        assert_eq!(reinstalled, before_upgrade);
+        write_extractor_file(&typescript, "old", UNIX_EPOCH + Duration::from_secs(100));
+
+        assert_eq!(fingerprint.compute(), fingerprint.compute());
+    }
+
+    fn write_extractor_file(path: &Path, contents: &str, modified: SystemTime) {
+        std::fs::write(path, contents).unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(modified)
+            .unwrap();
+    }
+}
+
+/// 不是規則：計算細節
+#[cfg(test)]
+mod calculation_tests {
+    use std::path::PathBuf;
+    use std::sync::Mutex;
+
+    use super::*;
+
+    #[test]
+    fn the_extraction_fingerprint_leaves_out_digua_itself() {
+        let fingerprint = create_fingerprint(list_both_extractors(), Some("10.0.100"));
+        let extraction_fingerprint = fingerprint.compute_extraction();
+
+        assert_eq!(
+            fingerprint.compute(),
+            format!("{DIGUA_VERSION}+{SOURCE_FINGERPRINT}.{extraction_fingerprint}")
+        );
+        assert!(!extraction_fingerprint.contains(SOURCE_FINGERPRINT));
     }
 
     #[test]

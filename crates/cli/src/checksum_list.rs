@@ -77,12 +77,15 @@ pub fn compute_sha256(file: &Path) -> Result<String, String> {
         }))
 }
 
+/// 功能：更新 digua
+/// 規則：下載的檔案校驗不對就不更新
 #[cfg(test)]
-mod tests {
+mod checksum_mismatch_tests {
     use super::*;
 
     const ABC_SHA256: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
+    /// 校驗碼要跟清單上同名檔案的一樣；清單沒列這個檔案也不行
     #[test]
     fn a_file_matches_only_the_digest_listed_for_its_name() {
         let folder = tempfile::tempdir().unwrap();

@@ -93,6 +93,20 @@ fn module_in_production_source_is_checked_like_a_file() {
 }
 
 #[test]
+fn test_file_without_a_label_may_label_each_module() {
+    let module = "mod calculations {\n#[test]\nfn adds() {}\n}\n";
+    let labelled = format!("/// 不是規則：計算細節\n{module}");
+    let path = "crates/core/tests/graph.rs";
+
+    assert_eq!(count_violations(path, &labelled), 0);
+    assert_eq!(count_violations(path, module), 1);
+    assert_eq!(
+        count_violations(path, &format!("{labelled}\n#[test]\nfn loose() {{}}\n")),
+        1
+    );
+}
+
+#[test]
 fn support_file_without_tests_needs_no_label() {
     let path = "crates/core/tests/support/mod.rs";
 

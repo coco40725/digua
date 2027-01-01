@@ -1,5 +1,10 @@
 mod column_owners;
+mod db_set_links;
+mod db_set_reads;
+mod different_prefixes;
 mod guesses;
+mod letter_case;
+mod missing_prefixes;
 mod operations;
 mod runtime_names;
 mod system_tables;

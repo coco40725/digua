@@ -53,9 +53,47 @@ impl ServeRecord {
     }
 }
 
+/// 功能：用指令查報告
+/// 規則：digua serve 關掉後，指令就不再讀它的報告
 #[cfg(test)]
-mod tests {
+mod closed_server_tests {
     use super::*;
+
+    /// digua serve 還在跑，就讀得到它開著哪份報告
+    #[test]
+    fn a_held_lock_means_the_serve_is_alive() {
+        let serve_folder = tempfile::tempdir().unwrap();
+        let instance = create_instance(serve_folder.path());
+        let lock_file = File::create(ServeRecord::lock_path(&instance)).unwrap();
+
+        lock_file.lock().unwrap();
+        write_state(&instance, &create_record());
+
+        assert_eq!(ServeRecord::find_live(&instance), Some(create_record()));
+    }
+
+    /// 程式已經結束、只留下紀錄檔，當成已關掉
+    #[test]
+    fn a_lock_nobody_holds_means_the_serve_is_gone() {
+        let serve_folder = tempfile::tempdir().unwrap();
+        let instance = create_instance(serve_folder.path());
+
+        File::create(ServeRecord::lock_path(&instance)).unwrap();
+        write_state(&instance, &create_record());
+
+        assert_eq!(ServeRecord::find_live(&instance), None);
+    }
+
+    /// 紀錄檔不完整，也當成已關掉
+    #[test]
+    fn a_missing_lock_means_the_serve_is_gone() {
+        let serve_folder = tempfile::tempdir().unwrap();
+        let instance = create_instance(serve_folder.path());
+
+        write_state(&instance, &create_record());
+
+        assert!(!ServeRecord::is_alive(&instance));
+    }
 
     fn write_state(instance_folder: &Path, record: &ServeRecord) {
         std::fs::write(
@@ -79,38 +117,5 @@ mod tests {
             port: 5310,
             report: Some(PathBuf::from("/reports/shop")),
         }
-    }
-
-    #[test]
-    fn a_held_lock_means_the_serve_is_alive() {
-        let serve_folder = tempfile::tempdir().unwrap();
-        let instance = create_instance(serve_folder.path());
-        let lock_file = File::create(ServeRecord::lock_path(&instance)).unwrap();
-
-        lock_file.lock().unwrap();
-        write_state(&instance, &create_record());
-
-        assert_eq!(ServeRecord::find_live(&instance), Some(create_record()));
-    }
-
-    #[test]
-    fn a_lock_nobody_holds_means_the_serve_is_gone() {
-        let serve_folder = tempfile::tempdir().unwrap();
-        let instance = create_instance(serve_folder.path());
-
-        File::create(ServeRecord::lock_path(&instance)).unwrap();
-        write_state(&instance, &create_record());
-
-        assert_eq!(ServeRecord::find_live(&instance), None);
-    }
-
-    #[test]
-    fn a_missing_lock_means_the_serve_is_gone() {
-        let serve_folder = tempfile::tempdir().unwrap();
-        let instance = create_instance(serve_folder.path());
-
-        write_state(&instance, &create_record());
-
-        assert!(!ServeRecord::is_alive(&instance));
     }
 }

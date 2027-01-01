@@ -53,10 +53,13 @@ fn create_parent_folder(file_path: &Path) -> Result<(), String> {
         .map_err(|error| format!("{} could not be created: {error}", parent_folder.display()))
 }
 
+/// 功能：加入專案
+/// 規則：起始頁記得最近 12 個專案，最近用的排最前面，不重複
 #[cfg(test)]
-mod tests {
+mod recent_projects_tests {
     use super::*;
 
+    /// 清單是 A、B，再用一次 B，順序變成 B、A
     #[test]
     fn remembering_moves_a_project_to_the_front_without_a_duplicate() {
         let mut recent = RecentProjects {
@@ -68,22 +71,21 @@ mod tests {
         assert_eq!(recent.projects, [PathBuf::from("/b"), PathBuf::from("/a")]);
     }
 
+    /// 加第 13 個時，最舊的那個被拿掉
     #[test]
     fn only_the_latest_projects_are_kept() {
         let mut recent = RecentProjects::default();
 
-        for index in 0..=MAX_RECENT_PROJECTS {
+        for index in 0..=12 {
             recent.remember(&PathBuf::from(format!("/repo-{index}")));
         }
 
-        assert_eq!(recent.projects.len(), MAX_RECENT_PROJECTS);
-        assert_eq!(
-            recent.projects[0],
-            PathBuf::from(format!("/repo-{MAX_RECENT_PROJECTS}"))
-        );
+        assert_eq!(recent.projects.len(), 12);
+        assert_eq!(recent.projects[0], PathBuf::from("/repo-12"));
         assert!(!recent.projects.contains(&PathBuf::from("/repo-0")));
     }
 
+    /// 第一次用是空清單，存過之後讀得回來
     #[test]
     fn a_missing_file_is_an_empty_list_and_a_saved_one_reads_back() {
         let config = tempfile::tempdir().unwrap();

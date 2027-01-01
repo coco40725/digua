@@ -143,57 +143,13 @@ fn is_present(program: &Path) -> bool {
         .any(|candidate| candidate.is_file())
 }
 
+/// 功能：檢查分析環境
+/// 規則：找 .NET 和 Node 時，先看指定的路徑，再找 PATH；.NET 還會找它的安裝資料夾
 #[cfg(test)]
-mod tests {
+mod runtime_search_tests {
     use super::*;
 
-    fn create_program(folder: &Path, name: &str) -> PathBuf {
-        let program = folder.join(name);
-
-        std::fs::create_dir_all(folder).unwrap();
-        std::fs::write(&program, "").unwrap();
-
-        program
-    }
-
-    #[test]
-    fn dotnet_on_the_path_comes_before_the_install_folders() {
-        let root = tempfile::tempdir().unwrap();
-        let on_path = create_program(&root.path().join("bin"), "dotnet");
-
-        create_program(&root.path().join("home/.dotnet"), "dotnet");
-
-        let install_folders = ExtractorRuntime::Dotnet
-            .list_install_folders(Some(root.path().join("home").into()), None);
-        let found = ExtractorRuntime::Dotnet.find_program(
-            None,
-            Some(root.path().join("bin").into()),
-            &install_folders,
-        );
-
-        assert_eq!(found, Some(on_path));
-    }
-
-    #[test]
-    fn dotnet_installed_by_the_install_script_is_found_without_the_path() {
-        let root = tempfile::tempdir().unwrap();
-        let installed = create_program(&root.path().join("home/.dotnet"), "dotnet");
-        let install_folders = ExtractorRuntime::Dotnet
-            .list_install_folders(Some(root.path().join("home").into()), None);
-
-        let found = ExtractorRuntime::Dotnet.find_program(
-            None,
-            Some(root.path().join("empty").into()),
-            &install_folders,
-        );
-
-        assert_eq!(found, Some(installed.clone()));
-        assert_eq!(
-            ExtractorRuntime::Dotnet.find_root(&installed),
-            Some(root.path().join("home/.dotnet"))
-        );
-    }
-
+    /// 指定了 .NET 的路徑就用它，不用 PATH 上的；Node 不會去安裝資料夾找
     #[test]
     fn the_variable_wins_and_node_has_no_install_folders() {
         let root = tempfile::tempdir().unwrap();
@@ -223,6 +179,47 @@ mod tests {
         );
     }
 
+    /// PATH 和 `~/.dotnet` 都有 .NET，用 PATH 上的
+    #[test]
+    fn dotnet_on_the_path_comes_before_the_install_folders() {
+        let root = tempfile::tempdir().unwrap();
+        let on_path = create_program(&root.path().join("bin"), "dotnet");
+
+        create_program(&root.path().join("home/.dotnet"), "dotnet");
+
+        let install_folders = ExtractorRuntime::Dotnet
+            .list_install_folders(Some(root.path().join("home").into()), None);
+        let found = ExtractorRuntime::Dotnet.find_program(
+            None,
+            Some(root.path().join("bin").into()),
+            &install_folders,
+        );
+
+        assert_eq!(found, Some(on_path));
+    }
+
+    /// .NET 裝在 `~/.dotnet`，沒放進 PATH 也找得到
+    #[test]
+    fn dotnet_installed_by_the_install_script_is_found_without_the_path() {
+        let root = tempfile::tempdir().unwrap();
+        let installed = create_program(&root.path().join("home/.dotnet"), "dotnet");
+        let install_folders = ExtractorRuntime::Dotnet
+            .list_install_folders(Some(root.path().join("home").into()), None);
+
+        let found = ExtractorRuntime::Dotnet.find_program(
+            None,
+            Some(root.path().join("empty").into()),
+            &install_folders,
+        );
+
+        assert_eq!(found, Some(installed.clone()));
+        assert_eq!(
+            ExtractorRuntime::Dotnet.find_root(&installed),
+            Some(root.path().join("home/.dotnet"))
+        );
+    }
+
+    /// 指定的檔案不存在就算找不到，不會改用已安裝的
     #[test]
     fn a_variable_naming_no_file_finds_nothing_even_with_dotnet_installed() {
         let root = tempfile::tempdir().unwrap();
@@ -246,5 +243,14 @@ mod tests {
             ExtractorRuntime::Dotnet.find_program(None, search_path, &install_folders),
             Some(on_path)
         );
+    }
+
+    fn create_program(folder: &Path, name: &str) -> PathBuf {
+        let program = folder.join(name);
+
+        std::fs::create_dir_all(folder).unwrap();
+        std::fs::write(&program, "").unwrap();
+
+        program
     }
 }

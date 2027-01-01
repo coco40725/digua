@@ -1,3 +1,5 @@
+//! 不是規則：計算細節
+
 mod support;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -7,9 +9,13 @@ use digua_core::view::architecture::collect_rendered_classes;
 use support::{build_edge, build_snapshot, build_symbol};
 
 const ROUTES_LOADER: &str = "ts:web/src/routes.tsx:loadReportPage";
+
 const REPORT_PAGE: &str = "ts:web/src/ReportPage.tsx:ReportPage";
+
 const REPORT_TABLE: &str = "ts:web/src/ReportTable.tsx:ReportTable";
+
 const FORMAT: &str = "ts:web/src/format.ts:formatReport";
+
 const REPORT_PAGE_TITLE: &str = "ts:web/src/ReportPage.tsx:ReportTitle";
 
 fn build_located(id: &str, path: &str, kind: SymbolKind) -> Symbol {

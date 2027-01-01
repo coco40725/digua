@@ -101,11 +101,57 @@ fn list_glob_steps(left_char: Option<char>, right_char: Option<char>) -> Vec<(us
     }
 }
 
+/// 功能：用指令查報告
+/// 規則：兩個地方的儲存 key 有可能是同一個，就當成同一份儲存；固定的字太少、或不同儲存區的不算
 #[cfg(test)]
-mod tests {
+mod storage_keys_tests {
+    use super::is_linked_channel;
     use crate::schema::{ChannelKeySource, ChannelKind, ChannelOperation, ChannelTouch};
 
-    use super::is_linked_channel;
+    /// `ims.*.unsaved.v1` 和 `ims.record.unsaved.v1` 算同一份儲存
+    #[test]
+    fn a_key_pattern_links_to_a_key_it_can_produce() {
+        let pattern = create_touch("localStorage:ims.*.unsaved.v1:*:*", None);
+        let concrete = create_touch("localStorage:ims.record.unsaved.v1:*:*", None);
+
+        assert!(is_linked_channel(&pattern, &concrete));
+    }
+
+    /// 草稿的 key 和 `ims.locale` 不算同一份
+    #[test]
+    fn keys_that_differ_in_a_fixed_part_are_separate_channels() {
+        let drafts = create_touch("localStorage:ims.*.unsaved.v1:*:*", None);
+        let locale = create_touch("localStorage:ims.locale", None);
+
+        assert!(!is_linked_channel(&drafts, &locale));
+    }
+
+    /// key 整個是 `*`、完全讀不出來時，不會跟草稿連在一起
+    #[test]
+    fn a_key_with_too_few_fixed_chars_links_only_to_the_same_channel() {
+        let anything = create_touch("localStorage:*", None);
+        let drafts = create_touch("localStorage:ims.*.unsaved.v1:*:*", None);
+
+        assert!(!is_linked_channel(&anything, &drafts));
+    }
+
+    /// localStorage 和 sessionStorage 裡同名的 key，是兩份儲存
+    #[test]
+    fn the_same_key_in_another_storage_area_is_another_channel() {
+        let local = create_touch("localStorage:ims.locale", None);
+        let session = create_touch("sessionStorage:ims.locale", None);
+
+        assert!(!is_linked_channel(&local, &session));
+    }
+
+    /// 兩邊的 key 由同一個函式產生，就算讀不出內容，也算同一份
+    #[test]
+    fn keys_from_the_same_key_function_are_one_channel() {
+        let writer = create_touch("localStorage:*", Some("ts:src/keys.ts:draftKeyOf"));
+        let reader = create_touch("localStorage:**", Some("ts:src/keys.ts:draftKeyOf"));
+
+        assert!(is_linked_channel(&writer, &reader));
+    }
 
     fn create_touch(channel: &str, key_function: Option<&str>) -> ChannelTouch {
         ChannelTouch {
@@ -120,45 +166,5 @@ mod tests {
             handlers: Vec::new(),
             evidence: None,
         }
-    }
-
-    #[test]
-    fn a_key_pattern_links_to_a_key_it_can_produce() {
-        let pattern = create_touch("localStorage:ims.*.unsaved.v1:*:*", None);
-        let concrete = create_touch("localStorage:ims.record.unsaved.v1:*:*", None);
-
-        assert!(is_linked_channel(&pattern, &concrete));
-    }
-
-    #[test]
-    fn keys_that_differ_in_a_fixed_part_are_separate_channels() {
-        let drafts = create_touch("localStorage:ims.*.unsaved.v1:*:*", None);
-        let locale = create_touch("localStorage:ims.locale", None);
-
-        assert!(!is_linked_channel(&drafts, &locale));
-    }
-
-    #[test]
-    fn a_key_with_too_few_fixed_chars_links_only_to_the_same_channel() {
-        let anything = create_touch("localStorage:*", None);
-        let drafts = create_touch("localStorage:ims.*.unsaved.v1:*:*", None);
-
-        assert!(!is_linked_channel(&anything, &drafts));
-    }
-
-    #[test]
-    fn the_same_key_in_another_storage_area_is_another_channel() {
-        let local = create_touch("localStorage:ims.locale", None);
-        let session = create_touch("sessionStorage:ims.locale", None);
-
-        assert!(!is_linked_channel(&local, &session));
-    }
-
-    #[test]
-    fn keys_from_the_same_key_function_are_one_channel() {
-        let writer = create_touch("localStorage:*", Some("ts:src/keys.ts:draftKeyOf"));
-        let reader = create_touch("localStorage:**", Some("ts:src/keys.ts:draftKeyOf"));
-
-        assert!(is_linked_channel(&writer, &reader));
     }
 }

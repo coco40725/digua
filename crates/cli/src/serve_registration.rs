@@ -168,37 +168,22 @@ fn write_atomically(path: &Path, text: &str) -> Result<(), String> {
 }
 
 #[cfg(test)]
-mod tests {
+fn create_executable(folder: &Path) -> PathBuf {
+    let executable = folder.join("digua-under-test");
+
+    std::fs::write(&executable, "digua").unwrap();
+
+    executable
+}
+
+/// 功能：用指令查報告
+/// 規則：digua serve 關掉後，指令就不再讀它的報告
+#[cfg(test)]
+mod closed_server_tests {
     use super::*;
     use crate::serve_record::LOCK_EXTENSION;
 
-    fn list_entry_names(serve_folder: &Path) -> Vec<String> {
-        let mut names: Vec<String> = std::fs::read_dir(serve_folder)
-            .unwrap()
-            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-
-        names.sort();
-
-        names
-    }
-
-    fn create_executable(folder: &Path) -> PathBuf {
-        let executable = folder.join("digua-under-test");
-
-        std::fs::write(&executable, "digua").unwrap();
-
-        executable
-    }
-
-    fn create_instance(serve_folder: &Path, name: &str) -> File {
-        let instance_folder = serve_folder.join(name);
-
-        std::fs::create_dir_all(&instance_folder).unwrap();
-
-        File::create(ServeRecord::lock_path(&instance_folder)).unwrap()
-    }
-
+    /// 打開 `shop` 的報告後，別的指令查得到是哪一份、在哪個 port
     #[test]
     fn a_registration_is_alive_and_publishes_the_opened_report() {
         let serve_folder = tempfile::tempdir().unwrap();
@@ -223,6 +208,7 @@ mod tests {
         );
     }
 
+    /// 啟動時清掉已關閉的紀錄，還在跑的留著
     #[test]
     fn starting_removes_instances_whose_serve_is_gone_but_keeps_live_ones() {
         let serve_folder = tempfile::tempdir().unwrap();
@@ -249,6 +235,33 @@ mod tests {
         assert_eq!(list_entry_names(serve_folder.path()), expected);
     }
 
+    fn list_entry_names(serve_folder: &Path) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(serve_folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+
+        names.sort();
+
+        names
+    }
+
+    fn create_instance(serve_folder: &Path, name: &str) -> File {
+        let instance_folder = serve_folder.join(name);
+
+        std::fs::create_dir_all(&instance_folder).unwrap();
+
+        File::create(ServeRecord::lock_path(&instance_folder)).unwrap()
+    }
+}
+
+/// 功能：終端機面板
+/// 規則：終端機裡打 `digua`，用的就是正在跑的這一版
+#[cfg(test)]
+mod terminal_digua_tests {
+    use super::*;
+
+    /// 這一版 digua 排在 PATH 最前面
     #[test]
     fn the_terminal_finds_the_state_file_and_this_digua_first_on_path() {
         let serve_folder = tempfile::tempdir().unwrap();

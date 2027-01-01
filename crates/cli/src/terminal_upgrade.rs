@@ -4,6 +4,8 @@ use crate::http_exchange::{LOCAL_HOSTS, TEXT, is_local_host, refuse_foreign_host
 use crate::http_request::HttpRequest;
 use crate::http_response::HttpResponse;
 use crate::terminal_token::TerminalToken;
+#[cfg(test)]
+use crate::web_socket_headers::WebSocketHeaders;
 
 pub const TERMINAL_PATH: &str = "/api/terminal";
 const TOKEN_PARAMETER: &str = "token";
@@ -77,47 +79,46 @@ fn refuse(message: &str) -> HttpResponse {
 }
 
 #[cfg(test)]
-mod tests {
-    use crate::web_socket_headers::WebSocketHeaders;
+const PORT: u16 = 5310;
 
+#[cfg(test)]
+const KEY: &str = "dGhlIHNhbXBsZSBub25jZQ==";
+
+#[cfg(test)]
+fn create_token() -> TerminalToken {
+    TerminalToken::new(&[0x12, 0x34])
+}
+
+#[cfg(test)]
+fn build_upgrade() -> HttpRequest {
+    HttpRequest {
+        method: "GET".to_owned(),
+        path: TERMINAL_PATH.to_owned(),
+        query: "token=1234".to_owned(),
+        host: "127.0.0.1:5310".to_owned(),
+        websocket: WebSocketHeaders {
+            origin: Some("http://127.0.0.1:5310".to_owned()),
+            upgrade: "websocket".to_owned(),
+            connection: "keep-alive, Upgrade".to_owned(),
+            key: KEY.to_owned(),
+            version: "13".to_owned(),
+        },
+        ..HttpRequest::default()
+    }
+}
+
+#[cfg(test)]
+fn find_status(request: &HttpRequest) -> Result<String, u16> {
+    ensure_terminal_upgrade(request, &create_token(), PORT).map_err(|response| response.status)
+}
+
+/// 功能：本機伺服器的存取限制
+/// 規則：只有 digua 自己的頁面帶對的 token，才能開終端機
+#[cfg(test)]
+mod page_token_tests {
     use super::*;
 
-    const PORT: u16 = 5310;
-    const KEY: &str = "dGhlIHNhbXBsZSBub25jZQ==";
-
-    fn create_token() -> TerminalToken {
-        TerminalToken::new(&[0x12, 0x34])
-    }
-
-    fn build_upgrade() -> HttpRequest {
-        HttpRequest {
-            method: "GET".to_owned(),
-            path: TERMINAL_PATH.to_owned(),
-            query: "token=1234".to_owned(),
-            host: "127.0.0.1:5310".to_owned(),
-            websocket: WebSocketHeaders {
-                origin: Some("http://127.0.0.1:5310".to_owned()),
-                upgrade: "websocket".to_owned(),
-                connection: "keep-alive, Upgrade".to_owned(),
-                key: KEY.to_owned(),
-                version: "13".to_owned(),
-            },
-            ..HttpRequest::default()
-        }
-    }
-
-    fn find_status(request: &HttpRequest) -> Result<String, u16> {
-        ensure_terminal_upgrade(request, &create_token(), PORT).map_err(|response| response.status)
-    }
-
-    fn replace_origin(origin: Option<&str>) -> HttpRequest {
-        let mut request = build_upgrade();
-
-        request.websocket.origin = origin.map(str::to_owned);
-
-        request
-    }
-
+    /// digua 自己的頁面帶對 token，可以連上
     #[test]
     fn the_served_page_is_accepted_with_the_rfc_accept_key() {
         let localhost = HttpRequest {
@@ -132,16 +133,7 @@ mod tests {
         assert!(find_status(&localhost).is_ok());
     }
 
-    #[test]
-    fn a_foreign_host_is_refused() {
-        let request = HttpRequest {
-            host: "attacker.example:5310".to_owned(),
-            ..build_upgrade()
-        };
-
-        assert_eq!(find_status(&request), Err(403));
-    }
-
+    /// 沒說從哪個網站來，或來自別的網站，都拒絕
     #[test]
     fn a_missing_or_foreign_origin_is_refused() {
         assert_eq!(find_status(&replace_origin(None)), Err(403));
@@ -160,6 +152,7 @@ mod tests {
         assert_eq!(find_status(&replace_origin(Some("null"))), Err(403));
     }
 
+    /// 沒帶 token 或帶錯都拒絕
     #[test]
     fn a_missing_or_wrong_token_is_refused() {
         let missing = HttpRequest {
@@ -179,6 +172,38 @@ mod tests {
         assert_eq!(find_status(&wrong), Err(403));
         assert_eq!(find_status(&renamed), Err(403));
     }
+
+    fn replace_origin(origin: Option<&str>) -> HttpRequest {
+        let mut request = build_upgrade();
+
+        request.websocket.origin = origin.map(str::to_owned);
+
+        request
+    }
+}
+
+/// 功能：本機伺服器的存取限制
+/// 規則：伺服器只回應連到 `127.0.0.1` 和 `localhost` 的請求
+#[cfg(test)]
+mod local_hosts_tests {
+    use super::*;
+
+    /// 用外部的主機名稱連終端機，回 403
+    #[test]
+    fn a_foreign_host_is_refused() {
+        let request = HttpRequest {
+            host: "attacker.example:5310".to_owned(),
+            ..build_upgrade()
+        };
+
+        assert_eq!(find_status(&request), Err(403));
+    }
+}
+
+/// 不是規則：格式契約
+#[cfg(test)]
+mod format_tests {
+    use super::*;
 
     #[test]
     fn a_plain_request_or_an_old_websocket_is_not_upgraded() {

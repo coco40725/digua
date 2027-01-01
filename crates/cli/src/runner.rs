@@ -133,10 +133,13 @@ fn describe_start_failure(
     )
 }
 
+/// 功能：執行和取消分析
+/// 規則：讀程式碼要用的工具找不到時，說出是哪個程式、可以設哪個變數
 #[cfg(test)]
-mod tests {
+mod missing_extractors_tests {
     use super::*;
 
+    /// 找不到 `dotnet`，英文訊息提到 `DIGUA_DOTNET`
     #[test]
     fn a_missing_runtime_is_named_with_the_variable_that_points_at_it() {
         let error = std::io::Error::from(std::io::ErrorKind::NotFound);
@@ -158,6 +161,7 @@ mod tests {
         );
     }
 
+    /// 找不到 `node`，中文訊息提到 `DIGUA_NODE`
     #[test]
     fn a_missing_runtime_is_explained_in_chinese_when_chinese_is_chosen() {
         let error = std::io::Error::from(std::io::ErrorKind::NotFound);

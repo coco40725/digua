@@ -43,24 +43,14 @@ impl TypeIndex {
     }
 }
 
+/// 功能：相依地圖
+/// 規則：寫在類別裡面的類別算外層類別的一部分，不另外列出
 #[cfg(test)]
-mod tests {
+mod nested_types_tests {
     use super::*;
     use crate::schema::{SourceLocation, TypeDeclarationKind};
 
-    fn create_declaration(id: &str) -> TypeDeclaration {
-        TypeDeclaration {
-            id: id.to_owned(),
-            kind: TypeDeclarationKind::Class,
-            name: id.rsplit('.').next().unwrap_or(id).to_owned(),
-            location: SourceLocation {
-                path: "Api/Listener.cs".to_owned(),
-                start_line: 1,
-                end_line: 9,
-            },
-        }
-    }
-
+    /// 包了三層的類別，算到最外面那一個
     #[test]
     fn a_nested_type_folds_into_the_outermost_declared_type_of_its_assembly() {
         let index = TypeIndex::new(&[
@@ -79,6 +69,7 @@ mod tests {
         );
     }
 
+    /// 只有 namespace 開頭相同，或外層類別宣告在別的專案時，不會被併進去
     #[test]
     fn namespaces_and_other_assemblies_do_not_count_as_outer_types() {
         let index = TypeIndex::new(&[create_declaration("cs:Api:T:Shop.Api.Listener")]);
@@ -91,5 +82,18 @@ mod tests {
             index.find_outermost("Worker", "Shop.Api.Listener.Mark"),
             "Shop.Api.Listener.Mark"
         );
+    }
+
+    fn create_declaration(id: &str) -> TypeDeclaration {
+        TypeDeclaration {
+            id: id.to_owned(),
+            kind: TypeDeclarationKind::Class,
+            name: id.rsplit('.').next().unwrap_or(id).to_owned(),
+            location: SourceLocation {
+                path: "Api/Listener.cs".to_owned(),
+                start_line: 1,
+                end_line: 9,
+            },
+        }
     }
 }

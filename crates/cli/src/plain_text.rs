@@ -96,13 +96,16 @@ fn render_scalar(answer: &Value, continuation_depth: usize, language: UiLanguage
     }
 }
 
+/// 功能：用指令查報告
+/// 規則：文字格式的答案，多行內容會縮排，空欄位照終端機語言寫「（無）」
 #[cfg(test)]
-mod tests {
+mod text_layout_tests {
     use digua_core::ui_language::UiLanguage;
     use serde_json::json;
 
     use super::render_plain_text;
 
+    /// 兩行的說明，第二行縮排在同一個欄位底下
     #[test]
     fn multi_line_text_stays_under_its_field() {
         let answer = json!([{ "text": "第一行\n第二行" }]);
@@ -113,6 +116,7 @@ mod tests {
         );
     }
 
+    /// 空欄位中文寫「（無）」，英文寫 `(none)`
     #[test]
     fn an_empty_field_is_named_in_the_terminal_language() {
         let answer = json!({ "mode": null });

@@ -1,0 +1,10 @@
+mod database_dumps;
+mod database_kinds;
+mod dropped_keys;
+mod migration_order;
+mod prefix_matching;
+mod renamed_columns;
+mod source_priority;
+mod sql_only_tables;
+mod table_databases;
+mod unreadable_statements;

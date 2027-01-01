@@ -96,20 +96,13 @@ impl From<GitLabMergeRequest> for MergeRequest {
     }
 }
 
+/// 功能：選要分析的 branch 或 MR
+/// 規則：MR 清單列出編號、標題、兩端 branch 和作者；回應讀不懂就報錯
 #[cfg(test)]
-mod tests {
+mod listing_fields_tests {
     use super::*;
 
-    fn build_expected(number: u64, author: &str) -> MergeRequest {
-        MergeRequest {
-            number,
-            title: "Add login".to_owned(),
-            head: "feature/login".to_owned(),
-            base: "main".to_owned(),
-            author: author.to_owned(),
-        }
-    }
-
+    /// GitHub 的 12 號 PR，從 `feature/login` 併到 `main`，作者是 coco
     #[test]
     fn gh_pull_requests_map_head_and_base_ref_names() {
         let list_json = r#"[{"number":12,"title":"Add login","headRefName":"feature/login","baseRefName":"main","author":{"id":"U_1","is_bot":false,"login":"coco","name":"Coco"}}]"#;
@@ -120,6 +113,7 @@ mod tests {
         );
     }
 
+    /// GitLab 的 MR 顯示專案內的 7 號，不是全站編號 90210
     #[test]
     fn glab_merge_requests_use_the_project_iid_not_the_global_id() {
         let list_json = r#"[{"id":90210,"iid":7,"title":"Add login","source_branch":"feature/login","target_branch":"main","state":"opened","author":{"id":3,"username":"coco","name":"Coco"},"web_url":"https://gitlab.example.com/shop/-/merge_requests/7"}]"#;
@@ -130,6 +124,7 @@ mod tests {
         );
     }
 
+    /// 沒有作者資料時留白
     #[test]
     fn a_missing_author_is_left_blank() {
         let list_json = r#"[{"number":12,"title":"Add login","headRefName":"feature/login","baseRefName":"main","author":null}]"#;
@@ -140,12 +135,14 @@ mod tests {
         );
     }
 
+    /// 回應是一句文字或 401 錯誤時會報錯，不會當成沒有 MR
     #[test]
     fn output_that_is_not_a_list_is_an_error() {
         assert!(MergeRequest::parse_github_list("no pull requests match your search").is_err());
         assert!(MergeRequest::parse_gitlab_list(r#"{"message":"401 Unauthorized"}"#).is_err());
     }
 
+    /// 查單一 MR 讀得到目標 branch `main`；格式不對就報錯
     #[test]
     fn a_single_merge_request_view_reads_the_target_branch() {
         let view_json = r#"{"iid":7,"title":"Add login","source_branch":"feature/login","target_branch":"main","state":"merged","author":{"username":"coco"}}"#;
@@ -155,5 +152,15 @@ mod tests {
             build_expected(7, "coco")
         );
         assert!(MergeRequest::parse_github_view("[]").is_err());
+    }
+
+    fn build_expected(number: u64, author: &str) -> MergeRequest {
+        MergeRequest {
+            number,
+            title: "Add login".to_owned(),
+            head: "feature/login".to_owned(),
+            base: "main".to_owned(),
+            author: author.to_owned(),
+        }
     }
 }

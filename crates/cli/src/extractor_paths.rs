@@ -64,10 +64,45 @@ fn find_existing(candidates: Vec<PathBuf>) -> Option<PathBuf> {
     candidates.into_iter().find(|candidate| candidate.is_file())
 }
 
+/// 功能：檢查分析環境
+/// 規則：extractor 優先用指定的，再找 digua 旁邊，最後找原始碼的 build 結果
 #[cfg(test)]
-mod tests {
+mod extractor_search_tests {
     use super::*;
 
+    /// 指定了 C# extractor 就用它；TypeScript 的找不到就說沒有
+    #[test]
+    fn overrides_win_and_missing_files_are_not_reported() {
+        let release = tempfile::tempdir().unwrap();
+        let executable = release.path().join("digua");
+        let override_path = PathBuf::from("/opt/digua-extractor-csharp.dll");
+        let overrides = ExtractorPaths {
+            csharp: Some(override_path.clone()),
+            typescript: None,
+        };
+        let located = ExtractorPaths::locate(&executable, overrides);
+
+        assert_eq!(located.csharp, Some(override_path));
+        assert_eq!(located.typescript, None);
+    }
+
+    /// 放在 digua 旁邊 `extractor` 資料夾裡的找得到
+    #[test]
+    fn an_extractor_next_to_the_binary_is_found() {
+        let release = tempfile::tempdir().unwrap();
+        let bundled = release.path().join(RELEASE_FOLDER).join(TYPESCRIPT_FILE);
+
+        std::fs::create_dir_all(release.path().join(RELEASE_FOLDER)).unwrap();
+        std::fs::write(&bundled, "").unwrap();
+
+        let located =
+            ExtractorPaths::locate(&release.path().join("digua"), ExtractorPaths::default());
+
+        assert_eq!(located.typescript, Some(bundled));
+        assert!(!located.is_empty());
+    }
+
+    /// 先找 digua 旁邊的，再找 `extractors/typescript/dist`
     #[test]
     fn release_folder_comes_first_then_the_repo_build_output() {
         let candidates = list_candidates(
@@ -85,35 +120,5 @@ mod tests {
         assert!(candidates.contains(&PathBuf::from(
             "/work/digua/extractors/typescript/dist/digua-extractor-typescript.cjs"
         )));
-    }
-
-    #[test]
-    fn overrides_win_and_missing_files_are_not_reported() {
-        let release = tempfile::tempdir().unwrap();
-        let executable = release.path().join("digua");
-        let override_path = PathBuf::from("/opt/digua-extractor-csharp.dll");
-        let overrides = ExtractorPaths {
-            csharp: Some(override_path.clone()),
-            typescript: None,
-        };
-        let located = ExtractorPaths::locate(&executable, overrides);
-
-        assert_eq!(located.csharp, Some(override_path));
-        assert_eq!(located.typescript, None);
-    }
-
-    #[test]
-    fn an_extractor_next_to_the_binary_is_found() {
-        let release = tempfile::tempdir().unwrap();
-        let bundled = release.path().join(RELEASE_FOLDER).join(TYPESCRIPT_FILE);
-
-        std::fs::create_dir_all(release.path().join(RELEASE_FOLDER)).unwrap();
-        std::fs::write(&bundled, "").unwrap();
-
-        let located =
-            ExtractorPaths::locate(&release.path().join("digua"), ExtractorPaths::default());
-
-        assert_eq!(located.typescript, Some(bundled));
-        assert!(!located.is_empty());
     }
 }

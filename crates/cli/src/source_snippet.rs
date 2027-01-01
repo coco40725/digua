@@ -166,11 +166,13 @@ fn compute_line_bounds(
     (start_line, capped_end, capped_end < desired_end)
 }
 
+/// 功能：本機伺服器的存取限制
+/// 規則：預覽原始碼只能讀 repo 裡的檔案
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
-mod tests {
+mod snippet_paths_tests {
     use super::*;
 
+    /// 要求讀 `/etc/passwd` 或 `../secret.txt` 都拒絕
     #[test]
     fn unsafe_paths_are_rejected_before_touching_disk() {
         let report = tempfile::tempdir().unwrap();
@@ -189,7 +191,15 @@ mod tests {
             assert_eq!(outcome.unwrap_err().0, 400, "{bad_path}");
         }
     }
+}
 
+/// 功能：打開報告
+/// 規則：預覽原始碼只顯示要看的那幾行，一次最多 800 行，二進位檔不顯示
+#[cfg(test)]
+mod snippet_lines_tests {
+    use super::*;
+
+    /// 5 行的檔案看第 2 到 4 行，並說總共 5 行
     #[test]
     fn requested_range_slices_one_based_lines_and_reports_total() {
         let report = tempfile::tempdir().unwrap();
@@ -210,6 +220,7 @@ mod tests {
         assert_eq!(snippet.lines, ["two", "three", "four"]);
     }
 
+    /// 900 行的檔案顯示前 800 行，並標出沒顯示完；二進位檔拒絕
     #[test]
     fn files_longer_than_the_limit_are_marked_truncated_and_binaries_are_refused() {
         let long_text = (1..=900)

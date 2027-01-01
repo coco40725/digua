@@ -202,7 +202,7 @@ mod same_project_tests {
 
 /// 不是規則：計算細節
 #[cfg(test)]
-mod tests {
+mod calculation_tests {
     use super::*;
 
     #[test]

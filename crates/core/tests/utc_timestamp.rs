@@ -1,3 +1,5 @@
+//! 不是規則：計算細節
+
 use digua_core::query::format_utc_timestamp;
 
 #[test]

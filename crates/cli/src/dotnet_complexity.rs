@@ -80,10 +80,13 @@ fn create_rule(
     })
 }
 
+/// 功能：程式碼規則
+/// 規則：從 `.editorconfig` 讀 C# 的規則，上限取自程式碼度量設定
 #[cfg(test)]
-mod tests {
+mod dotnet_limits_tests {
     use super::*;
 
+    /// `CA1502` 上限 12，`S3776` 用預設的 15，`tests` 資料夾關掉
     #[test]
     fn editorconfig_reads_severities_and_takes_thresholds_from_code_metrics() {
         let thresholds = parse_code_metrics("# limits\nCA1502(Method): 12\nCA1505: 20\n");
@@ -113,6 +116,7 @@ mod tests {
         );
     }
 
+    /// 只設成建議的規則不列
     #[test]
     fn a_rule_set_to_suggestion_for_the_whole_project_is_not_listed() {
         let text = "[*.cs]\ndotnet_diagnostic.CA1502.severity = suggestion\n";
