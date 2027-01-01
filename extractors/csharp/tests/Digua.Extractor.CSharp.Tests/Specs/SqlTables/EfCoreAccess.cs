@@ -23,6 +23,18 @@ public sealed class EfCoreAccess(ExtractedSnapshot snapshot)
         Assert.Contains("DELETE FROM audit_log", snapshot.ListSql("OrderStore.PurgeAuditAsync"));
     }
 
+    [Fact(DisplayName = "更正訂單用 `Update`，記成更新 `shop_orders`")]
+    public void UpdatingADbSet_UpdatesTheEntityTable()
+    {
+        Assert.Contains("UPDATE shop_orders SET entity = 1", snapshot.ListSql("OrderStore.CorrectOrder"));
+    }
+
+    [Fact(DisplayName = "把客戶匿名用 `ExecuteUpdateAsync`，記成更新 `customer_accounts`")]
+    public void ExecuteUpdate_UpdatesTheEntityTable()
+    {
+        Assert.Contains("UPDATE customer_accounts SET entity = 1", snapshot.ListSql("OrderStore.AnonymizeCustomersAsync"));
+    }
+
     [Fact(DisplayName = "用 `Set<T>()` 移除訂單，記成刪除 `shop_orders`")]
     public void RemovingThroughSet_DeletesFromTheEntityTable()
     {

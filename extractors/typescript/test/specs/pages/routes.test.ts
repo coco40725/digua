@@ -32,6 +32,17 @@ export const router = createBrowserRouter([
   { path: '/stored', lazy: loadStoredPage },
 ]);
 `,
+  'src/otherRouters.tsx': `
+import { createHashRouter, createMemoryRouter, useRoutes } from 'react-router';
+import { RecordPage } from './pages/RecordPage.tsx';
+
+export const hashRouter = createHashRouter([{ path: '/hash', element: <RecordPage /> }]);
+export const memoryRouter = createMemoryRouter([{ path: '/memory', element: <RecordPage /> }]);
+
+export function HookRoutes() {
+  return useRoutes([{ path: '/hook', element: <RecordPage /> }]);
+}
+`,
   'src/jsxRoutes.tsx': `
 import { createRoutesFromElements, Route } from 'react-router';
 import { lazyPage } from './lazyPage.ts';
@@ -85,6 +96,13 @@ describe('功能：找出頁面', () => {
         '/settings/profile',
         '/settings/profile/history',
       ]);
+    });
+
+    test('用 `createHashRouter`、`createMemoryRouter`、`useRoutes` 寫的路由：三種都列，連得到頁面元件', () => {
+      for (const route of ['/hash', '/memory', '/hook']) {
+        assert.ok(findRoute(route), route);
+        assert.ok(listRendered(route).some((target) => target.endsWith(':RecordPage')), route);
+      }
     });
 
     test('設定檔裡只有網址、沒有元件的項目：不算一頁', () => {

@@ -38,3 +38,21 @@ fn route_without_a_verb_accepts_any_method() {
         ["Orders.Any"]
     );
 }
+
+/// 前端的方法要執行時才知道，網址是 `/orders/42`：照樣接到 `PUT /orders/{id}`
+#[test]
+fn unknown_method_matches_a_route_with_any_method() {
+    assert_eq!(
+        list_linked_targets(build_http_request("*", "/orders/42")),
+        ["Orders.Put"]
+    );
+}
+
+/// 網址 `/*/*` 每一段都要執行時才知道：不接任何後端路由
+#[test]
+fn path_without_a_known_segment_links_to_nothing() {
+    assert_eq!(
+        list_linked_targets(build_http_request("PUT", "/*/*")),
+        Vec::<String>::new()
+    );
+}

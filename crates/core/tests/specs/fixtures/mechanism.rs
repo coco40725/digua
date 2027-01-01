@@ -136,6 +136,15 @@ pub fn list_touches() -> Vec<ChannelTouch> {
 }
 
 pub fn build_answer(seeds: &str) -> Mechanism {
+    build_extended_answer(seeds, &[], Vec::new())
+}
+
+/// 在原本的草稿範例上多放幾個函式和它們碰到的儲存。
+pub fn build_extended_answer(
+    seeds: &str,
+    extra_symbols: &[&str],
+    extra_touches: Vec<ChannelTouch>,
+) -> Mechanism {
     let symbols = [
         SYNC_HOOK,
         SYNC,
@@ -152,7 +161,9 @@ pub fn build_answer(seeds: &str) -> Mechanism {
         READ_ANY,
         DRAFT_TEST,
     ]
-    .into_iter()
+    .iter()
+    .chain(extra_symbols)
+    .copied()
     .map(create_symbol)
     .chain([build_typed_entrypoint(
         RESOLVER,
@@ -172,7 +183,7 @@ pub fn build_answer(seeds: &str) -> Mechanism {
     ];
     let mut snapshot = build_snapshot(symbols, edges);
 
-    snapshot.channel_touches = list_touches();
+    snapshot.channel_touches = list_touches().into_iter().chain(extra_touches).collect();
     snapshot.projects = vec![ProjectEntry {
         path: "tsconfig.json".to_owned(),
         assembly: None,

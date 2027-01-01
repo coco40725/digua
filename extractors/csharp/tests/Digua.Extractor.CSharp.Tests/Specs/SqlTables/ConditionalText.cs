@@ -12,6 +12,15 @@ public sealed class ConditionalText(ExtractedSnapshot snapshot)
         Assert.False(snapshot.HasDynamicSql("ComposedQueries.FindByStateAsync"));
     }
 
+    [Fact(DisplayName = "用 `switch` 三選一，三張表都記")]
+    public void SwitchExpression_GivesOneSqlPerArm()
+    {
+        var sql = snapshot.ListSql("ComposedQueries.FindBySizeAsync");
+
+        Assert.Equal(["SELECT id FROM ads.creative_large", "SELECT id FROM ads.creative_medium", "SELECT id FROM ads.creative_small"], sql);
+        Assert.False(snapshot.HasDynamicSql("ComposedQueries.FindBySizeAsync"));
+    }
+
     [Fact(DisplayName = "選表名的判斷寫在另一個方法裡，兩張表都記")]
     public void ConditionalInsideAHelper_GivesEachBranch()
     {

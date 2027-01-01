@@ -1,6 +1,7 @@
 pub mod dependency_query;
 pub mod fake_release;
 pub mod focus;
+pub mod forge_tools;
 pub mod freshness;
 pub mod merge_request_link;
 pub mod monorepo;

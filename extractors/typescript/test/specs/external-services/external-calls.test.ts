@@ -8,6 +8,7 @@ import axios from 'axios';
 import * as Sentry from '@sentry/react';
 import { loadStripe } from '@stripe/stripe-js';
 import { getStorage, ref, uploadBytes } from 'firebase/storage';
+import { Storage } from '@google-cloud/storage';
 
 const WEATHER_URL = 'https://api.weather.example.com/v1/forecast';
 const client = axios.create({ baseURL: 'https://maps.example.com/api' });
@@ -37,6 +38,10 @@ export const startPayment = async () => loadStripe('pk_test_123');
 
 export function uploadAvatar(file: Blob) {
   return uploadBytes(ref(getStorage(), 'avatars/me.png'), file);
+}
+
+export function openArchive() {
+  return new Storage();
 }
 
 `,
@@ -86,7 +91,7 @@ describe('功能：找出外部服務', () => {
     });
   });
 
-  describe('規則：前端用到 Sentry、Stripe、Firebase Storage 這些套件，會列成外部服務並標成推測', () => {
+  describe('規則：前端用到 Sentry、Stripe、Firebase Storage、GCS 這些套件，會列成外部服務並標成推測', () => {
     test('回報錯誤列成 Sentry，載入付款列成 Stripe.js', () => {
       assert.deepEqual(describeExternalCalls(':report'), ['Sentry http Sentry.captureException true']);
       assert.deepEqual(describeExternalCalls(':startPayment'), ['Stripe.js http loadStripe true']);
@@ -96,10 +101,14 @@ describe('功能：找出外部服務', () => {
       assert.deepEqual(describeExternalCalls(':uploadAvatar'), ['Firebase Storage storage uploadBytes true', 'Firebase Storage storage ref true', 'Firebase Storage storage getStorage true']);
     });
 
-    test('回報錯誤指到原始檔第 27 行', () => {
+    test('用 `@google-cloud/storage` 開封存空間，列成 GCS', () => {
+      assert.deepEqual(describeExternalCalls(':openArchive'), ['GCS storage new Storage true']);
+    });
+
+    test('回報錯誤指到原始檔第 28 行', () => {
       const call = SNAPSHOT.external_calls.find((entry) => entry.from.endsWith(':report'));
 
-      assert.deepEqual(call?.location, { path: 'src/api.ts', start_line: 27, end_line: 27 });
+      assert.deepEqual(call?.location, { path: 'src/api.ts', start_line: 28, end_line: 28 });
     });
   });
 

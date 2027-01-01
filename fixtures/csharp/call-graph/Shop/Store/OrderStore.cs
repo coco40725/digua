@@ -15,6 +15,10 @@ public sealed class OrderStore(ShopDbContext db)
 
     public Task PurgeAuditAsync() => db.AuditEntries.ExecuteDeleteAsync();
 
+    public void CorrectOrder(Order order) => db.Orders.Update(order);
+
+    public Task AnonymizeCustomersAsync() => db.Customers.ExecuteUpdateAsync(_ => "anonymous");
+
     public void RemoveOrder(Order order) => db.Set<Order>().Remove(order);
 
     public void IssueCoupon(Coupon coupon) => db.Add(coupon);

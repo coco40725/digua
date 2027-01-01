@@ -4,6 +4,7 @@ mod entry_regions;
 mod mixed_table_use;
 mod page_components;
 mod page_requests;
+mod reach_limit;
 mod registered_jobs;
 mod route_ends;
 mod saved_changes;

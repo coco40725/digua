@@ -1,11 +1,14 @@
 mod analyzer_versions;
 mod cancelled_analysis;
+mod failed_fetch;
 mod forced_rerun;
 mod kept_report;
 mod missing_branches;
 mod missing_runtimes;
+mod one_at_a_time;
 mod progress_steps;
 mod reused_reports;
 mod saved_snapshots;
 mod stale_source_records;
 mod unneeded_languages;
+mod unrelated_branches;

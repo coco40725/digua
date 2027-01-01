@@ -33,6 +33,14 @@ public sealed class SdkCalls(ExtractedSnapshot snapshot)
         Assert.Equal("Redis|cache|StringGetAsync order:{id} -> Order|False", Describe(readCall));
     }
 
+    [Fact(DisplayName = "用 `IDistributedCache` 刪快取，列成 `DistributedCache`，附上 `page:{id}`")]
+    public void DistributedCacheCall_IsACacheCallOnTheKey()
+    {
+        var call = snapshot.ListExternalCalls("PageCache.ForgetPageAsync").Single();
+
+        Assert.Equal("DistributedCache|cache|RemoveAsync page:{id}|False", Describe(call));
+    }
+
     [Fact(DisplayName = "上傳到 GCS，列出 bucket `shop-audit-archive`")]
     public void GcsUploadToAConstantBucket_NamesTheBucket()
     {

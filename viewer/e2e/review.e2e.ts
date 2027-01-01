@@ -136,6 +136,25 @@ test.describe('功能：詳細資料', () => {
     });
   });
 
+  test.describe('規則：細節可以拆到另一個視窗，兩邊選的東西一致', () => {
+    test('打開 `UpdateAsync` 按「另開視窗」，新視窗也是它；主視窗改選 `shop.order_audit`，新視窗跟著換；按「收回」就關掉', async ({ page }) => {
+      const row = page.locator('.vue-flow__node li.modified').filter({ hasText: 'UpdateAsync' }).first();
+      const table = page.locator('.vue-flow__node').filter({ has: page.locator('.kind-word', { hasText: /^table$/ }) }).filter({ hasText: 'shop.order_audit' }).first();
+
+      await row.locator('button[aria-label="看細節"]').dispatchEvent('click');
+
+      const [drawer] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: '另開視窗' }).click()]);
+
+      await expect(drawer.getByRole('heading', { name: 'UpdateAsync' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'UpdateAsync' })).toHaveCount(0);
+      await table.locator('button[aria-label="看細節"]').first().dispatchEvent('click');
+      await expect(drawer.getByRole('heading', { name: 'shop.order_audit' })).toBeVisible();
+
+      await Promise.all([drawer.waitForEvent('close'), drawer.locator('.window-button').click()]);
+      await expect(page.getByRole('heading', { name: 'shop.order_audit' })).toBeVisible();
+    });
+  });
+
   test.describe('規則：資料表的細節列出這次 MR 碰到它的地方', () => {
     test('打開 `shop.order_audit`，看得到「這次 MR 碰到它的地方」', async ({ page }) => {
       const table = page.locator('.vue-flow__node').filter({ has: page.locator('.kind-word', { hasText: /^table$/ }) }).filter({ hasText: 'shop.order_audit' }).first();

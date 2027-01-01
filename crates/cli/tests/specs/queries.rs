@@ -1,4 +1,5 @@
 mod ambiguous_names;
+mod ambiguous_units;
 mod closed_server;
 mod map_levels;
 mod missing_report;
@@ -6,4 +7,5 @@ mod open_report_default;
 mod plain_text;
 mod symbol_impact;
 mod table_users;
+mod unknown_names;
 mod viewed_context;

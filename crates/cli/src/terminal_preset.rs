@@ -104,6 +104,22 @@ mod terminal_choices_tests {
         assert_eq!(shell.command, "/bin/zsh");
     }
 
+    /// 兩個 agent 都列出來，選了分別執行 `agy --effort low` 和 `claude`
+    #[test]
+    fn each_agent_choice_runs_its_own_command() {
+        let presets = TerminalPreset::list_available(None, None);
+        let agent_commands: Vec<(&str, &str)> = presets
+            .iter()
+            .filter(|preset| preset.id != "shell")
+            .map(|preset| (preset.id.as_str(), preset.command.as_str()))
+            .collect();
+
+        assert_eq!(
+            agent_commands,
+            [("agy", "agy --effort low"), ("claude", "claude")]
+        );
+    }
+
     /// 沒設定自己的 shell，就列系統預設的
     #[test]
     fn without_a_user_shell_the_fallback_shell_is_listed() {

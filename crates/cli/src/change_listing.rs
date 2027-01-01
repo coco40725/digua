@@ -185,3 +185,36 @@ mod listing_errors_tests {
         );
     }
 }
+
+/// 功能：選要分析的 branch 或 MR
+/// 規則：branch 最多列 300 個，MR 最多列 50 個
+#[cfg(test)]
+mod listing_limits_tests {
+    use super::*;
+
+    /// 301 個 branch 只列前 300 個
+    #[test]
+    fn branches_after_the_first_three_hundred_are_dropped() {
+        let branch_refs: Vec<String> = (1..=301)
+            .map(|index| format!("refs/heads/feature/{index}"))
+            .collect();
+        let branches = parse_branch_names(&branch_refs.join("\n"));
+
+        assert_eq!(branches.len(), 300);
+        assert_eq!(branches.last().map(String::as_str), Some("feature/300"));
+    }
+
+    /// 跟 `gh` 和 `glab` 都只要 50 個 MR
+    #[test]
+    fn both_tools_are_asked_for_fifty_merge_requests() {
+        for (origin_url, limit_flag) in [
+            ("git@github.com:coco/digua.git", "--limit"),
+            ("git@gitlab.example.com:shop/api.git", "--per-page"),
+        ] {
+            let (_, arguments) = ForgeRemote::parse(origin_url).list_command().unwrap();
+            let asks_for_fifty = arguments.windows(2).any(|pair| pair == [limit_flag, "50"]);
+
+            assert!(asks_for_fifty, "{arguments:?}");
+        }
+    }
+}

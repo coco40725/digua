@@ -1,11 +1,15 @@
+mod candidate_limit;
 mod consistent_answers;
 mod event_reach;
 mod keyword_search;
 mod map_levels;
+mod mechanism_mocks;
 mod mechanism_paths;
+mod mechanism_start_limit;
 mod mechanism_stops;
 mod mechanism_tests;
 mod partial_names;
+mod removed_methods;
 mod route_tree;
 mod storage_keys;
 mod storage_writers;

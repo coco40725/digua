@@ -191,6 +191,27 @@ mod snippet_paths_tests {
             assert_eq!(outcome.unwrap_err().0, 400, "{bad_path}");
         }
     }
+
+    /// repo 裡的捷徑 `notes.txt` 指到 repo 外的檔案，拒絕；指到 repo 裡的照樣看得到
+    #[test]
+    #[cfg(unix)]
+    fn a_link_leading_out_of_the_repo_is_refused() {
+        let report = tempfile::tempdir().unwrap();
+        let repo = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let secret = outside.path().join("secret.txt");
+
+        std::fs::write(&secret, "secret\n").unwrap();
+        std::fs::write(repo.path().join("README.md"), "shop\n").unwrap();
+        std::os::unix::fs::symlink(&secret, repo.path().join("notes.txt")).unwrap();
+        std::os::unix::fs::symlink("README.md", repo.path().join("about.txt")).unwrap();
+
+        let leading_out = SourceSnippet::load(report.path(), Some(repo.path()), "notes.txt", None);
+        let staying_in = SourceSnippet::load(report.path(), Some(repo.path()), "about.txt", None);
+
+        assert_eq!(leading_out.unwrap_err().0, 403);
+        assert_eq!(staying_in.unwrap().lines, ["shop"]);
+    }
 }
 
 /// 功能：打開報告
@@ -236,5 +257,28 @@ mod snippet_lines_tests {
         );
         assert!(snippet.truncated);
         assert_eq!(binary.unwrap_err().0, 415);
+    }
+}
+
+/// 功能：打開報告
+/// 規則：超過 1 MiB 的檔案不預覽
+#[cfg(test)]
+mod preview_size_tests {
+    use super::*;
+
+    /// 剛好 1 MiB 的檔案看得到，多 1 個位元組就拒絕
+    #[test]
+    fn a_file_one_byte_over_the_limit_is_refused() {
+        let report = tempfile::tempdir().unwrap();
+        let repo = tempfile::tempdir().unwrap();
+
+        std::fs::write(repo.path().join("full.txt"), "a".repeat(1_048_576)).unwrap();
+        std::fs::write(repo.path().join("over.txt"), "a".repeat(1_048_577)).unwrap();
+
+        let full = SourceSnippet::load(report.path(), Some(repo.path()), "full.txt", None);
+        let over = SourceSnippet::load(report.path(), Some(repo.path()), "over.txt", None);
+
+        assert_eq!(full.unwrap().total_lines, 1);
+        assert_eq!(over.unwrap_err().0, 413);
     }
 }

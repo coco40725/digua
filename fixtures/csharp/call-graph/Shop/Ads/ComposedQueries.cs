@@ -63,6 +63,18 @@ public sealed class ComposedQueries(IDbConnection adConnection)
         return adConnection.QueryAsync<int>($"SELECT id FROM {table}");
     }
 
+    public Task<IEnumerable<int>> FindBySizeAsync(int size)
+    {
+        var sql = size switch
+        {
+            1 => "SELECT id FROM ads.creative_small",
+            2 => "SELECT id FROM ads.creative_medium",
+            _ => "SELECT id FROM ads.creative_large",
+        };
+
+        return adConnection.QueryAsync<int>(sql);
+    }
+
     public Task<IEnumerable<int>> FindManyShapesAsync(bool a, bool b, bool c, bool d, bool e, bool f) =>
         adConnection.QueryAsync<int>($"SELECT id FROM ads.creative_many WHERE {(a ? "a1" : "a2")} {(b ? "b1" : "b2")} {(c ? "c1" : "c2")} {(d ? "d1" : "d2")} {(e ? "e1" : "e2")} {(f ? "f1" : "f2")}");
 

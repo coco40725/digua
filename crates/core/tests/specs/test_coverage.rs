@@ -1,3 +1,4 @@
+mod helper_depth;
 mod hidden_tests;
 mod high_risk_classes;
 mod orphan_classes;

@@ -72,3 +72,34 @@ fn read_file_rules(file: &RepoFile, build_settings: (bool, bool)) -> Vec<UnusedI
         LintConfigFile::Editorconfig => parse_editorconfig((name, config), &text, build_settings),
     }
 }
+
+/// 功能：程式碼規則
+/// 規則：repo 裡有 knip 的設定檔，就列出 knip
+#[cfg(test)]
+mod knip_config_tests {
+    use super::*;
+
+    /// `frontend/knip.json` 和 `knip.config.ts` 各列一條；名字相近的 `knip-notes.json` 不算
+    #[test]
+    fn every_knip_config_is_listed_once() {
+        let workspace = tempfile::tempdir().unwrap();
+        let frontend = workspace.path().join("frontend");
+
+        std::fs::create_dir_all(&frontend).unwrap();
+        std::fs::write(frontend.join("knip.json"), "{}").unwrap();
+        std::fs::write(frontend.join("knip-notes.json"), "{}").unwrap();
+        std::fs::write(workspace.path().join("knip.config.ts"), "").unwrap();
+
+        let files = RepoFile::list(workspace.path());
+        let rules = load_unused_import_rules(&files);
+        let listed: Vec<(&str, &str)> = rules
+            .iter()
+            .map(|rule| (rule.tool.as_str(), rule.config.as_str()))
+            .collect();
+
+        assert_eq!(
+            listed,
+            [("knip", "frontend/knip.json"), ("knip", "knip.config.ts")]
+        );
+    }
+}

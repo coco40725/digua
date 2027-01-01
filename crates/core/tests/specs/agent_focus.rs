@@ -5,6 +5,7 @@ mod focus_targets;
 mod known_cards;
 mod placed_cards;
 mod recomputed_focus;
+mod removed_targets;
 mod search_candidates;
 mod selected_cards;
 mod step_limits;

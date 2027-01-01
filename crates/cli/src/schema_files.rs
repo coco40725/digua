@@ -83,13 +83,34 @@ fn load_migration(file_path: &Path, relative_path: &Path) -> Result<SqlScript, S
     })
 }
 
+#[cfg(test)]
+fn write_sql_files(tree_root: &Path, relative_paths: &[&str]) {
+    for relative_path in relative_paths {
+        let file_path = tree_root.join(relative_path);
+
+        std::fs::create_dir_all(file_path.parent().unwrap()).unwrap();
+        std::fs::write(file_path, "CREATE TABLE orders (id INT);").unwrap();
+    }
+}
+
+#[cfg(test)]
+fn list_loaded_paths(tree_root: &Path) -> Vec<String> {
+    let mut loaded_paths: Vec<String> = load_migrations(tree_root)
+        .unwrap()
+        .into_iter()
+        .map(|migration| migration.path)
+        .collect();
+
+    loaded_paths.sort();
+
+    loaded_paths
+}
+
 /// 功能：讀出資料表結構
 /// 規則：讀 `migrations` 資料夾裡的 SQL 檔，不分大小寫，也包含子資料夾
 #[cfg(test)]
 mod migration_folders_tests {
-    use std::path::Path;
-
-    use super::load_migrations;
+    use super::*;
 
     /// `backend/Migrations/Scripts/0219_drop.sql` 和 `db/migrations/V1__create.sql` 都會讀
     #[test]
@@ -136,25 +157,32 @@ mod migration_folders_tests {
 
         assert_eq!(list_loaded_paths(&tree_root), Vec::<String>::new());
     }
+}
 
-    fn write_sql_files(tree_root: &Path, relative_paths: &[&str]) {
-        for relative_path in relative_paths {
-            let file_path = tree_root.join(relative_path);
+/// 功能：讀出資料表結構
+/// 規則：`.git`、`node_modules`、`bin` 裡的 migration 不讀
+#[cfg(test)]
+mod skipped_folders_tests {
+    use super::*;
 
-            std::fs::create_dir_all(file_path.parent().unwrap()).unwrap();
-            std::fs::write(file_path, "CREATE TABLE orders (id INT);").unwrap();
-        }
-    }
+    /// 這三個資料夾裡的 `migrations/V1__create.sql` 都不讀，只讀 `db/migrations` 那份
+    #[test]
+    fn migrations_inside_skipped_folders_are_not_loaded() {
+        let workspace = tempfile::tempdir().unwrap();
 
-    fn list_loaded_paths(tree_root: &Path) -> Vec<String> {
-        let mut loaded_paths: Vec<String> = load_migrations(tree_root)
-            .unwrap()
-            .into_iter()
-            .map(|migration| migration.path)
-            .collect();
+        write_sql_files(
+            workspace.path(),
+            &[
+                ".git/migrations/V1__create.sql",
+                "backend/bin/migrations/V1__create.sql",
+                "db/migrations/V1__create.sql",
+                "node_modules/tool/migrations/V1__create.sql",
+            ],
+        );
 
-        loaded_paths.sort();
-
-        loaded_paths
+        assert_eq!(
+            list_loaded_paths(workspace.path()),
+            ["db/migrations/V1__create.sql"]
+        );
     }
 }

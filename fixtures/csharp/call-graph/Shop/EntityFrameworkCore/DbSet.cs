@@ -8,6 +8,10 @@ public sealed class DbSet<TEntity> : IEnumerable<TEntity>
     {
     }
 
+    public void Update(TEntity entity)
+    {
+    }
+
     public void Remove(TEntity entity)
     {
     }

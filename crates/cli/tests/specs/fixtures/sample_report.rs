@@ -53,7 +53,7 @@ pub fn write_report(report_directory: &Path) -> Result<(), String> {
     write_snapshot_report(report_directory, build_shop_snapshot())
 }
 
-fn write_snapshot_report(report_directory: &Path, snapshot_value: Value) -> Result<(), String> {
+pub fn write_snapshot_report(report_directory: &Path, snapshot_value: Value) -> Result<(), String> {
     let snapshot: Snapshot =
         serde_json::from_value(snapshot_value).map_err(|error| error.to_string())?;
     let report = trace_impact(&snapshot, &snapshot);

@@ -168,6 +168,27 @@ public sealed class ExtractedSnapshot
         return process.ExitCode == 0 ? snapshotText : throw new InvalidOperationException(standardError.Result);
     }
 
+    public static JsonElement ExtractFiles(IReadOnlyDictionary<string, string> files)
+    {
+        var repositoryRoot = Directory.CreateTempSubdirectory("digua-files-").FullName;
+
+        try
+        {
+            foreach (var (name, text) in files)
+            {
+                File.WriteAllText(Path.Combine(repositoryRoot, name), text);
+            }
+
+            var request = JsonSerializer.Serialize(new { protocol_version = 1, repository_root = repositoryRoot, revision = "files" });
+
+            return JsonDocument.Parse(RunExtractor(request)).RootElement.Clone();
+        }
+        finally
+        {
+            Directory.Delete(repositoryRoot, recursive: true);
+        }
+    }
+
     private static void EnsureEveryProjectAnalyzed(JsonElement root)
     {
         var skippedProjects = root.GetProperty("projects").EnumerateArray()
