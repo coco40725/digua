@@ -28,10 +28,10 @@ pub struct FocusCommand {
     /// a symbol, table:<name>, card:<card id> or a route. Repeatable.
     #[arg(long = "seed")]
     seeds: Vec<String>,
-    /// A card to show as is, usually card:<card id>; any note target shows the cards it lands on. Repeat for more.
+    /// A card to show as is, usually card:<card id>; any target --seed takes shows the cards it lands on. Repeat for more.
     #[arg(long)]
     show: Vec<String>,
-    /// A member to show on its card, resolved like note targets. Repeat for more.
+    /// A member to show on its card, given the same way as --seed. Repeat for more.
     #[arg(long)]
     expand: Vec<String>,
     /// A card or member to select; without --select the seeds are selected. Repeat for more.

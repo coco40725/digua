@@ -2,7 +2,7 @@
 
 ## JSON Schema 是格式的依據
 
-三層之間只靠 `schemas/` 的格式溝通（第 4 章規則 1）：extractor request、快照、`ViewData`，加上筆記、畫面選取和焦點。每一層用自己的語言手寫一份型別，靠 schema 和測試對齊：
+三層之間只靠 `schemas/` 的格式溝通（第 4 章規則 1）：extractor request、快照、`ViewData`，加上畫面選取和焦點。每一層用自己的語言手寫一份型別，靠 schema 和測試對齊：
 
 - 快照：Rust 有測試確認快照讀得進來、寫回去欄位不遺失；TypeScript extractor 的測試用 ajv 拿 schema 驗證 fixture 的快照。C# 的輸出用 schema 自動驗證尚未實作。
 - `ViewData`：Rust 的 `crates/core/src/view/view_data.rs`、`schemas/view-data.schema.json`、viewer 的 `viewer/src/view-data/raw/` 三份。`crates/core/tests/view_schema.rs` 用一個只認 `type`、`required`、`properties`、`additionalProperties`、`items`、`enum`、`const`、`anyOf`、`$ref` 的小驗證器，對測試組出的資料和 `viewer/demo/report.json` 各驗一次；Rust 型別多了欄位、schema 沒跟上，測試就會紅。viewer 那邊靠 `vue-tsc` 和用 demo 資料跑的測試。改格式時三邊要一起改。
@@ -17,7 +17,7 @@
 
 - **analyzer**：圖上可能出現的節點、邊、卡片、每條審查路徑畫哪些邊、卡片在第幾層、誰收在誰底下、局部圖用的類別 `uses`、相依地圖的單元樹和外部服務的分組、架構頁每個入口的路線，都由 core 算好放進 ViewData。走幾層、最多幾條這種上限也定在 core。
 - **viewer**：只能挑（深度、只看改動、搜尋）、藏（收合、眼睛）、排版、上色、翻譯。需要上下層或鄰居時，查 ViewData 給的欄位，不從邊一層一層往外找；點一張卡只看它直接相連的那一跳。
-- **agent**：`digua query` 從同一份 ViewData 重建查詢用的圖，回答的 symbol 都是 ViewData 的節點。AI 自己不產生節點或線，只寫筆記和挑起點：`digua focus` 只收目標字串，要看的卡和成員由 core 的 `build_focus` 從 ViewData 算出來，`focus.json` 只放卡片 key 和節點 id、不放邊；viewer 拿這些 id 查表放卡，線照 ViewData 畫，不用再走圖。
+- **agent**：`digua query` 從同一份 ViewData 重建查詢用的圖，回答的 symbol 都是 ViewData 的節點。AI 自己不產生節點或線，只挑起點：`digua focus` 只收目標字串，要看的卡和成員由 core 的 `build_focus` 從 ViewData 算出來，`focus.json` 只放卡片 key 和節點 id、不放邊；viewer 拿這些 id 查表放卡，線照 ViewData 畫，不用再走圖。
 - **`summary.md`**：也從 ViewData 寫出來。
 
 擋法見第 5 章：core 的 `view_review.rs`、`specs/queries/consistent_answers.rs`、`specs/dependency_map/head_version_edges.rs` 測試，viewer 的 `view-data/raw/` 型別切分、dependency-cruiser 和 `graphRules.test.ts`。viewer 想多畫一種關係，先在 core 算出來、加進 schema。

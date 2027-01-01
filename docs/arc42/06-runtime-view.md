@@ -48,11 +48,9 @@ sequenceDiagram
     cli-->>Agent: JSON；名稱對到好幾個時結束碼 2，附候選
     Agent->>cli: context --report
     cli->>Folder: 讀 context.json（沒有就回 mode: null）
-    Agent->>cli: note add --target --text --report
-    cli->>Folder: 讀 view-data.json，由 core 找掛點，寫 notes.json（先寫暫存檔再改名）
 ```
 
-每次查詢都重讀 `view-data.json`，用裡面 head 這邊的節點、程式之間的邊和 SQL 重建查詢用的圖（`build_view_graph_index`），不留常駐的狀態。刪掉的 symbol 和只在 base 才有的邊（`from_base`）不算。`view-data.json` 的 `version` 跟這版 digua 不同時，請使用者重新分析。筆記的目標依序認 `table:`、`card:`、頁面或 API 的 route，最後才當 symbol 名稱找（9.56）。
+每次查詢都重讀 `view-data.json`，用裡面 head 這邊的節點、程式之間的邊和 SQL 重建查詢用的圖（`build_view_graph_index`），不留常駐的狀態。刪掉的 symbol 和只在 base 才有的邊（`from_base`）不算。`view-data.json` 的 `version` 跟這版 digua 不同時，請使用者重新分析。焦點的目標依序認 `table:`、`card:`、頁面或 API 的 route，最後才當 symbol 名稱找（9.56）。
 
 `digua query deps [<單元>]` 不重建圖，直接交出 `architecture.dependencies` 裡的一層：沒給單元是最上層，給了就找 id 或名稱一樣的單元（名稱對到好幾個時結束碼 2，附候選；對到類別時結束碼 1，請 agent 改用 `query symbol`）。回答裡有這層的單元與建議的列、線另一端的單元和外部群組、這層所有的線（`edges`）、每條線的引用數與關係種類、循環、違反邊界規則的線、沒畫進來的測試和根目錄檔案數，以及邊界規則（`boundary_rules`）和規則設定檔讀得怎樣（`boundary_configs`），跟畫面要畫的是同一份（9.87）。
 
@@ -77,7 +75,7 @@ sequenceDiagram
     Core-->>Agent: symbol、入口的 route、table:<表名>、card:<卡片>，每類最多 20 個加總數
     Agent->>cli: focus --seed … --show … --expand … --select … --name reporting --report
     cli->>Folder: 讀 view-data.json
-    cli->>Core: 每個目標照筆記目標的規則對到節點（resolve_focus_target）
+    cli->>Core: 每個目標依序認表、卡片、route、symbol，對到節點（resolve_focus_target）
     alt 有一個目標對不到
         cli-->>Agent: 結束碼 1，stderr 寫是哪一個，什麼都不寫
     else 有一個目標對到好幾個 symbol
@@ -111,8 +109,6 @@ sequenceDiagram
     Browser->>serve: GET /api/report
     serve->>Folder: 讀 view-data.json
     loop 每 2 秒
-        Browser->>serve: GET /api/notes
-        serve->>Folder: 讀 notes.json（沒有就回 []）
         Browser->>serve: GET /api/focus
         serve->>Folder: 讀 focus.json（沒有就回 null）
     end
@@ -120,9 +116,9 @@ sequenceDiagram
     serve->>Folder: 寫 context.json，補上伺服器時間
 ```
 
-只聽 `127.0.0.1`。每條連線在自己的執行緒讀請求，讀完才排隊給主執行緒，一次處理一個（終端機的 WebSocket 例外，見下一節）；開著卻還沒送資料的連線不會擋住別的（9.55）。Host 不是 `127.0.0.1` 或 `localhost` 的請求回 403；`/api/context` 只收 `application/json`（9.55）。`/api/focus` 的路徑是寫死的，讀不到報告資料夾裡別的檔案。畫面要知道 agent 剛寫了焦點，跟筆記一樣靠每 2 秒輪詢，內容跟上次不同才重新解碼（11.42）。
+只聽 `127.0.0.1`。每條連線在自己的執行緒讀請求，讀完才排隊給主執行緒，一次處理一個（終端機的 WebSocket 例外，見下一節）；開著卻還沒送資料的連線不會擋住別的（9.55）。Host 不是 `127.0.0.1` 或 `localhost` 的請求回 403；`/api/context` 只收 `application/json`（9.55）。`/api/focus` 的路徑是寫死的，讀不到報告資料夾裡別的檔案。畫面要知道 agent 剛寫了焦點，靠每 2 秒輪詢，內容跟上次不同才重新解碼（11.42）。
 
-瀏覽器拿到 ViewData 之後，viewer 由 `view-data` 解碼、轉成畫面用的型別，`filter` 照現成欄位挑出要顯示的卡片和線，`layout` 交給 ELK 排版（在 Web Worker 裡跑），最後由 Vue 元件畫出來。這一路不會從邊再走出新的節點或線（第 5 章的 viewer 擋法）。agent 的焦點也走 `filter`：`buildAgentFocusPlan` 把 `focus.json` 的卡片 key 和節點 id 查表換成系統架構局部圖的起點、要整張展開的卡和要放的卡與列，`buildFocusStructure` 只放這些、只畫它們之間的 `uses`，不從邊往外找。`useServeBridge` 讀到新的焦點就交給 `useAgentRestriction`，切到系統架構、換掉局部圖的起點、套上限制（9.82）。畫面停在哪裡（模式、相依地圖的層和標出的卡、局部圖的起點、agent 聚焦、資料表結構圖）寫進網址的 hash，值都換成數字，再帶一個這份報告的記號（`report`），記號對不上就落到最上層；每換一處推一筆瀏覽器歷史，上一頁、下一頁一次退一層（9.92、9.94）。選取清單、筆記、搜尋要「定位」一張卡時，照 ViewData 的 `parent` 和 `service_groups` 查出它在相依地圖的哪一層，換到那一層再把卡標出來，不從邊往外找（9.94）。直接打開 `report.html` 時沒有伺服器，資料改從頁面裡內嵌的那份 ViewData 解開（9.47），筆記、選取和焦點都沒有。
+瀏覽器拿到 ViewData 之後，viewer 由 `view-data` 解碼、轉成畫面用的型別，`filter` 照現成欄位挑出要顯示的卡片和線，`layout` 交給 ELK 排版（在 Web Worker 裡跑），最後由 Vue 元件畫出來。這一路不會從邊再走出新的節點或線（第 5 章的 viewer 擋法）。agent 的焦點也走 `filter`：`buildAgentFocusPlan` 把 `focus.json` 的卡片 key 和節點 id 查表換成系統架構局部圖的起點、要整張展開的卡和要放的卡與列，`buildFocusStructure` 只放這些、只畫它們之間的 `uses`，不從邊往外找。`useServeBridge` 讀到新的焦點就交給 `useAgentRestriction`，切到系統架構、換掉局部圖的起點、套上限制（9.82）。畫面停在哪裡（模式、相依地圖的層和標出的卡、局部圖的起點、agent 聚焦、資料表結構圖）寫進網址的 hash，值都換成數字，再帶一個這份報告的記號（`report`），記號對不上就落到最上層；每換一處推一筆瀏覽器歷史，上一頁、下一頁一次退一層（9.92、9.94）。選取清單、搜尋要「定位」一張卡時，照 ViewData 的 `parent` 和 `service_groups` 查出它在相依地圖的哪一層，換到那一層再把卡標出來，不從邊往外找（9.94）。直接打開 `report.html` 時沒有伺服器，資料改從頁面裡內嵌的那份 ViewData 解開（9.47），選取和焦點都沒有。
 
 ## 終端機面板：serve 的 WebSocket
 
@@ -239,7 +235,7 @@ sequenceDiagram
         Job->>serve: 停下來之後狀態改成 canceled，原本開著的報告不變（9.147）
     end
     Browser->>serve: 轉到 /，畫面換成 viewer
-    Browser->>serve: GET /api/report、/api/notes、POST /api/context，都對到這份報告
+    Browser->>serve: GET /api/report、/api/focus、POST /api/context，都對到這份報告
     loop 打開時、視窗拿回焦點時（最多 10 秒一次），之後照間隔，最慢一分鐘問一次
         Browser->>serve: POST /api/freshness
         opt 離上次檢查超過 --freshness-interval（預設 300 秒；上次失敗就提早，15 秒起每次加倍），沒有分析在跑

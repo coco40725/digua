@@ -20,7 +20,7 @@
 | 頁面（`page`） | 前端 react-router 宣告的一條 route，巢狀 route 的路徑接起來，例如 `/orders/:id/edit` | 頁面是另外產生的 symbol，用 `renders` 邊連到它畫出的元件和外層 layout |
 | 會寫入的表 | 改動往下走得到、而且有 `INSERT`／`UPDATE`／`DELETE` 的表 | 只有 `SELECT` 的歸在「只讀取的表」，總覽表只寫數量 |
 | 焦點（focus） | agent 要畫面把架構圖聚焦到哪裡：顯示哪些卡、展開哪些成員、選取什麼，存在報告資料夾的 `focus.json`，只放 ViewData 的卡片 key 和節點 id | 不放邊，線照 ViewData 畫；只有一份，重新分析時照原本的目標字串重算；跟 MR 無關，最適合用只看架構的報告（base 和 head 同一個） |
-| 起點（seed） | 焦點從哪裡開始往上往下走：symbol、`table:<表名>`、`card:<卡片 key>`、頁面或 API 的 route，對法跟筆記目標一樣。一張卡片會對到卡上每個成員 | 往下走到資料表和外部服務，往上走到入口；沒給 `--select` 時選起點 |
+| 起點（seed） | 焦點從哪裡開始往上往下走：symbol、`table:<表名>`、`card:<卡片 key>`、頁面或 API 的 route，照 `table:`、`card:`、route、symbol 名稱的順序認（9.56）。一張卡片會對到卡上每個成員 | 往下走到資料表和外部服務，往上走到入口；沒給 `--select` 時選起點 |
 | 追不到入口（`unreached`） | 往上追不到任何入口的改動；焦點裡是往上走不到入口的起點 | 可能是沒在用的程式、只有測試會呼叫，也可能中間有斷點 |
 | 相依地圖（dependency map） | 系統架構的第一層：前端、後端各一區，單元由上往下排，底部是外部群組。存在 `architecture.dependencies`，`digua query deps` 讀的也是它 | `architecture.map` 是類別和成員的清單，畫面不直接畫它；相依地圖是把它們加總到專案、資料夾。以前的「系統地圖」已拿掉（9.94） |
 | 單元（unit） | 相依地圖上的一張卡：C# 專案、前端套件或 `src` 底下第一層的資料夾，往下照真的資料夾一層層分（找不到檔案位置的 C# 型別才照 namespace），最底是類別（前端是檔案） | 跟 MR 審核的「審查單元」無關 |

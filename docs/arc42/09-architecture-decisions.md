@@ -678,7 +678,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.54 主要用途改成本機 CLI 搭配 agent，拿掉 CI 整合
 
-**決定**　digua 不再接 CI：拿掉 `digua publish`、貼 GitLab／GitHub comment 的程式（`forge`、core 的 `comment`）和 `ci-templates/`。使用情境改成：使用者收到 MR，在本機請 AI agent 用 digua 分析；使用者看 viewer，在終端機問 agent 問題，agent 用 digua 的查詢指令回答，必要時把結論寫成筆記放進畫面。viewer 保留，是主要的畫面。對話留在終端機的 agent，viewer 不做對話面板。
+**決定**　digua 不再接 CI：拿掉 `digua publish`、貼 GitLab／GitHub comment 的程式（`forge`、core 的 `comment`）和 `ci-templates/`。使用情境改成：使用者收到 MR，在本機請 AI agent 用 digua 分析；使用者看 viewer，在終端機問 agent 問題，agent 用 digua 的查詢指令回答，必要時把結論寫成筆記放進畫面（筆記後來拿掉，見 9.56）。viewer 保留，是主要的畫面。對話留在終端機的 agent，viewer 不做對話面板。
 
 **為什麼**　實際用起來，審 MR 時身邊就有 agent，比讀一份貼在 MR 上的固定報告更常用；固定報告回答不了「這裡為什麼這樣」這種臨時的問題。在 viewer 裡做對話面板等於在 digua 裡再接一次模型、處理金鑰、跑工具迴圈，做出比終端機裡的 agent 更弱的東西。
 
@@ -688,11 +688,11 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 ## 9.55 `digua serve` 用標準函式庫的伺服器，一般請求單執行緒處理，只服務本機
 
-**決定**　`digua serve` 只用 `std::net::TcpListener`，綁 `127.0.0.1`。每條連線先在自己的執行緒讀完請求（`ReceivedRequest`），再照讀完的順序交給主執行緒；主執行緒一次處理一個，回完就關掉連線。連線開著卻還沒送資料時最多等 120 秒，開始送之後每次讀取最多等 5 秒；路由列在第 3 章的對外介面。畫面每 2 秒輪詢筆記，選取停 500 ms 後才送。Host 不是 `127.0.0.1` 或 `localhost` 的請求一律 403；`/api/context` 只收 `application/json`。
+**決定**　`digua serve` 只用 `std::net::TcpListener`，綁 `127.0.0.1`。每條連線先在自己的執行緒讀完請求（`ReceivedRequest`），再照讀完的順序交給主執行緒；主執行緒一次處理一個，回完就關掉連線。連線開著卻還沒送資料時最多等 120 秒，開始送之後每次讀取最多等 5 秒；路由列在第 3 章的對外介面。畫面每 2 秒輪詢焦點，選取停 500 ms 後才送。Host 不是 `127.0.0.1` 或 `localhost` 的請求一律 403；`/api/context` 只收 `application/json`。
 
 處理請求時唯一的例外是終端機面板的 `GET /api/terminal`（9.80）：主執行緒照樣檢查 Host、Origin 和 token（第 8 章），回 101 之後把這條 socket 交給一條自己的執行緒，主執行緒馬上回去接下一個請求。WebSocket 的格式交給 `tungstenite`，只用它的同步 API，不開 TLS；PTY 交給 `pty-process`。
 
-**為什麼**　使用者只有一個人、一個分頁，請求很少，不值得為此加 async runtime 或 HTTP 套件（9.1、9.17）。輪詢比 WebSocket 或 SSE 簡單，2 秒的延遲對「agent 寫完筆記、人看到」夠快。綁 localhost 只擋得住別台機器；瀏覽器裡別的網站還是能對 `127.0.0.1` 送請求，DNS rebinding 甚至讀得到回應。檢查 Host 擋住 rebinding，要求 JSON 讓別的網站沒辦法用不經 preflight 的表單送出假的選取。
+**為什麼**　使用者只有一個人、一個分頁，請求很少，不值得為此加 async runtime 或 HTTP 套件（9.1、9.17）。輪詢比 WebSocket 或 SSE 簡單，2 秒的延遲對「agent 寫完焦點、人看到」夠快。綁 localhost 只擋得住別台機器；瀏覽器裡別的網站還是能對 `127.0.0.1` 送請求，DNS rebinding 甚至讀得到回應。檢查 Host 擋住 rebinding，要求 JSON 讓別的網站沒辦法用不經 preflight 的表單送出假的選取。
 
 讀請求不放在主執行緒，是因為瀏覽器會先開好連線、之後才送請求。原本主執行緒會等這種連線 5 秒，實測開三條就讓下一個請求等了 17.9 秒；等滿 5 秒還會先回 400 關掉，之後才在這條連線上送的請求就失敗。讀請求的執行緒只碰自己的 socket，路由照樣在主執行緒跑，不用重新想鎖。
 
@@ -708,7 +708,9 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **落點**　`crates/cli/src/received_request.rs` 的 `receive_requests`，`serve_command.rs` 的 `serve_request`、`http_exchange.rs` 的 `route_request`、`is_local_host`、`terminal_endpoint.rs` 的 `TerminalEndpoint::open`、`terminal_connection.rs` 的 `serve_terminal_connection`、`viewer/src/composables/useServeBridge.ts`
 
-## 9.56 筆記和畫面選取是報告資料夾裡的 JSON 檔
+## 9.56 筆記和畫面選取是報告資料夾裡的 JSON 檔（筆記已拿掉）
+
+> 2026-12-13 拿掉筆記：`digua note`、`notes.json`、`GET /api/notes`、畫面的筆記分頁都沒有了。`context.json`、目標字串的認法和結束碼 2 照舊，現在由 `digua focus`（9.82）和 `digua query` 使用。
 
 **決定**　agent 寫的筆記存在 `notes.json`，畫面目前的選取存在 `context.json`，都跟報告放在同一個資料夾，格式見 `schemas/notes.schema.json`、`context.schema.json`。寫檔先寫暫存檔再改名。筆記的目標字串依序認：`table:表名`（對得到唯一一張帶 schema 的表時，改存成那個全名）、`card:卡片 id`、頁面或 API 的 route、symbol 名稱。名稱對到好幾個 symbol 時，`note add` 和 `query impact` 以結束碼 2 結束，stdout 是候選清單。
 
@@ -716,7 +718,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　兩個 agent 同時寫筆記會互相覆蓋（後寫的贏），沒有鎖。
 
-**落點**　`crates/core/src/query.rs` 的 `resolve_note_target`、`resolve_table_name`、`crates/cli/src/report_folder.rs`、`note_command.rs`、`viewer/src/filter/note-cards.ts` 的 `mapNotesToCards`
+**落點**　`crates/core/src/query.rs` 的 `resolve_note_target`、`resolve_table_name`、`crates/cli/src/report_folder.rs`、`query_command.rs`、`focus_command.rs`、`context_command.rs`
 
 ## 9.57 MR 畫布排完之後，卡片往群組頂端靠
 
@@ -906,7 +908,7 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 ## 9.76 畫面加一層瀏覽器端到端測試，照使用情境點一遍
 
-**決定**　`viewer/e2e/` 用 Playwright 開真的 `digua serve`（或直接打開 `report.html`），照使用者的步驟點：起始頁加專案、信任視窗、貼 MR 連結（含已合併的）、挑 branch、只看架構、最近的報告、分析失敗；MR 審核的只看改動、選方法、上下游切換、細節、檔案樹；系統架構的入口搜尋、勾路線、局部圖兩種版面、實作與覆寫的標示；`digua note`、`digua context` 跟畫面的往返。資料用 `fixtures/demo` 做的 git repo，extractor 換成重播 `viewer/e2e/fixtures/*-snapshot.json` 的假 extractor，不需要 .NET。CI 的 `browser` job 每次跑，失敗時上傳 Playwright 報告和 trace。
+**決定**　`viewer/e2e/` 用 Playwright 開真的 `digua serve`（或直接打開 `report.html`），照使用者的步驟點：起始頁加專案、信任視窗、貼 MR 連結（含已合併的）、挑 branch、只看架構、最近的報告、分析失敗；MR 審核的只看改動、選方法、上下游切換、細節、檔案樹；系統架構的入口搜尋、勾路線、局部圖兩種版面、實作與覆寫的標示；`digua focus`、`digua context` 跟畫面的往返。資料用 `fixtures/demo` 做的 git repo，extractor 換成重播 `viewer/e2e/fixtures/*-snapshot.json` 的假 extractor，不需要 .NET。CI 的 `browser` job 每次跑，失敗時上傳 Playwright 報告和 trace。
 
 **為什麼**　單元測試各自都對，組起來在畫面上才錯的問題一再出現：只看改動時資料庫區寫「沒碰到資料表」、局部圖的數字一直是 0、細節面板破版、說明視窗按 Esc 關不掉（全域快捷鍵把 Esc 吃掉了，這一層測試寫好才抓到）。有人發 PR 時，測試是第一道關卡，畫面這一層也要擋得住。
 
@@ -926,13 +928,13 @@ git 因為 dubious ownership 拒絕讀 repo 時（WSL 裡 Windows 磁碟的檔�
 
 ## 9.78 終端機那一側照 locale 環境變數挑語言，`--help` 只有英文
 
-**決定**　`digua` 在終端機跑的指令，照 `LC_ALL`、`LC_MESSAGES`、`LANG` 的順序取第一個有值的，`zh` 開頭用繁體中文，其他（包括 `C`、`POSIX`、都沒設）一律英文。這個語言用在 `digua analyze` 寫的 `summary.md`，以及 `digua query`、`digua context`、`digua note list` 的 `--format text` 輸出（目前只有空欄位的「（無）」／「(none)」）。從起始頁觸發的分析，`summary.md` 照該次請求的語言（9.77 的 cookie）。語言的判斷和 `UiLanguage` 一起搬到 `digua-core`，因為 `summary.md` 是 core 組的；讀環境變數留在 `cli` 的 `main.rs`，core 只拿到已經讀好的值。`summary.md` 每一句的兩種寫法集中在 `SummaryText`，`summary.rs` 只排段落。extractor 啟動失敗的訊息終端機和畫面都會出現，終端機照 locale，畫面照 cookie。JSON 輸出的欄位名稱和值不翻，那是給 agent 解析的。`digua --help` 的說明只有英文：clap 讀的 doc comment（`DiguaCommand`、各指令的參數 struct 與欄位）寫英文，其他 doc comment 照舊用中文。
+**決定**　`digua` 在終端機跑的指令，照 `LC_ALL`、`LC_MESSAGES`、`LANG` 的順序取第一個有值的，`zh` 開頭用繁體中文，其他（包括 `C`、`POSIX`、都沒設）一律英文。這個語言用在 `digua analyze` 寫的 `summary.md`，以及 `digua query`、`digua context` 的 `--format text` 輸出（目前只有空欄位的「（無）」／「(none)」）。從起始頁觸發的分析，`summary.md` 照該次請求的語言（9.77 的 cookie）。語言的判斷和 `UiLanguage` 一起搬到 `digua-core`，因為 `summary.md` 是 core 組的；讀環境變數留在 `cli` 的 `main.rs`，core 只拿到已經讀好的值。`summary.md` 每一句的兩種寫法集中在 `SummaryText`，`summary.rs` 只排段落。extractor 啟動失敗的訊息終端機和畫面都會出現，終端機照 locale，畫面照 cookie。JSON 輸出的欄位名稱和值不翻，那是給 agent 解析的。`digua --help` 的說明只有英文：clap 讀的 doc comment（`DiguaCommand`、各指令的參數 struct 與欄位）寫英文，其他 doc comment 照舊用中文。
 
 **為什麼**　瀏覽器有 `Accept-Language`，終端機對應的就是 locale 環境變數，判斷規則照 9.77：中文用繁體中文，其他英文，沒線索就英文。`summary.md` 多半是 agent 代跑、agent 先讀（`docs/agent-guide.md`），agent 的 shell 常常沒設 locale 或是 `C.UTF-8`，這時給英文，跟 GitHub 上的英文 README 一致；想看中文的人，本機 `LANG` 多半本來就是 `zh_TW.UTF-8`，不用多記一個參數。`--help` 不跟著 locale 換，是因為 clap 的 derive 在編譯期把 doc comment 變成說明文字，要換語言只能在執行期把每個指令、每個參數的說明重設一次，等於兩種語言各寫一份、還要對著參數名稱一個一個接，漏一個也不會有人發現；說明的主要讀者是 agent，英文最穩。
 
 **代價**　中文使用者看到的 `--help` 是英文。改指令或參數時，說明要用英文寫。同一個 MR 換語言再分析一次，起始頁會沿用快取的報告，`summary.md` 留在第一次的語言（11.40）。
 
-**落點**　`crates/core/src/ui_language.rs` 的 `UiLanguage::parse_locale_variables`；`crates/cli/src/main.rs` 的 `read_terminal_language`、`LOCALE_VARIABLES`；`crates/core/src/summary.rs` 的 `render_summary`、`crates/core/src/summary/summary_text.rs` 的 `SummaryText`；`crates/cli/src/plain_text.rs` 的 `render_answer`；`crates/cli/src/analyze_arguments.rs` 的 `run_analyze`、`report.rs` 的 `write_report`；`--help` 的英文說明在 `main.rs` 的 `CommandLine`、`DiguaCommand`，`analyze_arguments.rs`、`query_command.rs`、`note_command.rs`、`context_command.rs`、`serve_command.rs` 的參數型別
+**落點**　`crates/core/src/ui_language.rs` 的 `UiLanguage::parse_locale_variables`；`crates/cli/src/main.rs` 的 `read_terminal_language`、`LOCALE_VARIABLES`；`crates/core/src/summary.rs` 的 `render_summary`、`crates/core/src/summary/summary_text.rs` 的 `SummaryText`；`crates/cli/src/plain_text.rs` 的 `render_answer`；`crates/cli/src/analyze_arguments.rs` 的 `run_analyze`、`report.rs` 的 `write_report`；`--help` 的英文說明在 `main.rs` 的 `CommandLine`、`DiguaCommand`，`analyze_arguments.rs`、`query_command.rs`、`context_command.rs`、`serve_command.rs` 的參數型別
 
 ## 9.79 agent 寫 `focus.json` 讓原本的架構圖聚焦，不另外存功能子圖
 
@@ -1090,7 +1092,7 @@ WebSocket 上的訊息：
 
 **代價**　每個按鈕多一個小函式，script 變長，`vue/max-lines-per-block` 的 250 行比較快碰到。`xtask/src/verbs.rs` 多了 `show`、`hide` 兩個動詞。呼叫目標有選填參數時（`openSchema(table?)`），不能直接綁成 `@click="state.openSchema"`，不然 click 事件會被當成參數傳進去，所以要另外包一層（`openAllTables`）。`designRules.test.ts` 用正規表示式掃原始碼，沒有真的解析 CSS 和 HTML，寫法太特別時可能漏掉。
 
-DESIGN.md 裡沒寫成測試的規則：語意色只表示一件事、不拿語意色鋪大面積、畫布兩側不加常駐面板、不自己刻聊天介面、種類字寫 11px 等寬小寫英文、程式碼名稱字重 400、圖示線寬 1.3–1.5、狀態列只講事實。這幾條要看用途或畫出來的樣子才判斷得了，正規表示式分不出「這個橘色是改動還是裝飾」。`cargo doc` 沒放進 CI：文件沒有對外發布，而且 `focus_command.rs`、`note_command.rs` 的 clap 說明裡有 `table:<name>`，rustdoc 會當成沒關的 HTML 標籤；改成反引號，反引號又會跑進 `--help`。
+DESIGN.md 裡沒寫成測試的規則：語意色只表示一件事、不拿語意色鋪大面積、畫布兩側不加常駐面板、不自己刻聊天介面、種類字寫 11px 等寬小寫英文、程式碼名稱字重 400、圖示線寬 1.3–1.5、狀態列只講事實。這幾條要看用途或畫出來的樣子才判斷得了，正規表示式分不出「這個橘色是改動還是裝飾」。`cargo doc` 沒放進 CI：文件沒有對外發布，而且 `focus_command.rs` 的 clap 說明裡有 `table:<name>`，rustdoc 會當成沒關的 HTML 標籤；改成反引號，反引號又會跑進 `--help`。
 
 **落點**　`viewer/eslint.config.js` 的 `templateSyntax`、`conditionalClassItem`；`viewer/src/test/designRules.test.ts`、`viewer/src/test/fail-on-warning.ts`；`viewer/knip.json`，`viewer/src/i18n/messages.test.ts` 的 `isUsed`；`viewer/vite.config.ts` 的 `createStrictLogger`；`viewer/package.json` 的 `lint`；`xtask/src/verbs.rs`；`viewer/src/components/UiIcon.vue` 的 `external`、`arrow-left`
 
@@ -1317,7 +1319,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 **決定**
 
 - **拿掉系統地圖**：系統架構只剩分層的相依地圖（9.81、9.84、9.87–9.90），一路點下去是專案 → namespace 或資料夾 → 類別 → 局部圖。畫布標題列的「相依地圖／系統地圖」切換、「全部展開」「全部收起」、分區地圖本身（資料夾卡、「其他 N 個檔案」、系統地圖上的路線標記和連線）都刪了。MR 審核的畫布不受影響。
-- **定位**：選取清單、狀態列的「agent 看得到」、筆記、局部圖的路線卡、「找檔案或類別」的搜尋，原本都是切到系統地圖再捲到那張卡；現在一律交給 `locateCanvasCard`：
+- **定位**：選取清單、狀態列的「agent 看得到」、局部圖的路線卡、「找檔案或類別」的搜尋，原本都是切到系統地圖再捲到那張卡；現在一律交給 `locateCanvasCard`：
   - 類別（`class:<key>`）和它的方法（`<key>#<成員>`）：跳到列著那個類別的那一層（單元的 `parent`），網址加 `card`，那張卡加一圈亮藍外框，畫面移到它身上。
   - 資料表：打開資料表結構，聚焦那張表。
   - 外部服務：跳到最上層，標出它所在的外部群組。哪個服務在哪個群組由 core 給（`dependencies.service_groups`），併進「其他」的服務也查得到；viewer 不自己照名稱分組。
@@ -1340,7 +1342,7 @@ skill 只指路、細節交給 `digua guide`：兩份寫同樣的東西一定會
 - 舊網址（系統地圖、原樣 id）一律回到相依地圖最上層，以前分享出去的連結會失去原本的位置。
 - 拿掉系統地圖之後，沒有一張圖能同時看到所有類別；要看一整層的類別只能點進那一層。
 
-**落點**　`viewer/src/place/numbered-ids.ts` 的 `listNumberedIds`、`findIdNumber`、`findNumberedId`、`computeReportMark`，`place.ts` 的 `PlaceNumbers`（`report`）、`ArchitecturePlace.card`，`place-route.ts` 的 `encodePlace`、`decodePlace`（`RETIRED_MAP`、`REPORT_KEY`），`place-rules.ts` 的 `buildPlaceNumbers`；`viewer/src/filter/dependency-spot.ts` 的 `findDependencySpot`；`viewer/src/composables/useCardLocator.ts` 的 `locateCanvasCard`、`focusCanvasCard`，`useDependencyMap.ts` 的 `showDependencyCard`、`locateTick`；`DependencyCanvas.vue` 的 `placeLevelInView`，`DependencyUnitNode.vue`、`DependencyExternalNode.vue` 的 `located`；`ClassSearch.vue`、`CanvasPanel.vue`、`StatusBar.vue`、`NotesPanel.vue`、`MainCanvas.vue` 的 `locateRouteCard`；`crates/core/src/view/architecture/external_group_index.rs` 的 `map_service_cards`，`dependency_map.rs` 的 `service_groups`；`schemas/view-data.schema.json`（拿掉 `architecture.databases`）；測試 `viewer/src/place/place.test.ts`、`usePlaceHistory.test.ts`、`dependency-spot.test.ts`、`crates/core/tests/specs/dependency_map/`、`viewer/e2e/architecture.e2e.ts`、`history.e2e.ts`。刪掉 `viewer/src/layout/architecture-canvas.ts`、`architecture-cards.ts`、`architecture-edges.ts`、`architecture-folders.ts`、`system-cards.ts`、`viewer/src/filter/route-map-marks.ts`，core 的 `SystemLink`（`map.links`）、`FolderNode`（`groups[].root`）、`frontend_services`、`ArchitectureView.databases`（`database_groups.rs`、`DatabaseGroup`、`DatabaseTable`、`DatabaseSources`），viewer 的 `components/TraceStartName.vue`。
+**落點**　`viewer/src/place/numbered-ids.ts` 的 `listNumberedIds`、`findIdNumber`、`findNumberedId`、`computeReportMark`，`place.ts` 的 `PlaceNumbers`（`report`）、`ArchitecturePlace.card`，`place-route.ts` 的 `encodePlace`、`decodePlace`（`RETIRED_MAP`、`REPORT_KEY`），`place-rules.ts` 的 `buildPlaceNumbers`；`viewer/src/filter/dependency-spot.ts` 的 `findDependencySpot`；`viewer/src/composables/useCardLocator.ts` 的 `locateCanvasCard`、`focusCanvasCard`，`useDependencyMap.ts` 的 `showDependencyCard`、`locateTick`；`DependencyCanvas.vue` 的 `placeLevelInView`，`DependencyUnitNode.vue`、`DependencyExternalNode.vue` 的 `located`；`ClassSearch.vue`、`CanvasPanel.vue`、`StatusBar.vue`、`MainCanvas.vue` 的 `locateRouteCard`；`crates/core/src/view/architecture/external_group_index.rs` 的 `map_service_cards`，`dependency_map.rs` 的 `service_groups`；`schemas/view-data.schema.json`（拿掉 `architecture.databases`）；測試 `viewer/src/place/place.test.ts`、`usePlaceHistory.test.ts`、`dependency-spot.test.ts`、`crates/core/tests/specs/dependency_map/`、`viewer/e2e/architecture.e2e.ts`、`history.e2e.ts`。刪掉 `viewer/src/layout/architecture-canvas.ts`、`architecture-cards.ts`、`architecture-edges.ts`、`architecture-folders.ts`、`system-cards.ts`、`viewer/src/filter/route-map-marks.ts`，core 的 `SystemLink`（`map.links`）、`FolderNode`（`groups[].root`）、`frontend_services`、`ArchitectureView.databases`（`database_groups.rs`、`DatabaseGroup`、`DatabaseTable`、`DatabaseSources`），viewer 的 `components/TraceStartName.vue`。
 
 ## 9.95 同一張表的不同寫法併成一張；Dapper.Contrib 的呼叫和 `[Table]` 類別也算資料表；SQL 多追幾種組法
 
@@ -1726,7 +1728,7 @@ IMS 報告展開的層數從 87 層變成 366 層；超過 15 個單元的從 39
 **決定**
 
 - **路徑面板搬到畫布區最上面**：`DependencyTrail` 從 `DependencyCanvas` 搬到 `MainCanvas`，放在並排的相依地圖和局部圖上面，橫跨整個寬度；樣式從浮著的小框改成一條橫條（`surface` 底、下緣 1px 線）。內容照舊：相依地圖 › 專案 › 資料夾，圖／矩陣切換，循環數、違反數、沒畫的、分層設定。
-- **局部圖不接在麵包屑後面**：局部圖標題列多一個 `FocusOrigins`，每個起點一行「名字：在 位置」。位置由 `listFocusOrigins` 算：用 9.94 的 `findDependencySpot` 找出起點列在哪一層，再用路徑面板同一個 `listTrail` 寫出從最上層到那一層的每一段。點位置呼叫 `locateCanvasCard`，跟選取清單、筆記的「定位」一樣；分頁模式先切回地圖分頁。勾選路線和 agent 聚焦的局部圖不列。
+- **局部圖不接在麵包屑後面**：局部圖標題列多一個 `FocusOrigins`，每個起點一行「名字：在 位置」。位置由 `listFocusOrigins` 算：用 9.94 的 `findDependencySpot` 找出起點列在哪一層，再用路徑面板同一個 `listTrail` 寫出從最上層到那一層的每一段。點位置呼叫 `locateCanvasCard`，跟選取清單的「定位」一樣；分頁模式先切回地圖分頁。勾選路線和 agent 聚焦的局部圖不列。
 - **檔案路徑不像麵包屑**：詳情面板的 `PathCrumbs` 把「›」圖示換成 `/` 字元，讀起來就是一個檔案路徑。
 - **返回交給瀏覽器**：畫面上不另做上一頁、下一頁按鈕。往上一層點麵包屑，退回剛剛的狀態用瀏覽器（9.94 每換一層推一筆歷史）。
 
@@ -1762,7 +1764,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 **代價**
 
 - 只有沒有 namespace 的型別補組件名。兩個專案各有一個同 namespace、同名的型別時，還是會併成一張；沒有 namespace 的巢狀型別（`Program.Inner`）在 MR 頁也一樣。
-- 之前存下來的筆記、`focus.json` 如果指到 `cs:Program` 這種 key，對不到新的卡。
+- 之前存下來的 `focus.json` 如果指到 `cs:Program` 這種 key，對不到新的卡。
 - 巢狀型別只在架構圖上併進外層，MR 頁的巢狀類別照舊自己一張卡，兩邊的卡對不起來時，從 MR 頁定位到架構圖會找不到。
 - 判斷巢狀型別要靠 `type_declarations`，舊版 C# extractor 做的快照沒有這份資料，巢狀型別還是自己一個單元。
 - `via` 只認三種寫法。GraphQL 文件先存進變數、物件，再傳給送出的函式，或經過兩層函式才送出時，`via` 是第一個接到文件的函式，不一定是真正送出的那一層。舊快照沒有 `via`，相依地圖照舊由寫請求的地方出發。
@@ -1819,14 +1821,14 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 ## 9.113 系統架構維持單一左側欄，動態主分頁跟著目前畫布切換，檔案樹依視圖定位
 
-**決定**　拿掉探索視圖與局部圖裡各自獨立的第二條左欄，整個系統架構畫面只保留最左側一條 `ActivityRail` 加 `LeftPanel`。`ActivityRail` 維持四顆分頁：動態主分頁（看相依地圖時是「本層導覽」`DependencyExplorerSidebar`，在圖／探索／矩陣三種版面都能快速定位卡片；看局部圖時是「局部圖已選」`CanvasPanel`；並排同時開著地圖和局部圖時在面板頂端提供兩顆切換鈕）、路徑（`EntryCatalog`）、檔案（`FileTree`）、筆記（`NotesPanel`）。檔案樹在相依地圖下點擊檔案直接跳到該檔案所在那一層並聚焦卡片，資料夾右側附箭頭按鈕直接進入對應層（由 `findFolderDependencyScope` 依底層類別共同祖先算出）；在局部圖分頁下點擊檔案則加進局部圖並把畫面移到該張卡（即使已選取也會捲到它）。
+**決定**　拿掉探索視圖與局部圖裡各自獨立的第二條左欄，整個系統架構畫面只保留最左側一條 `ActivityRail` 加 `LeftPanel`。`ActivityRail` 維持四顆分頁：動態主分頁（看相依地圖時是「本層導覽」`DependencyExplorerSidebar`，在圖／探索／矩陣三種版面都能快速定位卡片；看局部圖時是「局部圖已選」`CanvasPanel`；並排同時開著地圖和局部圖時在面板頂端提供兩顆切換鈕）、路徑（`EntryCatalog`）、檔案（`FileTree`）、筆記（`NotesPanel`，後來拿掉，見 9.56）。檔案樹在相依地圖下點擊檔案直接跳到該檔案所在那一層並聚焦卡片，資料夾右側附箭頭按鈕直接進入對應層（由 `findFolderDependencyScope` 依底層類別共同祖先算出）；在局部圖分頁下點擊檔案則加進局部圖並把畫面移到該張卡（即使已選取也會捲到它）。
 
 **為什麼**　如果探索視圖和局部圖各自在畫布裡再長一條 260～300px 左欄，畫面會同時出現兩條左欄，把右側三欄聚焦圖與呼叫流擠到超出視窗，也讓兩條左欄職責重疊。原本檔案樹在系統架構下點了只會默默加進局部圖、重覆點甚至完全沒反應，讓想從專案資料夾切入看相依地圖的人無所適從。把所有導覽收斂回單一左側欄，右邊主畫布就能拿滿寬度畫圖。
 
 **代價**
 
 - 在並排模式同時開著相依地圖和局部圖時，「本層導覽」和「局部圖已選」共用同一個主分頁，要在面板頂端切一下才看得到另一邊。
-- 進入探索版面時若原本停在「路徑」或主分頁會自動切到「本層導覽」（停在「檔案」或「筆記」則維持原樣，避免中斷瀏覽）。
+- 進入探索版面時若原本停在「路徑」或主分頁會自動切到「本層導覽」（停在「檔案」則維持原樣，避免中斷瀏覽）。
 
 **落點**　`viewer/src/composables/useLayoutPrefs.ts` 的 `CanvasPanelView`、`canvasPanelView`；`viewer/src/composables/useDependencyMap.ts` 的 `dependencyExplorer`、`findFolderScope`；`viewer/src/composables/useReviewState.ts` 的 `showFocus`、`isFocusTabActive`、`isSplitFocus`、`activeCanvasView`；`viewer/src/components/ActivityRail.vue`、`LeftPanel.vue`、`DependencyExplorerView.vue`、`DependencyExplorerSidebar.vue`、`FocusPane.vue`、`MainCanvas.vue`、`CanvasPanel.vue`、`FileFolder.vue`；`viewer/src/composables/useFileFocus.ts` 的 `openFocusFile`、`openFolderLevel`；`viewer/src/filter/dependency-spot.ts` 的 `findFolderDependencyScope`；`viewer/src/specs/search/dependency-spot.test.ts`；DESIGN.md 的 Dependency map
 

@@ -9,7 +9,7 @@ use crate::query::{
 use crate::view::ViewData;
 use crate::view::feature::{FEATURE_NODE_LIMIT, walk_feature_subgraph};
 
-/// 把一個焦點目標字串照筆記目標的規則對到 `ViewData` 的節點；目標存在卻沒有節點時算沒對到。
+/// 把一個焦點目標字串照 `resolve_note_target` 的規則對到 `ViewData` 的節點；目標存在卻沒有節點時算沒對到。
 #[must_use]
 pub fn resolve_focus_target(view: &ViewData, graph: &CodeGraph, target: &str) -> FocusLookup {
     let note_target = match resolve_note_target(graph, target) {

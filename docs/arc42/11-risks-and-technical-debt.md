@@ -288,7 +288,7 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 
 ### 11.42 `digua serve` 的一般請求單執行緒、只聽本機、用輪詢
 
-一般請求一次只處理一個（終端機的 WebSocket 各自一條執行緒，不算在內，見 9.55），一個慢的請求（例如很大的 `view-data.json`）會讓其他請求排隊。只聽 `127.0.0.1`，不能從別台機器看。筆記和 agent 的焦點都靠畫面每 2 秒輪詢，最慢 2 秒才出現；伺服器停掉時畫面只顯示「連不上」，不會自己重連到新的 port。`digua serve` 改完 viewer 要重新編譯才會帶到新的畫面，因為範本是編進執行檔的。
+一般請求一次只處理一個（終端機的 WebSocket 各自一條執行緒，不算在內，見 9.55），一個慢的請求（例如很大的 `view-data.json`）會讓其他請求排隊。只聽 `127.0.0.1`，不能從別台機器看。agent 的焦點靠畫面每 2 秒輪詢，最慢 2 秒才出現；伺服器停掉時畫面只顯示「連不上」，不會自己重連到新的 port。`digua serve` 改完 viewer 要重新編譯才會帶到新的畫面，因為範本是編進執行檔的。
 
 **落點**　`crates/cli/src/serve_command.rs`、`viewer/src/composables/useServeBridge.ts`、`viewer/src/composables/useAgentFocus.ts`；`crates/cli/src/http_exchange.rs` 的 `route_request`
 
@@ -297,12 +297,6 @@ viewer 的架構模式用 `cs:<Namespace>.<Type>` 拿 class 的摘要和宣告�
 卡片移動後 ELK 的線路線對不上，改畫直線，線可能穿過中間的卡片。往上靠只收掉垂直的空白，左右的寬度不變，寬的 MR 還是很寬。
 
 **落點**　`viewer/src/layout/column-compaction.ts`、`viewer/src/layout/row-routes.ts` 的 `buildDirectRoute`
-
-### 11.45 有些筆記在畫面上點不過去
-
-筆記掛的卡片如果因為深度收合沒畫在目前的畫布上，筆記分頁會標「不在目前的畫布上」，不會自動展開或換頁面。掛在 API route 上的筆記，只有那支 API 出現在左邊的 API 清單時才點得過去；頁面底下的 API 路徑不算。
-
-**落點**　`viewer/src/components/NotesPanel.vue` 的 `isReachable`、`openNote`
 
 ### 11.39 「改動碰到的下游」只看行，變數只追一層
 
