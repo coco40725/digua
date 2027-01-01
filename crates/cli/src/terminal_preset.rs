@@ -74,7 +74,9 @@ fn create_shell_preset(user_shell: Option<&OsStr>) -> TerminalPreset {
 /// 規則：沒指定指令時等使用者選，並列出已安裝的 agent 和 shell
 #[cfg(test)]
 mod terminal_choices_tests {
+    #[cfg(unix)]
     use std::ffi::OsString;
+    #[cfg(unix)]
     use std::path::Path;
 
     use super::*;
