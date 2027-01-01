@@ -82,3 +82,20 @@ fn column_access_lists_the_columns_each_method_touches() {
 
     insta::assert_json_snapshot!(extensions.column_access);
 }
+
+/// `WITH` 後面接 `UPDATE`：被改的表列出寫進去的欄位
+#[test]
+fn update_after_a_common_table_reports_the_columns_it_sets() {
+    let usages = list_usages(
+        "WITH late AS (SELECT id FROM shop.shipments) UPDATE shop.orders SET total = 0 WHERE id = @Id",
+    );
+
+    assert!(
+        usages.contains(&build_usage(
+            "shop.orders",
+            SqlOperation::Update,
+            &["total"]
+        )),
+        "{usages:?}"
+    );
+}

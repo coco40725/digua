@@ -21,7 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
 use keyword_scan::collect_keyword_accesses;
-use sqlparser::ast::{Statement, visit_relations};
+use sqlparser::ast::{SetExpr, Statement, Visit, With, visit_relations};
 use sqlparser::dialect::MySqlDialect;
 use sqlparser::parser::Parser;
 
@@ -172,32 +172,66 @@ fn wrap_list_parameter(word: &str) -> String {
 }
 
 fn collect_statement_accesses(statement: &Statement) -> Vec<TableAccess> {
+    let (common_tables, main_statement) = split_common_tables(statement);
+    let common_accesses = common_tables
+        .into_iter()
+        .flat_map(list_relation_names)
+        .map(|table| create_access(table, SqlOperation::Select));
+
+    common_accesses
+        .chain(collect_main_accesses(main_statement))
+        .collect()
+}
+
+/// `WITH …` 後面接寫入時，把前面的 CTE 和真正寫入的那一句分開；其他語句整句都是後者。
+fn split_common_tables(statement: &Statement) -> (Option<&With>, &Statement) {
+    let Statement::Query(query) = statement else {
+        return (None, statement);
+    };
+
+    match query.body.as_ref() {
+        SetExpr::Insert(main_statement)
+        | SetExpr::Update(main_statement)
+        | SetExpr::Delete(main_statement) => (query.with.as_ref(), main_statement),
+        _ => (None, statement),
+    }
+}
+
+fn collect_main_accesses(statement: &Statement) -> Vec<TableAccess> {
     let statement_text = statement.to_string();
     let leading_keyword = statement_text.split_whitespace().next().unwrap_or_default();
     let operation = SqlOperation::classify(leading_keyword);
-    let mut tables: Vec<String> = Vec::new();
 
-    let _ = visit_relations(statement, |relation| {
+    list_relation_names(statement)
+        .into_iter()
+        .enumerate()
+        .map(|(position, table)| match position {
+            0 => create_access(table, operation),
+            _ => create_access(table, SqlOperation::Select),
+        })
+        .collect()
+}
+
+fn list_relation_names(node: &impl Visit) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+
+    let _ = visit_relations(node, |relation| {
         let relation_name = relation.to_string();
 
-        tables.push(normalize_table_name(&relation_name));
+        names.push(normalize_table_name(&relation_name));
 
         ControlFlow::<()>::Continue(())
     });
 
-    tables
-        .into_iter()
-        .enumerate()
-        .map(|(position, table)| TableAccess {
-            table,
-            operation: if position == 0 {
-                operation
-            } else {
-                SqlOperation::Select
-            },
-            heuristic: false,
-        })
-        .collect()
+    names
+}
+
+fn create_access(table: String, operation: SqlOperation) -> TableAccess {
+    TableAccess {
+        table,
+        operation,
+        heuristic: false,
+    }
 }
 
 fn normalize_table_name(name: &str) -> String {

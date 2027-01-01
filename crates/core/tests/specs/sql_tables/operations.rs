@@ -72,3 +72,46 @@ fn quoted_table_name_is_unquoted() {
         [("shop.orders".to_owned(), SqlOperation::Select, false)]
     );
 }
+
+/// `WITH` 後面接 `UPDATE`、`DELETE`、`INSERT`：被寫的表記成修改、刪除、新增，`WITH` 裡查的表記成讀取
+#[test]
+fn write_after_a_common_table_is_a_write() {
+    let writes = [
+        (
+            "UPDATE shop.orders SET late = 1 WHERE id IN (SELECT id FROM late_ids)",
+            SqlOperation::Update,
+        ),
+        (
+            "DELETE FROM shop.orders WHERE id IN (SELECT id FROM late_ids)",
+            SqlOperation::Delete,
+        ),
+        (
+            "INSERT INTO shop.orders (id) SELECT id FROM late_ids",
+            SqlOperation::Insert,
+        ),
+    ];
+
+    for (statement, operation) in writes {
+        let accesses = describe_accesses(&format!(
+            "WITH late_ids AS (SELECT id FROM shop.shipments) {statement}"
+        ));
+
+        assert!(
+            accesses.contains(&("shop.orders".to_owned(), operation, false)),
+            "{accesses:?}"
+        );
+        assert!(
+            accesses.contains(&("shop.shipments".to_owned(), SqlOperation::Select, false)),
+            "{accesses:?}"
+        );
+    }
+}
+
+/// `REPLACE INTO` 的表記成新增
+#[test]
+fn replace_is_an_insert() {
+    assert_eq!(
+        describe_accesses("REPLACE INTO shop.orders (id) VALUES (1)"),
+        [("shop.orders".to_owned(), SqlOperation::Insert, false)]
+    );
+}

@@ -28,6 +28,8 @@ const NON_TABLE_WORDS: [&str; 12] = [
     "AS",
     "JSON_TABLE",
 ];
+const COMMON_TABLE_START: &str = "WITH";
+const MAIN_STARTS: [&str; 5] = ["SELECT", "INSERT", "UPDATE", "DELETE", "REPLACE"];
 const STATEMENT_TARGET_WORDS: usize = 3;
 
 struct ScanState {
@@ -45,15 +47,50 @@ pub fn collect_keyword_accesses(sql: &str) -> Vec<TableAccess> {
         .into_iter()
         .filter(|token| !matches!(token, Token::Whitespace(_)))
         .collect();
-    let statement_operation = SqlOperation::classify(&read_leading_word(&meaningful));
+
+    meaningful
+        .split(|token| *token == Token::SemiColon)
+        .flat_map(|statement_tokens| {
+            let main_start = find_main_start(statement_tokens);
+            let (common_tables, main_tokens) = statement_tokens.split_at(main_start);
+
+            [common_tables, main_tokens]
+        })
+        .flat_map(collect_clause_accesses)
+        .collect()
+}
+
+fn find_main_start(statement_tokens: &[Token]) -> usize {
+    if !read_leading_word(statement_tokens).eq_ignore_ascii_case(COMMON_TABLE_START) {
+        return 0;
+    }
+
+    let mut depth = 0_usize;
+    let main_start = statement_tokens.iter().position(|token| {
+        match token {
+            Token::LParen => depth += 1,
+            Token::RParen => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+
+        depth == 0 && is_word_among(token, &MAIN_STARTS)
+    });
+
+    main_start.unwrap_or_default()
+}
+
+fn collect_clause_accesses(clause_tokens: &[Token]) -> Vec<TableAccess> {
+    let statement_operation = SqlOperation::classify(&read_leading_word(clause_tokens));
     let mut state = ScanState {
         paren_groups: Vec::new(),
         previous_word: None,
         word_position: 0,
     };
 
-    (0..meaningful.len())
-        .filter_map(|index| read_token_access(&meaningful, index, &mut state, statement_operation))
+    (0..clause_tokens.len())
+        .filter_map(|index| {
+            read_token_access(clause_tokens, index, &mut state, statement_operation)
+        })
         .collect()
 }
 
@@ -140,13 +177,18 @@ fn is_table_position(keyword: &str, state: &ScanState) -> bool {
 }
 
 fn is_query_start(token: Option<&Token>) -> bool {
-    let Some(Token::Word(word)) = token else {
+    token.is_some_and(|known_token| is_word_among(known_token, &QUERY_STARTS))
+}
+
+fn is_word_among(token: &Token, words: &[&str]) -> bool {
+    let Token::Word(word) = token else {
         return false;
     };
 
-    QUERY_STARTS
-        .iter()
-        .any(|start| word.value.eq_ignore_ascii_case(start))
+    word.quote_style.is_none()
+        && words
+            .iter()
+            .any(|known_word| word.value.eq_ignore_ascii_case(known_word))
 }
 
 fn read_table_name(tokens: &[Token], start: usize) -> Option<String> {
@@ -170,14 +212,7 @@ fn read_table_name(tokens: &[Token], start: usize) -> Option<String> {
 }
 
 fn is_target_modifier(token: &Token) -> bool {
-    let Token::Word(word) = token else {
-        return false;
-    };
-
-    word.quote_style.is_none()
-        && TARGET_MODIFIERS
-            .iter()
-            .any(|modifier| word.value.eq_ignore_ascii_case(modifier))
+    is_word_among(token, &TARGET_MODIFIERS)
 }
 
 fn is_table_name_part(part: &Word) -> bool {

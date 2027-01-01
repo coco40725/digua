@@ -7,7 +7,7 @@ use sqlparser::ast::{
 
 use crate::trace::sql::{
     ColumnUsage, HOLE, SqlOperation, is_application_table, normalize_table_name, parse_statements,
-    rewrite_list_parameters,
+    rewrite_list_parameters, split_common_tables,
 };
 
 const ALL_COLUMNS: &str = "*";
@@ -148,7 +148,8 @@ pub fn parse_column_usages(sql: &str) -> Vec<ColumnUsage> {
 
 fn collect_statement_usages(statement: &Statement) -> Vec<ColumnUsage> {
     let mut reader = ColumnReader::default();
-    let write_target = find_write_target(statement);
+    let (_, main_statement) = split_common_tables(statement);
+    let write_target = find_write_target(main_statement);
 
     if let Some(target) = &write_target {
         reader.add_table(&target.table, None);

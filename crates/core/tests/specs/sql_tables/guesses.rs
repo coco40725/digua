@@ -101,3 +101,49 @@ fn keyword_fallback_skips_parameters_and_keeps_modifiers_off_the_name() {
         [("shop.orders".to_owned(), SqlOperation::Update, true)]
     );
 }
+
+/// 讀不懂的 SQL 有三句，依序是刪除、新增、修改：三張表各自記成刪除、新增、修改
+#[test]
+fn every_statement_keeps_its_own_operation_when_guessing() {
+    let accesses = describe_accesses(
+        "DELETE FROM shop.carts WHERE id = ? ???; INSERT INTO shop.cart_log (id) VALUES (1); UPDATE shop.orders SET total = 0",
+    );
+
+    assert_eq!(
+        accesses,
+        [
+            ("shop.cart_log".to_owned(), SqlOperation::Insert, true),
+            ("shop.carts".to_owned(), SqlOperation::Delete, true),
+            ("shop.orders".to_owned(), SqlOperation::Update, true),
+        ]
+    );
+}
+
+/// 讀不懂的 `WITH … UPDATE`：被改的表記成修改，`WITH` 裡查的表記成讀取
+#[test]
+fn write_after_a_common_table_is_still_a_write_when_guessing() {
+    let accesses = describe_accesses(
+        "WITH late (id) AS (SELECT id FROM shop.shipments) UPDATE shop.orders SET late = 1 WHERE id = ? ???",
+    );
+
+    assert_eq!(
+        accesses,
+        [
+            ("shop.orders".to_owned(), SqlOperation::Update, true),
+            ("shop.shipments".to_owned(), SqlOperation::Select, true),
+        ]
+    );
+}
+
+/// 讀不懂的 `SELECT`，字串寫著 `FROM shop.fake`、註解寫著 `UPDATE shop.old`：只列真正查的那張表
+#[test]
+fn keywords_inside_strings_and_comments_are_not_tables() {
+    let accesses = describe_accesses(
+        "SELECT 'FROM shop.fake' /* UPDATE shop.old */ FROM shop.orders WHERE id = ? ???",
+    );
+
+    assert_eq!(
+        accesses,
+        [("shop.orders".to_owned(), SqlOperation::Select, true)]
+    );
+}
