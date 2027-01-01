@@ -1,5 +1,6 @@
 mod backend_folders;
 mod class_counts;
+mod database_group;
 mod extension_owners;
 mod external_groups;
 mod frontend_folders;

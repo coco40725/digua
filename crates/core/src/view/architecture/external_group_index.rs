@@ -150,6 +150,8 @@ fn merge_small_groups(
         return groups;
     }
 
+    ensure_database_kept(&mut groups);
+
     let merged_groups = groups.split_off(MAX_NAMED_GROUPS);
     let merged_ids: BTreeSet<&str> = merged_groups
         .iter()
@@ -172,4 +174,17 @@ fn merge_small_groups(
     });
 
     groups
+}
+
+fn ensure_database_kept(groups: &mut Vec<ExternalGroup>) {
+    let small_database = groups
+        .iter()
+        .position(|group| group.id == DATABASE_GROUP_ID)
+        .filter(|position| *position >= MAX_NAMED_GROUPS);
+
+    if let Some(position) = small_database {
+        let database_group = groups.remove(position);
+
+        groups.insert(MAX_NAMED_GROUPS - 1, database_group);
+    }
 }
