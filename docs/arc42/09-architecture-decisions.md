@@ -2632,7 +2632,6 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - **C#**：`[Trait("Feature", …)]`、`[Trait("Rule", …)]`，例子寫在 `DisplayName`；放 `Specs/<功能>/<規則>.cs`。
 - **TypeScript extractor、viewer、e2e**：`describe('功能：…')` 裡面放 `describe('規則：…')`，一個檔只放一個功能；extractor 放 `test/specs/<功能>/`，viewer 放 `src/specs/<功能>/`，e2e 留在 `viewer/e2e/`，一個檔可以有好幾個功能。
 - **用 lint 擋**：沒寫功能、規則、例子，也沒標類別的測試過不了；功能名要在 `docs/test-specs/features.json` 裡，規則測試要放在那個功能的資料夾，同一種語言裡一條規則只能屬於一個功能，規則和例子要有中文、句尾不加句號。Rust 由 `cargo xtask lint` 擋，viewer 由 ESLint 擋，兩個 extractor 沒有能掛這條的 lint，各用一個測試擋。
-- 現有測試都搬完了。`docs/test-specs/pending.txt` 是還沒改寫的檔案名單，現在是空的，只留給開著的分支合併時暫放；改寫好沒拿掉也會被擋。
 
 **為什麼**　測試名稱是英文，又照模組分，不看程式碼就不知道某個功能有哪些規則、有沒有測過。
 
@@ -2650,7 +2649,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - viewer 的測試檔從 105 個變 153 個，每個檔都要開一次 jsdom，`vitest` 在同一台機器上從約 10 秒變成約 14 秒。
 - 句子寫得好不好懂、例子和斷言合不合，機器擋不了，要靠人看。
 
-**落點**　`docs/test-specs/features.json`、`docs/test-specs/pending.txt`；`xtask/src/rules/test_specs.rs`、`spec_group.rs`、`spec_outline.rs`；`viewer/eslint-rules/test-specs.js`；`extractors/typescript/test/spec-format.test.ts`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/SpecFormatTests.cs`；`crates/core/tests/specs/`、`crates/cli/src/merge_request_link.rs`、`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/Specs/`、`extractors/typescript/test/specs/`、`viewer/src/specs/`；`.claude/skills/rust-coding/SKILL.md` 第 6 節、`.claude/skills/csharp-extractor-coding/SKILL.md`
+**落點**　`docs/test-specs/features.json`；`xtask/src/rules/test_specs.rs`、`spec_group.rs`、`spec_outline.rs`；`viewer/eslint-rules/test-specs.js`；`extractors/typescript/test/spec-format.test.ts`；`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/SpecFormatTests.cs`；`crates/core/tests/specs/`、`crates/cli/src/merge_request_link.rs`、`extractors/csharp/tests/Digua.Extractor.CSharp.Tests/Specs/`、`extractors/typescript/test/specs/`、`viewer/src/specs/`；`.claude/skills/rust-coding/SKILL.md` 第 6 節、`.claude/skills/csharp-extractor-coding/SKILL.md`
 
 ## 9.156 extractor 列出每個測試，種類照程式實際碰到什麼判斷
 

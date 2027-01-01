@@ -19,22 +19,10 @@ pub fn collect_violations(source: &ParsedSource, catalog: &SpecCatalog) -> Vec<V
         return Vec::new();
     }
 
-    let violations: Vec<Violation> = SpecGroup::collect(source)
+    SpecGroup::collect(source)
         .iter()
         .flat_map(|group| report_group(source, group, catalog))
-        .collect();
-
-    if !catalog.is_pending(&source.relative_path) {
-        return violations;
-    }
-
-    if violations.is_empty() {
-        let message = "已經改寫好了，從 docs/test-specs/pending.txt 拿掉".to_owned();
-
-        return vec![Violation::new(RULE, 1, message)];
-    }
-
-    Vec::new()
+        .collect()
 }
 
 /// 同一條規則只能屬於一個功能；回傳掛在好幾個功能底下的規則。

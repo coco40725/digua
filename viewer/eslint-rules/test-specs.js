@@ -7,7 +7,6 @@ const MODIFIERS = ['each', 'skip', 'only', 'fixme', 'fails'];
 
 const readText = (path) => readFileSync(resolve(REPOSITORY, path), 'utf8');
 const features = new Map(JSON.parse(readText('docs/test-specs/features.json')).map(({ name, folder }) => [name, folder]));
-const pendingPaths = new Set(readText('docs/test-specs/pending.txt').split('\n').filter(Boolean));
 const featuresByRule = new Map();
 
 function readCallName(callee) {
@@ -71,8 +70,6 @@ const testSpecs = {
   meta: { type: 'problem', schema: [] },
   create(context) {
     const path = context.filename.replaceAll('\\', '/').replace(/^.*\/(viewer\/(src|e2e)\/)/, '$1');
-    const problems = [];
-    let testCount = 0;
 
     return {
       CallExpression(node) {
@@ -81,17 +78,9 @@ const testSpecs = {
 
         if (isInnerCall || !isTest) return;
 
-        testCount += 1;
-
         const message = findProblem(path, listGroupTitles(context.sourceCode.getAncestors(node)), readTitle(node));
 
-        if (message !== undefined) problems.push({ node, message });
-      },
-      'Program:exit'(node) {
-        const isPending = pendingPaths.has(path);
-
-        if (!isPending) problems.forEach((problem) => context.report(problem));
-        if (isPending && testCount > 0 && problems.length === 0) context.report({ node, message: '已經改寫好了，從 docs/test-specs/pending.txt 拿掉' });
+        if (message !== undefined) context.report({ node, message });
       },
     };
   },

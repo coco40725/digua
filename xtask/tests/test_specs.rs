@@ -10,18 +10,13 @@ const SPEC_PATH: &str = "crates/core/tests/specs/search/prefix.rs";
 const LABEL: &str = "//! 功能：搜尋\n//! 規則：打開頭就找得到\n\n";
 const EXAMPLE: &str = "/// 打 `rep`：找得到報告\n#[test]\nfn finds_it() {}\n";
 
-fn collect_messages(path: &str, text: &str, pending: &str) -> Vec<String> {
-    let catalog = SpecCatalog::parse(FEATURES, pending).unwrap_or_default();
+fn count_violations(path: &str, text: &str) -> usize {
+    let catalog = SpecCatalog::parse(FEATURES).unwrap_or_default();
 
     lint_file(path, text, &catalog)
-        .into_iter()
+        .iter()
         .filter(|violation| violation.rule == "test_specs")
-        .map(|violation| violation.message)
-        .collect()
-}
-
-fn count_violations(path: &str, text: &str) -> usize {
-    collect_messages(path, text, "").len()
+        .count()
 }
 
 #[test]
@@ -111,14 +106,6 @@ fn support_file_without_tests_needs_no_label() {
     let path = "crates/core/tests/support/mod.rs";
 
     assert_eq!(count_violations(path, "pub fn build_report() {}\n"), 0);
-}
-
-#[test]
-fn pending_file_is_skipped_until_it_is_rewritten() {
-    let rewritten = format!("{LABEL}{EXAMPLE}");
-
-    assert_eq!(collect_messages(SPEC_PATH, EXAMPLE, SPEC_PATH).len(), 0);
-    assert_eq!(collect_messages(SPEC_PATH, &rewritten, SPEC_PATH).len(), 1);
 }
 
 #[test]

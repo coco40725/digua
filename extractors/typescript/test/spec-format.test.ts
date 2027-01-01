@@ -17,7 +17,6 @@ function readText(path: string): string {
 }
 
 const features = new Map((JSON.parse(readText('docs/test-specs/features.json')) as { name: string; folder: string }[]).map(({ name, folder }) => [name, folder]));
-const pendingPaths = new Set(readText('docs/test-specs/pending.txt').split('\n').filter(Boolean));
 
 function readTitle(call: ts.CallExpression): string {
   const title = call.arguments[0];
@@ -64,14 +63,10 @@ const PAGES_SPEC = `${TEST_ROOT}specs/pages.test.ts`;
 
 describe('不是規則：結構防線', () => {
   test('每個測試都寫明功能、規則和例子，或標明不是規則', () => {
-    const problems = testPaths.filter((path) => !pendingPaths.has(path)).flatMap((path) => listProblems(path, readText(path)).map((problem) => `${path}：${problem}`));
+    const problems = testPaths.flatMap((path) => listProblems(path, readText(path)).map((problem) => `${path}：${problem}`));
 
     assert.ok(testPaths.length > 0);
     assert.deepEqual(problems, []);
-  });
-
-  test('改寫好的檔案要從暫時名單拿掉', () => {
-    assert.deepEqual(testPaths.filter((path) => pendingPaths.has(path) && listProblems(path, readText(path)).length === 0), []);
   });
 
   test('寫法不對的都抓得到，寫對的不擋', () => {

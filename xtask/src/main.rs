@@ -10,7 +10,6 @@ use xtask::spec_group::SpecGroup;
 
 const LINTED_DIRECTORIES: [&str; 2] = ["crates", "xtask"];
 const FEATURES_PATH: &str = "docs/test-specs/features.json";
-const PENDING_PATH: &str = "docs/test-specs/pending.txt";
 
 fn main() -> ExitCode {
     let command = std::env::args().nth(1).unwrap_or_default();
@@ -38,13 +37,13 @@ fn run_lint() -> ExitCode {
         .iter()
         .map(|source_path| report_file(&workspace_root, source_path, &catalog))
         .sum();
-    let catalog_violations = list_catalog_violations(&workspace_root, &source_paths, &catalog);
+    let shared_rules = list_shared_rules(&collect_spec_groups(&source_paths));
 
-    for message in &catalog_violations {
-        eprintln!("[test_specs] {message}");
+    for rule in &shared_rules {
+        eprintln!("[test_specs] 同一條規則掛在兩個功能底下：{rule}");
     }
 
-    let violation_count = file_violation_count + catalog_violations.len();
+    let violation_count = file_violation_count + shared_rules.len();
 
     if violation_count > 0 {
         eprintln!("xtask lint：{violation_count} 個違規");
@@ -66,26 +65,8 @@ fn show_specs() -> ExitCode {
 
 fn load_catalog(workspace_root: &Path) -> Option<SpecCatalog> {
     let features_text = std::fs::read_to_string(workspace_root.join(FEATURES_PATH)).ok()?;
-    let pending_text =
-        std::fs::read_to_string(workspace_root.join(PENDING_PATH)).unwrap_or_default();
 
-    SpecCatalog::parse(&features_text, &pending_text)
-}
-
-fn list_catalog_violations(
-    workspace_root: &Path,
-    source_paths: &[PathBuf],
-    catalog: &SpecCatalog,
-) -> Vec<String> {
-    let missing_files = catalog
-        .list_pending()
-        .filter(|path| !workspace_root.join(path).exists())
-        .map(|path| format!("{PENDING_PATH} 列了不存在的檔案：{path}"));
-    let shared_rules = list_shared_rules(&collect_spec_groups(source_paths))
-        .into_iter()
-        .map(|rule| format!("同一條規則掛在兩個功能底下：{rule}"));
-
-    missing_files.chain(shared_rules).collect()
+    SpecCatalog::parse(&features_text)
 }
 
 fn collect_spec_groups(source_paths: &[PathBuf]) -> Vec<SpecGroup> {

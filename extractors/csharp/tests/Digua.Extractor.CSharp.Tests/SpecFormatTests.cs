@@ -11,23 +11,16 @@ public sealed class SpecFormatTests
     private static readonly string[] PlainKinds = ["計算細節", "格式契約", "結構防線"];
     private static readonly string RepositoryRoot = FindRepositoryRoot();
     private static readonly Dictionary<string, string> Folders = ReadFolders();
-    private static readonly HashSet<string> PendingFiles = [.. File.ReadAllLines(Path.Combine(RepositoryRoot, "docs/test-specs/pending.txt")).Select(line => Path.GetFileName(line))];
 
     private static IEnumerable<Type> TestClasses => typeof(SpecFormatTests).Assembly.GetTypes().Where(type => ListTests(type).Count > 0);
 
     [Fact]
     public void EveryTestClass_NamesItsFeatureRuleAndExamplesOrItsKind()
     {
-        var problems = TestClasses.Where(type => !IsPending(type)).SelectMany(ListProblems).ToList();
+        var problems = TestClasses.SelectMany(ListProblems).ToList();
 
         Assert.NotEmpty(TestClasses);
         Assert.Empty(problems);
-    }
-
-    [Fact]
-    public void RewrittenClass_IsRemovedFromThePendingList()
-    {
-        Assert.Empty(TestClasses.Where(type => IsPending(type) && !ListProblems(type).Any()).Select(type => type.Name));
     }
 
     [Fact]
@@ -50,11 +43,6 @@ public sealed class SpecFormatTests
     public void WrongFormat_IsReported(Type example)
     {
         Assert.NotEmpty(ListProblems(example));
-    }
-
-    private static bool IsPending(Type type)
-    {
-        return PendingFiles.Contains($"{type.Name}.cs");
     }
 
     private static IEnumerable<string> ListProblems(Type type)
