@@ -141,7 +141,7 @@ enum DiguaCommand {
     /// Show or install the agent skill (SKILL.md) that teaches any AI agent to use digua.
     #[command(subcommand)]
     Skill(SkillCommand),
-    /// List what this computer has for git, .NET SDK, Node, gh, glab, the cache folder, the port and the extractors.
+    /// List what this computer has for git, .NET SDK, Node, the cache folder, the port and the extractors.
     Doctor(DoctorCommand),
     /// Replace this install with the latest release for this platform, after checking its SHA-256.
     SelfUpdate(SelfUpdateCommand),

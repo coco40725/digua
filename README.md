@@ -52,9 +52,9 @@ Check an entry point on the left and the focus pane lays that route out in four 
 ### Reviewing with an AI agent
 
 > [!NOTE]
-> **Coming soon.** This is still being built; the commands and how notes show up may change.
+> **Coming soon.** This is still being built; the commands and the page may change.
 
-You look at the page; the agent queries the same data from the terminal with `digua query` and `digua context`, and pins its conclusions back onto the page as notes. See [Commands for agents](#commands-for-agents).
+You look at the page; the agent queries the same data from the terminal with `digua query` and `digua context`, and moves the page to what it is talking about with `digua focus`. See [Commands for agents](#commands-for-agents).
 
 ## What is supported
 
@@ -161,7 +161,7 @@ It opens the browser too, and the first line printed is the URL, `http://127.0.0
 ### Check and update
 
 ```bash
-digua doctor             # git, .NET SDK, Node, gh, glab, the cache folder, the port and the extractors: what was found, what each is for, how to install what is missing
+digua doctor             # git, .NET SDK, Node, the cache folder, the port and the extractors: what was found, what each is for, how to install what is missing
 digua self-update        # replace digua with the latest release; --check only reports
 ```
 
@@ -239,7 +239,6 @@ The buttons in the panel header dock it on the right or at the bottom and hide i
 | `digua query mechanism "<seeds>"` | Grow a front-end mechanism from seeds: the storage and events it uses, what runs after a trigger, who writes it, and what static analysis cannot tell |
 | `digua focus --seed <target> [--show card:<key>] [--expand …] [--select …] [--name <name>]` | Focus the architecture map: digua expands each seed down to tables and up to pages and APIs, and you can list cards, members and selections directly |
 | `digua focus --clear` | Back to the full map |
-| `digua note add --target <target> --text "…"` | Pin a note onto the page |
 
 `--report <dir>` is optional: inside the terminal panel these commands read the report the page has open; elsewhere they use the report of the only running `digua serve`, and ask for `--report` when there are none or several. `digua context` prints the folder it read.
 
@@ -257,7 +256,7 @@ The full guide is [`docs/agent-guide.md`](docs/agent-guide.md), and `digua guide
 | `extractors/typescript` | TypeScript extractor (TypeScript Compiler API) |
 | `viewer` | The page (Vue 3, Vite), bundled into one HTML file |
 | `xtask` | `cargo xtask lint` and the module layer table |
-| `schemas` | JSON Schemas for snapshots, notes and page selection |
+| `schemas` | JSON Schemas for snapshots, reports, page selection and agent focus |
 | `fixtures` | Small projects for tests and the demo |
 | `skills/digua` | The Claude Code skill `digua serve` loads into the terminal panel and `digua skill install` writes |
 | `docs` | Architecture documentation, the agent guide, design plans |

@@ -1,12 +1,12 @@
 # 給 agent 的 digua 使用說明
 
-使用者收到一個 MR，請你用 digua 幫忙審。使用者看畫面、問你問題；你用 digua 的指令查資料回答，覺得值得留在畫面上的結論寫成筆記。對話留在終端機：可能是使用者自己開的，也可能是 `digua serve` 畫面裡的終端機面板，裡面跑的就是你。畫面不做聊天。
+使用者收到一個 MR，請你用 digua 幫忙審。使用者看畫面、問你問題；你用 digua 的指令查資料回答，也可以用 `digua focus` 把畫面移到你講的地方。對話留在終端機：可能是使用者自己開的，也可能是 `digua serve` 畫面裡的終端機面板，裡面跑的就是你。畫面不做聊天。
 
 下面的範例都來自 `fixtures/demo` 的虛構商店。
 
 ## 讀哪一份報告
 
-`digua query`、`digua context`、`digua note`、`digua focus` 都讀一份報告資料夾。範例都沒寫 `--report`，digua 照這個順序找：
+`digua query`、`digua context`、`digua focus` 都讀一份報告資料夾。範例都沒寫 `--report`，digua 照這個順序找：
 
 1. 有給 `--report <報告資料夾>` 就用它。
 2. 你在 `digua serve` 畫面的終端機面板裡：用那個 serve 現在開著的報告。使用者在起始頁換一份報告，下一個指令就跟著換。那個 serve 還沒開報告，或開著的報告資料夾被刪掉了，指令會失敗，訊息會寫 serve 的網址和該怎麼做。
@@ -52,7 +52,7 @@ digua skill install --dir .claude/skills # 只給某個專案
 
 `digua skill show` 印出 skill 的內容。
 
-使用者不需要筆記和選取時，也可以直接用瀏覽器打開報告資料夾裡的 `report.html`；單獨打開時畫面不會送出選取，也看不到筆記。
+使用者不用跟你一起看時，也可以直接用瀏覽器打開報告資料夾裡的 `report.html`；單獨打開時畫面不會送出選取，你也沒辦法移動畫面。
 
 ## 3. 使用者說「這裡」時，先看畫面
 
@@ -293,8 +293,7 @@ digua query mechanism "symbol:ForemanFigureQueue" --format text
 
 包一層的函式（例如 `readStored(key)` 裡呼叫 `localStorage.getItem(key)`），呼叫它的地方也會記一筆，`via` 是那個包裝函式，key 換成呼叫端傳的值。測試和 `mock` 資料夾裡的程式不算。讀不到 `node_modules`，所以經過 React hook 拿到的值（例如 `useState(() => new Queue())`）沒有型別，觸發後呼叫它的方法追不到，樹會比實際短。
 
-## 寫筆記的原則
+## 回答使用者的原則
 
-- 只寫查得到的事實和你的推論，推論要講清楚是推論。digua 本身不下「安全」「可以 merge」這種結論，筆記也不要替使用者下。
-- 靜態分析追不到 reflection、event、跨服務呼叫、動態 DI 註冊。「查不到入口」不代表沒有影響，寫筆記時要講出來。
-- 一則筆記講一件事，掛在最貼近的目標上。
+- 只寫查得到的事實和你的推論，推論要講清楚是推論。digua 本身不下「安全」「可以 merge」這種結論，你也不要替使用者下。
+- 靜態分析追不到 reflection、event、跨服務呼叫、動態 DI 註冊。「查不到入口」不代表沒有影響，回答時要講出來。

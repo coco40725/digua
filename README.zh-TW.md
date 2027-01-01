@@ -52,9 +52,9 @@ digua 讀 MR 的兩個版本，把每個改動往上追到會走到它的頁面�
 ### 跟 AI agent 一起審
 
 > [!NOTE]
-> **Coming soon**：還在做，指令和筆記在畫面上的樣子都可能再改。
+> **Coming soon**：還在做，指令和畫面都可能再改。
 
-你看畫面，agent 在終端機用 `digua query`、`digua context` 查同一份資料，結論寫成筆記釘回畫面。指令見[給 agent 用的指令](#給-agent-用的指令)。
+你看畫面，agent 在終端機用 `digua query`、`digua context` 查同一份資料，再用 `digua focus` 把畫面移到它講的地方。指令見[給 agent 用的指令](#給-agent-用的指令)。
 
 ## 目前支援
 
@@ -161,7 +161,7 @@ digua serve        # 從原始碼 build 的話：./target/release/digua serve
 ### 檢查與更新
 
 ```bash
-digua doctor             # git、.NET SDK、Node、gh、glab、快取資料夾、port、extractor：找到什麼、拿來做什麼，找不到的寫怎麼裝
+digua doctor             # git、.NET SDK、Node、快取資料夾、port、extractor：找到什麼、拿來做什麼，找不到的寫怎麼裝
 digua self-update        # 換成最新版；--check 只看有沒有新版
 ```
 
@@ -239,7 +239,6 @@ git -C ~/work/shop fetch origin
 | `digua query mechanism "<起點>"` | 從起點長出一個前端機制：用到的儲存和事件、觸發後一路做什麼、誰會寫進來、靜態讀不準的地方 |
 | `digua focus --seed <目標> [--show card:<key>] [--expand …] [--select …] [--name <名稱>]` | 讓架構圖聚焦：digua 從起點往下找到資料表、往上找到頁面和 API，也可以直接列出要看的卡、成員和選取 |
 | `digua focus --clear` | 回到完整的架構圖 |
-| `digua note add --target <目標> --text "…"` | 把筆記釘到畫面上 |
 
 `--report <dir>` 可以不給：在終端機面板裡，這些指令讀畫面開著的那份報告；在別的地方，本機只有一個 `digua serve` 開著報告時就用那份，一個都沒有或有好幾個時會請你加上 `--report`。`digua context` 會印出這次讀的資料夾。
 
@@ -257,7 +256,7 @@ git -C ~/work/shop fetch origin
 | `extractors/typescript` | TypeScript extractor（TypeScript Compiler API） |
 | `viewer` | 畫面（Vue 3、Vite），打包成單一 HTML |
 | `xtask` | `cargo xtask lint` 和模組分層表 |
-| `schemas` | 快照、筆記、畫面選取的 JSON Schema |
+| `schemas` | 快照、報告、畫面選取、agent 聚焦的 JSON Schema |
 | `fixtures` | 測試和示範用的小專案 |
 | `skills/digua` | 給 Claude Code 的 skill，`digua serve` 載入終端機面板，`digua skill install` 也是寫這一份 |
 | `docs` | 架構文件、agent 說明、設計計畫 |
