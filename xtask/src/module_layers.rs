@@ -24,6 +24,7 @@ pub const MODULE_LAYERS: &[CrateLayers] = &[
                 "editorconfig_text",
                 "process_tree",
             ],
+            &["lint_script_scope"],
             &[
                 "analysis_stage",
                 "extract_step",

@@ -2143,7 +2143,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 - **只讀標準工具的標準設定格式**（`complexity_scan.rs` 的 `load_complexity_rules`）：
   - oxlint 的 `.oxlintrc.json`（檔名以它結尾的都算）、ESLint 的 `.eslintrc.json`、`.eslintrc`：照 JSON 讀，先拿掉註解和結尾多的逗號。`rules` 是整份設定都套用的規則，`overrides` 每一塊帶自己的 `files`。
-  - ESLint 的 `eslint.config.*`、`.eslintrc.*`（JS）：不執行，只找規則名稱後面的字面值（有沒有加引號都認），值是常數或變數就略過；讀不出套用在哪些 `files`，一律算整份設定。
+  - ESLint 的 `eslint.config.*`、`.eslintrc.*`（JS）：不執行，只找規則名稱後面的字面值（有沒有加引號都認），值是常數或變數就略過。規則所在的那一塊有寫 `files` 就照它算範圍（`lint_script_scope.rs`）；`files` 用變數寫的，範圍列出變數名稱；`**/*.ts`、`src/**/*.{ts,tsx}` 這種只看副檔名的算整份設定。
   - C# 的 `.editorconfig`、`.globalconfig`：讀 `dotnet_diagnostic.<規則>.severity`，`[*.cs]`、`[*]` 這類整個專案的區段算整份設定，其他區段的 glob 寫進 `files`。CA1502 的門檻取 repo 裡任何一份 `CodeMetricsConfig.txt`（`CA1502: 10` 或 `CA1502(Method): 10`）。
 - **認哪些規則**（`lint_complexity.rs` 的 `LINT_RULES`、`dotnet_complexity.rs` 的 `DOTNET_RULES`）：JS 是 `complexity`、`sonarjs/cognitive-complexity`、`max-depth`、`max-statements`、`max-lines-per-function`、`max-lines`、`max-params`（oxlint 的 `eslint/` 前綴拿掉）；C# 是 CA1502、Sonar 的 S1541、S3776、S134、S138、S104、S107。每條規則記下量的是什麼（圈複雜度、認知複雜度、巢狀深度、陳述式數、函式行數、檔案行數、參數數量）。
 - **門檻和嚴重度照設定**：設定寫了門檻就用它；沒寫就用工具的預設值，並標 `default_threshold`。嚴重度 `error`／`deny`／2 算擋下，`warn`／`warning`／1 算警告，其他算關掉。整份設定都關掉的規則不列；只在某些路徑關掉的列成 `off`，畫面寫成「在哪些路徑關掉」。
@@ -2156,14 +2156,14 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 **代價**
 
-- ESLint 的 JS 設定只讀字面值：門檻寫成常數、從別的檔案 import、用函式組出規則的都讀不到；也讀不出每條規則套用在哪些 `files`。
+- ESLint 的 JS 設定只讀字面值：門檻寫成常數、從別的檔案 import、用函式組出規則的都讀不到。`files` 寫在外層、規則放在另一個變數裡再展開的，讀不出範圍，算整份設定。
 - 只認上面列的規則名稱。`max-nested-callbacks`、`vue/max-template-depth`、CA1505（可維護性指數）這類沒有列入；`vue/max-template-depth` 照舊在「框架與規範防呆」。
 - Sonar 的 S 規則要裝 SonarAnalyzer 才有作用，digua 只看 `.editorconfig` 有沒有設嚴重度，不檢查套件有沒有裝；Sonar 的門檻寫在 `SonarLint.xml` 時讀不到，一律算工具預設。`AnalysisMode`、`dotnet_analyzer_diagnostic.category-*` 這種一次開整類的設定也不算。
 - 嚴重度只看設定檔：`warn` 的規則在 CI 有沒有被 `--deny-warnings`、`TreatWarningsAsErrors` 當成錯誤擋下，digua 不判斷，照設定寫「超過只警告」。
 - `.editorconfig` 是一層層往下套用的，digua 不算哪一份套用到哪個專案，只照設定檔路徑列出來。
 - 舊的報告沒有 `complexity_rules`，要重新分析才看得到。
 
-**落點**　`crates/cli/src/complexity_scan.rs` 的 `load_complexity_rules`；`lint_complexity.rs` 的 `parse_lint_json`、`parse_lint_script`、`LINT_RULES`；`lint_config_file.rs` 的 `LintConfigFile`；`lint_config_text.rs` 的 `list_rule_blocks`、`parse_severity`、`find_script_values`；`editorconfig_text.rs` 的 `list_diagnostic_settings`；`dotnet_complexity.rs` 的 `parse_editorconfig`、`parse_code_metrics`、`DOTNET_RULES`；`repo_file.rs` 的 `RepoFile`；`guard_sources.rs` 的 `load_guard_sources`；`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`；`analyze_arguments.rs` 的 `compose_extensions`；`crates/core/src/view/architecture/complexity_rule.rs`、`complexity_metric.rs`、`rule_severity.rs`；`crates/core/src/view/coverage.rs` 的 `complexity_rules`；`crates/core/tests/view_schema.rs`；`schemas/view-data.schema.json` 的 `complexity_rule`；`viewer/src/filter/complexity-guards.ts`、`complexity-sheet.ts`、`architecture-guards.ts` 的 `buildGuardChecks`；`viewer/src/components/ChecksComplexityCard.vue`、`ChecksComplexityLimits.vue`、`checks-complexity.css`；`viewer/src/i18n/*/guards.ts` 的 `complexity`
+**落點**　`crates/cli/src/complexity_scan.rs` 的 `load_complexity_rules`；`lint_complexity.rs` 的 `parse_lint_json`、`parse_lint_script`、`LINT_RULES`；`lint_config_file.rs` 的 `LintConfigFile`；`lint_config_text.rs` 的 `list_rule_blocks`、`parse_severity`、`find_script_values`；`lint_script_scope.rs` 的 `find_script_files`；`editorconfig_text.rs` 的 `list_diagnostic_settings`；`dotnet_complexity.rs` 的 `parse_editorconfig`、`parse_code_metrics`、`DOTNET_RULES`；`repo_file.rs` 的 `RepoFile`；`guard_sources.rs` 的 `load_guard_sources`；`guard_rules.rs` 的 `FRAMEWORK_ESLINT_RULES`；`analyze_arguments.rs` 的 `compose_extensions`；`crates/core/src/view/architecture/complexity_rule.rs`、`complexity_metric.rs`、`rule_severity.rs`；`crates/core/src/view/coverage.rs` 的 `complexity_rules`；`crates/core/tests/view_schema.rs`；`schemas/view-data.schema.json` 的 `complexity_rule`；`viewer/src/filter/complexity-guards.ts`、`complexity-sheet.ts`、`architecture-guards.ts` 的 `buildGuardChecks`；`viewer/src/components/ChecksComplexityCard.vue`、`ChecksComplexityLimits.vue`、`checks-complexity.css`；`viewer/src/i18n/*/guards.ts` 的 `complexity`
 
 ## 9.131 「找檔案或類別」也比對單字開頭、成員和路徑
 

@@ -127,16 +127,17 @@ core 的 `query` 加上 cli 的 `query_command`、`note_command`、`context_comm
 cli 依序做：`git` 抽版本、`runner` 啟動 extractor、交給 core、`report` 寫報告資料夾；`serve_command` 加上起始頁的那些模組（`start_session`、`analysis_job` 等）把 ViewData 和筆記交給 viewer。終端機面板也全部在 cli：它開 PTY、跑子 process、管 socket，跟比對和追蹤的規則無關，core 不需要知道它（9.80）。模組由低到高（`xtask/src/module_layers.rs`）：
 
 1. `test_paths`、`lint_config_text`、`lint_config_file`、`editorconfig_text`、`process_tree`
-2. `analysis_stage`、`extract_step`、`cancel_signal`、`repo_file`、`lint_complexity`、`dotnet_complexity`、`lint_unused_imports`、`dotnet_unused_imports`、`report_summary`、`web_socket_headers`、`terminal_exit`、`user_dirs`、`serve_record`、`agent_docs`、`change_request`、`branch_lag`
-3. `git`、`architecture_config`、`guard_sources`、`complexity_scan`、`unused_import_scan`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_progress`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`report_locator`、`serve_registration`、`skill_command`、`extractor_paths`、`folder_listing`、`opened_report`
-4. `terminal_attachment`、`report`、`query_command`、`note_command`、`context_command`、`focus_command`、`change_listing`、`repository_failure`、`saved_report`、`saved_snapshots`、`merge_request_link`、`analysis_status`、`freshness_status`、`analyzer_fingerprint`、`received_request`
-5. `http_exchange`、`analyze_arguments`、`start_state`、`merge_request_lookup`、`terminal_session`
-6. `analysis_job`、`terminal_upgrade`、`terminal_connection`
-7. `freshness_check`
-8. `freshness_watch`
-9. `start_session`、`report_session`、`terminal_endpoint`
-10. `serve_command`
-11. `main`
+2. `lint_script_scope`
+3. `analysis_stage`、`extract_step`、`cancel_signal`、`repo_file`、`lint_complexity`、`dotnet_complexity`、`lint_unused_imports`、`dotnet_unused_imports`、`report_summary`、`web_socket_headers`、`terminal_exit`、`user_dirs`、`serve_record`、`agent_docs`、`change_request`、`branch_lag`
+4. `git`、`architecture_config`、`guard_sources`、`complexity_scan`、`unused_import_scan`、`runner`、`schema_files`、`plain_text`、`report_folder`、`clock`、`http_request`、`http_response`、`analysis_progress`、`forge_remote`、`merge_request`、`report_cache`、`report_source`、`recent_projects`、`report_locator`、`serve_registration`、`skill_command`、`extractor_paths`、`folder_listing`、`opened_report`
+5. `terminal_attachment`、`report`、`query_command`、`note_command`、`context_command`、`focus_command`、`change_listing`、`repository_failure`、`saved_report`、`saved_snapshots`、`merge_request_link`、`analysis_status`、`freshness_status`、`analyzer_fingerprint`、`received_request`
+6. `http_exchange`、`analyze_arguments`、`start_state`、`merge_request_lookup`、`terminal_session`
+7. `analysis_job`、`terminal_upgrade`、`terminal_connection`
+8. `freshness_check`
+9. `freshness_watch`
+10. `start_session`、`report_session`、`terminal_endpoint`
+11. `serve_command`
+12. `main`
 
 終端機的模組各管一段：`terminal_upgrade` 只檢查升級請求，`terminal_session` 只管 PTY 和重播，`terminal_connection` 只在 WebSocket 和工作階段之間搬訊息，`terminal_endpoint` 把三者接起來、開連線執行緒。
 

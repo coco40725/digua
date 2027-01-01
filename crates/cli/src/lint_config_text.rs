@@ -52,7 +52,7 @@ fn parse_severity_name(text: &str) -> Option<RuleSeverity> {
     }
 }
 
-fn list_files(files: &Value) -> Vec<String> {
+pub fn list_files(files: &Value) -> Vec<String> {
     match files {
         Value::String(pattern) => vec![pattern.clone()],
         Value::Array(patterns) => patterns
@@ -64,25 +64,26 @@ fn list_files(files: &Value) -> Vec<String> {
     }
 }
 
-pub fn find_script_values(text: &str, name: &str) -> Vec<(String, String)> {
+/// 規則名稱後面的字面值，各自附上名稱寫在文字裡的位置。
+pub fn find_script_values(text: &str, name: &str) -> Vec<(usize, String)> {
     let quoted_ends = ["'", "\""].iter().flat_map(|quote| {
         let quoted = format!("{quote}{name}{quote}");
 
         text.match_indices(&quoted)
-            .map(|(start, _)| start + quoted.len())
-            .collect::<Vec<usize>>()
+            .map(|(start, _)| (start, start + quoted.len()))
+            .collect::<Vec<(usize, usize)>>()
     });
     let bare_ends = text
         .match_indices(name)
         .filter(|(start, _)| is_bare_key_start(text, *start))
-        .map(|(start, _)| start + name.len());
+        .map(|(start, _)| (start, start + name.len()));
 
     quoted_ends
         .chain(bare_ends)
-        .filter_map(|after_name| {
+        .filter_map(|(start, after_name)| {
             let literal = read_script_value(text.get(after_name..)?)?;
 
-            Some((name.to_owned(), literal))
+            Some((start, literal))
         })
         .collect()
 }
@@ -95,7 +96,7 @@ fn is_bare_key_start(text: &str, start: usize) -> bool {
     })
 }
 
-fn read_script_value(rest: &str) -> Option<String> {
+pub fn read_script_value(rest: &str) -> Option<String> {
     let value = rest.trim_start().strip_prefix(':')?.trim_start();
     let first = value.chars().next()?;
 

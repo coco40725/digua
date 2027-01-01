@@ -7,6 +7,7 @@ use crate::lint_config_text::{
     find_script_values, list_rule_blocks, parse_lint_document, parse_script_value, parse_severity,
     strip_core_prefix,
 };
+use crate::lint_script_scope::find_script_files;
 
 const LINT_RULES: &[(&str, ComplexityMetric, u32)] = &[
     ("complexity", ComplexityMetric::Cyclomatic, 20),
@@ -41,11 +42,16 @@ pub fn parse_lint_json((tool, config): (&str, &str), text: &str) -> Vec<Complexi
 pub fn parse_lint_script((tool, config): (&str, &str), text: &str) -> Vec<ComplexityRule> {
     LINT_RULES
         .iter()
-        .flat_map(|(name, _, _)| find_script_values(text, name))
-        .filter_map(|(name, literal)| {
+        .flat_map(|(name, _, _)| {
+            find_script_values(text, name)
+                .into_iter()
+                .map(move |found| (*name, found))
+        })
+        .filter_map(|(name, (position, literal))| {
             let value = parse_script_value(&literal)?;
+            let files = find_script_files(text, position);
 
-            create_rule((tool, config), (&name, &value), &[])
+            create_rule((tool, config), (name, &value), &files)
         })
         .collect()
 }
@@ -155,6 +161,21 @@ mod lint_limits_tests {
             [
                 "complexity Error Some(12) default=false []",
                 "max-depth Error Some(3) default=false []",
+            ]
+        );
+    }
+
+    /// JS 寫的設定只對 `*.test.ts` 關掉巢狀深度：整份的上限照列，測試檔那一條另外列
+    #[test]
+    fn script_config_keeps_the_limit_when_only_tests_turn_it_off() {
+        let text = "export default [{ rules: { 'max-depth': ['error', 3] } }, { files: ['**/*.test.ts'], rules: { 'max-depth': 'off' } }];";
+        let rules = parse_lint_script(("eslint", "eslint.config.js"), text);
+
+        assert_eq!(
+            describe(&rules),
+            [
+                "max-depth Error Some(3) default=false []",
+                "max-depth Off None default=false [\"**/*.test.ts\"]",
             ]
         );
     }

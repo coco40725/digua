@@ -39,6 +39,7 @@ mod install_swap;
 mod lint_complexity;
 mod lint_config_file;
 mod lint_config_text;
+mod lint_script_scope;
 mod lint_unused_imports;
 mod mechanism_text;
 mod merge_request;

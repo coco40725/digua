@@ -5,6 +5,7 @@ use crate::lint_config_text::{
     find_script_values, list_rule_blocks, parse_lint_document, parse_script_value, parse_severity,
     strip_core_prefix,
 };
+use crate::lint_script_scope::find_script_files;
 
 const UNUSED_IMPORT_RULES: [&str; 3] = [
     "no-unused-vars",
@@ -48,11 +49,15 @@ pub fn parse_lint_json(source: (&str, &str), text: &str) -> Vec<UnusedImportRule
 pub fn parse_lint_script(source: (&str, &str), text: &str) -> Vec<UnusedImportRule> {
     let explicit_rules = UNUSED_IMPORT_RULES
         .iter()
-        .flat_map(|name| find_script_values(text, name))
-        .filter_map(|(name, literal)| {
-            let value = parse_script_value(&literal)?;
+        .flat_map(|name| {
+            find_script_values(text, name)
+                .into_iter()
+                .map(move |found| ((*name).to_owned(), found))
+        })
+        .filter_map(|(name, (position, literal))| {
+            let severity = parse_severity(&parse_script_value(&literal)?)?;
 
-            Some((Vec::new(), name, parse_severity(&value)?))
+            Some((find_script_files(text, position), name, severity))
         })
         .collect();
     let preset = find_flat_preset(text).or_else(|| find_plugin_preset(text));
@@ -315,6 +320,31 @@ mod preset_rules_tests {
 
         assert_eq!(
             parse_lint_json(("eslint", ".eslintrc.json"), text),
+            Vec::new()
+        );
+    }
+
+    /// JS 寫的設定套用了規則組，只對 `*.test.ts` 關掉：整個專案仍算有開
+    #[test]
+    fn script_config_turned_off_in_tests_keeps_the_preset_rule() {
+        let text = "export default [...tseslint.configs.recommended, { files: ['**/*.test.ts'], rules: { '@typescript-eslint/no-unused-vars': 'off' } }];";
+
+        assert_eq!(
+            describe(&parse_lint_script(("eslint", "eslint.config.js"), text)),
+            [
+                "eslint @typescript-eslint/no-unused-vars Off None [\"**/*.test.ts\"]",
+                "eslint @typescript-eslint/no-unused-vars Error Some(\"tseslint.configs.recommended\") []",
+            ]
+        );
+    }
+
+    /// JS 寫的設定套用了規則組，但對所有 `.ts` 檔關掉：算沒開
+    #[test]
+    fn script_config_turned_off_in_every_source_replaces_the_preset_rule() {
+        let text = "export default [...tseslint.configs.recommended, { files: ['**/*.ts'], rules: { '@typescript-eslint/no-unused-vars': 'off' } }];";
+
+        assert_eq!(
+            parse_lint_script(("eslint", "eslint.config.js"), text),
             Vec::new()
         );
     }
