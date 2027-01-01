@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Digua.Extractor.CSharp.Tests;
 
+[Trait("Kind", "結構防線")]
 public sealed class ArchitectureTests
 {
     private const string RootNamespace = "Digua.Extractor.CSharp";
