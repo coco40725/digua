@@ -1163,6 +1163,7 @@ name = "xtask"
 version = "0.2.1"
 dependencies = [
  "ra_ap_syntax",
+ "serde_json",
 ]
 
 [[package]]

@@ -22,7 +22,7 @@ export default defineConfig(({ command }) => ({
   build: { target: 'es2020', cssCodeSplit: false, assetsInlineLimit: Number.MAX_SAFE_INTEGER, rolldownOptions: { checks: { bundlerTimings: false } } },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'eslint-rules/**/*.test.js'],
     setupFiles: ['src/test/locale-setup.ts', 'src/test/fail-on-warning.ts'],
     css: { include: [/\.css/] },
   },

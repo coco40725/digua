@@ -6,6 +6,7 @@ pub mod file_shape;
 pub mod function_naming;
 pub mod import_direction;
 pub mod statement_count;
+pub mod test_specs;
 
 use crate::parsed_source::ParsedSource;
 use crate::violation::Violation;

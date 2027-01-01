@@ -3,6 +3,7 @@ import tseslint from 'typescript-eslint';
 import sonarjs from 'eslint-plugin-sonarjs';
 import noComments from 'eslint-plugin-no-comments';
 import vueParser from 'vue-eslint-parser';
+import testSpecs from './eslint-rules/test-specs.js';
 
 const abbreviations = [
   'rec', 'el', 'op', 'col', 'btn', 'err', 'tr', 'ed', 'cs', 'ctx', 'dlg', 'sel', 'st', 'cur', 'opts', 'opt', 'doc', 'ev',
@@ -79,5 +80,10 @@ export default [
       'max-params': 'off',
       'sonarjs/cognitive-complexity': 'off',
     },
+  },
+  {
+    files: ['**/*.test.ts', 'e2e/**/*.e2e.ts'],
+    plugins: { digua: testSpecs },
+    rules: { 'digua/test-specs': 'error' },
   },
 ];

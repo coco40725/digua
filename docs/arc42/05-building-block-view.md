@@ -31,7 +31,7 @@ flowchart LR
 | `viewer` | ③ | HTML 報告的前端程式（Vue 3、Vue Flow），打包成 `crates/cli/assets/report-template.html`；`demo/report.json` 是本機看畫面用的示範 ViewData | 任何語意：節點、線、路徑、上下層都從 ViewData 來 |
 | `crates/cli`（`digua-cli`，執行檔 `digua`） | 外殼 | 指令解析、git、啟動 extractor、讀寫報告資料夾（ViewData、筆記、畫面選取）、本機 HTTP 伺服器（`digua serve`）和起始頁 | 比對與追蹤的規則 |
 | `schemas/` | 層之間 | `extractor-request`、`snapshot`、`view-data`、`notes`、`context`、`focus` 六份 JSON Schema | — |
-| `xtask` | — | `cargo xtask lint`：clippy 管不到的寫法規則，含模組 import 方向 | 會發布的東西 |
+| `xtask` | — | `cargo xtask lint`：clippy 管不到的寫法規則，含模組 import 方向、測試的寫法；`cargo xtask specs`：列出 Rust 測試的功能、規則和例子 | 會發布的東西 |
 | `fixtures/csharp`、`fixtures/typescript` | — | extractor 測試用的小型專案 | 任何公司的程式碼 |
 | `fixtures/monorepo` | — | 前後端放在同一個 repo 的端對端測試，`crates/cli/tests/monorepo.rs` 用 | 任何公司的程式碼 |
 | `fixtures/demo` | — | 產生 viewer 示範資料的虛構商店：`base/` 是改動前，`head/` 只放改過的檔案 | 任何公司的程式碼 |
@@ -140,6 +140,6 @@ cli 依序做：`git` 抽版本、`runner` 啟動 extractor、交給 core、`rep
 
 終端機的模組各管一段：`terminal_upgrade` 只檢查升級請求，`terminal_session` 只管 PTY 和重播，`terminal_connection` 只在 WebSocket 和工作階段之間搬訊息，`terminal_endpoint` 把三者接起來、開連線執行緒。
 
-`xtask` 自己也照同一套規則分層：`violation`、`source_kind`、`line_index`、`verbs`、`crate_layers` → `parsed_source`、`module_layers` → `rules` → `lib`、`main`。
+`xtask` 自己也照同一套規則分層：`violation`、`source_kind`、`line_index`、`verbs`、`crate_layers`、`spec_catalog`、`spec_example`、`spec_label` → `parsed_source`、`module_layers` → `spec_group` → `rules`、`spec_outline` → `lib`、`main`。
 
 新增模組時，先決定它放哪一層、登記在 `MODULE_LAYERS`。

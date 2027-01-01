@@ -12,7 +12,7 @@ description: 適用於在 digua 寫或改 C# extractor 時（extractors/csharp/�
 - XML doc（`///`）只寫是什麼，一段最多 2 行、160 字，不用 `<remarks>`、`<example>`。
 - 方法最多 15 個陳述式（測試 20 個）、巢狀最多 2 層。
 - 方法名動詞開頭；可能沒有的用 `Find`（回 nullable），一定拿得到的用 `Get`。C# 這邊照 .NET 慣例，跟 Rust 那邊的 getter 規則不同（arc42 9.8）。
-- 測試的「功能 → 規則 → 例子」（arc42 9.155）：類別上標 `[Trait("Feature", "功能")]`、`[Trait("Rule", "規則")]`，例子寫在 `[Fact(DisplayName = "…")]`；放 `Specs/<功能>/<規則>.cs`，一條規則一個檔。
+- 測試的「功能 → 規則 → 例子」（arc42 9.155）：類別上標 `[Trait("Feature", "功能")]`、`[Trait("Rule", "規則")]`，例子寫在 `[Fact(DisplayName = "…")]`；放 `Specs/<功能>/<規則>.cs`，一條規則一個檔。不是規則的標 `[Trait("Kind", "計算細節")]`。
 
 ## extractor 特有的規則
 
