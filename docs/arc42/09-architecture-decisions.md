@@ -1898,7 +1898,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 
 > 補 9.14：抽檔照舊用 `git archive`，只換掉解開的那一步。
 
-**決定**　`export_tree` 把 `git archive --format=tar` 的輸出直接交給 `tar` crate 的 `Archive::unpack` 解到暫存目錄，不再另外起一個 `tar -x`。檔名照 tar 裡寫的位元組（git 寫的是 UTF-8）建檔，不看系統語系。
+**決定**　`export_tree` 把 `git archive --format=tar` 的輸出直接交給 `tar` crate 的 `Archive::unpack` 解到暫存目錄，不再另外起一個 `tar -x`。檔名照 tar 裡寫的位元組（git 寫的是 UTF-8）建檔，不看系統語系。解完之後把 `git archive` 剩下的輸出讀到底才關管線：`tar` 看到結尾記號就停，git 後面還有補白要寫，提早關掉會讓它被 SIGPIPE 中斷，整次分析就變成失敗（電腦忙的時候才偶爾發生）。
 
 **為什麼**　使用者在 Windows 用 release 版分析一個 repo，`docs/` 底下有中文檔名，分析失敗在「Invalid empty pathname」「tar: Error exit delayed from previous errors」。Windows 內建的 `tar.exe` 是 bsdtar，它用系統語系的字碼頁（繁中 Windows 是 CP950）解讀檔名，UTF-8 的中文被拆成亂碼，有的變成空路徑。在 WSL、Linux、macOS 上用的是 GNU tar 或照 UTF-8 處理的 bsdtar，所以開發時沒碰到。在程式裡解開之後，各平台的行為一樣，也少一個要求使用者裝好的外部程式。
 
@@ -1908,7 +1908,7 @@ ui-ux-pro-max 的導覽準則：三層以上的階層要用麵包屑標出位置
 - 中文檔名的測試在 Linux 上本來就會過，要靠 CI 的 `windows-latest` 才擋得到這個錯。
 - `self-update` 解 `.tar.gz` 時仍然呼叫系統的 `tar`；Windows 的 release 是 zip，不經過那段。
 
-**落點**　`crates/cli/src/git.rs` 的 `export_tree` 與 `tests::a_file_with_a_chinese_name_is_exported_under_the_same_name`；`crates/cli/Cargo.toml` 的 `tar`；`crates/cli/tests/specs/run_analysis/missing_runtimes.rs`、`crates/cli/tests/specs/fixtures/start_page_fixture.rs` 的受限 PATH 不再放 `tar`
+**落點**　`crates/cli/src/git.rs` 的 `export_tree`、`extract_archive`，測試 `chinese_file_names_tests`、`archive_ending_tests`；`crates/cli/Cargo.toml` 的 `tar`；`crates/cli/tests/specs/run_analysis/missing_runtimes.rs`、`crates/cli/tests/specs/fixtures/start_page_fixture.rs` 的受限 PATH 不再放 `tar`
 
 ## 9.119 選 branch 的欄位用自己畫的下拉選單，不用瀏覽器的 `<datalist>`
 

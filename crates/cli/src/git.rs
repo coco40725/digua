@@ -1,3 +1,4 @@
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -104,7 +105,7 @@ pub fn export_tree(
         .stdout
         .take()
         .ok_or_else(|| "git archive produced no output".to_owned())?;
-    let unpacked = tar::Archive::new(archive_output).unpack(destination);
+    let unpacked = extract_archive(archive_output, destination);
 
     cancel_signal.finish_process();
 
@@ -117,6 +118,14 @@ pub fn export_tree(
         (Err(error), _) => Err(format!("exporting {revision} failed: {error}")),
         (Ok(()), false) => Err(format!("exporting {revision} failed")),
     }
+}
+
+/// 解完還要讀到底：`tar` 看到結尾記號就停，這時關掉管線，`git archive` 還沒寫完的補白會讓它被 SIGPIPE 中斷。
+fn extract_archive(mut archive_output: impl Read, destination: &Path) -> io::Result<()> {
+    tar::Archive::new(&mut archive_output).unpack(destination)?;
+    io::copy(&mut archive_output, &mut io::sink())?;
+
+    Ok(())
 }
 
 pub fn find_toplevel(folder: &Path) -> Result<PathBuf, String> {
@@ -361,6 +370,38 @@ mod chinese_file_names_tests {
             std::fs::read_to_string(destination.path().join(CHINESE_DOC)).unwrap(),
             DOC_TEXT
         );
+    }
+}
+
+/// 功能：執行和取消分析
+/// 規則：電腦再忙，匯出程式也不會中途失敗
+#[cfg(test)]
+mod archive_ending_tests {
+    use super::*;
+
+    /// 檔案都解開後，git 還有 10240 個位元組的結尾沒送完：全部讀完才結束
+    #[test]
+    fn the_padding_after_the_last_file_is_read_to_the_end() {
+        let destination = tempfile::tempdir().unwrap();
+        let mut builder = tar::Builder::new(Vec::new());
+        let mut header = tar::Header::new_gnu();
+
+        header.set_size(DOC_TEXT.len() as u64);
+        header.set_mode(0o644);
+        builder
+            .append_data(&mut header, CHINESE_DOC, DOC_TEXT.as_bytes())
+            .unwrap();
+
+        let mut archive = builder.into_inner().unwrap();
+
+        archive.extend([0; 10_240]);
+
+        let mut unread = archive.as_slice();
+
+        extract_archive(&mut unread, destination.path()).unwrap();
+
+        assert!(destination.path().join(CHINESE_DOC).exists());
+        assert_eq!(unread.len(), 0);
     }
 }
 
