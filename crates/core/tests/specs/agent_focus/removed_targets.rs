@@ -1,7 +1,7 @@
 //! 功能：agent 聚焦
 //! 規則：改動裡已經刪掉的方法，不能當成聚焦的目標
 
-use digua_core::query::{NoteTarget, list_target_nodes};
+use digua_core::query::{FocusTarget, list_target_nodes};
 use digua_core::trace::trace_impact;
 use digua_core::view::{ReportExtensions, build_view_data};
 
@@ -20,11 +20,14 @@ fn removed_method_is_not_a_target() {
 
     assert!(view.nodes.iter().any(|node| node.id == SERVICE_SAVE));
     assert_eq!(
-        list_target_nodes(&view, &NoteTarget::Symbol(SERVICE_SAVE.to_owned())),
+        list_target_nodes(&view, &FocusTarget::Symbol(SERVICE_SAVE.to_owned())),
         [] as [String; 0]
     );
     assert_eq!(
-        list_target_nodes(&view, &NoteTarget::Card("cs:Shop.ReportService".to_owned())),
+        list_target_nodes(
+            &view,
+            &FocusTarget::Card("cs:Shop.ReportService".to_owned())
+        ),
         [SERVICE_LOAD]
     );
 }

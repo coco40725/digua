@@ -2,30 +2,30 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::graph::CodeGraph;
 use crate::query::{
-    FOCUS_VERSION, Focus, FocusLookup, FocusPick, FocusRequest, FocusRole, NoteTarget,
+    FOCUS_VERSION, Focus, FocusLookup, FocusPick, FocusRequest, FocusRole, FocusTarget,
     ResolvedTarget, TargetLookup, UnresolvedReason, UnresolvedTarget, build_view_graph_index,
-    list_target_nodes, resolve_note_target,
+    find_focus_target, list_target_nodes,
 };
 use crate::view::ViewData;
 use crate::view::feature::{FEATURE_NODE_LIMIT, walk_feature_subgraph};
 
-/// 把一個焦點目標字串照 `resolve_note_target` 的規則對到 `ViewData` 的節點；目標存在卻沒有節點時算沒對到。
+/// 把一個焦點目標字串照 `find_focus_target` 的規則對到 `ViewData` 的節點；目標存在卻沒有節點時算沒對到。
 #[must_use]
 pub fn resolve_focus_target(view: &ViewData, graph: &CodeGraph, target: &str) -> FocusLookup {
-    let note_target = match resolve_note_target(graph, target) {
-        TargetLookup::Found(note_target) => note_target,
+    let focus_target = match find_focus_target(graph, target) {
+        TargetLookup::Found(focus_target) => focus_target,
         TargetLookup::Ambiguous(candidates) => return FocusLookup::Ambiguous(candidates),
         TargetLookup::Missing => return FocusLookup::Missing,
     };
-    let nodes = list_target_nodes(view, &note_target);
+    let nodes = list_target_nodes(view, &focus_target);
 
     if nodes.is_empty() {
         return FocusLookup::Missing;
     }
 
-    let card = match note_target {
-        NoteTarget::Card(card) => Some(card),
-        NoteTarget::Symbol(_) | NoteTarget::Table(_) | NoteTarget::Route(_) => None,
+    let card = match focus_target {
+        FocusTarget::Card(card) => Some(card),
+        FocusTarget::Symbol(_) | FocusTarget::Table(_) | FocusTarget::Route(_) => None,
     };
 
     FocusLookup::Found(ResolvedTarget { card, nodes })

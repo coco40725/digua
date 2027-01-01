@@ -11,6 +11,7 @@ mod focus_lookup;
 mod focus_pick;
 mod focus_request;
 mod focus_role;
+mod focus_target;
 mod level_unit_answer;
 mod mechanism;
 mod mechanism_break;
@@ -27,7 +28,6 @@ mod mechanism_touch;
 mod mechanism_tree;
 mod mechanism_trigger;
 mod mechanism_writer;
-mod note_target;
 mod resolved_target;
 mod route_answer;
 mod seed_candidate;
@@ -53,6 +53,7 @@ pub use focus_lookup::FocusLookup;
 pub use focus_pick::FocusPick;
 pub use focus_request::FocusRequest;
 pub use focus_role::FocusRole;
+pub use focus_target::FocusTarget;
 pub use level_unit_answer::LevelUnitAnswer;
 pub use mechanism::Mechanism;
 pub use mechanism_break::MechanismBreak;
@@ -69,7 +70,6 @@ pub use mechanism_touch::MechanismTouch;
 pub use mechanism_tree::walk_mechanism_tree;
 pub use mechanism_trigger::MechanismTrigger;
 pub use mechanism_writer::MechanismWriter;
-pub use note_target::NoteTarget;
 pub use resolved_target::ResolvedTarget;
 pub use route_answer::RouteAnswer;
 pub use seed_candidate::SeedCandidate;
@@ -272,24 +272,24 @@ fn find_api_answer(graph: &CodeGraph, route: &str) -> Option<RouteAnswer> {
 }
 
 #[must_use]
-pub fn resolve_note_target(graph: &CodeGraph, target: &str) -> TargetLookup {
+pub fn find_focus_target(graph: &CodeGraph, target: &str) -> TargetLookup {
     if let Some(table) = target.strip_prefix(TABLE_ID_PREFIX) {
-        return TargetLookup::Found(NoteTarget::Table(resolve_table_name(graph, table)));
+        return TargetLookup::Found(FocusTarget::Table(resolve_table_name(graph, table)));
     }
 
     if let Some(card) = target.strip_prefix(CARD_PREFIX) {
-        return TargetLookup::Found(NoteTarget::Card(card.to_owned()));
+        return TargetLookup::Found(FocusTarget::Card(card.to_owned()));
     }
 
     if find_route(graph, target).is_some() {
-        return TargetLookup::Found(NoteTarget::Route(target.to_owned()));
+        return TargetLookup::Found(FocusTarget::Route(target.to_owned()));
     }
 
     let mut matches = find_symbols(graph, target);
 
     match matches.len() {
         0 => TargetLookup::Missing,
-        1 => TargetLookup::Found(NoteTarget::Symbol(matches.remove(0).id)),
+        1 => TargetLookup::Found(FocusTarget::Symbol(matches.remove(0).id)),
         _ => TargetLookup::Ambiguous(matches),
     }
 }
@@ -297,12 +297,12 @@ pub fn resolve_note_target(graph: &CodeGraph, target: &str) -> TargetLookup {
 /// 一個已經對到的目標落在 `ViewData` 的哪些節點：symbol 是它自己，資料表是表的節點，
 /// 卡片是卡上的每個成員，route 是有這個 route 的每個入口；刪掉的節點不算。
 #[must_use]
-pub fn list_target_nodes(view: &ViewData, target: &NoteTarget) -> Vec<String> {
+pub fn list_target_nodes(view: &ViewData, target: &FocusTarget) -> Vec<String> {
     let is_target = |node: &ViewNode| match target {
-        NoteTarget::Symbol(id) => node.id == *id,
-        NoteTarget::Table(table) => node.id == format!("{TABLE_ID_PREFIX}{table}"),
-        NoteTarget::Card(card) => node.card == *card,
-        NoteTarget::Route(route) => node
+        FocusTarget::Symbol(id) => node.id == *id,
+        FocusTarget::Table(table) => node.id == format!("{TABLE_ID_PREFIX}{table}"),
+        FocusTarget::Card(card) => node.card == *card,
+        FocusTarget::Route(route) => node
             .entrypoint
             .as_ref()
             .is_some_and(|entrypoint| entrypoint.route == *route),

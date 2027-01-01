@@ -718,7 +718,7 @@ schema dump 和 SQL migration 由 Rust 那邊解析，C# extractor 只出 `ef-co
 
 **代價**　兩個 agent 同時寫筆記會互相覆蓋（後寫的贏），沒有鎖。
 
-**落點**　`crates/core/src/query.rs` 的 `resolve_note_target`、`resolve_table_name`、`crates/cli/src/report_folder.rs`、`query_command.rs`、`focus_command.rs`、`context_command.rs`
+**落點**　`crates/core/src/query.rs` 的 `find_focus_target`、`resolve_table_name`、`crates/cli/src/report_folder.rs`、`query_command.rs`、`focus_command.rs`、`context_command.rs`
 
 ## 9.57 MR 畫布排完之後，卡片往群組頂端靠
 
