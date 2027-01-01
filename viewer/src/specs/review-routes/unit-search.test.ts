@@ -3,13 +3,13 @@ import { filterUnits } from '../../filter/unit-search';
 import type { ImpactPath, ReviewUnit } from '../../view-data/review-units';
 
 const createUnit = (title: string, names: string[]): ReviewUnit => ({ key: title, kind: 'page', title, isTest: false, changeKeys: [], tables: [], paths: [{ names } as ImpactPath] });
-const UNITS = [createUnit('/orders', ['OrderPage', 'OrderController.Update']), createUnit('/Checkout', ['CheckoutPage', 'PaymentService.Charge'])];
+const UNITS = [createUnit('/orders', ['OrderPage', 'OrderController.Update']), createUnit('/Checkout', ['PaymentPage', 'PaymentService.Charge'])];
 const searchTitles = (query: string) => filterUnits(UNITS, query).map((unit) => unit.title);
 
 describe('功能：MR 審核的路徑', () => {
   describe('規則：清單可以打字找，網址或路徑上的方法名稱符合就留下，不分大小寫', () => {
-    it('打 `check` 留下 `/Checkout`，打 `update` 留下會走到 `OrderController.Update` 的 `/orders`', () => {
-      expect(searchTitles(' check ')).toEqual(['/Checkout']);
+    it('打 `CHECK` 留下 `/Checkout`，打 `update` 留下會走到 `OrderController.Update` 的 `/orders`', () => {
+      expect(searchTitles(' CHECK ')).toEqual(['/Checkout']);
       expect(searchTitles('update')).toEqual(['/orders']);
     });
 
